@@ -1,0 +1,14 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // 외부 이미지 허용 도메인
+  images: {
+    domains: ["lh3.googleusercontent.com"],
+  },
+  // 환경변수 (클라이언트 노출 허용)
+  env: {
+    NEXT_PUBLIC_URL: process.env.NEXT_PUBLIC_URL,
+    NEXT_PUBLIC_ADSENSE_ID: process.env.NEXT_PUBLIC_ADSENSE_ID,
+  },
+};
+
+module.exports = nextConfig;

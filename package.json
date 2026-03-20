@@ -1,0 +1,20 @@
+{
+  "name": "bokji-alimi",
+  "version": "1.0.0",
+  "description": "복지알리미 - 정부지원사업 자동 수집 및 알림 서비스",
+  "private": true,
+  "scripts": {
+    "collect": "node scripts/01-collect.js",
+    "dev": "cd web && npm run dev",
+    "build": "cd web && npm run build"
+  },
+  "dependencies": {
+    "airtable": "^0.12.2",
+    "axios": "^1.6.0",
+    "dotenv": "^16.3.1",
+    "node-fetch": "^3.3.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

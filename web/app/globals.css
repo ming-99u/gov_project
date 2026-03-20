@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 스크롤바 숨기기 (카테고리 탭용) */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Claude 생성 HTML 렌더링용 prose 오버라이드 */
+.prose h1 {
+  @apply text-2xl font-bold text-gray-900 mt-8 mb-4;
+}
+.prose h2 {
+  @apply text-xl font-bold text-gray-800 mt-6 mb-3;
+}
+.prose h3 {
+  @apply text-base font-semibold text-gray-800 mt-4 mb-2;
+}
+.prose p {
+  @apply text-gray-700 leading-relaxed mb-4;
+}
+.prose table {
+  @apply w-full border-collapse text-sm mb-6;
+}
+.prose table th {
+  @apply bg-gray-100 px-4 py-2 text-left font-semibold text-gray-700 border border-gray-200;
+}
+.prose table td {
+  @apply px-4 py-2 text-gray-600 border border-gray-200;
+}
+.prose ul {
+  @apply list-disc list-inside space-y-1 mb-4 text-gray-700;
+}
+.prose ol {
+  @apply list-decimal list-inside space-y-1 mb-4 text-gray-700;
+}
+.prose a {
+  @apply text-blue-600 underline hover:text-blue-800;
+}
+.prose svg {
+  @apply w-full h-auto my-6;
+}
+
+/* 광고 슬롯 최소 높이 */
+.adsbygoogle {
+  min-height: 90px;
+}

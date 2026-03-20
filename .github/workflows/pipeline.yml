@@ -1,0 +1,32 @@
+name: 복지알리미 알림 발송 파이프라인
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # 매일 KST 11:00 (UTC 02:00) - 블로그 생성 완료 후 실행
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Poetry 설치
+        run: pip install poetry
+
+      - name: Python 의존성 설치
+        run: poetry install --no-root
+
+      - name: "회원 알림 발송"
+        run: poetry run python scripts/04-notify.py
+        env:
+          AIRTABLE_API_KEY: ${{ secrets.AIRTABLE_API_KEY }}
+          AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+          RESEND_API_KEY:   ${{ secrets.RESEND_API_KEY }}
+          ALIGO_API_KEY:    ${{ secrets.ALIGO_API_KEY }}
+          ALIGO_USER_ID:    ${{ secrets.ALIGO_USER_ID }}
+          ALIGO_SENDER:     ${{ secrets.ALIGO_SENDER }}
