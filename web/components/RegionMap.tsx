@@ -49,9 +49,10 @@ interface Props {
   selected: string;
   onSelect: (filter: string) => void;
   counts?: Record<string, number>;
+  countsLoading?: boolean;
 }
 
-export default function RegionMap({ selected, onSelect, counts = {} }: Props) {
+export default function RegionMap({ selected, onSelect, counts = {}, countsLoading = false }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
@@ -127,7 +128,15 @@ export default function RegionMap({ selected, onSelect, counts = {} }: Props) {
               </span>
 
               {/* 건수 뱃지 */}
-              {count > 0 && (
+              {countsLoading ? (
+                <span
+                  className="absolute -top-1.5 -right-1 w-4 h-4 rounded-full animate-pulse"
+                  style={{
+                    backgroundColor: meta.color,
+                    opacity: 0.45,
+                  }}
+                />
+              ) : count > 0 && (
                 <span
                   className="absolute -top-1.5 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-bold text-white"
                   style={{
