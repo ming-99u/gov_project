@@ -6,6 +6,20 @@ import { fetchAirtable } from "@/lib/airtable";
 
 export const revalidate = 3600;
 
+/** 긁어온 본문HTML에서 실제 내용(div.content)만 추출 후 정리 */
+function extractBodyContent(html: string): string {
+  const match = html.match(/<div[^>]*class=["']content["'][^>]*>([\s\S]*?)<\/div>\s*(?:<!--|<input)/);
+  const raw = match ? match[1].trim() : html;
+
+  // <br> 사이 공백/개행 포함해서 2개 이상이면 단락 구분
+  return raw
+    .replace(/\t+/g, "")
+    .replace(/(<br\s*\/?>[\s\n\r]*){2,}/gi, "</p><p>")
+    .replace(/^/, "<p>")
+    .replace(/$/, "</p>")
+    .trim();
+}
+
 const CATEGORY_COLORS: Record<string, string> = {
   출산: "#e91e8c",
   육아: "#10b981",
@@ -31,7 +45,8 @@ interface PostData {
   시군구?: string;
 }
 
-async function getPost(slug: string): Promise<{ data: PostData; source: string } | null> {
+async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
+  const slug = decodeURIComponent(rawSlug);
   try {
     // 1순위: 블로그포스트 테이블에서 조회
     const postData = await fetchAirtable("블로그포스트", {
@@ -67,11 +82,12 @@ async function getPost(slug: string): Promise<{ data: PostData; source: string }
         시도: f.시도 as string | undefined,
         시군구: f.시군구 as string | undefined,
         메타설명: `${f.지원대상} 대상 ${f.사업명} 지원사업 안내`,
-        본문_HTML: (f.본문HTML as string) || null,
+        본문_HTML: f.본문HTML ? extractBodyContent(f.본문HTML as string) : null,
       },
       source: "program",
     };
-  } catch {
+  } catch (err) {
+    console.error("[getPost] 지원사업 조회 실패:", err);
     return null;
   }
 }

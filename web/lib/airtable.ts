@@ -51,7 +51,7 @@ export async function fetchAirtable(
     options.fields.forEach((f, i) => url.searchParams.set(`fields[${i}]`, f));
   }
 
-  const res = await fetch(url.toString(), { headers: buildHeaders() });
+  const res = await fetch(url.toString(), { headers: buildHeaders(), cache: "no-store" });
   if (!res.ok) {
     const err = await res.text();
     throw new Error(`Airtable fetch error: ${err}`);

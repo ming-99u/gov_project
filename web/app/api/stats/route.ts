@@ -28,6 +28,6 @@ export async function GET() {
 
   return NextResponse.json(
     { total, byCategory, byRegion },
-    { headers: { "Cache-Control": "s-maxage=3600, stale-while-revalidate" } }
+    { headers: { "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=600" } }
   );
 }
