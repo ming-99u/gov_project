@@ -2,6 +2,7 @@
 
 import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
 import ProgramCard from "@/components/ProgramCard";
 import CategoryTabs from "@/components/CategoryTabs";
 import SearchBar from "@/components/SearchBar";
@@ -34,21 +35,97 @@ interface Stats {
 
 export default function HomePage() {
   const { data: session } = useSession();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const programsRef = useRef<HTMLDivElement>(null);
 
-  const [viewMode, setViewMode] = useState<"map" | "submap" | "list">("map");
+  // URL에서 초기 상태 읽기
+  const [viewMode, setViewModeState] = useState<"map" | "submap" | "list">(
+    (searchParams.get("view") as "map" | "submap" | "list") || "map"
+  );
   const [programs, setPrograms] = useState<Program[]>([]);
   const [stats, setStats] = useState<Stats>({ total: 0, byCategory: {} });
   const [statsLoading, setStatsLoading] = useState(true);
-  const [cat, setCat] = useState("전체");
-  const [region, setRegion] = useState("");
-  const [sigungu, setSigungu] = useState("");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("latest");
+  const [cat, setCatState] = useState(searchParams.get("cat") || "전체");
+  const [region, setRegionState] = useState(searchParams.get("region") || "");
+  const [sigungu, setSigunguState] = useState(searchParams.get("sigungu") || "");
+  const [query, setQueryState] = useState(searchParams.get("q") || "");
+  const [sort, setSortState] = useState(searchParams.get("sort") || "latest");
   const [offset, setOffset] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showTip, setShowTip] = useState(true);
+
+  // URL 업데이트 헬퍼 (history 오염 없이 현재 URL만 교체)
+  const updateUrl = useCallback(
+    (
+      newView: string,
+      newRegion: string,
+      newSigungu: string,
+      newCat: string,
+      newQuery: string,
+      newSort: string
+    ) => {
+      const params = new URLSearchParams();
+      if (newView !== "map") params.set("view", newView);
+      if (newRegion) params.set("region", newRegion);
+      if (newSigungu) params.set("sigungu", newSigungu);
+      if (newCat && newCat !== "전체") params.set("cat", newCat);
+      if (newQuery) params.set("q", newQuery);
+      if (newSort && newSort !== "latest") params.set("sort", newSort);
+      const qs = params.toString();
+      router.replace(qs ? `/?${qs}` : "/", { scroll: false });
+    },
+    [router]
+  );
+
+  const setViewMode = useCallback(
+    (v: "map" | "submap" | "list") => {
+      setViewModeState(v);
+      updateUrl(v, region, sigungu, cat, query, sort);
+    },
+    [region, sigungu, cat, query, sort, updateUrl]
+  );
+
+  const setCat = useCallback(
+    (v: string) => {
+      setCatState(v);
+      updateUrl(viewMode, region, sigungu, v, query, sort);
+    },
+    [viewMode, region, sigungu, query, sort, updateUrl]
+  );
+
+  const setRegion = useCallback(
+    (v: string) => {
+      setRegionState(v);
+      updateUrl(viewMode, v, sigungu, cat, query, sort);
+    },
+    [viewMode, sigungu, cat, query, sort, updateUrl]
+  );
+
+  const setSigungu = useCallback(
+    (v: string) => {
+      setSigunguState(v);
+      updateUrl(viewMode, region, v, cat, query, sort);
+    },
+    [viewMode, region, cat, query, sort, updateUrl]
+  );
+
+  const setQuery = useCallback(
+    (v: string) => {
+      setQueryState(v);
+      updateUrl(viewMode, region, sigungu, cat, v, sort);
+    },
+    [viewMode, region, sigungu, cat, sort, updateUrl]
+  );
+
+  const setSort = useCallback(
+    (v: string) => {
+      setSortState(v);
+      updateUrl(viewMode, region, sigungu, cat, query, v);
+    },
+    [viewMode, region, sigungu, cat, query, updateUrl]
+  );
 
   const load = useCallback(
     async (reset = false) => {
@@ -93,42 +170,49 @@ export default function HomePage() {
 
   // 지역(시도) 선택 → 시군구 맵 화면으로 전환
   const handleRegionSelect = (filter: string) => {
-    setRegion(filter);
-    setSigungu("");
+    setRegionState(filter);
+    setSigunguState("");
     if (filter) {
-      setViewMode("submap");
+      setViewModeState("submap");
+      updateUrl("submap", filter, "", cat, query, sort);
     }
   };
 
   // 시군구 선택 → 목록 화면으로 전환
   const handleSigunguSelect = (sg: string) => {
-    setSigungu(sg);
-    setViewMode("list");
+    setSigunguState(sg);
+    setViewModeState("list");
+    updateUrl("list", region, sg, cat, query, sort);
   };
 
   // 해당 시도 전체 보기 (시군구 선택 없이)
   const handleShowRegion = () => {
-    setSigungu("");
-    setViewMode("list");
+    setSigunguState("");
+    setViewModeState("list");
+    updateUrl("list", region, "", cat, query, sort);
   };
 
   // 전체 보기 → 목록 화면으로 전환 (지역 필터 없음)
   const handleShowAll = () => {
-    setRegion("");
-    setSigungu("");
-    setViewMode("list");
+    setRegionState("");
+    setSigunguState("");
+    setViewModeState("list");
+    updateUrl("list", "", "", cat, query, sort);
   };
 
   // 목록 → 지도로 (지역 선택된 경우 submap, 아니면 map)
   const handleBackToMap = () => {
-    setViewMode(region ? "submap" : "map");
+    const newView = region ? "submap" : "map";
+    setViewModeState(newView);
+    updateUrl(newView, region, sigungu, cat, query, sort);
   };
 
   // 시군구 맵 → 전국 지도로 (지역 초기화)
   const handleBackToMainMap = () => {
-    setRegion("");
-    setSigungu("");
-    setViewMode("map");
+    setRegionState("");
+    setSigunguState("");
+    setViewModeState("map");
+    updateUrl("map", "", "", cat, query, sort);
   };
 
   const handleAlertClick = () => {
