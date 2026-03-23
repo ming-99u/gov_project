@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import AdSlot from "@/components/AdSlot";
+import BackButton from "@/components/BackButton";
 import { fetchAirtable } from "@/lib/airtable";
 
 export const revalidate = 3600;
@@ -119,12 +119,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* 뒤로가기 */}
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6"
-        >
-          ← 전체 목록으로
-        </Link>
+        <BackButton />
 
         <div className="flex flex-col lg:flex-row gap-8">
           {/* ── 본문 영역 ── */}
