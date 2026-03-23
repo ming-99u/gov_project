@@ -42,20 +42,11 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
   const cardContent = (
     <article
-      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer transition-all duration-200 group"
-      style={{
-        background: "rgba(255,255,255,0.03)",
-        border: "1px solid rgba(255,255,255,0.07)",
-      }}
+      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer transition-all duration-200 group bg-white border border-slate-100 hover:border-slate-200 hover:shadow-md"
+      style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}
     >
       {/* 상단 컬러 라인 */}
-      <div className="h-px w-full" style={{ background: `linear-gradient(90deg, ${color}88, transparent)` }} />
-
-      {/* 호버 글로우 */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
-        style={{ boxShadow: `inset 0 0 0 1px ${color}30` }}
-      />
+      <div className="h-0.5 w-full" style={{ background: `linear-gradient(90deg, ${color}, ${color}44)` }} />
 
       <div className="p-5 flex flex-col flex-1">
         {/* 카테고리 배지 + 마감 */}
@@ -63,32 +54,32 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           <span
             className="text-xs font-semibold px-2.5 py-1 rounded-full"
             style={{
-              backgroundColor: `${color}20`,
+              backgroundColor: `${color}15`,
               color: color,
-              border: `1px solid ${color}30`,
+              border: `1px solid ${color}25`,
             }}
           >
             {f.카테고리}
           </span>
           {isDeadlineSoon && daysLeft !== null && (
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/20">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-500 border border-red-100">
               D-{daysLeft}
             </span>
           )}
           {!isDeadlineSoon && !isAlwaysOpen && f.마감일 && (
-            <span className="text-xs text-zinc-600 truncate max-w-[110px]">
+            <span className="text-xs text-slate-400 truncate max-w-[110px]">
               {isDateFormat ? `~${f.마감일}` : f.마감일}
             </span>
           )}
           {isAlwaysOpen && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
               상시
             </span>
           )}
         </div>
 
         {/* 사업명 */}
-        <h3 className="font-semibold text-zinc-100 text-sm mb-2 line-clamp-2 leading-snug group-hover:text-white transition-colors">
+        <h3 className="font-semibold text-slate-800 text-sm mb-2 line-clamp-2 leading-snug group-hover:text-slate-900 transition-colors">
           {f.사업명}
         </h3>
 
@@ -100,14 +91,14 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         )}
 
         {/* 지원대상 */}
-        <p className="text-xs text-zinc-500 line-clamp-2 flex-1 leading-relaxed">
+        <p className="text-xs text-slate-500 line-clamp-2 flex-1 leading-relaxed">
           {f.지원대상}
         </p>
 
         {/* 지역 + 화살표 */}
         <div className="mt-4 flex items-center justify-between">
           {(f.시도 || f.시군구) ? (
-            <p className="text-xs text-zinc-600">
+            <p className="text-xs text-slate-400">
               📍 {[f.시도, f.시군구].filter(Boolean).join(" ")}
             </p>
           ) : <span />}

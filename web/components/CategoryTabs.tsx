@@ -3,12 +3,12 @@
 const CATEGORIES = ["전체", "출산", "육아", "청년", "주거", "창업", "기타복지"];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  전체:   "#6b7280",
-  출산:   "#e91e8c",
-  육아:   "#10b981",
-  청년:   "#3b82f6",
-  주거:   "#f59e0b",
-  창업:   "#7c3aed",
+  전체:     "#2563eb",
+  출산:     "#e91e8c",
+  육아:     "#10b981",
+  청년:     "#3b82f6",
+  주거:     "#f59e0b",
+  창업:     "#7c3aed",
   기타복지: "#64748b",
 };
 
@@ -34,14 +34,15 @@ export default function CategoryTabs({ active, onChange, counts }: CategoryTabsP
             style={
               isActive
                 ? {
-                    backgroundColor: `${color}22`,
+                    backgroundColor: `${color}15`,
                     color: color,
-                    border: `1px solid ${color}44`,
+                    border: `1px solid ${color}35`,
+                    fontWeight: 600,
                   }
                 : {
-                    background: "rgba(255,255,255,0.04)",
-                    color: "#71717a",
-                    border: "1px solid rgba(255,255,255,0.07)",
+                    background: "#f8fafc",
+                    color: "#64748b",
+                    border: "1px solid #e2e8f0",
                   }
             }
           >

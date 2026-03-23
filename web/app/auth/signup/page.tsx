@@ -6,14 +6,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 const inputClass = `
-  w-full px-4 py-3 rounded-xl text-sm text-zinc-200 placeholder-zinc-600
-  focus:outline-none focus:ring-1 focus:ring-blue-500/60 transition-all
+  w-full px-4 py-3 rounded-xl text-sm text-slate-800 placeholder-slate-400
+  bg-white border border-slate-200
+  focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400
+  transition-all
 `.trim();
-
-const inputStyle = {
-  background: "rgba(255,255,255,0.05)",
-  border: "1px solid rgba(255,255,255,0.09)",
-} as React.CSSProperties;
 
 export default function SignupPage() {
   const router = useRouter();
@@ -49,26 +46,24 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] flex items-center justify-center p-4 py-12">
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-12">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center">
+          <Link href="/" className="inline-flex items-center gap-2 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
               <span className="text-white text-sm font-bold">복</span>
             </div>
-            <span className="text-lg font-semibold text-zinc-100">복지알리미</span>
+            <span className="text-lg font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">복지알리미</span>
           </Link>
-          <p className="text-zinc-600 text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
+          <p className="text-slate-500 text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
         </div>
 
-        <div className="rounded-2xl p-7 space-y-5"
-          style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-slate-100 shadow-sm">
 
           {/* Google */}
           <button
             onClick={() => signIn("google", { callbackUrl: "/mypage" })}
-            className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition-all"
-            style={{ border: "1px solid rgba(255,255,255,0.09)" }}
+            className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -80,9 +75,9 @@ export default function SignupPage() {
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-white/[0.06]" />
-            <span className="text-xs text-zinc-700">또는 이메일로 가입</span>
-            <div className="flex-1 h-px bg-white/[0.06]" />
+            <div className="flex-1 h-px bg-slate-100" />
+            <span className="text-xs text-slate-400">또는 이메일로 가입</span>
+            <div className="flex-1 h-px bg-slate-100" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -91,47 +86,46 @@ export default function SignupPage() {
               { label: "이름 *",   name: "name",  type: "text",  placeholder: "홍길동" },
             ].map((f) => (
               <div key={f.name}>
-                <label className="block text-xs font-medium text-zinc-500 mb-1.5">{f.label}</label>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">{f.label}</label>
                 <input type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
                   onChange={handleChange} required placeholder={f.placeholder}
-                  className={inputClass} style={inputStyle} />
+                  className={inputClass} />
               </div>
             ))}
 
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">비밀번호 * (8자 이상)</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">비밀번호 * (8자 이상)</label>
               <input type="password" name="password" value={form.password} onChange={handleChange}
-                required placeholder="••••••••" className={inputClass} style={inputStyle} />
+                required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">비밀번호 확인 *</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">비밀번호 확인 *</label>
               <input type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
-                required placeholder="••••••••" className={inputClass} style={inputStyle} />
+                required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1.5">
-                전화번호 <span className="text-zinc-700">(선택 — SMS 알림용)</span>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                전화번호 <span className="text-slate-400 font-normal">(선택 — SMS 알림용)</span>
               </label>
               <input type="tel" name="phone" value={form.phone} onChange={handleChange}
-                placeholder="01012345678" className={inputClass} style={inputStyle} />
+                placeholder="01012345678" className={inputClass} />
             </div>
 
             {error && (
-              <p className="text-xs text-red-400 px-3 py-2.5 rounded-xl"
-                style={{ background: "rgba(239,68,68,0.10)", border: "1px solid rgba(239,68,68,0.20)" }}>
+              <p className="text-xs text-red-600 px-3 py-2.5 rounded-xl bg-red-50 border border-red-100">
                 {error}
               </p>
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors mt-1">
+              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
               {loading ? "가입 중..." : "무료 회원가입"}
             </button>
           </form>
 
-          <p className="text-center text-xs text-zinc-600">
+          <p className="text-center text-xs text-slate-500">
             이미 계정이 있으신가요?{" "}
-            <Link href="/auth/login" className="text-blue-400 hover:text-blue-300 transition-colors">
+            <Link href="/auth/login" className="text-blue-600 hover:text-blue-700 font-medium transition-colors">
               로그인
             </Link>
           </p>
