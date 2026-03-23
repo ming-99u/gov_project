@@ -223,11 +223,11 @@ export default function HomePage() {
   if (viewMode === "map") {
     return (
       <>
-        <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-800 flex flex-col items-center justify-center px-4 py-12">
-          <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
+        <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-800 flex flex-col items-center justify-center px-4 py-10">
+          <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8 lg:gap-14">
 
-            {/* 지도 */}
-            <div className="w-full max-w-[300px] lg:max-w-[320px] flex-shrink-0">
+            {/* 지도 — 크게 */}
+            <div className="w-full max-w-[380px] lg:max-w-[460px] flex-shrink-0">
               <RegionMap
                 selected={region}
                 onSelect={handleRegionSelect}
@@ -236,7 +236,7 @@ export default function HomePage() {
               />
             </div>
 
-            {/* 오른쪽 소개 패널 */}
+            {/* 오른쪽 패널 */}
             <div className="flex-1 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 mb-5">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
@@ -245,57 +245,36 @@ export default function HomePage() {
                 </span>
               </div>
 
-              <h1 className="text-3xl font-extrabold text-white mb-3 leading-tight">
+              <h1 className="text-3xl lg:text-4xl font-extrabold text-white mb-3 leading-tight">
                 우리 지역<br />
                 지원사업 찾기
               </h1>
-              <p className="text-slate-400 text-sm leading-relaxed mb-6">
+              <p className="text-slate-400 text-sm leading-relaxed mb-8">
                 지도에서 지역을 선택하면<br />
                 해당 지역의 지원사업만 모아서 보여드려요
               </p>
 
-              {/* 지역 그룹 범례 */}
-              <div className="grid grid-cols-3 gap-2 mb-6">
-                {Object.entries(GROUP_META).map(([group, meta]) => (
-                  <div
-                    key={group}
-                    className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2.5 py-2 transition-colors"
-                  >
-                    <div
-                      className="w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: meta.color }}
-                    />
-                    <span className="text-[11px] text-white/60 font-medium">
-                      {group}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
               {/* 통계 */}
-              <div className="flex items-center gap-5 mb-8 justify-center lg:justify-start">
+              <div className="flex items-center gap-6 mb-8 justify-center lg:justify-start">
                 <div className="text-center">
-                  <div className="text-2xl font-extrabold text-white">
-                    {stats.total}
+                  <div className="text-3xl font-extrabold text-white">
+                    {statsLoading ? (
+                      <span className="inline-block w-10 h-7 bg-white/10 rounded animate-pulse" />
+                    ) : stats.total}
                   </div>
-                  <div className="text-slate-400 text-xs mt-0.5">전체 사업</div>
+                  <div className="text-slate-400 text-xs mt-1">전체 사업</div>
                 </div>
-                <div className="w-px h-8 bg-white/10" />
+                <div className="w-px h-10 bg-white/10" />
                 <div className="text-center">
-                  <div className="text-2xl font-extrabold text-white">17</div>
-                  <div className="text-slate-400 text-xs mt-0.5">개 지역</div>
-                </div>
-                <div className="w-px h-8 bg-white/10" />
-                <div className="text-center">
-                  <div className="text-2xl font-extrabold text-white">6</div>
-                  <div className="text-slate-400 text-xs mt-0.5">카테고리</div>
+                  <div className="text-3xl font-extrabold text-white">6</div>
+                  <div className="text-slate-400 text-xs mt-1">카테고리</div>
                 </div>
               </div>
 
               {/* 전체 보기 버튼 */}
               <button
                 onClick={handleShowAll}
-                className="w-full lg:w-auto px-8 py-3.5 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm"
+                className="w-full lg:w-auto px-8 py-4 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm"
               >
                 전체 지원사업 보기 →
               </button>

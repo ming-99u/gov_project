@@ -173,24 +173,6 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
         );
       })}
 
-      {/* 범례 */}
-      <div className="absolute bottom-3 left-3 space-y-[5px]">
-        {Object.entries(GROUP_META).map(([group, meta]) => (
-          <div key={group} className="flex items-center gap-1.5">
-            <div
-              className="w-2 h-2 rounded-full flex-shrink-0"
-              style={{ backgroundColor: meta.color }}
-            />
-            <span
-              className="text-[10px] font-medium"
-              style={{ color: "rgba(255,255,255,0.38)" }}
-            >
-              {group}
-            </span>
-          </div>
-        ))}
-      </div>
-
       {/* 안내 문구 */}
       <div
         className="absolute bottom-3 right-3 text-[10px] font-medium"
