@@ -379,20 +379,21 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 지역 필터 */}
-          <LocationFilter
-            region={region}
-            sigungu={sigungu}
-            onRegionChange={setRegion}
-            onSigunguChange={setSigungu}
-          />
-
-          {/* 카테고리 탭 */}
-          <CategoryTabs
-            active={cat}
-            onChange={setCat}
-            counts={stats.byCategory}
-          />
+          {/* 필터 박스 */}
+          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm px-4 py-3 space-y-3">
+            <LocationFilter
+              region={region}
+              sigungu={sigungu}
+              onRegionChange={setRegion}
+              onSigunguChange={setSigungu}
+            />
+            <div className="border-t border-gray-100" />
+            <CategoryTabs
+              active={cat}
+              onChange={setCat}
+              counts={stats.byCategory}
+            />
+          </div>
 
           {/* 정렬 */}
           <div className="flex items-center justify-between">
