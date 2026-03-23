@@ -1,6 +1,6 @@
 "use client";
 
-import { REGIONS, GROUP_META, SIGUNGU_MAP } from "@/components/RegionMap";
+import { REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
 
 interface LocationFilterProps {
   region: string;
@@ -16,81 +16,56 @@ export default function LocationFilter({
   onSigunguChange,
 }: LocationFilterProps) {
   const sigunguList = region ? (SIGUNGU_MAP[region] ?? []) : [];
-  const regionMeta = region
-    ? GROUP_META[REGIONS.find((r) => r.filter === region)?.group ?? "수도권"]
-    : null;
   const regionDisplayName = REGIONS.find((r) => r.filter === region)?.name ?? region;
 
   return (
-    <div className="space-y-2">
-      {/* 시도 선택 */}
-      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-gray-400 text-sm">📍</span>
+
+      {/* 시도 드롭다운 */}
+      <select
+        value={region}
+        onChange={(e) => {
+          onRegionChange(e.target.value);
+          onSigunguChange("");
+        }}
+        className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-slate-300 cursor-pointer text-gray-700"
+      >
+        <option value="">전국</option>
+        {REGIONS.map((r) => (
+          <option key={r.filter} value={r.filter}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+
+      {/* 시군구 드롭다운 (시도 선택 시에만) */}
+      {region && sigunguList.length > 0 && (
+        <>
+          <span className="text-gray-300 text-sm">›</span>
+          <select
+            value={sigungu}
+            onChange={(e) => onSigunguChange(e.target.value)}
+            className="text-sm border border-gray-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-slate-300 cursor-pointer text-gray-700"
+          >
+            <option value="">전체 {regionDisplayName}</option>
+            {sigunguList.map((sg) => (
+              <option key={sg} value={sg}>
+                {sg}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+
+      {/* 초기화 버튼 */}
+      {region && (
         <button
           onClick={() => { onRegionChange(""); onSigunguChange(""); }}
-          className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-            !region
-              ? "bg-slate-800 text-white shadow-sm"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-          }`}
+          className="text-xs text-gray-400 hover:text-gray-600 transition-colors px-1"
         >
-          전국
+          × 초기화
         </button>
-        {REGIONS.map((r) => {
-          const isActive = region === r.filter;
-          const color = GROUP_META[r.group].color;
-          return (
-            <button
-              key={r.filter}
-              onClick={() => {
-                if (region === r.filter) return;
-                onRegionChange(r.filter);
-                onSigunguChange("");
-              }}
-              className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                isActive
-                  ? "text-white shadow-sm"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-              style={isActive ? { backgroundColor: color } : {}}
-            >
-              {r.name}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 시군구 선택 (시도 선택 시에만 표시) */}
-      {region && sigunguList.length > 0 && regionMeta && (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-          <button
-            onClick={() => onSigunguChange("")}
-            className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              !sigungu
-                ? "text-white shadow-sm"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-            }`}
-            style={!sigungu ? { backgroundColor: regionMeta.color } : {}}
-          >
-            전체 {regionDisplayName}
-          </button>
-          {sigunguList.map((sg) => {
-            const isActive = sigungu === sg;
-            return (
-              <button
-                key={sg}
-                onClick={() => onSigunguChange(sg)}
-                className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                  isActive
-                    ? "text-white shadow-sm"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
-                style={isActive ? { backgroundColor: regionMeta.color } : {}}
-              >
-                {sg}
-              </button>
-            );
-          })}
-        </div>
       )}
     </div>
   );
