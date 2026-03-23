@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export interface SigunguItem {
   name: string;
-  x: number; // % from left
+  x: number; // % from left (지도 기준 좌측)
   y: number; // % from top
 }
 
