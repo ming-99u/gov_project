@@ -9,6 +9,7 @@ import AdSlot from "@/components/AdSlot";
 import AlertModal from "@/components/AlertModal";
 import RegionMap, { GROUP_META, REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
 import SigunguMap from "@/components/SigunguMap";
+import LocationFilter from "@/components/LocationFilter";
 
 interface Program {
   id: string;
@@ -319,11 +320,11 @@ export default function HomePage() {
           <div className="max-w-4xl mx-auto flex items-center gap-3">
             <button
               onClick={handleBackToMap}
-              className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm transition-colors"
+              className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm transition-colors flex-shrink-0"
             >
               ← 지도로
             </button>
-            <div className="w-px h-4 bg-white/20" />
+            <div className="w-px h-4 bg-white/20 flex-shrink-0" />
             <span className="text-white font-semibold text-sm">
               {region
                 ? sigungu
@@ -331,17 +332,6 @@ export default function HomePage() {
                   : `📍 ${selectedRegionName}`
                 : "전체 지원사업"}
             </span>
-            {regionCount !== null && (
-              <span className="text-white/50 text-xs">{regionCount}개</span>
-            )}
-            {region && (
-              <button
-                onClick={() => { setRegion(""); setSigungu(""); }}
-                className="ml-auto text-white/40 hover:text-white text-xs transition-colors"
-              >
-                필터 해제 ×
-              </button>
-            )}
           </div>
         </div>
 
@@ -388,6 +378,14 @@ export default function HomePage() {
               )}
             </div>
           </div>
+
+          {/* 지역 필터 */}
+          <LocationFilter
+            region={region}
+            sigungu={sigungu}
+            onRegionChange={setRegion}
+            onSigunguChange={setSigungu}
+          />
 
           {/* 카테고리 탭 */}
           <CategoryTabs
