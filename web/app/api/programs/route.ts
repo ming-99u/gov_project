@@ -8,6 +8,7 @@ export async function GET(req: NextRequest) {
   const cat = searchParams.get("cat") || "전체";
   const q = searchParams.get("q") || "";
   const region = searchParams.get("region") || "";
+  const sigungu = searchParams.get("sigungu") || "";
   const sort = searchParams.get("sort") || "latest";
   const pageSize = Math.min(parseInt(searchParams.get("pageSize") || "30"), 100);
   const offset = searchParams.get("offset") || "";
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
   const conditions: string[] = [statusFilter];
   if (cat && cat !== "전체") conditions.push(`{카테고리}='${cat}'`);
   if (region) conditions.push(`{시도}='${region}'`);
+  if (sigungu) conditions.push(`{시군구}='${sigungu}'`);
   if (q) {
     conditions.push(`OR(FIND('${q}',{사업명}),FIND('${q}',{지원대상}))`);
   }
