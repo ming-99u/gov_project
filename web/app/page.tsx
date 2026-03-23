@@ -335,12 +335,20 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <button
-                onClick={handleShowAll}
-                className="w-full lg:w-auto px-8 py-4 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm shadow-lg"
-              >
-                전체 지원사업 보기 →
-              </button>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  onClick={handleShowAll}
+                  className="flex-1 lg:flex-none px-8 py-4 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm shadow-lg"
+                >
+                  전체 지원사업 보기 →
+                </button>
+                <a
+                  href="/calculator"
+                  className="flex-1 lg:flex-none px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold rounded-2xl transition-colors text-sm text-center backdrop-blur-sm"
+                >
+                  ✅ 내 자격 진단하기
+                </a>
+              </div>
             </div>
           </div>
         </main>
@@ -421,6 +429,21 @@ export default function HomePage() {
               )}
             </div>
           </div>
+
+          {/* 자격 진단 배너 */}
+          <a
+            href="/calculator"
+            className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-colors group"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="text-lg">✅</span>
+              <div>
+                <p className="text-sm font-semibold text-blue-800">내가 받을 수 있는 사업 한번에 확인하기</p>
+                <p className="text-xs text-blue-500">소득·가구원 수 입력 → 해당 지원사업 자동 매칭</p>
+              </div>
+            </div>
+            <span className="text-blue-400 text-sm group-hover:translate-x-0.5 transition-transform flex-shrink-0">→</span>
+          </a>
 
           {/* 필터 박스 */}
           <div className="bg-white rounded-2xl px-4 py-3 space-y-3 border border-slate-100 shadow-sm">

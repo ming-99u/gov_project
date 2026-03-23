@@ -6,7 +6,6 @@ import {
   YEAR,
   BASE_MONTHLY_INCOME,
   HEALTH_INSURANCE_WORKER_RATE,
-  LONG_TERM_CARE_RATE,
   PROGRAMS,
   type AgeGroup,
   type SpecialCondition,
