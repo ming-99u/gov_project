@@ -2,51 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-/* 스크롤바 숨기기 (카테고리 탭용) */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* ── 다크 베이스 ────────────────────────────── */
+:root {
+  --bg:        #09090b;
+  --surface:   #111113;
+  --border:    rgba(255,255,255,0.08);
+  --border-md: rgba(255,255,255,0.12);
+  --text:      #fafafa;
+  --muted:     #71717a;
+  --accent:    #3b82f6;
 }
 
-/* Claude 생성 HTML 렌더링용 prose 오버라이드 */
+html, body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── 스크롤바 ────────────────────────────────── */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* ── 글로벌 셀렉트 다크 ──────────────────────── */
+select {
+  color-scheme: dark;
+}
+
+/* ── prose (Claude 생성 HTML) — 다크 버전 ──── */
 .prose h1 {
-  @apply text-2xl font-bold text-gray-900 mt-8 mb-4;
+  @apply text-2xl font-bold mt-8 mb-4;
+  color: #fafafa;
 }
 .prose h2 {
-  @apply text-xl font-bold text-gray-800 mt-6 mb-3;
+  @apply text-xl font-bold mt-6 mb-3;
+  color: #e4e4e7;
 }
 .prose h3 {
-  @apply text-base font-semibold text-gray-800 mt-4 mb-2;
+  @apply text-base font-semibold mt-4 mb-2;
+  color: #d4d4d8;
 }
 .prose p {
-  @apply text-gray-700 leading-relaxed mb-4;
+  @apply leading-relaxed mb-4;
+  color: #a1a1aa;
 }
 .prose table {
   @apply w-full border-collapse text-sm mb-6;
 }
 .prose table th {
-  @apply bg-gray-100 px-4 py-2 text-left font-semibold text-gray-700 border border-gray-200;
+  @apply px-4 py-2 text-left font-semibold;
+  background: rgba(255,255,255,0.06);
+  color: #d4d4d8;
+  border: 1px solid rgba(255,255,255,0.08);
 }
 .prose table td {
-  @apply px-4 py-2 text-gray-600 border border-gray-200;
+  @apply px-4 py-2;
+  color: #a1a1aa;
+  border: 1px solid rgba(255,255,255,0.06);
 }
 .prose ul {
-  @apply list-disc list-inside space-y-1 mb-4 text-gray-700;
+  @apply list-disc list-inside space-y-1 mb-4;
+  color: #a1a1aa;
 }
 .prose ol {
-  @apply list-decimal list-inside space-y-1 mb-4 text-gray-700;
+  @apply list-decimal list-inside space-y-1 mb-4;
+  color: #a1a1aa;
 }
 .prose a {
-  @apply text-blue-600 underline hover:text-blue-800;
+  @apply text-blue-400 underline;
 }
+.prose a:hover { color: #60a5fa; }
 .prose svg {
   @apply w-full h-auto my-6;
 }
 
-/* 광고 슬롯 최소 높이 */
-.adsbygoogle {
-  min-height: 90px;
+/* ── 글래스 카드 유틸 ───────────────────────── */
+.glass {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
 }
+.glass-hover:hover {
+  background: rgba(255,255,255,0.07);
+  border-color: rgba(255,255,255,0.14);
+}
+
+/* ── 광고 슬롯 ──────────────────────────────── */
+.adsbygoogle { min-height: 90px; }

@@ -41,7 +41,7 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="bg-gray-50 text-gray-900 antialiased" suppressHydrationWarning>
+      <body className="bg-[#09090b] text-zinc-50 antialiased" suppressHydrationWarning>
         <SessionProvider session={session}>
           {/* 내비게이션 */}
           <NavBar />
@@ -50,12 +50,12 @@ export default async function RootLayout({
           {children}
 
           {/* 푸터 */}
-          <footer className="bg-white border-t border-gray-100 mt-16 py-8">
-            <div className="max-w-4xl mx-auto px-4 text-center">
-              <p className="text-sm text-gray-400">
+          <footer className="border-t border-white/[0.06] mt-16 py-10">
+            <div className="max-w-5xl mx-auto px-4 text-center">
+              <p className="text-sm text-zinc-500">
                 © 2025 복지알리미 — 매일 최신 정부지원사업 자동 업데이트
               </p>
-              <p className="text-xs text-gray-300 mt-1">
+              <p className="text-xs text-zinc-700 mt-1">
                 본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
               </p>
             </div>
