@@ -7,7 +7,8 @@ import CategoryTabs from "@/components/CategoryTabs";
 import SearchBar from "@/components/SearchBar";
 import AdSlot from "@/components/AdSlot";
 import AlertModal from "@/components/AlertModal";
-import RegionMap, { GROUP_META, REGIONS } from "@/components/RegionMap";
+import RegionMap, { GROUP_META, REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
+import SigunguMap from "@/components/SigunguMap";
 
 interface Program {
   id: string;
@@ -34,10 +35,13 @@ export default function HomePage() {
   const { data: session } = useSession();
   const programsRef = useRef<HTMLDivElement>(null);
 
+  const [viewMode, setViewMode] = useState<"map" | "submap" | "list">("map");
   const [programs, setPrograms] = useState<Program[]>([]);
   const [stats, setStats] = useState<Stats>({ total: 0, byCategory: {} });
+  const [statsLoading, setStatsLoading] = useState(true);
   const [cat, setCat] = useState("전체");
   const [region, setRegion] = useState("");
+  const [sigungu, setSigungu] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("latest");
   const [offset, setOffset] = useState<string | null>(null);
@@ -53,6 +57,7 @@ export default function HomePage() {
         q: query,
         sort,
         ...(region ? { region } : {}),
+        ...(sigungu ? { sigungu } : {}),
         ...(reset ? {} : { offset: offset || "" }),
       });
       const res = await fetch(`/api/programs?${params}`);
@@ -64,27 +69,65 @@ export default function HomePage() {
       setLoading(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cat, query, sort, region]
+    [cat, query, sort, region, sigungu]
   );
 
+  // 목록 모드일 때만 프로그램 로드
   useEffect(() => {
-    load(true);
+    if (viewMode === "list") {
+      load(true);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, query, sort, region]);
+  }, [cat, query, sort, region, sigungu, viewMode]);
 
   useEffect(() => {
+    setStatsLoading(true);
     fetch("/api/stats")
       .then((r) => r.json())
-      .then(setStats);
+      .then((data) => {
+        setStats(data);
+        setStatsLoading(false);
+      });
   }, []);
 
+  // 지역(시도) 선택 → 시군구 맵 화면으로 전환
   const handleRegionSelect = (filter: string) => {
     setRegion(filter);
+    setSigungu("");
     if (filter) {
-      setTimeout(() => {
-        programsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 100);
+      setViewMode("submap");
     }
+  };
+
+  // 시군구 선택 → 목록 화면으로 전환
+  const handleSigunguSelect = (sg: string) => {
+    setSigungu(sg);
+    setViewMode("list");
+  };
+
+  // 해당 시도 전체 보기 (시군구 선택 없이)
+  const handleShowRegion = () => {
+    setSigungu("");
+    setViewMode("list");
+  };
+
+  // 전체 보기 → 목록 화면으로 전환 (지역 필터 없음)
+  const handleShowAll = () => {
+    setRegion("");
+    setSigungu("");
+    setViewMode("list");
+  };
+
+  // 목록 → 지도로 (지역 선택된 경우 submap, 아니면 map)
+  const handleBackToMap = () => {
+    setViewMode(region ? "submap" : "map");
+  };
+
+  // 시군구 맵 → 전국 지도로 (지역 초기화)
+  const handleBackToMainMap = () => {
+    setRegion("");
+    setSigungu("");
+    setViewMode("map");
   };
 
   const handleAlertClick = () => {
@@ -95,7 +138,6 @@ export default function HomePage() {
     }
   };
 
-  // 선택된 지역 표시명
   const selectedRegionName =
     REGIONS.find((r) => r.filter === region)?.name ?? region;
 
@@ -103,140 +145,208 @@ export default function HomePage() {
     ? (stats.byRegion?.[region] ?? programs.length)
     : null;
 
+  const sigunguList = region ? (SIGUNGU_MAP[region] ?? []) : [];
+
+  const selectedRegionMeta = region
+    ? GROUP_META[REGIONS.find((r) => r.filter === region)?.group ?? "수도권"]
+    : null;
+
+  // ── 시군구 맵 화면 ──
+  if (viewMode === "submap" && region && selectedRegionMeta) {
+    return (
+      <>
+        <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-800 flex flex-col items-center justify-center px-4 py-12">
+          <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
+
+            {/* 시군구 맵 */}
+            <div className="w-full max-w-[300px] lg:max-w-[320px] flex-shrink-0">
+              <SigunguMap
+                region={region}
+                color={selectedRegionMeta.color}
+                glow={selectedRegionMeta.glow}
+                regionDisplayName={selectedRegionName}
+                onSelect={handleSigunguSelect}
+                onBack={handleBackToMainMap}
+                onShowAll={handleShowRegion}
+              />
+            </div>
+
+            {/* 오른쪽 안내 패널 */}
+            <div className="flex-1 text-center lg:text-left">
+              <button
+                onClick={handleBackToMainMap}
+                className="text-white/40 hover:text-white/80 text-xs transition-colors mb-4 block"
+              >
+                ← 전체 지도로
+              </button>
+
+              <div
+                className="inline-block px-3 py-1 rounded-full text-xs font-bold mb-4"
+                style={{ backgroundColor: selectedRegionMeta.color, color: "#fff" }}
+              >
+                {selectedRegionName}
+              </div>
+
+              <h2 className="text-2xl font-extrabold text-white mb-2 leading-tight">
+                세부 지역을<br />선택하세요
+              </h2>
+              <p className="text-slate-400 text-sm leading-relaxed mb-6">
+                지도에서 시·군·구를 선택하면<br />
+                해당 지역의 지원사업만 모아볼 수 있어요
+              </p>
+
+              {/* 전체 시도 보기 */}
+              <button
+                onClick={handleShowRegion}
+                className="w-full lg:w-auto px-8 py-3.5 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm mb-3"
+              >
+                전체 {selectedRegionName} 보기 →
+              </button>
+
+              {/* 시군구 수 안내 */}
+              <p className="text-slate-500 text-xs">
+                {sigunguList.length}개 시·군·구
+              </p>
+            </div>
+          </div>
+        </main>
+
+        {showAlertModal && (
+          <AlertModal onClose={() => setShowAlertModal(false)} />
+        )}
+      </>
+    );
+  }
+
+  // ── 전국 지도 화면 ──
+  if (viewMode === "map") {
+    return (
+      <>
+        <main className="min-h-screen bg-gradient-to-b from-slate-950 to-slate-800 flex flex-col items-center justify-center px-4 py-12">
+          <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
+
+            {/* 지도 */}
+            <div className="w-full max-w-[300px] lg:max-w-[320px] flex-shrink-0">
+              <RegionMap
+                selected={region}
+                onSelect={handleRegionSelect}
+                counts={stats.byRegion ?? {}}
+                countsLoading={statsLoading}
+              />
+            </div>
+
+            {/* 오른쪽 소개 패널 */}
+            <div className="flex-1 text-center lg:text-left">
+              <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 mb-5">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                <span className="text-blue-300 text-xs font-semibold tracking-wide">
+                  매일 자동 업데이트
+                </span>
+              </div>
+
+              <h1 className="text-3xl font-extrabold text-white mb-3 leading-tight">
+                우리 지역<br />
+                지원사업 찾기
+              </h1>
+              <p className="text-slate-400 text-sm leading-relaxed mb-6">
+                지도에서 지역을 선택하면<br />
+                해당 지역의 지원사업만 모아서 보여드려요
+              </p>
+
+              {/* 지역 그룹 범례 */}
+              <div className="grid grid-cols-3 gap-2 mb-6">
+                {Object.entries(GROUP_META).map(([group, meta]) => (
+                  <div
+                    key={group}
+                    className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2.5 py-2 transition-colors"
+                  >
+                    <div
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: meta.color }}
+                    />
+                    <span className="text-[11px] text-white/60 font-medium">
+                      {group}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* 통계 */}
+              <div className="flex items-center gap-5 mb-8 justify-center lg:justify-start">
+                <div className="text-center">
+                  <div className="text-2xl font-extrabold text-white">
+                    {stats.total}
+                  </div>
+                  <div className="text-slate-400 text-xs mt-0.5">전체 사업</div>
+                </div>
+                <div className="w-px h-8 bg-white/10" />
+                <div className="text-center">
+                  <div className="text-2xl font-extrabold text-white">17</div>
+                  <div className="text-slate-400 text-xs mt-0.5">개 지역</div>
+                </div>
+                <div className="w-px h-8 bg-white/10" />
+                <div className="text-center">
+                  <div className="text-2xl font-extrabold text-white">6</div>
+                  <div className="text-slate-400 text-xs mt-0.5">카테고리</div>
+                </div>
+              </div>
+
+              {/* 전체 보기 버튼 */}
+              <button
+                onClick={handleShowAll}
+                className="w-full lg:w-auto px-8 py-3.5 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm"
+              >
+                전체 지원사업 보기 →
+              </button>
+            </div>
+          </div>
+        </main>
+
+        {showAlertModal && (
+          <AlertModal onClose={() => setShowAlertModal(false)} />
+        )}
+      </>
+    );
+  }
+
+  // ── 목록 화면 ──
   return (
     <>
       <main className="min-h-screen bg-gray-50">
 
-        {/* ── 지역 지도 히어로 섹션 ── */}
-        <section className="bg-gradient-to-b from-slate-950 to-slate-800 py-10 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-14">
-
-              {/* 지도 */}
-              <div className="w-full max-w-[260px] lg:max-w-[280px] flex-shrink-0">
-                <RegionMap
-                  selected={region}
-                  onSelect={handleRegionSelect}
-                  counts={stats.byRegion ?? {}}
-                />
-              </div>
-
-              {/* 텍스트 패널 */}
-              <div className="flex-1 text-center lg:text-left">
-                {/* 서비스명 */}
-                <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 mb-5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-                  <span className="text-blue-300 text-xs font-semibold tracking-wide">
-                    매일 자동 업데이트
-                  </span>
-                </div>
-
-                <h1 className="text-3xl font-extrabold text-white mb-3 leading-tight">
-                  우리 지역<br />
-                  지원사업 찾기
-                </h1>
-                <p className="text-slate-400 text-sm leading-relaxed mb-6">
-                  지도에서 지역을 선택하면<br />
-                  해당 지역의 지원사업만 모아서 보여드려요
-                </p>
-
-                {/* 지역 그룹 범례 카드 */}
-                <div className="grid grid-cols-3 gap-2 mb-6">
-                  {Object.entries(GROUP_META).map(([group, meta]) => (
-                    <div
-                      key={group}
-                      className="flex items-center gap-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-2.5 py-2 transition-colors"
-                    >
-                      <div
-                        className="w-2 h-2 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: meta.color }}
-                      />
-                      <span className="text-[11px] text-white/60 font-medium">
-                        {group}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* 선택된 지역 정보 / 통계 */}
-                {region ? (
-                  <div
-                    className="rounded-2xl p-4 border"
-                    style={{
-                      backgroundColor: `${
-                        GROUP_META[
-                          REGIONS.find((r) => r.filter === region)?.group ??
-                            "수도권"
-                        ].color
-                      }18`,
-                      borderColor: `${
-                        GROUP_META[
-                          REGIONS.find((r) => r.filter === region)?.group ??
-                            "수도권"
-                        ].color
-                      }40`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-white font-bold text-base">
-                        📍 {selectedRegionName}
-                      </span>
-                      <button
-                        onClick={() => handleRegionSelect("")}
-                        className="text-white/50 hover:text-white text-xs transition-colors"
-                      >
-                        전체 보기 ×
-                      </button>
-                    </div>
-                    <p className="text-white/60 text-sm">
-                      {regionCount !== null ? `${regionCount}개` : "—"} 지원사업
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-5">
-                    <div className="text-center">
-                      <div className="text-2xl font-extrabold text-white">
-                        {stats.total}
-                      </div>
-                      <div className="text-slate-400 text-xs mt-0.5">전체 사업</div>
-                    </div>
-                    <div className="w-px h-8 bg-white/10" />
-                    <div className="text-center">
-                      <div className="text-2xl font-extrabold text-white">17</div>
-                      <div className="text-slate-400 text-xs mt-0.5">개 지역</div>
-                    </div>
-                    <div className="w-px h-8 bg-white/10" />
-                    <div className="text-center">
-                      <div className="text-2xl font-extrabold text-white">6</div>
-                      <div className="text-slate-400 text-xs mt-0.5">카테고리</div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 프로그램 목록 ── */}
-        <div ref={programsRef} className="max-w-4xl mx-auto px-4 py-6 space-y-4">
-
-          {/* 선택된 지역 배너 */}
-          {region && (
-            <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 shadow-sm">
-              <span className="text-sm font-semibold text-gray-800">
-                📍 {selectedRegionName} 지원사업
-              </span>
-              {regionCount !== null && (
-                <span className="text-xs text-gray-400">{regionCount}개</span>
-              )}
+        {/* 목록 헤더 */}
+        <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-4">
+          <div className="max-w-4xl mx-auto flex items-center gap-3">
+            <button
+              onClick={handleBackToMap}
+              className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm transition-colors"
+            >
+              ← 지도로
+            </button>
+            <div className="w-px h-4 bg-white/20" />
+            <span className="text-white font-semibold text-sm">
+              {region
+                ? sigungu
+                  ? `📍 ${selectedRegionName} › ${sigungu}`
+                  : `📍 ${selectedRegionName}`
+                : "전체 지원사업"}
+            </span>
+            {regionCount !== null && (
+              <span className="text-white/50 text-xs">{regionCount}개</span>
+            )}
+            {region && (
               <button
-                onClick={() => handleRegionSelect("")}
-                className="ml-auto text-xs text-gray-400 hover:text-gray-700 transition-colors"
+                onClick={() => { setRegion(""); setSigungu(""); }}
+                className="ml-auto text-white/40 hover:text-white text-xs transition-colors"
               >
-                ✕ 지역 필터 해제
+                필터 해제 ×
               </button>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
+
+        {/* 프로그램 목록 */}
+        <div ref={programsRef} className="max-w-4xl mx-auto px-4 py-6 space-y-4">
 
           {/* 검색 + 알림 버튼 */}
           <div className="flex gap-3">
@@ -347,16 +457,18 @@ export default function HomePage() {
               </div>
               <p className="text-lg font-medium">
                 {region
-                  ? `${selectedRegionName} 지원사업이 아직 없습니다`
+                  ? sigungu
+                    ? `${selectedRegionName} ${sigungu} 지원사업이 아직 없습니다`
+                    : `${selectedRegionName} 지원사업이 아직 없습니다`
                   : "검색 결과가 없습니다"}
               </p>
               <p className="text-sm mt-1">
                 {region ? (
                   <button
-                    onClick={() => handleRegionSelect("")}
+                    onClick={handleBackToMap}
                     className="text-blue-500 hover:underline"
                   >
-                    전체 지역 보기 →
+                    지도로 돌아가기 →
                   </button>
                 ) : (
                   "다른 키워드로 검색해보세요"
