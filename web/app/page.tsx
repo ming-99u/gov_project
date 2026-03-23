@@ -376,19 +376,19 @@ export default function HomePage() {
   // ── 목록 화면 ──
   return (
     <>
-      <main className="min-h-screen bg-gray-50">
+      <main className="min-h-screen bg-[#09090b]">
 
         {/* 목록 헤더 */}
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 px-4 py-4">
-          <div className="max-w-4xl mx-auto flex items-center gap-3">
+        <div className="border-b border-white/[0.06] px-4 py-3" style={{ background: "rgba(255,255,255,0.02)" }}>
+          <div className="max-w-5xl mx-auto flex items-center gap-3">
             <button
               onClick={handleBackToMap}
-              className="flex items-center gap-1.5 text-white/70 hover:text-white text-sm transition-colors flex-shrink-0"
+              className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-200 text-xs transition-colors flex-shrink-0"
             >
               ← 지도로
             </button>
-            <div className="w-px h-4 bg-white/20 flex-shrink-0" />
-            <span className="text-white font-semibold text-sm">
+            <div className="w-px h-3.5 bg-white/10 flex-shrink-0" />
+            <span className="text-zinc-300 font-medium text-sm">
               {region
                 ? sigungu
                   ? `📍 ${selectedRegionName} › ${sigungu}`
@@ -399,40 +399,50 @@ export default function HomePage() {
         </div>
 
         {/* 프로그램 목록 */}
-        <div ref={programsRef} className="max-w-4xl mx-auto px-4 py-6 space-y-4">
+        <div ref={programsRef} className="max-w-5xl mx-auto px-4 py-6 space-y-4">
 
           {/* 검색 + 알림 버튼 */}
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <div className="flex-1">
               <SearchBar value={query} onChange={setQuery} />
             </div>
             <div className="relative flex-shrink-0">
               <button
                 onClick={handleAlertClick}
-                className="flex items-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors h-full"
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors h-full"
+                style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
               >
-                🔔 알림 설정
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                알림 설정
               </button>
 
               {!session && showTip && (
-                <div className="absolute left-full top-0 ml-3 w-56 z-30">
-                  <div className="absolute -left-1.5 top-4 w-3 h-3 bg-blue-500 rotate-45 rounded-sm" />
-                  <div className="bg-blue-500 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-xl text-xs leading-relaxed">
+                <div className="absolute right-0 top-full mt-2 w-56 z-30">
+                  <div
+                    className="rounded-2xl px-4 py-3 shadow-2xl text-xs leading-relaxed"
+                    style={{
+                      background: "#1a1a2e",
+                      border: "1px solid rgba(59,130,246,0.3)",
+                      boxShadow: "0 8px 32px rgba(59,130,246,0.15)",
+                    }}
+                  >
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowTip(false); }}
-                      className="float-right -mr-1 ml-2 opacity-60 hover:opacity-100 text-lg leading-none"
+                      className="float-right -mr-1 ml-2 text-zinc-600 hover:text-zinc-300 text-base leading-none"
                     >
                       ×
                     </button>
-                    <p className="font-semibold text-sm mb-1">📬 맞춤 알림 받기</p>
-                    <p className="opacity-90 leading-5">
-                      관심 카테고리·키워드를 설정하면<br />
-                      새 지원사업 등록 시 이메일·SMS로<br />
-                      바로 알려드려요!
+                    <p className="font-semibold text-sm mb-1 text-zinc-100">📬 맞춤 알림 받기</p>
+                    <p className="text-zinc-400 leading-5">
+                      카테고리·키워드 설정 시<br />
+                      이메일·SMS로 바로 알림
                     </p>
                     <button
                       onClick={handleAlertClick}
-                      className="mt-3 w-full py-2 bg-white text-blue-600 rounded-xl font-bold text-xs hover:bg-blue-50 transition-colors"
+                      className="mt-3 w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-xs transition-colors"
                     >
                       무료로 시작하기 →
                     </button>
@@ -443,14 +453,17 @@ export default function HomePage() {
           </div>
 
           {/* 필터 박스 */}
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm px-4 py-3 space-y-3">
+          <div
+            className="rounded-2xl px-4 py-3 space-y-3"
+            style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
+          >
             <LocationFilter
               region={region}
               sigungu={sigungu}
               onRegionChange={setRegion}
               onSigunguChange={setSigungu}
             />
-            <div className="border-t border-gray-100" />
+            <div className="border-t border-white/[0.06]" />
             <CategoryTabs
               active={cat}
               onChange={setCat}
@@ -460,13 +473,14 @@ export default function HomePage() {
 
           {/* 정렬 */}
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">
+            <p className="text-xs text-zinc-600">
               {loading ? "검색 중..." : `${programs.length}개의 지원사업`}
             </p>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none"
+              className="text-xs rounded-lg px-3 py-1.5 focus:outline-none text-zinc-400"
+              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
             >
               <option value="latest">최신순</option>
               <option value="name">이름순</option>
@@ -474,7 +488,7 @@ export default function HomePage() {
           </div>
 
           {/* 카드 그리드 */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {programs.map((p, i) => (
               <Fragment key={p.id}>
                 <ProgramCard data={p} />
@@ -489,11 +503,12 @@ export default function HomePage() {
 
           {/* 로딩 스켈레톤 */}
           {loading && programs.length === 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="bg-white rounded-2xl h-64 animate-pulse border border-gray-100"
+                  className="rounded-2xl h-52 animate-pulse"
+                  style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}
                 />
               ))}
             </div>
@@ -504,7 +519,8 @@ export default function HomePage() {
             <div className="text-center">
               <button
                 onClick={() => load()}
-                className="px-8 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                className="px-8 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors"
+                style={{ border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)" }}
               >
                 더 보기
               </button>
@@ -513,27 +529,22 @@ export default function HomePage() {
 
           {/* 결과 없음 */}
           {!loading && programs.length === 0 && (
-            <div className="text-center py-16 text-gray-400">
-              <div className="text-4xl mb-4">
-                {region ? "📍" : "🔍"}
-              </div>
-              <p className="text-lg font-medium">
+            <div className="text-center py-20">
+              <div className="text-4xl mb-4 opacity-30">{region ? "📍" : "🔍"}</div>
+              <p className="text-base font-medium text-zinc-500">
                 {region
                   ? sigungu
                     ? `${selectedRegionName} ${sigungu} 지원사업이 아직 없습니다`
                     : `${selectedRegionName} 지원사업이 아직 없습니다`
                   : "검색 결과가 없습니다"}
               </p>
-              <p className="text-sm mt-1">
+              <p className="text-sm mt-2">
                 {region ? (
-                  <button
-                    onClick={handleBackToMap}
-                    className="text-blue-500 hover:underline"
-                  >
+                  <button onClick={handleBackToMap} className="text-blue-400 hover:text-blue-300 transition-colors">
                     지도로 돌아가기 →
                   </button>
                 ) : (
-                  "다른 키워드로 검색해보세요"
+                  <span className="text-zinc-600">다른 키워드로 검색해보세요</span>
                 )}
               </p>
             </div>

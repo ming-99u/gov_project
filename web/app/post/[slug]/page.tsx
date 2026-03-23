@@ -116,81 +116,78 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const hasBlogContent = !!post.본문_HTML;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#09090b]">
       <div className="max-w-5xl mx-auto px-4 py-8">
-        {/* 뒤로가기 */}
         <BackButton />
 
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 영역 ── */}
           <article className="flex-1 min-w-0 space-y-4">
             <AdSlot slot="post-top" />
 
             {hasBlogContent ? (
-              /* 블로그 HTML 렌더링 */
               <div
-                className="prose prose-lg max-w-none bg-white rounded-2xl p-6 shadow-sm"
+                className="prose prose-lg max-w-none rounded-2xl p-6"
+                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}
                 dangerouslySetInnerHTML={{ __html: post.본문_HTML! }}
               />
             ) : (
-              /* 폴백: 지원사업 데이터를 직접 포맷 */
-              <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-                {/* 히어로 헤더 */}
+              <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                {/* 히어로 */}
                 <div
-                  className="p-8 text-white"
-                  style={{ background: `linear-gradient(135deg, ${color}ee, ${color}aa)` }}
+                  className="p-8 text-white relative overflow-hidden"
+                  style={{ background: `linear-gradient(135deg, ${color}33, ${color}18)` }}
                 >
-                  <span className="text-xs font-bold bg-white/20 px-3 py-1 rounded-full">
+                  <div className="absolute inset-0 opacity-10"
+                    style={{ background: `radial-gradient(circle at 80% 50%, ${color}, transparent 60%)` }} />
+                  <span
+                    className="text-xs font-semibold px-2.5 py-1 rounded-full relative"
+                    style={{ backgroundColor: `${color}30`, color, border: `1px solid ${color}40` }}
+                  >
                     {post.카테고리}
                   </span>
-                  <h1 className="text-2xl font-bold mt-3 mb-4 leading-snug">
+                  <h1 className="text-2xl font-bold mt-3 mb-4 leading-snug text-zinc-100 relative">
                     {post.제목}
                   </h1>
                   {post.지원금액 && (
-                    <div className="bg-white/20 inline-block px-4 py-2 rounded-xl">
-                      <p className="text-sm opacity-80">지원금액</p>
-                      <p className="font-bold text-lg">{post.지원금액}</p>
+                    <div className="inline-block px-4 py-2 rounded-xl relative" style={{ background: "rgba(255,255,255,0.10)" }}>
+                      <p className="text-xs text-white/60">지원금액</p>
+                      <p className="font-bold text-lg text-white">{post.지원금액}</p>
                     </div>
                   )}
                 </div>
 
-                <div className="p-6 space-y-6">
-                  {/* 지원 대상 */}
+                <div className="p-6 space-y-5">
                   {post.지원대상 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-bold text-gray-900 text-lg mb-3">
-                        <span
-                          className="w-1 h-5 rounded-full inline-block"
-                          style={{ backgroundColor: color }}
-                        />
+                      <h2 className="flex items-center gap-2 font-semibold text-zinc-200 text-base mb-3">
+                        <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         지원 대상
                       </h2>
-                      <div className="bg-gray-50 rounded-xl p-4 text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                      <div className="rounded-xl p-4 text-sm text-zinc-400 leading-relaxed whitespace-pre-line"
+                        style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
                         {post.지원대상}
                       </div>
                     </section>
                   )}
 
-                  {/* 신청 방법 */}
                   {post.신청방법 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-bold text-gray-900 text-lg mb-3">
-                        <span
-                          className="w-1 h-5 rounded-full inline-block"
-                          style={{ backgroundColor: color }}
-                        />
+                      <h2 className="flex items-center gap-2 font-semibold text-zinc-200 text-base mb-3">
+                        <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         신청 방법
                       </h2>
                       <div className="space-y-2">
                         {post.신청방법.split(/\n|(?=\d+\.)/).filter(Boolean).map((step, i) => (
-                          <div key={i} className="flex items-start gap-3 bg-gray-50 rounded-xl p-3">
+                          <div key={i} className="flex items-start gap-3 rounded-xl p-3"
+                            style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)" }}>
                             <span
-                              className="flex-shrink-0 w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5"
-                              style={{ backgroundColor: color }}
+                              className="flex-shrink-0 w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5"
+                              style={{ backgroundColor: `${color}40`, color }}
                             >
                               {i + 1}
                             </span>
-                            <p className="text-sm text-gray-700 leading-relaxed">
+                            <p className="text-sm text-zinc-400 leading-relaxed">
                               {step.replace(/^\d+\.\s*/, "").trim()}
                             </p>
                           </div>
@@ -199,34 +196,34 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     </section>
                   )}
 
-                  {/* 마감일 */}
                   {post.마감일 && post.마감일 !== "상시" ? (
-                    <div className="flex items-center gap-3 p-4 bg-amber-50 rounded-xl border border-amber-100">
+                    <div className="flex items-center gap-3 p-4 rounded-xl"
+                      style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.20)" }}>
                       <span className="text-xl">📅</span>
                       <div>
-                        <p className="text-xs text-amber-600 font-medium">신청 마감일</p>
-                        <p className="font-bold text-amber-800">{post.마감일}</p>
+                        <p className="text-xs text-amber-500 font-medium">신청 마감일</p>
+                        <p className="font-semibold text-amber-300">{post.마감일}</p>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3 p-4 bg-green-50 rounded-xl border border-green-100">
+                    <div className="flex items-center gap-3 p-4 rounded-xl"
+                      style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.20)" }}>
                       <span className="text-xl">✅</span>
                       <div>
-                        <p className="text-xs text-green-600 font-medium">신청 기간</p>
-                        <p className="font-bold text-green-800">상시 신청 가능</p>
+                        <p className="text-xs text-emerald-500 font-medium">신청 기간</p>
+                        <p className="font-semibold text-emerald-300">상시 신청 가능</p>
                       </div>
                     </div>
                   )}
 
                   <AdSlot slot="post-mid" />
 
-                  {/* CTA */}
                   {post.공식URL && (
                     <a
                       href={post.공식URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block w-full text-center py-4 rounded-2xl text-white font-bold text-base hover:opacity-90 transition-opacity"
+                      className="block w-full text-center py-4 rounded-2xl text-white font-semibold text-sm hover:opacity-90 transition-opacity"
                       style={{ backgroundColor: color }}
                     >
                       공식 사이트에서 신청하기 →
@@ -236,18 +233,15 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </div>
             )}
 
-            {/* 블로그 HTML이 있을 때도 맨 아래 CTA 버튼 */}
             {hasBlogContent && post.공식URL && (
-              <div
-                className="rounded-2xl p-6 text-center"
-                style={{ backgroundColor: `${color}15` }}
-              >
-                <p className="text-sm text-gray-600 mb-3">지금 바로 신청하세요!</p>
+              <div className="rounded-2xl p-6 text-center"
+                style={{ background: `${color}0f`, border: `1px solid ${color}25` }}>
+                <p className="text-sm text-zinc-500 mb-3">지금 바로 신청하세요!</p>
                 <a
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-8 py-3 rounded-xl text-white font-bold hover:opacity-90 transition-opacity"
+                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity"
                   style={{ backgroundColor: color }}
                 >
                   공식 사이트 바로가기 →
@@ -255,7 +249,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </div>
             )}
 
-            {/* JSON-LD */}
             <script
               type="application/ld+json"
               dangerouslySetInnerHTML={{
@@ -271,39 +264,41 @@ export default async function PostPage({ params }: { params: { slug: string } })
           </article>
 
           {/* ── 사이드바 ── */}
-          <aside className="lg:w-72 space-y-4">
+          <aside className="lg:w-64 space-y-4">
             <div
-              className="bg-white rounded-2xl shadow-sm p-5 border-t-4"
-              style={{ borderColor: color }}
+              className="rounded-2xl p-5"
+              style={{
+                background: "rgba(255,255,255,0.03)",
+                border: `1px solid rgba(255,255,255,0.07)`,
+                borderTop: `2px solid ${color}`,
+              }}
             >
               <span
-                className="text-xs font-bold px-2.5 py-1 rounded-full text-white mb-3 inline-block"
-                style={{ backgroundColor: color }}
+                className="text-xs font-semibold px-2.5 py-1 rounded-full mb-3 inline-block"
+                style={{ backgroundColor: `${color}20`, color, border: `1px solid ${color}30` }}
               >
                 {post.카테고리}
               </span>
-              <h2 className="font-bold text-gray-900 text-base mb-4 leading-snug">
-                {post.제목}
-              </h2>
+              <h2 className="font-semibold text-zinc-200 text-sm mb-4 leading-snug">{post.제목}</h2>
 
               {post.지원금액 && (
-                <div className="mb-3 pb-3 border-b border-gray-100">
-                  <p className="text-xs text-gray-500 mb-1">지원금액</p>
-                  <p className="font-bold" style={{ color }}>{post.지원금액}</p>
+                <div className="mb-3 pb-3 border-b border-white/[0.06]">
+                  <p className="text-xs text-zinc-600 mb-1">지원금액</p>
+                  <p className="font-semibold text-sm" style={{ color }}>{post.지원금액}</p>
                 </div>
               )}
 
               {post.지원대상 && (
                 <div className="mb-4">
-                  <p className="text-xs text-gray-500 mb-1">지원대상</p>
-                  <p className="text-sm text-gray-700 line-clamp-3">{post.지원대상}</p>
+                  <p className="text-xs text-zinc-600 mb-1">지원대상</p>
+                  <p className="text-xs text-zinc-400 line-clamp-3 leading-relaxed">{post.지원대상}</p>
                 </div>
               )}
 
               {(post.시도 || post.시군구) && (
-                <div className="mb-3 pb-3 border-b border-gray-100">
-                  <p className="text-xs text-gray-500 mb-1">지역</p>
-                  <p className="text-sm text-gray-700">
+                <div className="mb-3 pb-3 border-b border-white/[0.06]">
+                  <p className="text-xs text-zinc-600 mb-1">지역</p>
+                  <p className="text-xs text-zinc-400">
                     📍 {[post.시도, post.시군구].filter(Boolean).join(" ")}
                   </p>
                 </div>
@@ -311,12 +306,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
               {post.마감일 && post.마감일 !== "상시" ? (
                 <div className="mb-4">
-                  <p className="text-xs text-gray-500 mb-1">마감일</p>
-                  <p className="text-sm font-medium text-red-600">{post.마감일}</p>
+                  <p className="text-xs text-zinc-600 mb-1">마감일</p>
+                  <p className="text-xs font-medium text-red-400">{post.마감일}</p>
                 </div>
               ) : (
                 <div className="mb-4">
-                  <span className="text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
                     상시 신청
                   </span>
                 </div>
@@ -327,7 +322,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block w-full text-center py-3 rounded-xl text-white font-semibold text-sm hover:opacity-90 transition-opacity"
+                  className="block w-full text-center py-2.5 rounded-xl text-white font-semibold text-sm hover:opacity-90 transition-opacity"
                   style={{ backgroundColor: color }}
                 >
                   신청하기 →
