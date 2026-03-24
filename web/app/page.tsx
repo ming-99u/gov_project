@@ -50,7 +50,9 @@ export default function HomePage() {
   const [sigungu, setSigunguState] = useState(searchParams.get("sigungu") || "");
   const [query, setQueryState] = useState(searchParams.get("q") || "");
   const [sort, setSortState] = useState(searchParams.get("sort") || "latest");
-  const [offset, setOffset] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [pageOffsets, setPageOffsets] = useState<string[]>([]);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showTip, setShowTip] = useState(true);
@@ -118,22 +120,30 @@ export default function HomePage() {
   );
 
   const load = useCallback(
-    async (reset = false) => {
+    async (targetPage: number, offsets: string[]) => {
       setLoading(true);
+      const pageOffset = targetPage === 0 ? "" : (offsets[targetPage - 1] ?? "");
       const params = new URLSearchParams({
         cat,
         q: query,
         sort,
+        pageSize: "9",
         ...(region ? { region } : {}),
         ...(sigungu ? { sigungu } : {}),
-        ...(reset ? {} : { offset: offset || "" }),
+        ...(pageOffset ? { offset: pageOffset } : {}),
       });
       const res = await fetch(`/api/programs?${params}`);
       const data = await res.json();
-      setPrograms((prev) =>
-        reset ? data.records : [...prev, ...data.records]
-      );
-      setOffset(data.offset || null);
+      setPrograms(data.records);
+      setHasNextPage(!!data.offset);
+      if (data.offset) {
+        setPageOffsets((prev) => {
+          const next = [...prev];
+          next[targetPage] = data.offset;
+          return next;
+        });
+      }
+      setPage(targetPage);
       setLoading(false);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,7 +152,10 @@ export default function HomePage() {
 
   useEffect(() => {
     if (viewMode === "list") {
-      load(true);
+      setPage(0);
+      setPageOffsets([]);
+      setHasNextPage(false);
+      load(0, []);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cat, query, sort, region, sigungu, viewMode]);
@@ -301,7 +314,7 @@ export default function HomePage() {
         <main className="min-h-screen bg-gradient-to-br from-[#FAF8F5] via-[#F5EBE0] to-[#EDE0CF] flex flex-col items-center justify-center px-4 py-10">
           <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8 lg:gap-14">
 
-            <div className="w-full max-w-[380px] lg:max-w-[460px] flex-shrink-0">
+            <div className="w-full max-w-[460px] lg:max-w-[560px] flex-shrink-0">
               <RegionMap
                 selected={region}
                 onSelect={handleRegionSelect}
@@ -466,7 +479,7 @@ export default function HomePage() {
           {/* 정렬 */}
           <div className="flex items-center justify-between">
             <p className="text-xs text-stone-400">
-              {loading ? "검색 중..." : `${programs.length}개의 지원사업`}
+              {loading ? "검색 중..." : programs.length > 0 ? `${page + 1}페이지 · ${programs.length}개` : ""}
             </p>
             <select
               value={sort}
@@ -504,14 +517,25 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* 더 보기 버튼 */}
-          {offset && !loading && (
-            <div className="text-center">
+          {/* 페이지네이션 */}
+          {!loading && programs.length > 0 && (
+            <div className="flex items-center justify-center gap-2 pt-2">
               <button
-                onClick={() => load()}
-                className="px-8 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:text-stone-800 bg-white border border-stone-200 hover:border-stone-300 transition-all shadow-sm"
+                onClick={() => { load(page - 1, pageOffsets); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                disabled={page === 0}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-medium bg-white border border-[#E8DDD2] text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
               >
-                더 보기
+                ← 이전
+              </button>
+              <span className="text-sm font-semibold text-stone-700 px-4 py-2.5 bg-white rounded-xl border border-[#F0EBE3] shadow-sm min-w-[56px] text-center">
+                {page + 1}
+              </span>
+              <button
+                onClick={() => { load(page + 1, pageOffsets); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                disabled={!hasNextPage}
+                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-medium bg-white border border-[#E8DDD2] text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
+              >
+                다음 →
               </button>
             </div>
           )}
