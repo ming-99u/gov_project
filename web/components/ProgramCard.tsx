@@ -3,12 +3,12 @@
 import Link from "next/link";
 
 const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#e91e8c",
-  육아: "#10b981",
-  청년: "#3b82f6",
-  주거: "#f59e0b",
-  창업: "#7c3aed",
-  기타복지: "#64748b",
+  출산: "#c0506a",
+  육아: "#5a8a5a",
+  청년: "#4a7a9a",
+  주거: "#c49030",
+  창업: "#7a4a80",
+  기타복지: "#7a6050",
 };
 
 interface ProgramCardProps {
@@ -42,7 +42,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
   const cardContent = (
     <article
-      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer transition-all duration-200 group bg-white border border-slate-100 hover:border-slate-200 hover:shadow-md"
+      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer transition-all duration-200 group bg-white border border-stone-100 hover:border-stone-200 hover:shadow-md"
       style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}
     >
       {/* 상단 컬러 라인 */}
@@ -62,24 +62,24 @@ export default function ProgramCard({ data }: ProgramCardProps) {
             {f.카테고리}
           </span>
           {isDeadlineSoon && daysLeft !== null && (
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-500 border border-red-100">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100">
               D-{daysLeft}
             </span>
           )}
           {!isDeadlineSoon && !isAlwaysOpen && f.마감일 && (
-            <span className="text-xs text-slate-400 truncate max-w-[110px]">
+            <span className="text-xs text-stone-400 truncate max-w-[110px]">
               {isDateFormat ? `~${f.마감일}` : f.마감일}
             </span>
           )}
           {isAlwaysOpen && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
               상시
             </span>
           )}
         </div>
 
         {/* 사업명 */}
-        <h3 className="font-semibold text-slate-800 text-sm mb-2 line-clamp-2 leading-snug group-hover:text-slate-900 transition-colors">
+        <h3 className="font-semibold text-stone-800 text-sm mb-2 line-clamp-2 leading-snug group-hover:text-stone-900 transition-colors">
           {f.사업명}
         </h3>
 
@@ -91,14 +91,14 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         )}
 
         {/* 지원대상 */}
-        <p className="text-xs text-slate-500 line-clamp-2 flex-1 leading-relaxed">
+        <p className="text-xs text-stone-500 line-clamp-2 flex-1 leading-relaxed">
           {f.지원대상}
         </p>
 
         {/* 지역 + 화살표 */}
         <div className="mt-4 flex items-center justify-between">
           {(f.시도 || f.시군구) ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-stone-400">
               📍 {[f.시도, f.시군구].filter(Boolean).join(" ")}
             </p>
           ) : <span />}
