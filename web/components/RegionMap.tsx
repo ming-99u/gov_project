@@ -11,12 +11,12 @@ export interface RegionItem {
 }
 
 export const GROUP_META = {
-  수도권: { color: "#6366f1", glow: "rgba(99,102,241,0.55)" },
-  강원:   { color: "#10b981", glow: "rgba(16,185,129,0.55)" },
-  충청:   { color: "#f59e0b", glow: "rgba(245,158,11,0.55)"  },
-  전라:   { color: "#a855f7", glow: "rgba(168,85,247,0.55)"  },
-  경상:   { color: "#ef4444", glow: "rgba(239,68,68,0.55)"   },
-  제주:   { color: "#06b6d4", glow: "rgba(6,182,212,0.55)"   },
+  수도권: { color: "#b06040", glow: "rgba(176,96,64,0.45)" },
+  강원:   { color: "#5a8a5a", glow: "rgba(90,138,90,0.45)" },
+  충청:   { color: "#c49030", glow: "rgba(196,144,48,0.45)" },
+  전라:   { color: "#8a5a80", glow: "rgba(138,90,128,0.45)" },
+  경상:   { color: "#b04848", glow: "rgba(176,72,72,0.45)"  },
+  제주:   { color: "#4a8a8a", glow: "rgba(74,138,138,0.45)" },
 } as const;
 
 export const REGIONS: RegionItem[] = [
@@ -79,17 +79,17 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
     <div className="relative w-full" style={{ paddingBottom: "112%" }}>
       {/* 배경 */}
       <div className="absolute inset-0 rounded-3xl overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#e8d5c0] via-[#dfc5a8] to-[#d4b490]" />
         {/* dot grid */}
         <div
-          className="absolute inset-0 opacity-[0.06]"
+          className="absolute inset-0 opacity-[0.12]"
           style={{
-            backgroundImage: "radial-gradient(circle, #ffffff 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(circle, #7c5c4e 1px, transparent 1px)",
             backgroundSize: "22px 22px",
           }}
         />
         {/* 상단 빛 번짐 */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-blue-500/10 rounded-full blur-3xl" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-amber-300/20 rounded-full blur-3xl" />
       </div>
 
       {/* 지역 버블 */}
@@ -125,9 +125,9 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
                 height: 44,
                 backgroundColor: active
                   ? meta.color
-                  : "rgba(255,255,255,0.07)",
+                  : "rgba(255,255,255,0.55)",
                 border: `2px solid ${
-                  active ? meta.color : "rgba(255,255,255,0.16)"
+                  active ? meta.color : "rgba(124,92,78,0.25)"
                 }`,
                 boxShadow: isSelected
                   ? `0 0 0 3px ${meta.glow}, 0 0 18px ${meta.glow}, 0 0 36px ${meta.glow}`
@@ -140,7 +140,7 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
               <span
                 className="text-[11px] font-bold leading-none select-none"
                 style={{
-                  color: active ? "#fff" : "rgba(255,255,255,0.55)",
+                  color: active ? "#fff" : "rgba(92,61,36,0.75)",
                   transition: "color 0.2s ease",
                 }}
               >
@@ -161,7 +161,7 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
                   className="absolute -top-1.5 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-bold text-white"
                   style={{
                     backgroundColor: meta.color,
-                    border: "1.5px solid rgba(0,0,0,0.35)",
+                    border: "1.5px solid rgba(255,255,255,0.6)",
                     opacity: active ? 1 : 0.65,
                   }}
                 >
@@ -176,7 +176,7 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
       {/* 안내 문구 */}
       <div
         className="absolute bottom-3 right-3 text-[10px] font-medium"
-        style={{ color: "rgba(255,255,255,0.25)" }}
+        style={{ color: "rgba(124,92,78,0.4)" }}
       >
         tap to filter
       </div>
