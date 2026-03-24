@@ -9,7 +9,6 @@ import SearchBar from "@/components/SearchBar";
 import AdSlot from "@/components/AdSlot";
 import AlertModal from "@/components/AlertModal";
 import RegionMap, { GROUP_META, REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
-import SigunguMap from "@/components/SigunguMap";
 import LocationFilter from "@/components/LocationFilter";
 
 interface Program {
@@ -75,14 +74,6 @@ export default function HomePage() {
       router.replace(qs ? `/?${qs}` : "/", { scroll: false });
     },
     [router]
-  );
-
-  const setViewMode = useCallback(
-    (v: "map" | "submap" | "list") => {
-      setViewModeState(v);
-      updateUrl(v, region, sigungu, cat, query, sort);
-    },
-    [region, sigungu, cat, query, sort, updateUrl]
   );
 
   const setCat = useCallback(
@@ -223,26 +214,15 @@ export default function HomePage() {
     ? GROUP_META[REGIONS.find((r) => r.filter === region)?.group ?? "수도권"]
     : null;
 
-  // ── 시군구 맵 화면 ──
+  // ── 시군구 목록 화면 ──
   if (viewMode === "submap" && region && selectedRegionMeta) {
     return (
       <>
         <main className="min-h-screen bg-gradient-to-br from-[#0c1f3d] via-[#1a3461] to-[#1e3f72] flex flex-col items-center justify-center px-4 py-12">
-          <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
+          <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-start gap-10 lg:gap-16">
 
-            <div className="w-full max-w-[300px] lg:max-w-[320px] flex-shrink-0">
-              <SigunguMap
-                region={region}
-                color={selectedRegionMeta.color}
-                glow={selectedRegionMeta.glow}
-                regionDisplayName={selectedRegionName}
-                onSelect={handleSigunguSelect}
-                onBack={handleBackToMainMap}
-                onShowAll={handleShowRegion}
-              />
-            </div>
-
-            <div className="flex-1 text-center lg:text-left">
+            {/* 왼쪽: 시군구 목록 */}
+            <div className="w-full lg:w-64 flex-shrink-0">
               <button
                 onClick={handleBackToMainMap}
                 className="text-white/50 hover:text-white/90 text-xs transition-colors mb-4 block"
@@ -257,21 +237,38 @@ export default function HomePage() {
                 {selectedRegionName}
               </div>
 
+              <div className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
+                <button
+                  onClick={handleShowRegion}
+                  className="w-full text-left px-4 py-2.5 rounded-xl text-white font-bold text-sm transition-colors border"
+                  style={{
+                    backgroundColor: `${selectedRegionMeta.color}33`,
+                    borderColor: selectedRegionMeta.color,
+                  }}
+                >
+                  전체 {selectedRegionName}
+                </button>
+                {sigunguList.map((sg) => (
+                  <button
+                    key={sg}
+                    onClick={() => handleSigunguSelect(sg)}
+                    className="w-full text-left px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-sm transition-colors border border-transparent hover:border-white/20"
+                  >
+                    {sg}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 오른쪽: 안내 */}
+            <div className="flex-1 text-center lg:text-left">
               <h2 className="text-2xl font-extrabold text-white mb-2 leading-tight">
                 세부 지역을<br />선택하세요
               </h2>
               <p className="text-blue-200/70 text-sm leading-relaxed mb-6">
-                지도에서 시·군·구를 선택하면<br />
+                시·군·구를 선택하면<br />
                 해당 지역의 지원사업만 모아볼 수 있어요
               </p>
-
-              <button
-                onClick={handleShowRegion}
-                className="w-full lg:w-auto px-8 py-3.5 bg-white text-slate-900 font-bold rounded-2xl hover:bg-slate-100 transition-colors text-sm mb-3 shadow-lg"
-              >
-                전체 {selectedRegionName} 보기 →
-              </button>
-
               <p className="text-blue-200/50 text-xs">
                 {sigunguList.length}개 시·군·구
               </p>
@@ -342,12 +339,6 @@ export default function HomePage() {
                 >
                   전체 지원사업 보기 →
                 </button>
-                <a
-                  href="/calculator"
-                  className="flex-1 lg:flex-none px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold rounded-2xl transition-colors text-sm text-center backdrop-blur-sm"
-                >
-                  ✅ 내 자격 진단하기
-                </a>
               </div>
             </div>
           </div>
