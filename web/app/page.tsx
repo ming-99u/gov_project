@@ -312,9 +312,9 @@ export default function HomePage() {
     return (
       <>
         <main className="min-h-screen bg-gradient-to-br from-[#FAF8F5] via-[#F5EBE0] to-[#EDE0CF] flex flex-col items-center justify-center px-4 py-10">
-          <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8 lg:gap-14">
+          <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8 lg:gap-16">
 
-            <div className="w-full max-w-[460px] lg:max-w-[560px] flex-shrink-0">
+            <div className="w-full max-w-[460px] lg:max-w-[540px] flex-shrink-0">
               <RegionMap
                 selected={region}
                 onSelect={handleRegionSelect}
@@ -324,46 +324,80 @@ export default function HomePage() {
             </div>
 
             <div className="flex-1 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 bg-amber-100 rounded-full px-3 py-1 mb-5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                <span className="text-amber-700 text-xs font-semibold tracking-wide">
-                  매일 자동 업데이트
+              {/* 라이브 배지 */}
+              <div className="inline-flex items-center gap-2 bg-white/70 backdrop-blur-sm border border-amber-200/60 rounded-full px-3.5 py-1.5 mb-6 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse flex-shrink-0" />
+                <span className="text-amber-700 text-xs font-semibold" style={{ letterSpacing: "-0.01em" }}>
+                  매일 오전 자동 업데이트
                 </span>
               </div>
 
-              <h1 className="text-3xl lg:text-4xl font-extrabold text-stone-800 mb-3 leading-tight">
+              <h1
+                className="text-[2.4rem] lg:text-5xl font-extrabold text-stone-900 mb-4 leading-[1.1]"
+                style={{ letterSpacing: "-0.04em" }}
+              >
                 우리 지역<br />
-                지원사업 찾기
+                <span style={{ color: "#8B5E3C" }}>지원사업</span> 찾기
               </h1>
-              <p className="text-stone-500 text-sm leading-relaxed mb-8">
+              <p className="text-stone-500 text-sm leading-relaxed mb-8" style={{ letterSpacing: "-0.01em" }}>
                 지도에서 지역을 선택하면<br />
                 해당 지역의 지원사업만 모아서 보여드려요
               </p>
 
-              <div className="flex items-center gap-6 mb-8 justify-center lg:justify-start">
-                <div className="text-center">
-                  <div className="text-3xl font-extrabold text-stone-800">
+              {/* 통계 */}
+              <div className="flex items-center gap-5 mb-8 justify-center lg:justify-start">
+                <div className="text-center lg:text-left">
+                  <div
+                    className="text-3xl font-extrabold text-stone-900 tabular-nums"
+                    style={{ letterSpacing: "-0.04em" }}
+                  >
                     {statsLoading ? (
-                      <span className="inline-block w-10 h-7 bg-stone-200 rounded animate-pulse" />
-                    ) : stats.total}
+                      <span className="inline-block w-12 h-8 bg-stone-200 rounded-lg animate-pulse" />
+                    ) : stats.total.toLocaleString()}
                   </div>
-                  <div className="text-stone-400 text-xs mt-1">전체 사업</div>
+                  <div className="text-stone-400 text-xs mt-0.5 font-medium">개의 지원사업</div>
                 </div>
                 <div className="w-px h-10 bg-stone-200" />
-                <div className="text-center">
-                  <div className="text-3xl font-extrabold text-stone-800">6</div>
-                  <div className="text-stone-400 text-xs mt-1">카테고리</div>
+                <div className="text-center lg:text-left">
+                  <div
+                    className="text-3xl font-extrabold text-stone-900"
+                    style={{ letterSpacing: "-0.04em" }}
+                  >6</div>
+                  <div className="text-stone-400 text-xs mt-0.5 font-medium">개 카테고리</div>
+                </div>
+                <div className="w-px h-10 bg-stone-200" />
+                <div className="text-center lg:text-left">
+                  <div
+                    className="text-3xl font-extrabold text-stone-900"
+                    style={{ letterSpacing: "-0.04em" }}
+                  >17</div>
+                  <div className="text-stone-400 text-xs mt-0.5 font-medium">개 시·도</div>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  onClick={handleShowAll}
-                  className="flex-1 lg:flex-none px-8 py-4 bg-stone-800 text-white font-bold rounded-2xl hover:bg-stone-700 transition-colors text-sm shadow-lg"
-                >
-                  전체 지원사업 보기 →
-                </button>
-              </div>
+              {/* CTA */}
+              <button
+                onClick={handleShowAll}
+                className="inline-flex items-center gap-2 px-7 py-3.5 text-white font-bold rounded-2xl text-sm transition-all duration-200 group"
+                style={{
+                  background: "linear-gradient(135deg, #292524 0%, #1C1917 100%)",
+                  boxShadow: "0 4px 14px rgba(0,0,0,0.18), 0 1px 3px rgba(0,0,0,0.1)",
+                  letterSpacing: "-0.02em",
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "0 6px 20px rgba(0,0,0,0.22), 0 2px 6px rgba(0,0,0,0.12)";
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 14px rgba(0,0,0,0.18), 0 1px 3px rgba(0,0,0,0.1)";
+                }}
+              >
+                전체 지원사업 보기
+                <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </button>
             </div>
           </div>
         </main>
@@ -381,20 +415,29 @@ export default function HomePage() {
       <main className="min-h-screen bg-[#FAF8F5]">
 
         {/* 목록 헤더 */}
-        <div className="bg-white border-b border-[#F0EBE3] px-4 py-3">
+        <div className="bg-white/80 backdrop-blur-sm border-b border-[#F0EBE3] px-4 py-3">
           <div className="max-w-5xl mx-auto flex items-center gap-3">
             <button
               onClick={handleBackToMap}
-              className="flex items-center gap-1.5 text-stone-400 hover:text-stone-700 text-xs transition-colors flex-shrink-0"
+              className="inline-flex items-center gap-1.5 text-stone-400 hover:text-stone-700 text-xs transition-colors flex-shrink-0 font-medium"
+              style={{ letterSpacing: "-0.01em" }}
             >
-              ← 지도로
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              지도
             </button>
-            <div className="w-px h-3.5 bg-stone-200 flex-shrink-0" />
-            <span className="text-stone-700 font-medium text-sm">
+            <svg className="w-3 h-3 text-stone-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+            <span
+              className="text-stone-700 font-semibold text-sm"
+              style={{ letterSpacing: "-0.02em" }}
+            >
               {region
                 ? sigungu
-                  ? `📍 ${selectedRegionName} › ${sigungu}`
-                  : `📍 ${selectedRegionName}`
+                  ? `${selectedRegionName} · ${sigungu}`
+                  : selectedRegionName
                 : "전체 지원사업"}
             </span>
           </div>
@@ -410,13 +453,14 @@ export default function HomePage() {
             <div className="relative flex-shrink-0">
               <button
                 onClick={handleAlertClick}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium text-stone-600 hover:text-stone-800 bg-white border border-stone-200 hover:border-stone-300 transition-all h-full shadow-sm"
+                className="flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white border border-[#E8DDD2] hover:border-[#D6CABF] transition-all h-full shadow-sm"
+                style={{ letterSpacing: "-0.01em" }}
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
+                <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
                     d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
-                알림 설정
+                알림
               </button>
 
               {!session && showTip && (
@@ -448,16 +492,41 @@ export default function HomePage() {
           {/* 자격 진단 배너 */}
           <a
             href="/calculator"
-            className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100 hover:bg-amber-100 transition-colors group"
+            className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border transition-all duration-200 group"
+            style={{
+              background: "linear-gradient(135deg, #FFFBF0 0%, #FFF8E6 100%)",
+              borderColor: "#F5DFA0",
+              boxShadow: "0 1px 3px rgba(196,144,48,0.08)",
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(196,144,48,0.14)";
+              (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 3px rgba(196,144,48,0.08)";
+              (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+            }}
           >
-            <div className="flex items-center gap-2.5">
-              <span className="text-lg">✅</span>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <svg className="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+              </div>
               <div>
-                <p className="text-sm font-semibold text-amber-800">내가 받을 수 있는 사업 한번에 확인하기</p>
-                <p className="text-xs text-amber-600">소득·가구원 수 입력 → 해당 지원사업 자동 매칭</p>
+                <p
+                  className="text-sm font-bold text-amber-900"
+                  style={{ letterSpacing: "-0.02em" }}
+                >내가 받을 수 있는 지원사업 확인하기</p>
+                <p className="text-xs text-amber-700 mt-0.5" style={{ letterSpacing: "-0.01em" }}>
+                  소득·가구원 수 입력 → 해당 지원사업 자동 매칭
+                </p>
               </div>
             </div>
-            <span className="text-amber-400 text-sm group-hover:translate-x-0.5 transition-transform flex-shrink-0">→</span>
+            <svg className="w-4 h-4 text-amber-500 group-hover:translate-x-0.5 transition-transform duration-200 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
           </a>
 
           {/* 필터 박스 */}

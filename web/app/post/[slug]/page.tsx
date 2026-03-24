@@ -20,12 +20,12 @@ function extractBodyContent(html: string): string {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#e91e8c",
-  육아: "#10b981",
-  청년: "#3b82f6",
-  주거: "#f59e0b",
-  창업: "#7c3aed",
-  기타복지: "#64748b",
+  출산: "#C0506A",
+  육아: "#5A8A5A",
+  청년: "#4A7A9A",
+  주거: "#C49030",
+  창업: "#7A4A80",
+  기타복지: "#7A6050",
 };
 
 interface PostData {
@@ -113,7 +113,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const hasBlogContent = !!post.본문_HTML;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#FAF8F5]">
       <div className="max-w-5xl mx-auto px-4 py-8">
         <BackButton />
 
@@ -124,11 +124,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {hasBlogContent ? (
               <div
-                className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-slate-100 shadow-sm"
+                className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[#F0EBE3] shadow-sm"
                 dangerouslySetInnerHTML={{ __html: post.본문_HTML! }}
               />
             ) : (
-              <div className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm">
+              <div className="bg-white rounded-2xl overflow-hidden border border-[#F0EBE3] shadow-sm">
                 {/* 히어로 */}
                 <div
                   className="p-8 relative overflow-hidden"
@@ -142,12 +142,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   >
                     {post.카테고리}
                   </span>
-                  <h1 className="text-2xl font-bold mb-4 leading-snug text-slate-900 relative">
+                  <h1 className="text-2xl font-bold mb-4 leading-snug text-stone-900 relative">
                     {post.제목}
                   </h1>
                   {post.지원금액 && (
-                    <div className="inline-block px-4 py-2 rounded-xl relative bg-white border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400">지원금액</p>
+                    <div className="inline-block px-4 py-2 rounded-xl relative bg-white border border-[#F0EBE3] shadow-sm">
+                      <p className="text-xs text-stone-400">지원금액</p>
                       <p className="font-bold text-lg" style={{ color }}>{post.지원금액}</p>
                     </div>
                   )}
@@ -156,11 +156,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 <div className="p-6 space-y-5">
                   {post.지원대상 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-semibold text-slate-800 text-base mb-3">
+                      <h2 className="flex items-center gap-2 font-semibold text-stone-800 text-base mb-3">
                         <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         지원 대상
                       </h2>
-                      <div className="rounded-xl p-4 text-sm text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-100">
+                      <div className="rounded-xl p-4 text-sm text-stone-600 leading-relaxed whitespace-pre-line bg-[#FAF8F5] border border-[#F0EBE3]">
                         {post.지원대상}
                       </div>
                     </section>
@@ -168,20 +168,20 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
                   {post.신청방법 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-semibold text-slate-800 text-base mb-3">
+                      <h2 className="flex items-center gap-2 font-semibold text-stone-800 text-base mb-3">
                         <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         신청 방법
                       </h2>
                       <div className="space-y-2">
                         {post.신청방법.split(/\n|(?=\d+\.)/).filter(Boolean).map((step, i) => (
-                          <div key={i} className="flex items-start gap-3 rounded-xl p-3 bg-slate-50 border border-slate-100">
+                          <div key={i} className="flex items-start gap-3 rounded-xl p-3 bg-[#FAF8F5] border border-[#F0EBE3]">
                             <span
                               className="flex-shrink-0 w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5"
                               style={{ backgroundColor: color }}
                             >
                               {i + 1}
                             </span>
-                            <p className="text-sm text-slate-600 leading-relaxed">
+                            <p className="text-sm text-stone-600 leading-relaxed">
                               {step.replace(/^\d+\.\s*/, "").trim()}
                             </p>
                           </div>
@@ -226,7 +226,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             )}
 
             {hasBlogContent && post.공식URL && (
-              <div className="rounded-2xl p-6 text-center bg-white border border-slate-100 shadow-sm"
+              <div className="rounded-2xl p-6 text-center bg-white border border-[#F0EBE3] shadow-sm"
                 style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-slate-500 mb-3">지금 바로 신청하세요!</p>
                 <a
@@ -258,7 +258,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           {/* ── 사이드바 ── */}
           <aside className="lg:w-64 space-y-4">
             <div
-              className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm"
+              className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm"
               style={{ borderTop: `3px solid ${color}` }}
             >
               <span
@@ -267,26 +267,26 @@ export default async function PostPage({ params }: { params: { slug: string } })
               >
                 {post.카테고리}
               </span>
-              <h2 className="font-semibold text-slate-800 text-sm mb-4 leading-snug">{post.제목}</h2>
+              <h2 className="font-semibold text-stone-800 text-sm mb-4 leading-snug">{post.제목}</h2>
 
               {post.지원금액 && (
-                <div className="mb-3 pb-3 border-b border-slate-100">
-                  <p className="text-xs text-slate-400 mb-1">지원금액</p>
+                <div className="mb-3 pb-3 border-b border-[#F0EBE3]">
+                  <p className="text-xs text-stone-400 mb-1">지원금액</p>
                   <p className="font-semibold text-sm" style={{ color }}>{post.지원금액}</p>
                 </div>
               )}
 
               {post.지원대상 && (
                 <div className="mb-4">
-                  <p className="text-xs text-slate-400 mb-1">지원대상</p>
-                  <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">{post.지원대상}</p>
+                  <p className="text-xs text-stone-400 mb-1">지원대상</p>
+                  <p className="text-xs text-stone-500 line-clamp-3 leading-relaxed">{post.지원대상}</p>
                 </div>
               )}
 
               {(post.시도 || post.시군구) && (
-                <div className="mb-3 pb-3 border-b border-slate-100">
-                  <p className="text-xs text-slate-400 mb-1">지역</p>
-                  <p className="text-xs text-slate-500">
+                <div className="mb-3 pb-3 border-b border-[#F0EBE3]">
+                  <p className="text-xs text-stone-400 mb-1">지역</p>
+                  <p className="text-xs text-stone-500">
                     📍 {[post.시도, post.시군구].filter(Boolean).join(" ")}
                   </p>
                 </div>
@@ -294,12 +294,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
               {post.마감일 && post.마감일 !== "상시" ? (
                 <div className="mb-4">
-                  <p className="text-xs text-slate-400 mb-1">마감일</p>
-                  <p className="text-xs font-medium text-red-500">{post.마감일}</p>
+                  <p className="text-xs text-stone-400 mb-1">마감일</p>
+                  <p className="text-xs font-medium text-rose-500">{post.마감일}</p>
                 </div>
               ) : (
                 <div className="mb-4">
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
                     상시 신청
                   </span>
                 </div>

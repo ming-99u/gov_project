@@ -42,82 +42,106 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
   const cardContent = (
     <article
-      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer bg-white border border-[#F0EBE3] hover:border-[#E8DDD2] transition-all duration-200 group"
-      style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.04), 0 2px 6px rgba(0,0,0,0.03)" }}
+      className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer bg-white border border-[#F0EBE3] group"
+      style={{
+        boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03)",
+        transition: "border-color 0.2s ease, box-shadow 0.22s ease, transform 0.22s ease",
+      }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
-        (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 12px rgba(0,0,0,0.07), 0 8px 24px rgba(0,0,0,0.06)";
+        const el = e.currentTarget as HTMLElement;
+        el.style.transform = "translateY(-3px)";
+        el.style.boxShadow = "0 8px 24px rgba(0,0,0,0.08), 0 16px 40px rgba(0,0,0,0.05)";
+        el.style.borderColor = "#E8DDD2";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-        (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 3px rgba(0,0,0,0.04), 0 2px 6px rgba(0,0,0,0.03)";
+        const el = e.currentTarget as HTMLElement;
+        el.style.transform = "translateY(0)";
+        el.style.boxShadow = "0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03)";
+        el.style.borderColor = "#F0EBE3";
       }}
     >
-      {/* 좌측 카테고리 컬러 바 */}
+      {/* ── 상단 컬러 스트라이프 (모던 스타일) ── */}
       <div
-        className="absolute left-0 top-0 bottom-0 w-[3px]"
-        style={{ backgroundColor: color }}
+        className="h-[3px] w-full flex-shrink-0"
+        style={{ background: `linear-gradient(90deg, ${color}, ${color}55)` }}
       />
 
-      <div className="p-5 pl-5 flex flex-col flex-1">
-        {/* 카테고리 배지 + 마감 */}
+      <div className="p-5 flex flex-col flex-1">
+        {/* ── 카테고리 배지 + 마감 배지 ── */}
         <div className="flex items-center justify-between mb-3">
           <span
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
-            style={{
-              backgroundColor: `${color}15`,
-              color: color,
-            }}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full tracking-wide"
+            style={{ backgroundColor: `${color}12`, color }}
           >
+            <span
+              className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+              style={{ backgroundColor: color }}
+            />
             {f.카테고리}
           </span>
+
           {isDeadlineSoon && daysLeft !== null && (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-100 tracking-wide">
               D-{daysLeft}
             </span>
           )}
           {!isDeadlineSoon && !isAlwaysOpen && f.마감일 && (
-            <span className="text-[11px] text-stone-400 truncate max-w-[100px]">
+            <span className="text-[11px] text-stone-400 tabular-nums">
               {isDateFormat ? `~${f.마감일}` : f.마감일}
             </span>
           )}
           {isAlwaysOpen && (
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
               상시
             </span>
           )}
         </div>
 
-        {/* 사업명 */}
-        <h3 className="font-semibold text-stone-800 text-sm mb-2 line-clamp-2 leading-snug group-hover:text-stone-900 transition-colors">
+        {/* ── 사업명 ── */}
+        <h3
+          className="font-bold text-stone-800 text-sm mb-2 line-clamp-2 leading-snug tracking-tight"
+          style={{ letterSpacing: "-0.02em" }}
+        >
           {f.사업명}
         </h3>
 
-        {/* 지원금액 */}
+        {/* ── 지원금액 ── */}
         {f.지원금액 && (
-          <p className="text-sm font-bold mb-2" style={{ color }}>
+          <p
+            className="text-sm font-bold mb-2 tracking-tight"
+            style={{ color, letterSpacing: "-0.01em" }}
+          >
             {f.지원금액}
           </p>
         )}
 
-        {/* 지원대상 */}
+        {/* ── 지원대상 ── */}
         <p className="text-xs text-stone-500 line-clamp-2 flex-1 leading-relaxed">
           {f.지원대상}
         </p>
 
-        {/* 지역 + 화살표 */}
+        {/* ── 하단: 지역 + 보기 ── */}
         <div className="mt-4 pt-3 border-t border-[#F5F0E8] flex items-center justify-between">
           {(f.시도 || f.시군구) ? (
             <p className="text-[11px] text-stone-400 flex items-center gap-1">
-              <span>📍</span>
+              <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
               {[f.시도, f.시군구].filter(Boolean).join(" ")}
             </p>
           ) : <span />}
+
           <span
-            className="text-xs font-semibold group-hover:translate-x-0.5 transition-transform"
+            className="inline-flex items-center gap-0.5 text-[11px] font-semibold opacity-60 group-hover:opacity-100 group-hover:gap-1 transition-all duration-200"
             style={{ color }}
           >
-            →
+            자세히
+            <svg className="w-3 h-3 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            </svg>
           </span>
         </div>
       </div>

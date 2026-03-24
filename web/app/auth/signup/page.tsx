@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 const inputClass = `
-  w-full px-4 py-3 rounded-xl text-sm text-slate-800 placeholder-slate-400
-  bg-white border border-slate-200
-  focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400
+  w-full px-4 py-3 rounded-xl text-sm text-stone-800 placeholder-stone-400
+  bg-white border border-[#E8DDD2]
+  focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400
   transition-all
 `.trim();
 
@@ -46,24 +46,24 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 py-12">
+    <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-4 py-12">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center shadow-sm">
               <span className="text-white text-sm font-bold">복</span>
             </div>
-            <span className="text-lg font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">복지알리미</span>
+            <span className="text-lg font-semibold text-stone-800 group-hover:text-amber-700 transition-colors">복지알리미</span>
           </Link>
-          <p className="text-slate-500 text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
+          <p className="text-stone-500 text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-slate-100 shadow-sm">
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[#F0EBE3] shadow-sm">
 
           {/* Google */}
           <button
             onClick={() => signIn("google", { callbackUrl: "/mypage" })}
-            className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all"
+            className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-medium text-stone-700 border border-[#E8DDD2] hover:bg-[#FAF8F5] hover:border-[#D6CABF] transition-all"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -75,9 +75,9 @@ export default function SignupPage() {
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-slate-100" />
-            <span className="text-xs text-slate-400">또는 이메일로 가입</span>
-            <div className="flex-1 h-px bg-slate-100" />
+            <div className="flex-1 h-px bg-[#F0EBE3]" />
+            <span className="text-xs text-stone-400">또는 이메일로 가입</span>
+            <div className="flex-1 h-px bg-[#F0EBE3]" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -86,7 +86,7 @@ export default function SignupPage() {
               { label: "이름 *",   name: "name",  type: "text",  placeholder: "홍길동" },
             ].map((f) => (
               <div key={f.name}>
-                <label className="block text-xs font-medium text-slate-600 mb-1.5">{f.label}</label>
+                <label className="block text-xs font-medium text-stone-600 mb-1.5">{f.label}</label>
                 <input type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
                   onChange={handleChange} required placeholder={f.placeholder}
                   className={inputClass} />
@@ -94,18 +94,18 @@ export default function SignupPage() {
             ))}
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">비밀번호 * (8자 이상)</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1.5">비밀번호 * (8자 이상)</label>
               <input type="password" name="password" value={form.password} onChange={handleChange}
                 required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">비밀번호 확인 *</label>
+              <label className="block text-xs font-medium text-stone-600 mb-1.5">비밀번호 확인 *</label>
               <input type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
                 required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                전화번호 <span className="text-slate-400 font-normal">(선택 — SMS 알림용)</span>
+              <label className="block text-xs font-medium text-stone-600 mb-1.5">
+                전화번호 <span className="text-stone-400 font-normal">(선택 — SMS 알림용)</span>
               </label>
               <input type="tel" name="phone" value={form.phone} onChange={handleChange}
                 placeholder="01012345678" className={inputClass} />
@@ -118,14 +118,14 @@ export default function SignupPage() {
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
+              className="w-full py-3 bg-stone-800 hover:bg-stone-700 text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
               {loading ? "가입 중..." : "무료 회원가입"}
             </button>
           </form>
 
-          <p className="text-center text-xs text-slate-500">
+          <p className="text-center text-xs text-stone-500">
             이미 계정이 있으신가요?{" "}
-            <Link href="/auth/login" className="text-blue-600 hover:text-blue-700 font-medium transition-colors">
+            <Link href="/auth/login" className="text-amber-700 hover:text-amber-800 font-medium transition-colors">
               로그인
             </Link>
           </p>

@@ -7,12 +7,12 @@ import { useRouter } from "next/navigation";
 const CATEGORIES = ["출산", "육아", "청년", "주거", "창업", "기타복지"];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#e91e8c",
-  육아: "#10b981",
-  청년: "#3b82f6",
-  주거: "#f59e0b",
-  창업: "#7c3aed",
-  기타복지: "#64748b",
+  출산: "#C0506A",
+  육아: "#5A8A5A",
+  청년: "#4A7A9A",
+  주거: "#C49030",
+  창업: "#7A4A80",
+  기타복지: "#7A6050",
 };
 
 interface AlertSetting {
@@ -88,23 +88,23 @@ export default function MyPage() {
 
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-slate-400 text-sm">로딩 중...</div>
+      <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
+        <div className="text-stone-400 text-sm">로딩 중...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#FAF8F5]">
       {/* 환영 모달 */}
       {showWelcome && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
-          <div className="relative bg-white rounded-2xl w-full max-w-md p-7 z-10 shadow-2xl border border-slate-100">
+          <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-sm" />
+          <div className="relative bg-white rounded-2xl w-full max-w-md p-7 z-10 shadow-2xl border border-[#F0EBE3]">
             <div className="text-center mb-6">
               <div className="text-4xl mb-3">🎉</div>
-              <h2 className="text-lg font-semibold text-slate-900 mb-1.5">가입을 환영합니다!</h2>
-              <p className="text-sm text-slate-500">
+              <h2 className="text-lg font-semibold text-stone-900 mb-1.5">가입을 환영합니다!</h2>
+              <p className="text-sm text-stone-500">
                 알림 설정을 완료하면 내 조건에 맞는<br />새 지원사업이 등록될 때 바로 알려드려요
               </p>
             </div>
@@ -114,22 +114,22 @@ export default function MyPage() {
                 { e: "🔍", t: "키워드 필터",        d: "특정 키워드 포함된 사업만 알림" },
                 { e: "📧", t: "이메일 · SMS 알림",  d: "원하는 수신 방법 선택" },
               ].map((item) => (
-                <div key={item.t} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div key={item.t} className="flex items-start gap-3 p-3 rounded-xl bg-[#FAF8F5] border border-[#F0EBE3]">
                   <span className="text-lg mt-0.5">{item.e}</span>
                   <div>
-                    <p className="text-sm font-medium text-slate-700">{item.t}</p>
-                    <p className="text-xs text-slate-400">{item.d}</p>
+                    <p className="text-sm font-medium text-stone-700">{item.t}</p>
+                    <p className="text-xs text-stone-400">{item.d}</p>
                   </div>
                 </div>
               ))}
             </div>
             <div className="flex gap-2">
               <button onClick={() => setShowWelcome(false)}
-                className="flex-1 py-2.5 rounded-xl text-sm text-slate-500 hover:text-slate-700 border border-slate-200 hover:bg-slate-50 transition-all">
+                className="flex-1 py-2.5 rounded-xl text-sm text-stone-500 hover:text-stone-700 border border-[#E8DDD2] hover:bg-[#FAF8F5] transition-all">
                 나중에 하기
               </button>
               <button onClick={() => setShowWelcome(false)}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm">
+                className="flex-1 py-2.5 bg-stone-800 hover:bg-stone-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm">
                 지금 설정하기 →
               </button>
             </div>
@@ -139,13 +139,13 @@ export default function MyPage() {
 
       <main className="max-w-xl mx-auto px-4 py-8 space-y-4">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-slate-900">알림 설정</h1>
-          <p className="text-sm text-slate-500 mt-1">관심 조건을 설정하면 맞춤 알림을 받을 수 있어요</p>
+          <h1 className="text-xl font-semibold text-stone-900">알림 설정</h1>
+          <p className="text-sm text-stone-500 mt-1">관심 조건을 설정하면 맞춤 알림을 받을 수 있어요</p>
         </div>
 
         {/* 관심 카테고리 */}
-        <section className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-700 mb-4">관심 카테고리</h2>
+        <section className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-700 mb-4">관심 카테고리</h2>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => {
               const isSelected = setting.categories.includes(cat);
@@ -155,7 +155,7 @@ export default function MyPage() {
                   className="px-4 py-1.5 rounded-full text-sm font-medium transition-all"
                   style={isSelected
                     ? { backgroundColor: `${color}15`, color, border: `1px solid ${color}35` }
-                    : { background: "#f8fafc", color: "#64748b", border: "1px solid #e2e8f0" }
+                    : { background: "#FAF8F5", color: "#78716C", border: "1px solid #F0EBE3" }
                   }>
                   {cat}
                 </button>
@@ -163,54 +163,54 @@ export default function MyPage() {
             })}
           </div>
           {setting.categories.length === 0 && (
-            <p className="text-xs text-slate-400 mt-3">선택하지 않으면 모든 카테고리의 알림을 받습니다</p>
+            <p className="text-xs text-stone-400 mt-3">선택하지 않으면 모든 카테고리의 알림을 받습니다</p>
           )}
         </section>
 
         {/* 키워드 */}
-        <section className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-700 mb-1.5">키워드 필터</h2>
-          <p className="text-xs text-slate-400 mb-3">쉼표로 구분하여 여러 키워드를 설정할 수 있습니다</p>
+        <section className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-700 mb-1.5">키워드 필터</h2>
+          <p className="text-xs text-stone-400 mb-3">쉼표로 구분하여 여러 키워드를 설정할 수 있습니다</p>
           <input type="text" value={setting.keywords}
             onChange={(e) => setSetting((p) => ({ ...p, keywords: e.target.value }))}
             placeholder="예: 아동수당, 청년도약계좌, 임대주택"
-            className="w-full px-4 py-3 rounded-xl text-sm text-slate-800 placeholder-slate-400 bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" />
+            className="w-full px-4 py-3 rounded-xl text-sm text-stone-800 placeholder-stone-400 bg-white border border-[#E8DDD2] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 transition-all" />
         </section>
 
         {/* 최소금액 */}
-        <section className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-700 mb-1.5">최소 지원금액</h2>
-          <p className="text-xs text-slate-400 mb-3">설정한 금액 이상의 지원사업만 알림 받습니다 (0 = 제한 없음)</p>
+        <section className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-700 mb-1.5">최소 지원금액</h2>
+          <p className="text-xs text-stone-400 mb-3">설정한 금액 이상의 지원사업만 알림 받습니다 (0 = 제한 없음)</p>
           <div className="flex items-center gap-3">
             <input type="number" value={setting.minAmount}
               onChange={(e) => setSetting((p) => ({ ...p, minAmount: parseInt(e.target.value) || 0 }))}
               min={0} step={10}
-              className="w-32 px-4 py-2.5 rounded-xl text-sm text-slate-800 bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all" />
-            <span className="text-sm text-slate-500">만원 이상</span>
+              className="w-32 px-4 py-2.5 rounded-xl text-sm text-stone-800 bg-white border border-[#E8DDD2] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 transition-all" />
+            <span className="text-sm text-stone-500">만원 이상</span>
           </div>
         </section>
 
         {/* 수신 방법 */}
-        <section className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-700 mb-4">수신 방법</h2>
+        <section className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm">
+          <h2 className="text-sm font-semibold text-stone-700 mb-4">수신 방법</h2>
           <div className="space-y-4">
             {[
-              { icon: "📧", label: "이메일 알림", sub: session?.user?.email, key: "emailOn" as const, activeColor: "#2563eb" },
-              { icon: "📱", label: "SMS 알림", sub: "전화번호 등록 필요", key: "smsOn" as const, activeColor: "#10b981" },
+              { icon: "📧", label: "이메일 알림", sub: session?.user?.email, key: "emailOn" as const, activeColor: "#8B5E3C" },
+              { icon: "📱", label: "SMS 알림", sub: "전화번호 등록 필요", key: "smsOn" as const, activeColor: "#5A8A5A" },
             ].map((item) => (
               <div key={item.key} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="text-lg">{item.icon}</span>
                   <div>
-                    <p className="text-sm font-medium text-slate-700">{item.label}</p>
-                    <p className="text-xs text-slate-400">{item.sub}</p>
+                    <p className="text-sm font-medium text-stone-700">{item.label}</p>
+                    <p className="text-xs text-stone-400">{item.sub}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setSetting((p) => ({ ...p, [item.key]: !p[item.key] }))}
                   className="relative rounded-full transition-colors flex-shrink-0"
                   style={{
-                    backgroundColor: setting[item.key] ? item.activeColor : "#e2e8f0",
+                    backgroundColor: setting[item.key] ? item.activeColor : "#E8DDD2",
                     width: "2.5rem",
                     height: "1.375rem",
                   }}
@@ -227,7 +227,7 @@ export default function MyPage() {
 
         {/* 저장 */}
         <button onClick={save} disabled={saving}
-          className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm">
+          className="w-full py-3.5 bg-stone-800 hover:bg-stone-700 text-white rounded-2xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm">
           {saving ? "저장 중..." : "알림 설정 저장"}
         </button>
 

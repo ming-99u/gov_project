@@ -30,30 +30,39 @@ export default function CategoryTabs({ active, onChange, counts }: CategoryTabsP
           <button
             key={cat}
             onClick={() => onChange(cat)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap"
+            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-200"
             style={
               isActive
                 ? {
-                    backgroundColor: `${color}18`,
+                    backgroundColor: `${color}14`,
                     color: color,
-                    border: `1.5px solid ${color}45`,
-                    fontWeight: 600,
+                    border: `1.5px solid ${color}40`,
+                    fontWeight: 700,
+                    letterSpacing: "-0.01em",
+                    boxShadow: `0 1px 4px ${color}18`,
                   }
                 : {
-                    background: "#FAF8F5",
+                    background: "transparent",
                     color: "#78716C",
                     border: "1.5px solid #F0EBE3",
                     fontWeight: 500,
+                    letterSpacing: "-0.01em",
                   }
             }
           >
-            {cat}
-            {count !== undefined && (
+            {isActive && (
               <span
-                className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                style={{ backgroundColor: color }}
+              />
+            )}
+            {cat}
+            {count !== undefined && count > 0 && (
+              <span
+                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
                 style={
                   isActive
-                    ? { backgroundColor: `${color}22`, color: color }
+                    ? { backgroundColor: `${color}20`, color: color }
                     : { backgroundColor: "#F0EBE3", color: "#A8A29E" }
                 }
               >

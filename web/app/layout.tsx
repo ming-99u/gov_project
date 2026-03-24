@@ -31,6 +31,8 @@ export default async function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head suppressHydrationWarning>
+        {/* Pretendard 폰트 프리커넥트 */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
         {/* Google AdSense */}
         {adsenseId && (
           <Script
@@ -41,7 +43,7 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="bg-slate-50 text-slate-900 antialiased" suppressHydrationWarning>
+      <body className="bg-[#FAF8F5] text-[#1C1917] antialiased" suppressHydrationWarning>
         <SessionProvider session={session}>
           {/* 내비게이션 */}
           <NavBar />
@@ -50,12 +52,12 @@ export default async function RootLayout({
           {children}
 
           {/* 푸터 */}
-          <footer className="border-t border-slate-200 bg-white mt-16 py-10">
+          <footer className="border-t border-[#F0EBE3] bg-white mt-16 py-10">
             <div className="max-w-5xl mx-auto px-4 text-center">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-stone-500">
                 © 2025 복지알리미 — 매일 최신 정부지원사업 자동 업데이트
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-stone-400 mt-1">
                 본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
               </p>
             </div>
