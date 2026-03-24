@@ -3,13 +3,13 @@
 const CATEGORIES = ["전체", "출산", "육아", "청년", "주거", "창업", "기타복지"];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  전체:     "#2563eb",
-  출산:     "#e91e8c",
-  육아:     "#10b981",
-  청년:     "#3b82f6",
-  주거:     "#f59e0b",
-  창업:     "#7c3aed",
-  기타복지: "#64748b",
+  전체:     "#8B5E3C",
+  출산:     "#C0506A",
+  육아:     "#5A8A5A",
+  청년:     "#4A7A9A",
+  주거:     "#C49030",
+  창업:     "#7A4A80",
+  기타복지: "#7A6050",
 };
 
 interface CategoryTabsProps {
@@ -20,7 +20,7 @@ interface CategoryTabsProps {
 
 export default function CategoryTabs({ active, onChange, counts }: CategoryTabsProps) {
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+    <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
       {CATEGORIES.map((cat) => {
         const isActive = active === cat;
         const color = CATEGORY_COLORS[cat];
@@ -30,25 +30,35 @@ export default function CategoryTabs({ active, onChange, counts }: CategoryTabsP
           <button
             key={cat}
             onClick={() => onChange(cat)}
-            className="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all"
+            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap"
             style={
               isActive
                 ? {
-                    backgroundColor: `${color}15`,
+                    backgroundColor: `${color}18`,
                     color: color,
-                    border: `1px solid ${color}35`,
+                    border: `1.5px solid ${color}45`,
                     fontWeight: 600,
                   }
                 : {
-                    background: "#f8fafc",
-                    color: "#64748b",
-                    border: "1px solid #e2e8f0",
+                    background: "#FAF8F5",
+                    color: "#78716C",
+                    border: "1.5px solid #F0EBE3",
+                    fontWeight: 500,
                   }
             }
           >
             {cat}
             {count !== undefined && (
-              <span className="ml-1.5 opacity-60">{count}</span>
+              <span
+                className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                style={
+                  isActive
+                    ? { backgroundColor: `${color}22`, color: color }
+                    : { backgroundColor: "#F0EBE3", color: "#A8A29E" }
+                }
+              >
+                {count}
+              </span>
             )}
           </button>
         );

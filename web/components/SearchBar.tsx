@@ -33,7 +33,7 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <div className="relative">
       <svg
-        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400"
         fill="none" stroke="currentColor" viewBox="0 0 24 24"
       >
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -45,13 +45,13 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
         value={localValue}
         onChange={handleChange}
         placeholder="사업명, 지원대상 검색..."
-        className="w-full pl-10 pr-9 py-2.5 text-sm text-slate-800 placeholder-slate-400 rounded-xl bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
+        className="w-full pl-10 pr-9 py-2.5 text-sm text-stone-800 placeholder-stone-400 rounded-xl bg-white border border-[#E8DDD2] focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 transition-all"
       />
 
       {localValue && (
         <button
           onClick={handleClear}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

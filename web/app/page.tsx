@@ -219,7 +219,7 @@ export default function HomePage() {
   if (viewMode === "submap" && region && selectedRegionMeta) {
     return (
       <>
-        <main className="min-h-screen bg-gradient-to-br from-[#fdf6ef] via-[#f5ebe0] to-[#ede0cf] flex flex-col items-center justify-center px-4 py-12">
+        <main className="min-h-screen bg-gradient-to-br from-[#FAF8F5] via-[#F5EBE0] to-[#EDE0CF] flex flex-col items-center justify-center px-4 py-12">
           <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row items-start gap-8 lg:gap-14">
 
             {/* 왼쪽: 시군구 목록 카드 */}
@@ -298,7 +298,7 @@ export default function HomePage() {
   if (viewMode === "map") {
     return (
       <>
-        <main className="min-h-screen bg-gradient-to-br from-[#fdf6ef] via-[#f5ebe0] to-[#ede0cf] flex flex-col items-center justify-center px-4 py-10">
+        <main className="min-h-screen bg-gradient-to-br from-[#FAF8F5] via-[#F5EBE0] to-[#EDE0CF] flex flex-col items-center justify-center px-4 py-10">
           <div className="w-full max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-8 lg:gap-14">
 
             <div className="w-full max-w-[380px] lg:max-w-[460px] flex-shrink-0">
@@ -365,10 +365,10 @@ export default function HomePage() {
   // ── 목록 화면 ──
   return (
     <>
-      <main className="min-h-screen bg-[#fdf6ef]">
+      <main className="min-h-screen bg-[#FAF8F5]">
 
         {/* 목록 헤더 */}
-        <div className="bg-white border-b border-stone-200 px-4 py-3">
+        <div className="bg-white border-b border-[#F0EBE3] px-4 py-3">
           <div className="max-w-5xl mx-auto flex items-center gap-3">
             <button
               onClick={handleBackToMap}
@@ -448,14 +448,14 @@ export default function HomePage() {
           </a>
 
           {/* 필터 박스 */}
-          <div className="bg-white rounded-2xl px-4 py-3 space-y-3 border border-stone-100 shadow-sm">
+          <div className="bg-white rounded-2xl px-4 py-3 space-y-3 border border-[#F0EBE3] shadow-sm">
             <LocationFilter
               region={region}
               sigungu={sigungu}
               onRegionChange={setRegion}
               onSigunguChange={setSigungu}
             />
-            <div className="border-t border-stone-100" />
+            <div className="border-t border-[#F0EBE3]" />
             <CategoryTabs
               active={cat}
               onChange={setCat}

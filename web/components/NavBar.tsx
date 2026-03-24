@@ -8,23 +8,23 @@ export default function NavBar() {
   const { data: session, status } = useSession();
 
   return (
-    <nav className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-sm">
+    <nav className="sticky top-0 z-20 bg-[#FAF8F5]/90 backdrop-blur-md border-b border-[#F0EBE3]">
       <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-        {/* 로고 */}
-        <div className="flex items-center gap-5">
+
+        {/* 로고 + 메뉴 */}
+        <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center shadow-sm">
               <span className="text-white text-xs font-bold">복</span>
             </div>
-            <span className="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors text-sm tracking-tight">
+            <span className="font-semibold text-stone-800 group-hover:text-amber-700 transition-colors text-sm tracking-tight">
               복지알리미
             </span>
           </Link>
 
-          {/* 메뉴 */}
           <Link
             href="/calculator"
-            className="flex items-center gap-1 text-sm text-slate-500 hover:text-blue-600 transition-colors font-medium"
+            className="flex items-center gap-1.5 text-sm text-stone-500 hover:text-amber-700 transition-colors font-medium"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -37,20 +37,20 @@ export default function NavBar() {
         {/* 우측 액션 */}
         <div className="flex items-center gap-3">
           {status === "loading" ? (
-            <div className="h-4 w-24 bg-slate-100 animate-pulse rounded-full" />
+            <div className="h-4 w-24 bg-stone-200 animate-pulse rounded-full" />
           ) : session ? (
             <NavUser name={session.user?.name} />
           ) : (
             <>
               <Link
                 href="/auth/login"
-                className="text-sm text-slate-500 hover:text-slate-900 transition-colors"
+                className="text-sm text-stone-500 hover:text-stone-800 transition-colors"
               >
                 로그인
               </Link>
               <Link
                 href="/auth/signup"
-                className="text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-1.5 rounded-lg transition-colors shadow-sm"
+                className="text-sm font-semibold text-white bg-stone-800 hover:bg-stone-700 px-4 py-1.5 rounded-lg transition-colors shadow-sm"
               >
                 무료 가입
               </Link>
