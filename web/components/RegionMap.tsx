@@ -85,11 +85,11 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
           className="absolute inset-0 opacity-[0.12]"
           style={{
             backgroundImage: "radial-gradient(circle, #7c5c4e 1px, transparent 1px)",
-            backgroundSize: "22px 22px",
+            backgroundSize: "24px 24px",
           }}
         />
         {/* 상단 빛 번짐 */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-amber-300/20 rounded-full blur-3xl" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-36 bg-amber-300/20 rounded-full blur-3xl" />
       </div>
 
       {/* 지역 버블 */}
@@ -112,7 +112,7 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
               left: `${region.x}%`,
               top: `${region.y}%`,
               transform: `translate(-50%, -50%) scale(${
-                isSelected ? 1.22 : isHovered ? 1.1 : 1
+                isSelected ? 1.2 : isHovered ? 1.08 : 1
               })`,
               transition: "transform 0.22s cubic-bezier(0.34,1.56,0.64,1)",
               zIndex: active ? 20 : 1,
@@ -121,26 +121,26 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
             <div
               className="relative flex items-center justify-center rounded-full"
               style={{
-                width: 44,
-                height: 44,
+                width: 52,
+                height: 52,
                 backgroundColor: active
                   ? meta.color
-                  : "rgba(255,255,255,0.55)",
+                  : "rgba(255,255,255,0.62)",
                 border: `2px solid ${
-                  active ? meta.color : "rgba(124,92,78,0.25)"
+                  active ? meta.color : "rgba(124,92,78,0.22)"
                 }`,
                 boxShadow: isSelected
-                  ? `0 0 0 3px ${meta.glow}, 0 0 18px ${meta.glow}, 0 0 36px ${meta.glow}`
+                  ? `0 0 0 4px ${meta.glow}, 0 0 20px ${meta.glow}, 0 0 40px ${meta.glow}`
                   : isHovered
-                  ? `0 0 0 2px ${meta.glow}, 0 0 10px ${meta.glow}`
-                  : "none",
+                  ? `0 0 0 3px ${meta.glow}, 0 0 12px ${meta.glow}`
+                  : "0 2px 6px rgba(124,92,78,0.12)",
                 transition: "all 0.2s ease",
               }}
             >
               <span
-                className="text-[11px] font-bold leading-none select-none"
+                className="text-[12px] font-bold leading-none select-none"
                 style={{
-                  color: active ? "#fff" : "rgba(92,61,36,0.75)",
+                  color: active ? "#fff" : "rgba(72,44,18,0.82)",
                   transition: "color 0.2s ease",
                 }}
               >
@@ -151,18 +151,15 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
               {countsLoading ? (
                 <span
                   className="absolute -top-1.5 -right-1 w-4 h-4 rounded-full animate-pulse"
-                  style={{
-                    backgroundColor: meta.color,
-                    opacity: 0.45,
-                  }}
+                  style={{ backgroundColor: meta.color, opacity: 0.45 }}
                 />
               ) : count > 0 && (
                 <span
-                  className="absolute -top-1.5 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full text-[9px] font-bold text-white"
+                  className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full text-[9px] font-bold text-white"
                   style={{
                     backgroundColor: meta.color,
-                    border: "1.5px solid rgba(255,255,255,0.6)",
-                    opacity: active ? 1 : 0.65,
+                    border: "1.5px solid rgba(255,255,255,0.7)",
+                    opacity: active ? 1 : 0.7,
                   }}
                 >
                   {count > 99 ? "99+" : count}
@@ -173,12 +170,22 @@ export default function RegionMap({ selected, onSelect, counts = {}, countsLoadi
         );
       })}
 
+      {/* 범례 */}
+      <div className="absolute bottom-3 left-3 flex flex-col gap-1">
+        {(Object.entries(GROUP_META) as [keyof typeof GROUP_META, typeof GROUP_META[keyof typeof GROUP_META]][]).map(([name, meta]) => (
+          <div key={name} className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color, opacity: 0.7 }} />
+            <span className="text-[9px] font-medium" style={{ color: "rgba(100,68,40,0.55)" }}>{name}</span>
+          </div>
+        ))}
+      </div>
+
       {/* 안내 문구 */}
       <div
         className="absolute bottom-3 right-3 text-[10px] font-medium"
         style={{ color: "rgba(124,92,78,0.4)" }}
       >
-        tap to filter
+        탭하여 필터
       </div>
     </div>
   );

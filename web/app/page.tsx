@@ -8,7 +8,8 @@ import CategoryTabs from "@/components/CategoryTabs";
 import SearchBar from "@/components/SearchBar";
 import AdSlot from "@/components/AdSlot";
 import AlertModal from "@/components/AlertModal";
-import RegionMap, { REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
+import RegionMap, { REGIONS, GROUP_META } from "@/components/RegionMap";
+import SigunguMap from "@/components/SigunguMap";
 import LocationFilter from "@/components/LocationFilter";
 
 interface Program {
@@ -46,8 +47,8 @@ export default function HomePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // ── 뷰 상태 (map = 사이드바 지도 열림) ──
-  const [showMap, setShowMap] = useState(searchParams.get("view") === "map");
+  // ── 뷰 상태 (viewAll = 지도 건너뛰고 전체 카드 표시) ──
+  const [viewAll, setViewAll] = useState(searchParams.get("all") === "1");
 
   // ── 데이터 상태 ──
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -73,10 +74,10 @@ export default function HomePage() {
 
   // ── URL 동기화 ──
   const updateUrl = useCallback((
-    map: boolean, reg: string, sg: string, c: string, q: string, s: string
+    all: boolean, reg: string, sg: string, c: string, q: string, s: string
   ) => {
     const params = new URLSearchParams();
-    if (map) params.set("view", "map");
+    if (all) params.set("all", "1");
     if (reg) params.set("region", reg);
     if (sg) params.set("sigungu", sg);
     if (c && c !== "전체") params.set("cat", c);
@@ -89,55 +90,57 @@ export default function HomePage() {
   // ── 필터 변경 핸들러 ──
   const setCat = useCallback((v: string) => {
     setCatState(v);
-    updateUrl(showMap, region, sigungu, v, query, sort);
-  }, [showMap, region, sigungu, query, sort, updateUrl]);
+    updateUrl(viewAll, region, sigungu, v, query, sort);
+  }, [viewAll, region, sigungu, query, sort, updateUrl]);
 
   const setRegion = useCallback((v: string) => {
     setRegionState(v);
-    updateUrl(showMap, v, sigungu, cat, query, sort);
-  }, [showMap, sigungu, cat, query, sort, updateUrl]);
+    updateUrl(viewAll, v, sigungu, cat, query, sort);
+  }, [viewAll, sigungu, cat, query, sort, updateUrl]);
 
   const setSigungu = useCallback((v: string) => {
     setSigunguState(v);
-    updateUrl(showMap, region, v, cat, query, sort);
-  }, [showMap, region, cat, query, sort, updateUrl]);
+    updateUrl(viewAll, region, v, cat, query, sort);
+  }, [viewAll, region, cat, query, sort, updateUrl]);
 
   const setQuery = useCallback((v: string) => {
     setQueryState(v);
-    updateUrl(showMap, region, sigungu, cat, v, sort);
-  }, [showMap, region, sigungu, cat, sort, updateUrl]);
+    updateUrl(viewAll, region, sigungu, cat, v, sort);
+  }, [viewAll, region, sigungu, cat, sort, updateUrl]);
 
   const setSort = useCallback((v: string) => {
     setSortState(v);
-    updateUrl(showMap, region, sigungu, cat, query, v);
-  }, [showMap, region, sigungu, cat, query, updateUrl]);
+    updateUrl(viewAll, region, sigungu, cat, query, v);
+  }, [viewAll, region, sigungu, cat, query, updateUrl]);
 
-  // 지역 완전 초기화
+  // 지역 초기화 + 지도로 복귀
   const clearRegion = useCallback(() => {
     setRegionState("");
     setSigunguState("");
-    updateUrl(showMap, "", "", cat, query, sort);
-  }, [showMap, cat, query, sort, updateUrl]);
+    setViewAll(false);
+    updateUrl(false, "", "", cat, query, sort);
+  }, [cat, query, sort, updateUrl]);
 
   // 지도에서 시도 선택
   const handleSelectRegionFromMap = useCallback((filter: string) => {
     setRegionState(filter);
     setSigunguState("");
-    updateUrl(showMap, filter, "", cat, query, sort);
-  }, [showMap, cat, query, sort, updateUrl]);
+    updateUrl(false, filter, "", cat, query, sort);
+  }, [cat, query, sort, updateUrl]);
 
   // 지도에서 시군구 선택
   const handleSelectSigungu = useCallback((sg: string) => {
     setSigunguState(sg);
-    updateUrl(showMap, region, sg, cat, query, sort);
-  }, [showMap, region, cat, query, sort, updateUrl]);
+    updateUrl(viewAll, region, sg, cat, query, sort);
+  }, [viewAll, region, cat, query, sort, updateUrl]);
 
-  // 지도 토글
-  const handleMapToggle = () => {
-    const next = !showMap;
-    setShowMap(next);
-    updateUrl(next, region, sigungu, cat, query, sort);
-  };
+  // 전체 보기 (지도 건너뜀)
+  const handleViewAll = useCallback(() => {
+    setRegionState("");
+    setSigunguState("");
+    setViewAll(true);
+    updateUrl(true, "", "", cat, query, sort);
+  }, [cat, query, sort, updateUrl]);
 
   // ── 데이터 로드 ──
   const load = useCallback(async (targetPage: number, offsets: string[]) => {
@@ -188,8 +191,12 @@ export default function HomePage() {
     else window.location.href = "/mypage";
   };
 
-  const selectedRegionName = REGIONS.find((r) => r.filter === region)?.name ?? region;
-  const sigunguList = region ? (SIGUNGU_MAP[region] ?? []) : [];
+  const selectedRegionItem = REGIONS.find((r) => r.filter === region);
+  const selectedRegionName = selectedRegionItem?.name ?? region;
+  const selectedRegionMeta = selectedRegionItem ? GROUP_META[selectedRegionItem.group] : GROUP_META["수도권"];
+
+  // 지도 선택 화면 표시 여부: 지역/검색어 없고 전체보기 누르지 않은 상태
+  const isMapMode = !region && !query && !viewAll;
 
   return (
     <main className="min-h-screen bg-[#FAF8F5]">
@@ -300,7 +307,7 @@ export default function HomePage() {
         {/* ── 필터 툴바 ── */}
         <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
 
-          {/* 왼쪽: 지역 드롭다운 + 지도 토글 */}
+          {/* 왼쪽: 지역 드롭다운 */}
           <div className="flex items-center gap-2 flex-wrap">
             <LocationFilter
               region={region}
@@ -308,23 +315,6 @@ export default function HomePage() {
               onRegionChange={setRegion}
               onSigunguChange={setSigungu}
             />
-
-            {/* 지도 토글 버튼 */}
-            <button
-              onClick={handleMapToggle}
-              className={`hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
-                showMap
-                  ? "bg-stone-800 text-white shadow-sm"
-                  : "bg-white border border-[#E8DDD2] text-stone-500 hover:border-stone-300 hover:text-stone-700"
-              }`}
-              style={{ letterSpacing: "-0.01em" }}
-            >
-              <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                  d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-              </svg>
-              지도
-            </button>
           </div>
 
           {/* 오른쪽: 결과 수 + 정렬 + 알림 */}
@@ -384,97 +374,115 @@ export default function HomePage() {
           <CategoryTabs active={cat} onChange={setCat} counts={stats.byCategory} />
         </div>
 
-        {/* ── 메인 콘텐츠 (지도 사이드바 + 카드) ── */}
-        <div className="flex gap-5 items-start">
+        {/* ── 메인 콘텐츠 ── */}
+        {isMapMode ? (
 
-          {/* 지도 사이드바 (데스크탑 전용) */}
-          {showMap && (
-            <div className="hidden lg:block w-72 flex-shrink-0">
-              <div
-                className="sticky top-20 bg-white rounded-2xl border border-[#F0EBE3] overflow-hidden"
-                style={{ boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}
-              >
-                {/* 사이드바 헤더 */}
-                <div className="px-4 py-3 bg-[#FAF8F5] border-b border-[#F0EBE3] flex items-center justify-between">
-                  <span
-                    className="text-sm font-bold text-stone-700"
-                    style={{ letterSpacing: "-0.02em" }}
-                  >
-                    {region ? `📍 ${selectedRegionName}` : "지역 선택"}
-                  </span>
-                  {region && (
-                    <button
-                      onClick={clearRegion}
-                      className="text-xs text-stone-400 hover:text-stone-700 transition-colors"
-                    >
-                      × 초기화
-                    </button>
-                  )}
-                </div>
-
-                {/* 지도 or 시군구 목록 */}
-                {!region ? (
-                  <div className="p-2">
-                    <RegionMap
-                      selected={region}
-                      onSelect={handleSelectRegionFromMap}
-                      counts={stats.byRegion ?? {}}
-                      countsLoading={statsLoading}
-                    />
-                  </div>
-                ) : (
-                  <div className="p-2 space-y-0.5 max-h-[55vh] overflow-y-auto scrollbar-hide">
-                    {/* 전체 지도로 */}
-                    <button
-                      onClick={clearRegion}
-                      className="w-full flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs text-stone-500 hover:bg-stone-50 transition-colors mb-1"
-                      style={{ letterSpacing: "-0.01em" }}
-                    >
-                      <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                      </svg>
-                      전체 지도로
-                    </button>
-
-                    {/* 시도 전체 */}
-                    <button
-                      onClick={() => setSigungu("")}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                        !sigungu
-                          ? "bg-amber-50 text-amber-800 border border-amber-100"
-                          : "text-stone-700 hover:bg-stone-50"
-                      }`}
-                      style={{ letterSpacing: "-0.02em" }}
-                    >
-                      전체 {selectedRegionName}
-                    </button>
-
-                    {/* 시군구 목록 */}
-                    {sigunguList.map((sg) => (
-                      <button
-                        key={sg}
-                        onClick={() => handleSelectSigungu(sg)}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
-                          sigungu === sg
-                            ? "bg-amber-50 text-amber-800 border border-amber-100 font-semibold"
-                            : "text-stone-600 hover:bg-stone-50"
-                        }`}
-                        style={{ letterSpacing: "-0.01em" }}
-                      >
-                        {sg}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+          /* ─ 지도 선택 화면 ─ */
+          <div className="flex flex-col items-center gap-4 py-2">
+            <p className="text-sm text-stone-500 font-medium" style={{ letterSpacing: "-0.01em" }}>
+              지역을 선택하면 해당 지원사업을 볼 수 있어요
+            </p>
+            <div className="w-full max-w-[460px]">
+              <RegionMap
+                selected={region}
+                onSelect={handleSelectRegionFromMap}
+                counts={stats.byRegion ?? {}}
+                countsLoading={statsLoading}
+              />
             </div>
-          )}
+            <button
+              onClick={handleViewAll}
+              className="inline-flex items-center gap-1.5 text-sm text-stone-400 hover:text-stone-700 font-medium transition-colors"
+              style={{ letterSpacing: "-0.01em" }}
+            >
+              지역 구분 없이 전체 보기
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
 
-          {/* 카드 영역 */}
-          <div className="flex-1 min-w-0">
+        ) : (
 
-            {/* 카드 그리드 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          /* ─ 카드 화면 ─ */
+          <div className="flex gap-5 items-start">
+
+            {/* SigunguMap 사이드바 (데스크탑, 지역 선택 시) */}
+            {region && (
+              <div className="hidden lg:block w-64 flex-shrink-0">
+                <div className="sticky top-20">
+                  <SigunguMap
+                    region={region}
+                    color={selectedRegionMeta.color}
+                    glow={selectedRegionMeta.glow}
+                    regionDisplayName={selectedRegionName}
+                    selectedSigungu={sigungu}
+                    onSelect={handleSelectSigungu}
+                    onBack={clearRegion}
+                    onShowAll={() => setSigungu("")}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* 카드 영역 */}
+            <div className="flex-1 min-w-0">
+
+              {/* 지역 선택 중 상단 바 */}
+              {region && (
+                <div className="flex items-center gap-2 mb-4 flex-wrap">
+                  <button
+                    onClick={clearRegion}
+                    className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-800 font-medium transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    지도로
+                  </button>
+                  <span className="text-stone-300 text-xs">|</span>
+                  <span
+                    className="px-2.5 py-1 rounded-full text-xs font-bold text-white"
+                    style={{ backgroundColor: selectedRegionMeta.color }}
+                  >
+                    {selectedRegionName}
+                  </span>
+                  {sigungu && (
+                    <>
+                      <svg className="w-3 h-3 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                      <span className="px-2 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-700">
+                        {sigungu}
+                      </span>
+                    </>
+                  )}
+                  <button
+                    onClick={clearRegion}
+                    className="ml-auto text-xs text-stone-400 hover:text-stone-600 transition-colors"
+                  >
+                    × 초기화
+                  </button>
+                </div>
+              )}
+
+              {/* 전체 보기 상태일 때 지도로 돌아가기 */}
+              {!region && viewAll && (
+                <div className="mb-4">
+                  <button
+                    onClick={clearRegion}
+                    className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-800 font-medium transition-colors"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    지역 선택으로
+                  </button>
+                </div>
+              )}
+
+              {/* 카드 그리드 */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {programs.map((p, i) => (
                 <Fragment key={p.id}>
                   <ProgramCard data={p} />
@@ -625,8 +633,9 @@ export default function HomePage() {
                 </svg>
               </a>
             )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {showAlertModal && <AlertModal onClose={() => setShowAlertModal(false)} />}
