@@ -1,48 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export interface RegionItem {
-  name: string;   // 화면 표시명
-  filter: string; // Airtable 시도 필드 값
-  x: number;      // % from left
-  y: number;      // % from top
+  name: string;
+  filter: string;
+  x: number;
+  y: number;
   group: keyof typeof GROUP_META;
 }
 
 export const GROUP_META = {
-  수도권: { color: "#b06040", glow: "rgba(176,96,64,0.45)" },
-  강원:   { color: "#5a8a5a", glow: "rgba(90,138,90,0.45)" },
-  충청:   { color: "#c49030", glow: "rgba(196,144,48,0.45)" },
-  전라:   { color: "#8a5a80", glow: "rgba(138,90,128,0.45)" },
-  경상:   { color: "#b04848", glow: "rgba(176,72,72,0.45)"  },
-  제주:   { color: "#4a8a8a", glow: "rgba(74,138,138,0.45)" },
+  수도권: { color: "#C06040", glow: "rgba(192,96,64,0.55)"  },
+  강원:   { color: "#4A8855", glow: "rgba(74,136,85,0.55)"  },
+  충청:   { color: "#C49828", glow: "rgba(196,152,40,0.55)" },
+  전라:   { color: "#884A80", glow: "rgba(136,74,128,0.55)" },
+  경상:   { color: "#B84040", glow: "rgba(184,64,64,0.55)"  },
+  제주:   { color: "#3A8A90", glow: "rgba(58,138,144,0.55)" },
 } as const;
 
 export const REGIONS: RegionItem[] = [
   // 수도권
-  { name: "서울",  filter: "서울",  x: 36, y: 20, group: "수도권" },
-  { name: "인천",  filter: "인천",  x: 27, y: 24, group: "수도권" },
-  { name: "경기",  filter: "경기",  x: 34, y: 31, group: "수도권" },
+  { name: "서울",   filter: "서울",   x: 36, y: 20, group: "수도권" },
+  { name: "인천",   filter: "인천",   x: 27, y: 24, group: "수도권" },
+  { name: "경기",   filter: "경기",   x: 35, y: 31, group: "수도권" },
   // 강원
-  { name: "강원",  filter: "강원",  x: 60, y: 17, group: "강원"   },
+  { name: "강원",   filter: "강원",   x: 60, y: 17, group: "강원"   },
   // 충청
-  { name: "충북",  filter: "충북",  x: 48, y: 39, group: "충청"   },
-  { name: "충남",  filter: "충남",  x: 31, y: 44, group: "충청"   },
-  { name: "세종",  filter: "세종",  x: 40, y: 46, group: "충청"   },
-  { name: "대전",  filter: "대전",  x: 44, y: 52, group: "충청"   },
+  { name: "충북",   filter: "충북",   x: 49, y: 39, group: "충청"   },
+  { name: "충남",   filter: "충남",   x: 31, y: 45, group: "충청"   },
+  { name: "세종",   filter: "세종",   x: 41, y: 47, group: "충청"   },
+  { name: "대전",   filter: "대전",   x: 45, y: 53, group: "충청"   },
   // 경상
-  { name: "경북",  filter: "경북",  x: 62, y: 38, group: "경상"   },
-  { name: "대구",  filter: "대구",  x: 60, y: 51, group: "경상"   },
-  { name: "울산",  filter: "울산",  x: 69, y: 57, group: "경상"   },
-  { name: "부산",  filter: "부산",  x: 65, y: 64, group: "경상"   },
-  { name: "경남",  filter: "경남",  x: 56, y: 63, group: "경상"   },
+  { name: "경북",   filter: "경북",   x: 63, y: 38, group: "경상"   },
+  { name: "대구",   filter: "대구",   x: 61, y: 51, group: "경상"   },
+  { name: "울산",   filter: "울산",   x: 70, y: 57, group: "경상"   },
+  { name: "부산",   filter: "부산",   x: 65, y: 65, group: "경상"   },
+  { name: "경남",   filter: "경남",   x: 56, y: 64, group: "경상"   },
   // 전라
-  { name: "전북",  filter: "전북",  x: 37, y: 58, group: "전라"   },
-  { name: "광주",  filter: "광주",  x: 44, y: 68, group: "전라"   },
-  { name: "전남",  filter: "전남",  x: 35, y: 73, group: "전라"   },
+  { name: "전북",   filter: "전북",   x: 37, y: 58, group: "전라"   },
+  { name: "광주",   filter: "광주",   x: 43, y: 68, group: "전라"   },
+  { name: "전남",   filter: "전남",   x: 34, y: 74, group: "전라"   },
   // 제주
-  { name: "제주도", filter: "제주도", x: 41, y: 84, group: "제주" },
+  { name: "제주도", filter: "제주도", x: 41, y: 87, group: "제주"   },
 ];
 
 export const SIGUNGU_MAP: Record<string, string[]> = {
@@ -65,6 +65,14 @@ export const SIGUNGU_MAP: Record<string, string[]> = {
   제주도: ["서귀포시","제주시"],
 };
 
+/* ─── 남한 윤곽 SVG 경로 (viewBox 0 0 100 112) ─── */
+const KOREA_MAIN =
+  "M 19 17 L 23 11 L 33 8 L 50 6 L 66 9 L 73 13 " +
+  "L 77 22 L 79 36 L 79 50 L 76 61 L 72 68 " +
+  "L 67 74 L 60 79 L 50 83 L 40 84 " +
+  "L 30 80 L 22 74 L 15 63 L 13 48 " +
+  "L 14 34 L 16 24 Z";
+
 interface Props {
   selected: string;
   onSelect: (filter: string) => void;
@@ -72,118 +80,273 @@ interface Props {
   countsLoading?: boolean;
 }
 
-export default function RegionMap({ selected, onSelect, counts = {}, countsLoading = false }: Props) {
+export default function RegionMap({
+  selected,
+  onSelect,
+  counts = {},
+  countsLoading = false,
+}: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
+  const [entered, setEntered] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setEntered(true), 80);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
-    <div className="relative w-full" style={{ paddingBottom: "112%" }}>
-      {/* 배경 */}
-      <div className="absolute inset-0 rounded-3xl overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#e8d5c0] via-[#dfc5a8] to-[#d4b490]" />
-        {/* dot grid */}
-        <div
-          className="absolute inset-0 opacity-[0.12]"
-          style={{
-            backgroundImage: "radial-gradient(circle, #7c5c4e 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-        {/* 상단 빛 번짐 */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-72 h-36 bg-amber-300/20 rounded-full blur-3xl" />
-      </div>
+    <div
+      className="relative w-full rounded-3xl overflow-hidden"
+      style={{ paddingBottom: "112%" }}
+    >
+      {/* ══════════════════════════════════════
+          MAP BACKGROUND — 바다 + 육지 SVG
+         ══════════════════════════════════════ */}
+      <svg
+        className="absolute inset-0 w-full h-full"
+        viewBox="0 0 100 112"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          {/* 바다 그라디언트 */}
+          <linearGradient id="rm-ocean" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%"   stopColor="#CCDDE8" />
+            <stop offset="55%"  stopColor="#BDD0DE" />
+            <stop offset="100%" stopColor="#B0C4D4" />
+          </linearGradient>
 
-      {/* 지역 버블 */}
-      {REGIONS.map((region) => {
-        const meta = GROUP_META[region.group];
-        const isSelected = selected === region.filter;
-        const isHovered = hovered === region.name;
-        const active = isSelected || isHovered;
-        const count = counts[region.filter] ?? 0;
+          {/* 육지 그라디언트 */}
+          <linearGradient id="rm-land" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0%"   stopColor="#F2E6CE" />
+            <stop offset="100%" stopColor="#E6D4B4" />
+          </linearGradient>
+
+          {/* 육지 그림자 */}
+          <filter id="rm-shadow" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="rgba(80,52,20,0.22)" />
+          </filter>
+
+          {/* 바다 비네트 */}
+          <radialGradient id="rm-vignette" cx="50%" cy="50%" r="65%">
+            <stop offset="0%"   stopColor="transparent" />
+            <stop offset="100%" stopColor="rgba(100,130,150,0.25)" />
+          </radialGradient>
+
+          {/* 버블 글로우 클립용 */}
+          <clipPath id="rm-clip">
+            <rect width="100" height="112" />
+          </clipPath>
+        </defs>
+
+        {/* 바다 */}
+        <rect width="100" height="112" fill="url(#rm-ocean)" />
+        <rect width="100" height="112" fill="url(#rm-vignette)" />
+
+        {/* 격자선 (위도/경도 느낌) */}
+        {[15, 25, 35, 45, 55, 65, 75, 85, 95].map((y) => (
+          <line
+            key={`hy${y}`}
+            x1="0" y1={y} x2="100" y2={y}
+            stroke="rgba(140,170,190,0.14)" strokeWidth="0.4"
+          />
+        ))}
+        {[15, 25, 35, 45, 55, 65, 75, 85].map((x) => (
+          <line
+            key={`vx${x}`}
+            x1={x} y1="0" x2={x} y2="112"
+            stroke="rgba(140,170,190,0.14)" strokeWidth="0.4"
+          />
+        ))}
+
+        {/* ── 남한 본토 ── */}
+        <path
+          d={KOREA_MAIN}
+          fill="url(#rm-land)"
+          stroke="rgba(139,100,56,0.4)"
+          strokeWidth="0.9"
+          strokeLinejoin="round"
+          filter="url(#rm-shadow)"
+        />
+
+        {/* ── 제주도 ── */}
+        <ellipse
+          cx="41" cy="94"
+          rx="9.5" ry="3.8"
+          fill="url(#rm-land)"
+          stroke="rgba(139,100,56,0.4)"
+          strokeWidth="0.75"
+          filter="url(#rm-shadow)"
+        />
+
+        {/* 서해/남해 물결 힌트 (점선) */}
+        {[
+          "M 5 35 Q 9 30 5 25",
+          "M 5 55 Q 9 50 5 45",
+          "M 5 70 Q 9 65 5 60",
+        ].map((d, i) => (
+          <path
+            key={i}
+            d={d}
+            fill="none"
+            stroke="rgba(160,190,210,0.35)"
+            strokeWidth="0.6"
+            strokeDasharray="1.5 2"
+          />
+        ))}
+      </svg>
+
+      {/* ══════════════════════════════════════
+          REGION BUBBLES
+         ══════════════════════════════════════ */}
+      {REGIONS.map((region, i) => {
+        const meta    = GROUP_META[region.group];
+        const isSel   = selected === region.filter;
+        const isHov   = hovered === region.name;
+        const isActive = isSel || isHov;
+        const isDimmed = Boolean(hovered || selected) && !isActive;
+        const count    = counts[region.filter] ?? 0;
+
+        const scale = isSel ? 1.22 : isHov ? 1.12 : entered ? 1 : 0;
+        const opacity = !entered ? 0 : isDimmed ? 0.22 : 1;
+        const delay   = entered ? 0 : i * 32;
 
         return (
           <button
             key={region.name}
-            onClick={() => onSelect(isSelected ? "" : region.filter)}
+            onClick={() => onSelect(isSel ? "" : region.filter)}
             onMouseEnter={() => setHovered(region.name)}
             onMouseLeave={() => setHovered(null)}
-            aria-label={`${region.name} 선택`}
+            aria-label={`${region.name} ${count}건`}
             className="absolute"
             style={{
               left: `${region.x}%`,
-              top: `${region.y}%`,
-              transform: `translate(-50%, -50%) scale(${
-                isSelected ? 1.2 : isHovered ? 1.08 : 1
-              })`,
-              transition: "transform 0.22s cubic-bezier(0.34,1.56,0.64,1)",
-              zIndex: active ? 20 : 1,
+              top:  `${region.y}%`,
+              transform: `translate(-50%, -50%) scale(${scale})`,
+              opacity,
+              transition: `transform 0.3s cubic-bezier(0.34,1.56,0.64,1) ${delay}ms, opacity 0.3s ease ${delay}ms`,
+              zIndex: isActive ? 30 : 5,
             }}
           >
+            {/* 선택 링 */}
+            {isSel && (
+              <span
+                className="absolute inset-0 rounded-full animate-ping"
+                style={{
+                  backgroundColor: `${meta.color}30`,
+                  animationDuration: "1.8s",
+                }}
+              />
+            )}
+
             <div
-              className="relative flex items-center justify-center rounded-full"
+              className="relative flex flex-col items-center justify-center rounded-full"
               style={{
-                width: 52,
-                height: 52,
-                backgroundColor: active
-                  ? meta.color
-                  : "rgba(255,255,255,0.62)",
-                border: `2px solid ${
-                  active ? meta.color : "rgba(124,92,78,0.22)"
-                }`,
-                boxShadow: isSelected
-                  ? `0 0 0 4px ${meta.glow}, 0 0 20px ${meta.glow}, 0 0 40px ${meta.glow}`
-                  : isHovered
-                  ? `0 0 0 3px ${meta.glow}, 0 0 12px ${meta.glow}`
-                  : "0 2px 6px rgba(124,92,78,0.12)",
-                transition: "all 0.2s ease",
+                width: 64,
+                height: 64,
+                background: isActive
+                  ? `radial-gradient(circle at 38% 30%, ${meta.color}D8, ${meta.color})`
+                  : "radial-gradient(circle at 38% 30%, rgba(255,255,255,0.98), rgba(248,242,232,0.92))",
+                border: isActive
+                  ? `2.5px solid rgba(255,255,255,0.45)`
+                  : `2px solid rgba(255,255,255,0.96)`,
+                boxShadow: isSel
+                  ? `0 0 0 4px ${meta.glow}, 0 10px 36px ${meta.glow}, 0 2px 8px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.35)`
+                  : isHov
+                  ? `0 0 0 3px ${meta.glow}, 0 8px 24px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.5)`
+                  : "0 4px 16px rgba(0,0,0,0.15), 0 1px 4px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.7)",
+                backdropFilter: "blur(10px)",
+                transition: "background 0.22s ease, box-shadow 0.22s ease, border 0.22s ease",
               }}
             >
-              <span
-                className="text-[12px] font-bold leading-none select-none"
-                style={{
-                  color: active ? "#fff" : "rgba(72,44,18,0.82)",
-                  transition: "color 0.2s ease",
-                }}
-              >
-                {region.name}
-              </span>
-
-              {/* 건수 뱃지 */}
+              {/* 건수 */}
               {countsLoading ? (
-                <span
-                  className="absolute -top-1.5 -right-1 w-4 h-4 rounded-full animate-pulse"
-                  style={{ backgroundColor: meta.color, opacity: 0.45 }}
-                />
-              ) : count > 0 && (
-                <span
-                  className="absolute -top-1.5 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full text-[9px] font-bold text-white"
+                <div
+                  className="w-7 h-3 rounded-full animate-pulse"
                   style={{
-                    backgroundColor: meta.color,
-                    border: "1.5px solid rgba(255,255,255,0.7)",
-                    opacity: active ? 1 : 0.7,
+                    backgroundColor: isActive
+                      ? "rgba(255,255,255,0.3)"
+                      : `${meta.color}20`,
+                  }}
+                />
+              ) : count > 0 ? (
+                <span
+                  className="text-[16px] font-black tabular-nums leading-none"
+                  style={{
+                    color: isActive ? "#fff" : meta.color,
+                    letterSpacing: "-0.05em",
+                    textShadow: isActive ? "0 1px 3px rgba(0,0,0,0.2)" : "none",
                   }}
                 >
                   {count > 99 ? "99+" : count}
                 </span>
+              ) : (
+                <span
+                  className="text-[12px]"
+                  style={{ color: isActive ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.18)" }}
+                >
+                  —
+                </span>
               )}
+
+              {/* 지역명 */}
+              <span
+                className="text-[11px] font-bold leading-none mt-[3px] select-none"
+                style={{
+                  color: isActive ? "rgba(255,255,255,0.9)" : "rgba(55,35,15,0.68)",
+                  letterSpacing: "-0.01em",
+                }}
+              >
+                {region.name}
+              </span>
             </div>
           </button>
         );
       })}
 
-      {/* 범례 */}
-      <div className="absolute bottom-3 left-3 flex flex-col gap-1">
-        {(Object.entries(GROUP_META) as [keyof typeof GROUP_META, typeof GROUP_META[keyof typeof GROUP_META]][]).map(([name, meta]) => (
-          <div key={name} className="flex items-center gap-1">
-            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color, opacity: 0.7 }} />
-            <span className="text-[9px] font-medium" style={{ color: "rgba(100,68,40,0.55)" }}>{name}</span>
+      {/* ══════════════════════════════════════
+          범례
+         ══════════════════════════════════════ */}
+      <div
+        className="absolute bottom-3 left-3 flex flex-col gap-1.5 rounded-2xl px-3 py-2.5"
+        style={{
+          background: "rgba(255,255,255,0.75)",
+          backdropFilter: "blur(14px)",
+          border: "1px solid rgba(255,255,255,0.95)",
+          boxShadow: "0 2px 10px rgba(0,0,0,0.09)",
+        }}
+      >
+        {(
+          Object.entries(GROUP_META) as [
+            keyof typeof GROUP_META,
+            (typeof GROUP_META)[keyof typeof GROUP_META],
+          ][]
+        ).map(([name, meta]) => (
+          <div key={name} className="flex items-center gap-1.5">
+            <div
+              className="w-2 h-2 rounded-full flex-shrink-0"
+              style={{ backgroundColor: meta.color }}
+            />
+            <span
+              className="text-[10px] font-semibold"
+              style={{ color: "rgba(70,44,18,0.65)" }}
+            >
+              {name}
+            </span>
           </div>
         ))}
       </div>
 
-      {/* 안내 문구 */}
+      {/* ── 힌트 ── */}
       <div
-        className="absolute bottom-3 right-3 text-[10px] font-medium"
-        style={{ color: "rgba(124,92,78,0.4)" }}
+        className="absolute bottom-3 right-3 text-[10px] font-semibold px-2.5 py-1.5 rounded-full"
+        style={{
+          background: "rgba(255,255,255,0.75)",
+          backdropFilter: "blur(14px)",
+          border: "1px solid rgba(255,255,255,0.95)",
+          color: "rgba(100,68,30,0.45)",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.07)",
+        }}
       >
         탭하여 필터
       </div>
