@@ -19,11 +19,11 @@ export default function AlertModal({ onClose }: AlertModalProps) {
         onClick={onClose}
       />
 
-      <div className="relative w-full max-w-sm p-6 rounded-2xl z-10 bg-white shadow-2xl border border-slate-100">
+      <div className="relative w-full max-w-sm p-6 rounded-2xl z-10 bg-white shadow-2xl border border-[#F0EBE3]">
         {/* 닫기 */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
+          className="absolute top-4 right-4 text-stone-400 hover:text-stone-600 transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -32,14 +32,14 @@ export default function AlertModal({ onClose }: AlertModalProps) {
 
         {/* 헤더 */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto mb-4">
-            <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-4">
+            <svg className="w-6 h-6 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                 d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
           </div>
-          <h2 className="text-lg font-semibold text-slate-900 mb-1.5">맞춤 알림 받기</h2>
-          <p className="text-sm text-slate-500 leading-relaxed">
+          <h2 className="text-lg font-semibold text-stone-900 mb-1.5">맞춤 알림 받기</h2>
+          <p className="text-sm text-stone-500 leading-relaxed">
             관심 카테고리와 키워드를 설정하면<br />
             신규 지원사업 등록 시 바로 알려드립니다
           </p>
@@ -53,12 +53,12 @@ export default function AlertModal({ onClose }: AlertModalProps) {
           ].map((item) => (
             <div
               key={item.title}
-              className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100"
+              className="flex items-center gap-3 p-3 rounded-xl bg-[#FAF8F5] border border-[#F0EBE3]"
             >
               <span className="text-lg">{item.icon}</span>
               <div>
-                <p className="text-sm font-medium text-slate-700">{item.title}</p>
-                <p className="text-xs text-slate-400">{item.desc}</p>
+                <p className="text-sm font-medium text-stone-700">{item.title}</p>
+                <p className="text-xs text-stone-400">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -68,13 +68,13 @@ export default function AlertModal({ onClose }: AlertModalProps) {
         <div className="flex gap-2">
           <button
             onClick={handleLogin}
-            className="flex-1 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-800 border border-slate-200 bg-white hover:bg-slate-50 transition-all"
+            className="flex-1 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:text-stone-800 border border-[#E8DDD2] bg-white hover:bg-[#FAF8F5] transition-all"
           >
             로그인
           </button>
           <button
             onClick={handleSignup}
-            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-sm"
+            className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white bg-stone-800 hover:bg-stone-700 transition-colors shadow-sm"
           >
             무료 회원가입
           </button>
