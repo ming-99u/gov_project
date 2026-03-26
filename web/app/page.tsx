@@ -34,6 +34,50 @@ interface Stats {
   byRegionByCategory?: Record<string, Record<string, number>>;
 }
 
+/** 자격진단 CTA 배너 — 지도 모드·카드 모드 상단 두 곳에서 공유 */
+function CalcBanner() {
+  return (
+    <a
+      href="/calculator"
+      className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border transition-all duration-200 group"
+      style={{
+        background: "linear-gradient(135deg, #FFFBF0 0%, #FFF8E6 100%)",
+        borderColor: "#F0DFA0",
+        boxShadow: "0 1px 3px rgba(196,144,48,0.08)",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 14px rgba(196,144,48,0.16)";
+        (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.boxShadow = "0 1px 3px rgba(196,144,48,0.08)";
+        (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+          <svg className="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <p className="text-sm font-bold text-amber-900" style={{ letterSpacing: "-0.02em" }}>
+            내가 받을 수 있는 지원사업 확인하기
+          </p>
+          <p className="text-xs text-amber-700 mt-0.5" style={{ letterSpacing: "-0.01em" }}>
+            소득·가구원 수 입력 → 해당 지원사업 자동 매칭
+          </p>
+        </div>
+      </div>
+      <svg className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform duration-200 flex-shrink-0"
+        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+      </svg>
+    </a>
+  );
+}
+
 export default function HomePage() {
   const { data: session } = useSession();
   const router = useRouter();
@@ -273,6 +317,7 @@ export default function HomePage() {
             </div>
 
             {/* 카테고리 칩 — 필터 역할 */}
+            <div className="relative flex-1 overflow-hidden">
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide w-full">
               {ALL_CATEGORIES.map((c) => {
                 const isActive =
@@ -323,6 +368,9 @@ export default function HomePage() {
                 );
               })}
             </div>
+            {/* 우측 스크롤 페이드 인디케이터 */}
+            <div className="pointer-events-none absolute right-0 top-0 bottom-0.5 w-8 bg-gradient-to-l from-[#F2E6D5] to-transparent" />
+            </div>
           </div>
         </div>
       </section>
@@ -335,15 +383,17 @@ export default function HomePage() {
         {/* ── 필터 툴바 ── */}
         <div className="flex items-center gap-2 mb-3 flex-shrink-0 flex-wrap">
 
-          {/* 왼쪽: 지역 드롭다운 */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <LocationFilter
-              region={region}
-              sigungu={sigungu}
-              onRegionChange={setRegion}
-              onSigunguChange={setSigungu}
-            />
-          </div>
+          {/* 왼쪽: 지역 드롭다운 — 지도 모드에서는 지도로 선택하므로 숨김 */}
+          {!isMapMode && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <LocationFilter
+                region={region}
+                sigungu={sigungu}
+                onRegionChange={setRegion}
+                onSigunguChange={setSigungu}
+              />
+            </div>
+          )}
 
           {/* 오른쪽 */}
           <div className="flex items-center gap-2 ml-auto">
@@ -477,6 +527,11 @@ export default function HomePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>
+
+            {/* 자격 진단 배너 — 지도 모드 하단 */}
+            <div className="w-full max-w-[400px]">
+              <CalcBanner />
+            </div>
           </div>
 
         ) : (
@@ -587,6 +642,11 @@ export default function HomePage() {
                   </button>
                 </div>
               )}
+
+              {/* 자격 진단 배너 — 카드 목록 상단 */}
+              <div className="mb-4">
+                <CalcBanner />
+              </div>
 
               {/* 카드 그리드 */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -729,76 +789,6 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* 자격 진단 배너 */}
-              {!loading && programs.length > 0 && (
-                <a
-                  href="/calculator"
-                  className="flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border transition-all duration-200 group mt-6"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, #FFFBF0 0%, #FFF8E6 100%)",
-                    borderColor: "#F0DFA0",
-                    boxShadow: "0 1px 3px rgba(196,144,48,0.08)",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.boxShadow =
-                      "0 4px 14px rgba(196,144,48,0.16)";
-                    (e.currentTarget as HTMLElement).style.transform =
-                      "translateY(-1px)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.boxShadow =
-                      "0 1px 3px rgba(196,144,48,0.08)";
-                    (e.currentTarget as HTMLElement).style.transform =
-                      "translateY(0)";
-                  }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-4 h-4 text-amber-700"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                        />
-                      </svg>
-                    </div>
-                    <div>
-                      <p
-                        className="text-sm font-bold text-amber-900"
-                        style={{ letterSpacing: "-0.02em" }}
-                      >
-                        내가 받을 수 있는 지원사업 확인하기
-                      </p>
-                      <p
-                        className="text-xs text-amber-700 mt-0.5"
-                        style={{ letterSpacing: "-0.01em" }}
-                      >
-                        소득·가구원 수 입력 → 해당 지원사업 자동 매칭
-                      </p>
-                    </div>
-                  </div>
-                  <svg
-                    className="w-4 h-4 text-amber-400 group-hover:translate-x-0.5 transition-transform duration-200 flex-shrink-0"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </a>
-              )}
             </div>
           </div>
         )}

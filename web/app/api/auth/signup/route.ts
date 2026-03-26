@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { fetchRecords, createAirtable } from "@/lib/airtable";
+import { fetchRecords, createAirtable, escapeAirtableString } from "@/lib/airtable";
 
 export async function POST(req: NextRequest) {
   const { email, name, password, phone } = await req.json();
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   // 중복 이메일 체크
-  const existing = await fetchRecords("Members", `{이메일}='${email}'`);
+  const existing = await fetchRecords("Members", `{이메일}='${escapeAirtableString(email)}'`);
   if (existing.length) {
     return NextResponse.json({ error: "이미 가입된 이메일입니다" }, { status: 409 });
   }

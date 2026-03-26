@@ -2,7 +2,8 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import AdSlot from "@/components/AdSlot";
 import BackButton from "@/components/BackButton";
-import { fetchAirtable } from "@/lib/airtable";
+import { fetchAirtable, escapeAirtableString } from "@/lib/airtable";
+import { CATEGORY_COLORS } from "@/lib/constants";
 
 export const revalidate = 3600;
 
@@ -18,15 +19,6 @@ function extractBodyContent(html: string): string {
     .replace(/$/, "</p>")
     .trim();
 }
-
-const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#C0506A",
-  육아: "#5A8A5A",
-  청년: "#4A7A9A",
-  주거: "#C49030",
-  창업: "#7A4A80",
-  기타복지: "#7A6050",
-};
 
 interface PostData {
   제목: string;
@@ -45,7 +37,7 @@ interface PostData {
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
-  const slug = decodeURIComponent(rawSlug);
+  const slug = escapeAirtableString(decodeURIComponent(rawSlug));
   try {
     const postData = await fetchAirtable("블로그포스트", {
       filter: `{슬러그}='${slug}'`,
