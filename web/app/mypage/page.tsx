@@ -3,17 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-
-const CATEGORIES = ["출산", "육아", "청년", "주거", "창업", "기타복지"];
-
-const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#C0506A",
-  육아: "#5A8A5A",
-  청년: "#4A7A9A",
-  주거: "#C49030",
-  창업: "#7A4A80",
-  기타복지: "#7A6050",
-};
+import { CATEGORIES, CATEGORY_COLORS } from "@/lib/constants";
 
 interface AlertSetting {
   categories: string[];

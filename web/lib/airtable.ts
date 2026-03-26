@@ -3,6 +3,14 @@
  * API 키는 절대 클라이언트에 노출하지 않음
  */
 
+/**
+ * Airtable 수식(formula)에 삽입할 문자열을 이스케이프합니다.
+ * 작은따옴표를 이스케이프하여 수식 인젝션을 방지합니다.
+ */
+export function escapeAirtableString(value: string): string {
+  return value.replace(/'/g, "\\'");
+}
+
 const AIRTABLE_API_KEY = process.env.AIRTABLE_API_KEY!;
 const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID!;
 const BASE_URL = `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}`;
