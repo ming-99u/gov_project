@@ -54,7 +54,7 @@ function CalcBanner() {
         (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
       }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
           <svg className="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -240,7 +240,7 @@ export default function HomePage() {
   const isMapMode = !region && !query && !viewAll;
 
   return (
-    <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
+    <main className="min-h-screen bg-[#FAF8F5] flex flex-col overflow-x-hidden">
 
       {/* ══════════════════════════════════════════
           HERO — 컴팩트 1줄 제목 + 검색 + 카테고리 필터
@@ -317,8 +317,8 @@ export default function HomePage() {
             </div>
 
             {/* 카테고리 칩 — 필터 역할 */}
-            <div className="relative flex-1 overflow-hidden">
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide w-full">
+            <div className="relative w-full min-w-0 flex-1 overflow-hidden">
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
               {ALL_CATEGORIES.map((c) => {
                 const isActive =
                   c.name === "전체" ? cat === "전체" : cat === c.name;
@@ -396,7 +396,7 @@ export default function HomePage() {
           )}
 
           {/* 오른쪽 */}
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2 ml-auto flex-shrink-0">
             <p className="text-xs tabular-nums" style={{ color: "#A8A29E" }}>
               {loading
                 ? "검색 중…"
