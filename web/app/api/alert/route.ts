@@ -6,11 +6,12 @@ import {
   updateAirtable,
   createAirtable,
   deleteAirtable,
+  escapeAirtableString,
 } from "@/lib/airtable";
 
 /** 세션 이메일로 Members 레코드 ID 조회 */
 async function getMemberId(email: string): Promise<string | null> {
-  const members = await fetchRecords("Members", `{이메일}='${email}'`);
+  const members = await fetchRecords("Members", `{이메일}='${escapeAirtableString(email)}'`);
   return members.length ? members[0].id : null;
 }
 

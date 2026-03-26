@@ -6,7 +6,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
-import { fetchRecords, createAirtable, updateAirtable } from "./airtable";
+import { fetchRecords, createAirtable, updateAirtable, escapeAirtableString } from "./airtable";
 
 const providers = [
   // 이메일 + 비밀번호 로그인
@@ -20,7 +20,7 @@ const providers = [
 
       const members = await fetchRecords(
         "Members",
-        `{이메일}='${credentials.email}'`
+        `{이메일}='${escapeAirtableString(credentials.email as string)}'`
       );
       if (!members.length) return null;
 
@@ -65,7 +65,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "google") {
         const exists = await fetchRecords(
           "Members",
-          `{이메일}='${user.email}'`
+          `{이메일}='${escapeAirtableString(user.email ?? "")}'`
         );
         if (!exists.length) {
           await createAirtable("Members", {
@@ -95,8 +95,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     async session({ session, token }) {
-      if (session.user) {
-        (session.user as unknown as Record<string, unknown>).airtableId = token.airtableId;
+      if (session.user && token.airtableId) {
+        // @ts-expect-error: NextAuth Session 타입 확장 — airtableId 추가
+        session.user.airtableId = token.airtableId;
       }
       return session;
     },

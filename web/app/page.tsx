@@ -10,6 +10,7 @@ import AlertModal from "@/components/AlertModal";
 import RegionMap, { REGIONS, GROUP_META } from "@/components/RegionMap";
 import SigunguMap from "@/components/SigunguMap";
 import LocationFilter from "@/components/LocationFilter";
+import { ALL_CATEGORIES } from "@/lib/constants";
 
 interface Program {
   id: string;
@@ -32,17 +33,6 @@ interface Stats {
   byRegion?: Record<string, number>;
   byRegionByCategory?: Record<string, Record<string, number>>;
 }
-
-// 카테고리 + 색상 (전체 포함)
-const ALL_CATEGORIES = [
-  { name: "전체",   icon: "✦",  color: "#8B5E3C" },
-  { name: "출산",   icon: "👶", color: "#C0506A" },
-  { name: "육아",   icon: "🧒", color: "#5A8A5A" },
-  { name: "청년",   icon: "🎓", color: "#4A7A9A" },
-  { name: "주거",   icon: "🏠", color: "#C49030" },
-  { name: "창업",   icon: "💼", color: "#7A4A80" },
-  { name: "기타복지", icon: "❤️", color: "#7A6050" },
-];
 
 export default function HomePage() {
   const { data: session } = useSession();

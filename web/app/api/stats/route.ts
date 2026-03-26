@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { fetchAirtable } from "@/lib/airtable";
+import { CATEGORIES } from "@/lib/constants";
 
 export const runtime = "edge";
-
-const CATEGORIES = ["출산", "육아", "청년", "주거", "창업", "기타복지"];
 
 /** Airtable 시도 필드 값 → REGIONS.filter 값으로 정규화 */
 const SIDO_NORMALIZE: Record<string, string> = {

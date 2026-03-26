@@ -1,15 +1,7 @@
 "use client";
 
 import Link from "next/link";
-
-const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#C0506A",
-  육아: "#5A8A5A",
-  청년: "#4A7A9A",
-  주거: "#C49030",
-  창업: "#7A4A80",
-  기타복지: "#7A6050",
-};
+import { CATEGORY_COLORS, DATE_FORMAT_REGEX } from "@/lib/constants";
 
 interface ProgramCardProps {
   data: {
@@ -33,7 +25,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const color = CATEGORY_COLORS[f.카테고리] || "#7A6050";
   const slug = f.슬러그;
 
-  const isDateFormat = !!f.마감일 && /^\d{4}-\d{2}-\d{2}$/.test(f.마감일);
+  const isDateFormat = !!f.마감일 && DATE_FORMAT_REGEX.test(f.마감일);
   const daysLeft = isDateFormat
     ? Math.ceil((new Date(f.마감일!).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchAirtable } from "@/lib/airtable";
+import { fetchAirtable, escapeAirtableString } from "@/lib/airtable";
+import { CATEGORIES } from "@/lib/constants";
 
 /** 약칭 → [약칭, 정식명] — Airtable 데이터 표기 혼용 대응 */
 const SIDO_ALIASES: Record<string, string[]> = {
@@ -34,21 +35,26 @@ export async function GET(req: NextRequest) {
   const pageSize = Math.min(parseInt(searchParams.get("pageSize") || "30"), 100);
   const offset = searchParams.get("offset") || "";
 
+  // 카테고리·지역 허용 목록 검증 (인젝션 방지)
+  const validCat = cat !== "전체" && (CATEGORIES as readonly string[]).includes(cat) ? cat : null;
+  const validRegion = region && SIDO_ALIASES[region] ? region : null;
+
   // Airtable 필터 수식 조립 (published + draft 모두 표시)
   const statusFilter = "OR({발행상태}='published',{발행상태}='draft')";
   const conditions: string[] = [statusFilter];
-  if (cat && cat !== "전체") conditions.push(`{카테고리}='${cat}'`);
-  if (region) {
-    const aliases = SIDO_ALIASES[region] ?? [region];
+  if (validCat) conditions.push(`{카테고리}='${escapeAirtableString(validCat)}'`);
+  if (validRegion) {
+    const aliases = SIDO_ALIASES[validRegion];
     conditions.push(
       aliases.length === 1
-        ? `{시도}='${aliases[0]}'`
-        : `OR(${aliases.map((a) => `{시도}='${a}'`).join(",")})`
+        ? `{시도}='${escapeAirtableString(aliases[0])}'`
+        : `OR(${aliases.map((a) => `{시도}='${escapeAirtableString(a)}'`).join(",")})`
     );
   }
-  if (sigungu) conditions.push(`{시군구}='${sigungu}'`);
+  if (sigungu) conditions.push(`{시군구}='${escapeAirtableString(sigungu)}'`);
   if (q) {
-    conditions.push(`OR(FIND('${q}',{사업명}),FIND('${q}',{지원대상}))`);
+    const escapedQ = escapeAirtableString(q);
+    conditions.push(`OR(FIND('${escapedQ}',{사업명}),FIND('${escapedQ}',{지원대상}))`);
   }
   const filter =
     conditions.length > 1 ? `AND(${conditions.join(",")})` : conditions[0];
