@@ -12,10 +12,17 @@ const inputClass = `
   transition-all
 `.trim();
 
+/** 동일 오리진 상대경로만 허용 — 외부 URL 리디렉션(Open Redirect) 방지 */
+function sanitizeCallbackUrl(raw: string | null): string {
+  if (!raw) return "/";
+  // /로 시작하되 //로 시작하지 않는 상대경로만 허용
+  return /^\/(?!\/)/.test(raw) ? raw : "/";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get("callbackUrl"));
 
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");

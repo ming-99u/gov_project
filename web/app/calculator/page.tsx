@@ -11,6 +11,7 @@ import {
   type SpecialCondition,
   type CalcProgram,
 } from "@/lib/calculator-data";
+import { CATEGORY_COLORS } from "@/lib/constants";
 
 // ── 타입 ──────────────────────────────────────────────────
 type IncomeMethod = "direct" | "withholding" | "insurance";
@@ -28,12 +29,6 @@ interface IncomeInput {
   workerInsurance: number; // 건강보험료 (근로자 부담)
   isEmployee: boolean;     // 직장/지역 구분
 }
-
-// ── 카테고리 색상 ─────────────────────────────────────────
-const CATEGORY_COLORS: Record<string, string> = {
-  출산: "#e91e8c", 육아: "#10b981", 청년: "#3b82f6",
-  주거: "#f59e0b", 창업: "#7c3aed", 기타복지: "#64748b",
-};
 
 // ── 중위소득 % 계산 ───────────────────────────────────────
 function calcRatio(monthlyIncome: number, size: number): number {
