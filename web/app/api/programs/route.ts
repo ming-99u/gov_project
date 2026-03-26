@@ -1,6 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAirtable } from "@/lib/airtable";
 
+/** 약칭 → [약칭, 정식명] — Airtable 데이터 표기 혼용 대응 */
+const SIDO_ALIASES: Record<string, string[]> = {
+  서울:  ["서울", "서울특별시"],
+  인천:  ["인천", "인천광역시"],
+  경기:  ["경기", "경기도"],
+  강원:  ["강원", "강원도", "강원특별자치도"],
+  충북:  ["충북", "충청북도"],
+  충남:  ["충남", "충청남도"],
+  세종:  ["세종", "세종특별자치시"],
+  대전:  ["대전", "대전광역시"],
+  경북:  ["경북", "경상북도"],
+  대구:  ["대구", "대구광역시"],
+  울산:  ["울산", "울산광역시"],
+  부산:  ["부산", "부산광역시"],
+  경남:  ["경남", "경상남도"],
+  전북:  ["전북", "전라북도", "전북특별자치도"],
+  광주:  ["광주", "광주광역시"],
+  전남:  ["전남", "전라남도"],
+  제주도: ["제주도", "제주특별자치도"],
+};
+
 export const runtime = "edge";
 
 export async function GET(req: NextRequest) {
@@ -17,7 +38,14 @@ export async function GET(req: NextRequest) {
   const statusFilter = "OR({발행상태}='published',{발행상태}='draft')";
   const conditions: string[] = [statusFilter];
   if (cat && cat !== "전체") conditions.push(`{카테고리}='${cat}'`);
-  if (region) conditions.push(`{시도}='${region}'`);
+  if (region) {
+    const aliases = SIDO_ALIASES[region] ?? [region];
+    conditions.push(
+      aliases.length === 1
+        ? `{시도}='${aliases[0]}'`
+        : `OR(${aliases.map((a) => `{시도}='${a}'`).join(",")})`
+    );
+  }
   if (sigungu) conditions.push(`{시군구}='${sigungu}'`);
   if (q) {
     conditions.push(`OR(FIND('${q}',{사업명}),FIND('${q}',{지원대상}))`);

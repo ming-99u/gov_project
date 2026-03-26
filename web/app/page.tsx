@@ -30,6 +30,7 @@ interface Stats {
   total: number;
   byCategory: Record<string, number>;
   byRegion?: Record<string, number>;
+  byRegionByCategory?: Record<string, Record<string, number>>;
 }
 
 // 카테고리 + 색상 (전체 포함)
@@ -433,42 +434,57 @@ export default function HomePage() {
         {/* ── 메인 콘텐츠 ── */}
         {isMapMode ? (
 
-          <div className="flex flex-col items-center gap-3 py-1">
+          <div className="flex flex-col items-center gap-4 py-2">
+
+            {/* 안내 문구 */}
             <p
-              className="text-xs text-stone-400 font-medium"
-              style={{ letterSpacing: "-0.01em" }}
+              className="text-[13px] font-semibold"
+              style={{ color: "#A8A29E", letterSpacing: "-0.02em" }}
             >
-              지역을 선택하거나 위 카테고리로 바로 필터하세요
+              지역을 탭해 해당 지원사업을 확인하세요
             </p>
 
-            {/* 지도 — 너비 제한으로 한 화면 안에 수납 */}
-            <div className="w-full max-w-[520px]">
+            {/* 지도 카드 */}
+            <div
+              className="w-full max-w-[400px] rounded-3xl overflow-hidden"
+              style={{
+                boxShadow:
+                  "0 10px 48px rgba(70,44,14,0.16), 0 2px 10px rgba(70,44,14,0.08)",
+                border: "1.5px solid rgba(215,195,160,0.65)",
+              }}
+            >
               <RegionMap
                 selected={region}
                 onSelect={handleSelectRegionFromMap}
-                counts={stats.byRegion ?? {}}
+                counts={
+                  cat !== "전체" && stats.byRegionByCategory?.[cat]
+                    ? stats.byRegionByCategory[cat]
+                    : (stats.byRegion ?? {})
+                }
                 countsLoading={statsLoading}
               />
             </div>
 
+            {/* 전체 보기 */}
             <button
               onClick={handleViewAll}
-              className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-700 font-medium transition-colors"
-              style={{ letterSpacing: "-0.01em" }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 px-4 py-2 rounded-full"
+              style={{
+                color: "#8B7355",
+                background: "rgba(139,94,60,0.07)",
+                border: "1px solid rgba(139,94,60,0.18)",
+                letterSpacing: "-0.01em",
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "rgba(139,94,60,0.13)";
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.background = "rgba(139,94,60,0.07)";
+              }}
             >
               지역 구분 없이 전체 보기
-              <svg
-                className="w-3 h-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
+              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
               </svg>
             </button>
           </div>
