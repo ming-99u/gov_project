@@ -8,20 +8,21 @@ export default function NavBar() {
   const { data: session, status } = useSession();
 
   return (
-    <nav className="sticky top-0 z-20 bg-[#FAF8F5]/85 backdrop-blur-xl border-b border-[#F0EBE3]"
-      style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.04)" }}
+    <nav
+      className="sticky top-0 z-20 bg-[#FAF8F5]/88 backdrop-blur-xl border-b border-[#F0EBE3]"
+      style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.05)" }}
     >
       <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
 
         {/* ── 로고 + 메뉴 ── */}
-        <div className="flex items-center gap-7">
+        <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2 group">
             {/* 로고 아이콘 */}
             <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm flex-shrink-0"
+              className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
               style={{
                 background: "linear-gradient(135deg, #D97706 0%, #92400E 100%)",
-                boxShadow: "0 1px 3px rgba(180,80,0,0.25)",
+                boxShadow: "0 1px 4px rgba(180,80,0,0.28)",
               }}
             >
               <span className="text-white text-[11px] font-extrabold tracking-tight">복</span>
@@ -39,7 +40,7 @@ export default function NavBar() {
 
           <Link
             href="/calculator"
-            className="hidden sm:flex items-center gap-1.5 text-sm text-stone-500 hover:text-amber-700 transition-colors font-medium"
+            className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-amber-600 transition-colors px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-100"
             style={{ letterSpacing: "-0.01em" }}
           >
             <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -67,19 +68,11 @@ export default function NavBar() {
               </Link>
               <Link
                 href="/auth/signup"
-                className="text-sm font-semibold text-white px-4 py-1.5 rounded-xl transition-all shadow-sm"
+                className="text-sm font-semibold text-white px-4 py-1.5 rounded-xl transition-all shadow-sm hover:opacity-90 hover:-translate-y-px"
                 style={{
-                  background: "linear-gradient(135deg, #292524 0%, #1C1917 100%)",
+                  background: "linear-gradient(135deg, #D97706 0%, #92400E 100%)",
                   letterSpacing: "-0.01em",
-                  boxShadow: "0 1px 3px rgba(0,0,0,0.18), 0 1px 1px rgba(0,0,0,0.12)",
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.opacity = "0.9";
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-0.5px)";
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.opacity = "1";
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
+                  boxShadow: "0 1px 4px rgba(180,80,0,0.30)",
                 }}
               >
                 무료 가입

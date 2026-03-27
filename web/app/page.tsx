@@ -243,22 +243,21 @@ export default function HomePage() {
     <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
 
       {/* ══════════════════════════════════════════
-          HERO — 컴팩트 1줄 제목 + 검색 + 카테고리 필터
+          HERO — 임팩트 있는 히어로 + 검색 + 카테고리 필터
          ══════════════════════════════════════════ */}
       <section
-        className="flex-shrink-0 px-4 pt-4 pb-3.5 border-b border-[#EDE6DC]"
+        className="flex-shrink-0 px-4 pt-5 pb-4 border-b border-[#EDE6DC] animate-fade-in-up"
         style={{
           background:
-            "linear-gradient(175deg, #EAD9C4 0%, #F2E6D5 45%, #FAF8F5 100%)",
+            "linear-gradient(175deg, var(--hero-from) 0%, var(--hero-mid) 35%, #F5EAD8 65%, var(--hero-to) 100%)",
         }}
       >
         <div className="max-w-5xl mx-auto">
 
-          {/* ── 행 1: 배지 + 제목 (한 줄) + 통계 ── */}
-          <div className="flex items-center gap-2.5 mb-3 flex-wrap">
-
+          {/* ── 행 1: 배지 + 제목 ── */}
+          <div className="mb-3">
             {/* 라이브 배지 */}
-            <div className="inline-flex items-center gap-1.5 bg-white/70 backdrop-blur-sm border border-amber-200/50 rounded-full px-3 py-1 shadow-sm flex-shrink-0">
+            <div className="inline-flex items-center gap-1.5 bg-white/75 backdrop-blur-sm border border-amber-200/60 rounded-full px-3 py-1 shadow-sm mb-2.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
               <span
                 className="text-amber-700 text-[11px] font-semibold"
@@ -268,38 +267,27 @@ export default function HomePage() {
               </span>
             </div>
 
-            {/* 제목 — 한 줄 */}
+            {/* 제목 */}
             <h1
-              className="text-[1.25rem] sm:text-[1.45rem] lg:text-[1.6rem] font-extrabold text-stone-900 leading-tight"
-              style={{ letterSpacing: "-0.04em" }}
+              className="text-[1.45rem] sm:text-[1.7rem] lg:text-[2rem] font-extrabold text-stone-900 leading-tight mb-3"
+              style={{ letterSpacing: "-0.045em" }}
             >
               내게 맞는{" "}
-              <span style={{ color: "#8B5E3C" }}>지원사업</span>
+              <span className="gradient-text-warm">지원사업</span>
               , 한번에 찾기
             </h1>
 
-            {/* 통계 — 데스크탑만 */}
-            <div
-              className="hidden lg:flex items-center gap-3 ml-auto text-xs font-medium"
-              style={{ color: "#A8A29E" }}
-            >
-              <span className="tabular-nums">
-                <strong
-                  className="text-stone-700 font-extrabold"
-                  style={{ letterSpacing: "-0.02em" }}
-                >
-                  {statsLoading ? "—" : stats.total.toLocaleString()}
-                </strong>{" "}
-                건
-              </span>
-              <span className="w-px h-3 bg-stone-200" />
-              <span>
-                <strong className="text-stone-700">6</strong> 카테고리
-              </span>
-              <span className="w-px h-3 bg-stone-200" />
-              <span>
-                <strong className="text-stone-700">17</strong> 시·도
-              </span>
+            {/* 통계 pill — 항상 표시 */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="stat-pill animate-fade-in-up animate-delay-100">
+                <strong>{statsLoading ? "—" : stats.total.toLocaleString()}</strong>건
+              </div>
+              <div className="stat-pill animate-fade-in-up animate-delay-200">
+                <strong>6</strong>카테고리
+              </div>
+              <div className="stat-pill animate-fade-in-up animate-delay-300">
+                <strong>17</strong>시·도
+              </div>
             </div>
           </div>
 
@@ -369,11 +357,18 @@ export default function HomePage() {
               })}
             </div>
             {/* 우측 스크롤 페이드 인디케이터 */}
-            <div className="pointer-events-none absolute right-0 top-0 bottom-0.5 w-8 bg-gradient-to-l from-[#F2E6D5] to-transparent" />
+            <div className="pointer-events-none absolute right-0 top-0 bottom-0.5 w-8 bg-gradient-to-l from-[#EED9BC] to-transparent" />
             </div>
           </div>
         </div>
       </section>
+
+      {/* ── 히어로 아래 배너 광고 ── */}
+      <div className="max-w-5xl mx-auto w-full px-4 pt-3">
+        <div className="ad-banner-wrap">
+          <AdSlot slot="header-banner" />
+        </div>
+      </div>
 
       {/* ══════════════════════════════════════════
           CONTENT — 필터바 + 지도/카드
@@ -542,7 +537,7 @@ export default function HomePage() {
             {/* SigunguMap 사이드바 (데스크탑, 지역 선택 시) */}
             {region && (
               <div className="hidden lg:block w-64 flex-shrink-0">
-                <div className="sticky top-20">
+                <div className="sidebar-sticky">
                   <SigunguMap
                     region={region}
                     color={selectedRegionMeta.color}
@@ -553,6 +548,18 @@ export default function HomePage() {
                     onBack={clearRegion}
                     onShowAll={() => setSigungu("")}
                   />
+                  <div className="mt-3">
+                    <AdSlot slot="sidebar-sticky" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 광고 사이드바 — 지역 미선택 카드뷰 (데스크탑) */}
+            {!region && (
+              <div className="hidden lg:block w-52 flex-shrink-0">
+                <div className="sidebar-sticky">
+                  <AdSlot slot="sidebar-sticky" />
                 </div>
               </div>
             )}
@@ -668,19 +675,19 @@ export default function HomePage() {
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div
                       key={i}
-                      className="rounded-2xl overflow-hidden"
+                      className="rounded-2xl overflow-hidden bg-white border border-[#F0EBE3]"
                       style={{ height: "200px" }}
                     >
-                      <div className="h-[3px] w-full bg-stone-100" />
-                      <div className="p-5 space-y-3 bg-white border border-[#F0EBE3] h-full animate-pulse">
+                      <div className="h-[4px] w-full skeleton-shimmer" />
+                      <div className="p-5 space-y-3 h-full">
                         <div className="flex justify-between">
-                          <div className="h-5 w-16 bg-stone-100 rounded-full" />
-                          <div className="h-5 w-10 bg-stone-100 rounded-full" />
+                          <div className="h-5 w-16 rounded-full skeleton-shimmer" />
+                          <div className="h-5 w-10 rounded-full skeleton-shimmer" />
                         </div>
-                        <div className="h-4 w-4/5 bg-stone-100 rounded" />
-                        <div className="h-4 w-3/5 bg-stone-100 rounded" />
-                        <div className="h-3 w-full bg-stone-100 rounded mt-2" />
-                        <div className="h-3 w-4/5 bg-stone-100 rounded" />
+                        <div className="h-4 w-4/5 rounded skeleton-shimmer" />
+                        <div className="h-4 w-3/5 rounded skeleton-shimmer" />
+                        <div className="h-3 w-full rounded mt-2 skeleton-shimmer" />
+                        <div className="h-3 w-4/5 rounded skeleton-shimmer" />
                       </div>
                     </div>
                   ))}

@@ -248,7 +248,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           </article>
 
           {/* ── 사이드바 ── */}
-          <aside className="lg:w-64 space-y-4">
+          <aside className="lg:w-64 space-y-4 sidebar-sticky">
             <div
               className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm"
               style={{ borderTop: `3px solid ${color}` }}
@@ -310,7 +310,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               )}
             </div>
 
-            <AdSlot slot="sidebar" />
+            <AdSlot slot="sidebar-sticky" />
           </aside>
         </div>
       </div>
