@@ -36,25 +36,25 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     <article
       className="relative rounded-2xl overflow-hidden flex flex-col h-full cursor-pointer bg-white border border-[#F0EBE3] group"
       style={{
-        boxShadow: "0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03)",
-        transition: "border-color 0.2s ease, box-shadow 0.22s ease, transform 0.22s ease",
+        boxShadow: "var(--shadow-sm)",
+        transition: "border-color 0.22s var(--ease-smooth), box-shadow 0.22s var(--ease-smooth), transform 0.22s var(--ease-smooth)",
       }}
       onMouseEnter={(e) => {
         const el = e.currentTarget as HTMLElement;
-        el.style.transform = "translateY(-3px)";
-        el.style.boxShadow = "0 8px 24px rgba(0,0,0,0.08), 0 16px 40px rgba(0,0,0,0.05)";
-        el.style.borderColor = "#E8DDD2";
+        el.style.transform = "translateY(-4px)";
+        el.style.boxShadow = "var(--shadow-md)";
+        el.style.borderColor = "#E0D5C8";
       }}
       onMouseLeave={(e) => {
         const el = e.currentTarget as HTMLElement;
         el.style.transform = "translateY(0)";
-        el.style.boxShadow = "0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03)";
+        el.style.boxShadow = "var(--shadow-sm)";
         el.style.borderColor = "#F0EBE3";
       }}
     >
-      {/* ── 상단 컬러 스트라이프 (모던 스타일) ── */}
+      {/* ── 상단 컬러 스트라이프 ── */}
       <div
-        className="h-[3px] w-full flex-shrink-0"
+        className="h-[4px] w-full flex-shrink-0"
         style={{ background: `linear-gradient(90deg, ${color}, ${color}55)` }}
       />
 
@@ -91,8 +91,8 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
         {/* ── 사업명 ── */}
         <h3
-          className="font-bold text-stone-800 text-sm mb-2 line-clamp-2 leading-snug tracking-tight"
-          style={{ letterSpacing: "-0.02em" }}
+          className="font-bold text-stone-800 text-[14px] mb-2 line-clamp-2 leading-snug"
+          style={{ letterSpacing: "-0.025em" }}
         >
           {f.사업명}
         </h3>
@@ -100,7 +100,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         {/* ── 지원금액 ── */}
         {f.지원금액 && (
           <p
-            className="text-sm font-bold mb-2 tracking-tight"
+            className="text-sm font-bold mb-2"
             style={{ color, letterSpacing: "-0.01em" }}
           >
             {f.지원금액}
@@ -112,7 +112,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           {f.지원대상}
         </p>
 
-        {/* ── 하단: 지역 + 보기 ── */}
+        {/* ── 하단: 지역 + 보기 화살표 ── */}
         <div className="mt-4 pt-3 border-t border-[#F5F0E8] flex items-center justify-between">
           {(f.시도 || f.시군구) ? (
             <p className="text-[11px] text-stone-400 flex items-center gap-1">
@@ -127,11 +127,10 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           ) : <span />}
 
           <span
-            className="inline-flex items-center gap-0.5 text-[11px] font-semibold opacity-60 group-hover:opacity-100 group-hover:gap-1 transition-all duration-200"
-            style={{ color }}
+            className="w-6 h-6 rounded-full flex items-center justify-center opacity-40 group-hover:opacity-100 transition-all duration-200"
+            style={{ backgroundColor: `${color}15`, color }}
           >
-            자세히
-            <svg className="w-3 h-3 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
             </svg>
           </span>

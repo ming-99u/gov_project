@@ -7,6 +7,7 @@
 
 /* ── 웜 베이지 디자인 시스템 ──────────────────── */
 :root {
+  /* ── 기존 토큰 (유지) ── */
   --bg:        #FAF8F5;
   --surface:   #ffffff;
   --border:    #F0EBE3;
@@ -15,6 +16,31 @@
   --muted:     #78716C;
   --subtle:    #A8A29E;
   --accent:    #8B5E3C;
+
+  /* ── 새 강조 색상 ── */
+  --accent-vivid: #D97706;
+  --accent-deep:  #92400E;
+  --accent-glow:  rgba(217, 119, 6, 0.18);
+
+  /* ── 히어로 그라디언트 토큰 ── */
+  --hero-from: #E0C9A0;
+  --hero-mid:  #EED9BC;
+  --hero-to:   #FAF8F5;
+
+  /* ── 글래스 서피스 토큰 ── */
+  --glass-bg:     rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.80);
+  --glass-blur:   blur(16px);
+
+  /* ── 쉐도우 스케일 ── */
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.07), 0 8px 32px rgba(0,0,0,0.05);
+  --shadow-lg: 0 12px 40px rgba(70,44,14,0.14), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-xl: 0 20px 60px rgba(70,44,14,0.18), 0 8px 24px rgba(0,0,0,0.08);
+
+  /* ── 애니메이션 타이밍 ── */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
                system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
@@ -61,15 +87,92 @@ select { color-scheme: light; }
 
 /* ── 카드 유틸 ──────────────────────────────── */
 .card {
-  background: #ffffff;
-  border: 1px solid #F0EBE3;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.03);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.22s var(--ease-smooth),
+              box-shadow 0.22s var(--ease-smooth),
+              transform 0.22s var(--ease-smooth);
 }
 .card-hover:hover {
-  border-color: #E8DDD2;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.07), 0 8px 32px rgba(0,0,0,0.05);
-  transform: translateY(-2px);
+  border-color: var(--border-md);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
+}
+
+/* ── 글래스 카드 ─────────────────────────────── */
+.card-glass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(139,94,60,0.10), 0 2px 8px rgba(0,0,0,0.04);
+}
+
+/* ── 마이크로 애니메이션 ─────────────────────── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes shimmerSlide {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+.animate-fade-in-up    { animation: fadeInUp    0.5s var(--ease-smooth) both; }
+.animate-fade-in-scale { animation: fadeInScale 0.4s var(--ease-smooth) both; }
+.animate-delay-100     { animation-delay: 0.10s; }
+.animate-delay-200     { animation-delay: 0.20s; }
+.animate-delay-300     { animation-delay: 0.30s; }
+
+/* 스켈레톤 shimmer */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #F0EBE3 25%, #FAF5EC 50%, #F0EBE3 75%);
+  background-size: 200% 100%;
+  animation: shimmerSlide 1.4s ease infinite;
+}
+
+/* ── stat-pill (히어로 통계) ─────────────────── */
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.75);
+  box-shadow: 0 2px 8px rgba(139,94,60,0.09);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.stat-pill strong {
+  color: var(--text);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.03em;
+}
+
+/* ── 그라디언트 텍스트 ───────────────────────── */
+.gradient-text-warm {
+  background: linear-gradient(135deg, #C2703F 0%, #8B5E3C 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── sticky 사이드바 ─────────────────────────── */
+.sidebar-sticky {
+  position: sticky;
+  top: 80px;
 }
 
 /* ── 버튼 기본 트랜지션 ──────────────────────── */
@@ -86,3 +189,12 @@ button, a {
 
 /* ── 광고 슬롯 ──────────────────────────────── */
 .adsbygoogle { min-height: 90px; }
+
+.ad-banner-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 90px;
+  overflow: hidden;
+}
