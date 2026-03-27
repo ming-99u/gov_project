@@ -363,8 +363,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 히어로 아래 배너 광고 ── */}
-      <div className="max-w-5xl mx-auto w-full px-4 pt-3">
+      {/* ── 히어로 아래 배너 광고 — 태블릿/데스크탑 전용 ── */}
+      <div className="hidden sm:block max-w-5xl mx-auto w-full px-4 pt-3">
         <div className="ad-banner-wrap">
           <AdSlot slot="header-banner" />
         </div>
@@ -660,8 +660,15 @@ export default function HomePage() {
                 {programs.map((p, i) => (
                   <Fragment key={p.id}>
                     <ProgramCard data={p} />
+                    {/* 모바일 전용: 4번째 카드마다 광고 (10의 배수 제외, 데스크탑 광고와 중복 방지) */}
+                    {(i + 1) % 4 === 0 && (i + 1) % 10 !== 0 && (
+                      <div className="block sm:hidden">
+                        <AdSlot slot="grid" />
+                      </div>
+                    )}
+                    {/* 태블릿/데스크탑: 10번째 카드마다 광고 */}
                     {(i + 1) % 10 === 0 && (
-                      <div className="sm:col-span-2 lg:col-span-3">
+                      <div className="hidden sm:block sm:col-span-2 lg:col-span-3">
                         <AdSlot slot="grid" />
                       </div>
                     )}
