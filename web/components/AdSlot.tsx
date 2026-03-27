@@ -7,6 +7,16 @@ interface AdSlotProps {
   className?: string;
 }
 
+const SLOT_IDS: Record<AdSlotProps["slot"], string> = {
+  "post-top":       "1719175963",
+  "post-mid":       "8093012621",
+  "sidebar":        "2921678048",
+  "grid":           "5304999507",
+  "header-banner":  "1768378479",
+  "footer-banner":  "5696015195",
+  "sidebar-sticky": "2921678048",
+};
+
 const SLOT_FORMATS: Record<AdSlotProps["slot"], { format: string; style: string }> = {
   "post-top":       { format: "auto",  style: "display:block" },
   "post-mid":       { format: "auto",  style: "display:block" },
@@ -42,7 +52,7 @@ export default function AdSlot({ slot, className }: AdSlotProps) {
         className="adsbygoogle"
         style={{ display: config.style as React.CSSProperties["display"] }}
         data-ad-client={adClientId}
-        data-ad-slot={slot}
+        data-ad-slot={SLOT_IDS[slot]}
         data-ad-format={config.format}
         data-full-width-responsive="true"
       />
