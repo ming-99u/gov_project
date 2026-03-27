@@ -226,6 +226,16 @@ export default function HomePage() {
       .then((data) => { setStats(data); setStatsLoading(false); });
   }, []);
 
+  // ── URL → 상태 동기화 (로고 클릭·뒤로가기 등 외부 네비게이션 대응) ──
+  useEffect(() => {
+    setCatState(searchParams.get("cat") || "전체");
+    setRegionState(searchParams.get("region") || "");
+    setSigunguState(searchParams.get("sigungu") || "");
+    setQueryState(searchParams.get("q") || "");
+    setSortState(searchParams.get("sort") || "latest");
+    setViewAll(searchParams.get("all") === "1");
+  }, [searchParams]);
+
   const handleAlertClick = () => {
     if (!session) setShowAlertModal(true);
     else window.location.href = "/mypage";
@@ -238,6 +248,17 @@ export default function HomePage() {
     : GROUP_META["수도권"];
 
   const isMapMode = !region && !query && !viewAll;
+  const maxKnownPage = hasNextPage ? page + 1 : page;
+
+  /** 슬라이딩 윈도우 페이지 번호 배열 */
+  function getPaginationRange(maxVisible: number): number[] {
+    const total = maxKnownPage + 1;
+    if (total <= maxVisible) return Array.from({ length: total }, (_, i) => i);
+    let start = Math.max(0, page - Math.floor((maxVisible - 1) / 2));
+    const end = Math.min(maxKnownPage, start + maxVisible - 1);
+    start = Math.max(0, end - maxVisible + 1);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  }
 
   return (
     <main className="min-h-screen bg-[#FAF8F5] flex flex-col">
@@ -375,93 +396,117 @@ export default function HomePage() {
          ══════════════════════════════════════════ */}
       <div className="flex-1 flex flex-col max-w-5xl mx-auto w-full px-4 pt-3 pb-5">
 
-        {/* ── 필터 툴바 ── */}
-        <div className="flex items-center gap-2 mb-3 flex-shrink-0 flex-wrap">
+        {/* ── 필터 & 정렬 바 ── */}
+        <div className="flex flex-col gap-2 mb-3 flex-shrink-0">
 
-          {/* 왼쪽: 지역 드롭다운 — 지도 모드에서는 지도로 선택하므로 숨김 */}
-          {!isMapMode && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <LocationFilter
-                region={region}
-                sigungu={sigungu}
-                onRegionChange={setRegion}
-                onSigunguChange={setSigungu}
-              />
+          {/* 활성 필터 태그 — 필터가 하나라도 적용됐을 때만 표시 */}
+          {(cat !== "전체" || region || query) && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-[11px] text-stone-400 font-medium">적용된 필터:</span>
+              {cat !== "전체" && (
+                <button
+                  onClick={() => setCat("전체")}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all hover:opacity-80"
+                  style={{ backgroundColor: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A" }}
+                >
+                  {cat} <span className="opacity-60">×</span>
+                </button>
+              )}
+              {region && (
+                <button
+                  onClick={clearRegion}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 transition-all hover:opacity-80"
+                >
+                  📍 {selectedRegionName}{sigungu ? ` · ${sigungu}` : ""} <span className="opacity-60">×</span>
+                </button>
+              )}
+              {query && (
+                <button
+                  onClick={() => setQuery("")}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200 transition-all hover:opacity-80"
+                >
+                  🔍 &ldquo;{query}&rdquo; <span className="opacity-60">×</span>
+                </button>
+              )}
+              <button
+                onClick={() => { setCat("전체"); clearRegion(); setQuery(""); }}
+                className="text-[11px] text-stone-400 hover:text-stone-700 underline underline-offset-2 transition-colors ml-1"
+              >
+                전체 초기화
+              </button>
             </div>
           )}
 
-          {/* 오른쪽 */}
-          <div className="flex items-center gap-2 ml-auto">
-            <p className="text-xs tabular-nums" style={{ color: "#A8A29E" }}>
-              {loading
-                ? "검색 중…"
-                : programs.length > 0
-                ? `${page + 1}p · ${programs.length}개`
-                : ""}
-            </p>
+          {/* 지역 드롭다운 + 우측 정렬·알림 */}
+          <div className="flex items-center gap-2 flex-wrap">
 
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className="text-xs rounded-lg px-3 py-1.5 focus:outline-none bg-white border border-[#E8DDD2] text-stone-600 cursor-pointer"
-              style={{ letterSpacing: "-0.01em" }}
-            >
-              <option value="latest">최신순</option>
-              <option value="name">이름순</option>
-            </select>
+            {/* 지역 필터 — 카드뷰에서만 (지도 모드엔 지도로 선택) */}
+            {!isMapMode && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-stone-400 font-medium hidden sm:block">지역</span>
+                <LocationFilter
+                  region={region}
+                  sigungu={sigungu}
+                  onRegionChange={setRegion}
+                  onSigunguChange={setSigungu}
+                />
+              </div>
+            )}
 
-            {/* 알림 버튼 */}
-            <div className="relative">
-              <button
-                onClick={handleAlertClick}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white border border-[#E8DDD2] hover:border-[#D6CABF] transition-all shadow-sm"
-                style={{ letterSpacing: "-0.01em" }}
-              >
-                <svg
-                  className="w-3.5 h-3.5 flex-shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+            {/* 오른쪽: 결과 수 + 정렬 + 알림 */}
+            <div className="flex items-center gap-2 ml-auto">
+              <p className="text-xs tabular-nums" style={{ color: "#A8A29E" }}>
+                {loading ? "검색 중…" : programs.length > 0 ? `${programs.length}개` : ""}
+              </p>
+
+              <div className="flex items-center gap-1">
+                <span className="text-[11px] text-stone-400 hidden sm:block">정렬</span>
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  className="text-xs rounded-lg px-3 py-1.5 focus:outline-none bg-white border border-[#E8DDD2] text-stone-600 cursor-pointer"
+                  style={{ letterSpacing: "-0.01em" }}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.8}
-                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                  />
-                </svg>
-                알림
-              </button>
+                  <option value="latest">최신순</option>
+                  <option value="name">이름순</option>
+                </select>
+              </div>
 
-              {!session && showTip && (
-                <div className="absolute right-0 top-full mt-2 w-56 z-30">
-                  <div className="rounded-2xl px-4 py-3 shadow-xl text-xs bg-white border border-stone-200">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowTip(false);
-                      }}
-                      className="float-right -mr-1 ml-2 text-stone-400 hover:text-stone-600 text-base leading-none"
-                    >
-                      ×
-                    </button>
-                    <p className="font-semibold text-sm mb-1 text-stone-800">
-                      📬 맞춤 알림 받기
-                    </p>
-                    <p className="text-stone-500 leading-5">
-                      카테고리·키워드 설정 시
-                      <br />
-                      이메일·SMS로 바로 알림
-                    </p>
-                    <button
-                      onClick={handleAlertClick}
-                      className="mt-3 w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold text-xs transition-colors"
-                    >
-                      무료로 시작하기 →
-                    </button>
+              {/* 알림 버튼 */}
+              <div className="relative">
+                <button
+                  onClick={handleAlertClick}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white border border-[#E8DDD2] hover:border-[#D6CABF] transition-all shadow-sm"
+                  style={{ letterSpacing: "-0.01em" }}
+                >
+                  <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8}
+                      d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  알림
+                </button>
+
+                {!session && showTip && (
+                  <div className="absolute right-0 top-full mt-2 w-56 z-30">
+                    <div className="rounded-2xl px-4 py-3 shadow-xl text-xs bg-white border border-stone-200">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setShowTip(false); }}
+                        className="float-right -mr-1 ml-2 text-stone-400 hover:text-stone-600 text-base leading-none"
+                      >×</button>
+                      <p className="font-semibold text-sm mb-1 text-stone-800">📬 맞춤 알림 받기</p>
+                      <p className="text-stone-500 leading-5">
+                        카테고리·키워드 설정 시<br />이메일·SMS로 바로 알림
+                      </p>
+                      <button
+                        onClick={handleAlertClick}
+                        className="mt-3 w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold text-xs transition-colors"
+                      >
+                        무료로 시작하기 →
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -743,65 +788,68 @@ export default function HomePage() {
                 </div>
               )}
 
-              {/* 페이지네이션 */}
-              {!loading && programs.length > 0 && (
-                <div className="flex items-center justify-center gap-2 pt-6">
-                  <button
-                    onClick={() => {
-                      load(page - 1, pageOffsets);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    disabled={page === 0}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-semibold bg-white border border-[#E8DDD2] text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                    style={{ letterSpacing: "-0.01em" }}
-                  >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+              {/* ── 번호 페이지네이션 ── */}
+              {!loading && programs.length > 0 && (() => {
+                const goTo = (p: number) => {
+                  load(p, pageOffsets);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                };
+                const btnBase = "flex items-center justify-center w-9 h-9 rounded-xl text-sm font-semibold transition-all shadow-sm tabular-nums";
+                const btnIdle = `${btnBase} bg-white border border-[#E8DDD2] text-stone-600 hover:bg-stone-50`;
+                const btnActive = `${btnBase} text-white border border-amber-600`;
+                const desktopPages = getPaginationRange(5);
+                const mobilePages  = getPaginationRange(3);
+
+                return (
+                  <div className="flex items-center justify-center gap-1.5 pt-6">
+                    {/* 이전 */}
+                    <button
+                      onClick={() => goTo(page - 1)}
+                      disabled={page === 0}
+                      className={`${btnIdle} disabled:opacity-30 disabled:cursor-not-allowed`}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 19l-7-7 7-7"
-                      />
-                    </svg>
-                    이전
-                  </button>
-                  <span
-                    className="text-sm font-bold text-stone-700 px-5 py-2.5 bg-white rounded-xl border border-[#F0EBE3] shadow-sm min-w-[52px] text-center tabular-nums"
-                    style={{ letterSpacing: "-0.02em" }}
-                  >
-                    {page + 1}
-                  </span>
-                  <button
-                    onClick={() => {
-                      load(page + 1, pageOffsets);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    disabled={!hasNextPage}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-semibold bg-white border border-[#E8DDD2] text-stone-600 hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm"
-                    style={{ letterSpacing: "-0.01em" }}
-                  >
-                    다음
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      </svg>
+                    </button>
+
+                    {/* 데스크탑: 최대 5개 */}
+                    {desktopPages.map((p) => (
+                      <button
+                        key={`d-${p}`}
+                        onClick={() => goTo(p)}
+                        className={`hidden sm:flex ${p === page ? btnActive : btnIdle}`}
+                        style={p === page ? { background: "linear-gradient(135deg, #D97706, #92400E)" } : {}}
+                      >
+                        {p + 1}
+                      </button>
+                    ))}
+
+                    {/* 모바일: 최대 3개 */}
+                    {mobilePages.map((p) => (
+                      <button
+                        key={`m-${p}`}
+                        onClick={() => goTo(p)}
+                        className={`flex sm:hidden ${p === page ? btnActive : btnIdle}`}
+                        style={p === page ? { background: "linear-gradient(135deg, #D97706, #92400E)" } : {}}
+                      >
+                        {p + 1}
+                      </button>
+                    ))}
+
+                    {/* 다음 */}
+                    <button
+                      onClick={() => goTo(page + 1)}
+                      disabled={!hasNextPage}
+                      className={`${btnIdle} disabled:opacity-30 disabled:cursor-not-allowed`}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              )}
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                );
+              })()}
 
             </div>
           </div>
