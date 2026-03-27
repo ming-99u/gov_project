@@ -50,6 +50,48 @@ export default async function RootLayout({
           {/* 내비게이션 */}
           <NavBar />
 
+          {/* ── 좌우 사이드 고정 광고 (뷰포트 충분히 넓을 때만) ── */}
+          <div
+            className="fixed top-36 z-10"
+            style={{
+              display: "none",
+              right: "max(8px, calc(50% - 512px - 168px))",
+            }}
+            id="side-ad-right"
+          >
+            <div className="w-40">
+              <AdSlot slot="sidebar-sticky" />
+            </div>
+          </div>
+          <div
+            className="fixed top-36 z-10"
+            style={{
+              display: "none",
+              left: "max(8px, calc(50% - 512px - 168px))",
+            }}
+            id="side-ad-left"
+          >
+            <div className="w-40">
+              <AdSlot slot="sidebar-sticky" />
+            </div>
+          </div>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                function checkSideAds() {
+                  var minWidth = 1024 + 168 * 2 + 32;
+                  var show = window.innerWidth >= minWidth;
+                  var r = document.getElementById('side-ad-right');
+                  var l = document.getElementById('side-ad-left');
+                  if (r) r.style.display = show ? 'block' : 'none';
+                  if (l) l.style.display = show ? 'block' : 'none';
+                }
+                checkSideAds();
+                window.addEventListener('resize', checkSideAds);
+              `,
+            }}
+          />
+
           {/* 본문 */}
           {children}
 

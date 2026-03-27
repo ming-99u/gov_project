@@ -384,17 +384,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 히어로 아래 배너 광고 — 태블릿/데스크탑 전용 ── */}
-      <div className="hidden sm:block max-w-5xl mx-auto w-full px-4 pt-3">
-        <div className="ad-banner-wrap">
-          <AdSlot slot="header-banner" />
-        </div>
-      </div>
-
       {/* ══════════════════════════════════════════
           CONTENT — 필터바 + 지도/카드
          ══════════════════════════════════════════ */}
-      <div className="flex-1 flex flex-col max-w-5xl mx-auto w-full px-4 pt-3 pb-5">
+      <div className="flex-1 flex flex-col max-w-5xl mx-auto w-full px-4 pt-2 pb-5">
 
         {/* ── 필터 & 정렬 바 ── */}
         <div className="flex flex-col gap-2 mb-3 flex-shrink-0">
