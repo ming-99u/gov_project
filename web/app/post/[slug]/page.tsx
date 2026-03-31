@@ -88,11 +88,34 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const result = await getPost(params.slug);
   if (!result) return { title: "페이지를 찾을 수 없습니다" };
-  const { data } = result;
+  const { data: post } = result;
+  const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
+  const postUrl = `${siteUrl}/post/${params.slug}`;
+  const ogImage = `${siteUrl}/og-image.png`;
+  const description = post.메타설명 || post.제목;
+
   return {
-    title: data.제목,
-    description: data.메타설명,
-    openGraph: { title: data.제목, description: data.메타설명, type: "article" },
+    title: post.제목,
+    description,
+    alternates: {
+      canonical: postUrl,
+    },
+    openGraph: {
+      title: post.제목,
+      description,
+      type: "article",
+      url: postUrl,
+      siteName: "복지알리미",
+      locale: "ko_KR",
+      images: [{ url: ogImage, width: 1200, height: 630, alt: post.제목 }],
+      ...(post.발행일 && { publishedTime: post.발행일 }),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.제목,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -236,13 +259,60 @@ export default async function PostPage({ params }: { params: { slug: string } })
             <script
               type="application/ld+json"
               dangerouslySetInnerHTML={{
-                __html: JSON.stringify({
-                  "@context": "https://schema.org",
-                  "@type": source === "post" ? "Article" : "GovernmentService",
-                  name: post.제목,
-                  description: post.메타설명,
-                  ...(post.발행일 && { datePublished: post.발행일 }),
-                }),
+                __html: JSON.stringify(
+                  source === "post"
+                    ? {
+                        "@context": "https://schema.org",
+                        "@type": "Article",
+                        headline: post.제목,
+                        description: post.메타설명 || post.제목,
+                        url: `${process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com"}/post/${post.슬러그}`,
+                        inLanguage: "ko-KR",
+                        image: {
+                          "@type": "ImageObject",
+                          url: `${process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com"}/og-image.png`,
+                          width: 1200,
+                          height: 630,
+                        },
+                        author: {
+                          "@type": "Organization",
+                          name: "복지알리미",
+                          url: process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com",
+                        },
+                        publisher: {
+                          "@type": "Organization",
+                          name: "복지알리미",
+                          logo: {
+                            "@type": "ImageObject",
+                            url: `${process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com"}/og-image.png`,
+                          },
+                        },
+                        ...(post.발행일 && { datePublished: post.발행일 }),
+                        ...(post.발행일 && { dateModified: post.발행일 }),
+                      }
+                    : {
+                        "@context": "https://schema.org",
+                        "@type": "GovernmentService",
+                        name: post.제목,
+                        description: post.메타설명 || post.제목,
+                        url: `${process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com"}/post/${post.슬러그}`,
+                        inLanguage: "ko-KR",
+                        provider: {
+                          "@type": "GovernmentOrganization",
+                          name: "대한민국 정부",
+                        },
+                        ...(post.시도 && {
+                          areaServed: {
+                            "@type": "AdministrativeArea",
+                            name: [post.시도, post.시군구].filter(Boolean).join(" "),
+                          },
+                        }),
+                        ...(post.지원대상 && {
+                          audience: { "@type": "Audience", audienceType: post.지원대상 },
+                        }),
+                        ...(post.발행일 && { datePublished: post.발행일 }),
+                      }
+                ),
               }}
             />
           </article>

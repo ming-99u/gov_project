@@ -7,18 +7,70 @@ import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdSlot from "@/components/AdSlot";
 
+const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: "복지알리미 — 정부지원사업 한눈에",
     template: "%s | 복지알리미",
   },
   description:
     "출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하고 맞춤 알림을 받으세요",
-  keywords: ["정부지원사업", "복지", "보조금", "지원금", "청년지원"],
+  keywords: [
+    "정부지원사업",
+    "복지",
+    "보조금",
+    "지원금",
+    "청년지원",
+    "출산지원",
+    "육아지원",
+    "주거지원",
+    "창업지원",
+    "기타복지",
+  ],
+  alternates: {
+    canonical: siteUrl,
+  },
+  verification: {
+    google: "YOUR_GOOGLE_VERIFICATION_CODE",
+    other: {
+      "naver-site-verification": "YOUR_NAVER_VERIFICATION_CODE",
+    },
+  },
   openGraph: {
     type: "website",
     locale: "ko_KR",
     siteName: "복지알리미",
+    url: siteUrl,
+    title: "복지알리미 — 정부지원사업 한눈에",
+    description:
+      "출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하고 맞춤 알림을 받으세요",
+    images: [
+      {
+        url: `${siteUrl}/og-image.png`,
+        width: 1200,
+        height: 630,
+        alt: "복지알리미 — 정부지원사업 한눈에",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "복지알리미 — 정부지원사업 한눈에",
+    description:
+      "출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하고 맞춤 알림을 받으세요",
+    images: [`${siteUrl}/og-image.png`],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+    },
   },
 };
 
@@ -35,17 +87,48 @@ export default async function RootLayout({
       <head suppressHydrationWarning>
         {/* Pretendard 폰트 프리커넥트 */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        {/* Google AdSense */}
+        {/* Google AdSense — lazyOnload로 LCP 개선 */}
         {adsenseId && (
           <Script
             async
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`}
             crossOrigin="anonymous"
-            strategy="afterInteractive"
+            strategy="lazyOnload"
           />
         )}
       </head>
       <body className="bg-[#FAF8F5] text-[#1C1917] antialiased" suppressHydrationWarning>
+        {/* WebSite + SearchAction JSON-LD */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "복지알리미",
+              url: siteUrl,
+              description: "출산·육아·청년·주거·창업 정부지원사업 정보 플랫폼",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: `${siteUrl}/?q={search_term_string}`,
+                },
+                "query-input": "required name=search_term_string",
+              },
+              publisher: {
+                "@type": "Organization",
+                name: "복지알리미",
+                url: siteUrl,
+                logo: {
+                  "@type": "ImageObject",
+                  url: `${siteUrl}/og-image.png`,
+                },
+              },
+            }),
+          }}
+        />
+
         <SessionProvider session={session}>
           {/* 내비게이션 */}
           <NavBar />
@@ -75,6 +158,7 @@ export default async function RootLayout({
               <AdSlot slot="sidebar-sticky" />
             </div>
           </div>
+          {/* debounce 적용으로 resize 이벤트 과부하 방지 */}
           <script
             dangerouslySetInnerHTML={{
               __html: `
@@ -86,8 +170,13 @@ export default async function RootLayout({
                   if (r) r.style.display = show ? 'block' : 'none';
                   if (l) l.style.display = show ? 'block' : 'none';
                 }
+                var _sideAdTimer;
+                function debouncedCheckSideAds() {
+                  clearTimeout(_sideAdTimer);
+                  _sideAdTimer = setTimeout(checkSideAds, 150);
+                }
                 checkSideAds();
-                window.addEventListener('resize', checkSideAds);
+                window.addEventListener('resize', debouncedCheckSideAds);
               `,
             }}
           />
