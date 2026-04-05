@@ -13,10 +13,21 @@ export async function GET() {
     pageSize: 100,
   });
 
+  const SIDO_LIST = [
+    "서울", "경기", "부산", "인천", "대구", "광주", "대전",
+    "울산", "세종", "강원", "충북", "충남", "전북", "전남",
+    "경북", "경남", "제주",
+  ];
+
   const staticPages: { url: string; priority: string; changefreq: string; lastmod?: string }[] = [
     { url: siteUrl, priority: "1.0", changefreq: "daily" },
     { url: `${siteUrl}/auth/login`, priority: "0.3", changefreq: "monthly" },
     { url: `${siteUrl}/auth/signup`, priority: "0.3", changefreq: "monthly" },
+    ...SIDO_LIST.map((sido) => ({
+      url: `${siteUrl}/region/${encodeURIComponent(sido)}`,
+      priority: "0.7",
+      changefreq: "weekly",
+    })),
   ];
 
   const postPages = data.records.map((rec) => ({

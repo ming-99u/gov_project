@@ -1,7 +1,9 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import AdSlot from "@/components/AdSlot";
 import BackButton from "@/components/BackButton";
+import ProgramCard from "@/components/ProgramCard";
 import { fetchAirtable, escapeAirtableString } from "@/lib/airtable";
 import { CATEGORY_COLORS } from "@/lib/constants";
 
@@ -89,11 +91,44 @@ export async function generateMetadata({
   const result = await getPost(params.slug);
   if (!result) return { title: "페이지를 찾을 수 없습니다" };
   const { data } = result;
+  const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
+  const description = data.지원금액
+    ? `최대 ${data.지원금액} | ${data.메타설명 || data.지원대상 || ""}`
+    : data.메타설명 || data.지원대상 || "";
+  const pageUrl = `${siteUrl}/post/${data.슬러그}`;
   return {
-    title: data.제목,
-    description: data.메타설명,
-    openGraph: { title: data.제목, description: data.메타설명, type: "article" },
+    title: `${data.제목} | 복지알리미`,
+    description,
+    openGraph: {
+      title: data.제목,
+      description,
+      type: "article",
+      url: pageUrl,
+      siteName: "복지알리미",
+      images: [{ url: `${siteUrl}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: data.제목,
+      description,
+    },
+    alternates: { canonical: pageUrl },
   };
+}
+
+async function getRelatedPrograms(category: string, currentSlug: string) {
+  try {
+    const safeCategory = escapeAirtableString(category);
+    const safeSlug = escapeAirtableString(currentSlug);
+    const data = await fetchAirtable("지원사업", {
+      filter: `AND({카테고리}='${safeCategory}',{슬러그}!='${safeSlug}',{발행상태}='published')`,
+      fields: ["사업명", "카테고리", "지원대상", "지원금액", "마감일", "슬러그", "시도", "시군구"],
+      pageSize: 4,
+    });
+    return data.records;
+  } catch {
+    return [];
+  }
 }
 
 export default async function PostPage({ params }: { params: { slug: string } }) {
@@ -103,6 +138,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
   const hasBlogContent = !!post.본문_HTML;
+  const relatedPrograms = await getRelatedPrograms(post.카테고리, post.슬러그);
 
   return (
     <div className="min-h-screen bg-[#FAF8F5]">
@@ -245,6 +281,32 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 }),
               }}
             />
+
+            {relatedPrograms.length > 0 && (
+              <section className="mt-8">
+                <h2 className="text-base font-bold text-stone-700 mb-4 flex items-center gap-2">
+                  <span
+                    className="w-1 h-4 rounded-full inline-block"
+                    style={{ backgroundColor: color }}
+                  />
+                  이런 지원사업도 있어요
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {relatedPrograms.map((rec) => (
+                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+                  ))}
+                </div>
+                <div className="mt-4 text-center">
+                  <Link
+                    href={`/?cat=${encodeURIComponent(post.카테고리)}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border transition-colors"
+                    style={{ color, borderColor: `${color}30`, backgroundColor: `${color}08` }}
+                  >
+                    {post.카테고리} 지원사업 전체 보기 →
+                  </Link>
+                </div>
+              </section>
+            )}
           </article>
 
           {/* ── 사이드바 ── */}
