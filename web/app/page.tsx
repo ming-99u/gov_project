@@ -7,6 +7,7 @@ import ProgramCard from "@/components/ProgramCard";
 import SearchBar from "@/components/SearchBar";
 import AdSlot from "@/components/AdSlot";
 import AlertModal from "@/components/AlertModal";
+import NewPostsBanner from "@/components/NewPostsBanner";
 import RegionMap, { REGIONS, GROUP_META } from "@/components/RegionMap";
 import SigunguMap from "@/components/SigunguMap";
 import LocationFilter from "@/components/LocationFilter";
@@ -383,6 +384,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── 신규 게시물 슬라이딩 배너 ── */}
+      <div className="max-w-5xl mx-auto w-full px-4 pt-3">
+        <NewPostsBanner />
+      </div>
 
       {/* ══════════════════════════════════════════
           CONTENT — 필터바 + 지도/카드
