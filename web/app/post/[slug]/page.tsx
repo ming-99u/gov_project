@@ -121,7 +121,7 @@ async function getRelatedPrograms(category: string, currentSlug: string) {
     const safeCategory = escapeAirtableString(category);
     const safeSlug = escapeAirtableString(currentSlug);
     const data = await fetchAirtable("지원사업", {
-      filter: `AND({카테고리}='${safeCategory}',{슬러그}!='${safeSlug}',{발행상태}='published')`,
+      filter: `AND({카테고리}='${safeCategory}',{슬러그}!='${safeSlug}',OR({발행상태}='published',{발행상태}='draft'))`,
       fields: ["사업명", "카테고리", "지원대상", "지원금액", "마감일", "슬러그", "시도", "시군구"],
       pageSize: 4,
     });
@@ -148,8 +148,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 영역 ── */}
           <article className="flex-1 min-w-0 space-y-4">
-            <AdSlot slot="post-top" />
-
             {hasBlogContent ? (
               <div
                 className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[#F0EBE3] shadow-sm"
