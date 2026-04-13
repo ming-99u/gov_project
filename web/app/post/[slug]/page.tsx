@@ -234,8 +234,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     </div>
                   )}
 
-                  <AdSlot slot="post-mid" />
-
                   {post.공식URL && (
                     <a
                       href={post.공식URL}
@@ -279,6 +277,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 }),
               }}
             />
+
+            {/* 콘텐츠 하단 광고 — 태블릿/데스크탑만 표시 (모바일 흐름 보호) */}
+            <div className="hidden sm:block">
+              <AdSlot slot="post-mid" />
+            </div>
 
             {relatedPrograms.length > 0 && (
               <section className="mt-8">

@@ -35,7 +35,15 @@ export default async function RootLayout({
       <head suppressHydrationWarning>
         {/* Pretendard 폰트 프리커넥트 */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        {/* Google AdSense */}
+        {/* Google AdSense — Vignette(전면) 자동광고 비활성화 후 스크립트 로드 */}
+        {adsenseId && (
+          <Script id="adsense-config" strategy="beforeInteractive">{`
+            (window.adsbygoogle = window.adsbygoogle || []).push({
+              google_ad_client: "${adsenseId}",
+              enable_page_level_ads: false
+            });
+          `}</Script>
+        )}
         {adsenseId && (
           <Script
             async

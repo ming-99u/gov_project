@@ -704,8 +704,8 @@ export default function HomePage() {
                 {programs.map((p, i) => (
                   <Fragment key={p.id}>
                     <ProgramCard data={p} />
-                    {/* 모바일 전용: 4번째 카드마다 광고 (10의 배수 제외, 데스크탑 광고와 중복 방지) */}
-                    {(i + 1) % 4 === 0 && (i + 1) % 10 !== 0 && (
+                    {/* 모바일 전용: 8번째 카드마다 광고 (16의 배수 제외, 데스크탑 광고와 중복 방지) */}
+                    {(i + 1) % 8 === 0 && (i + 1) % 16 !== 0 && (
                       <div className="block sm:hidden">
                         <AdSlot slot="grid" />
                       </div>
