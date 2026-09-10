@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
-import AdSlot from "@/components/AdSlot";
+import AdGate from "@/components/AdGate";
 
 export const metadata: Metadata = {
   title: {
@@ -60,7 +60,7 @@ export default async function RootLayout({
             id="side-ad-right"
           >
             <div className="w-40">
-              <AdSlot slot="sidebar-sticky" />
+              <AdGate surface="side" slot="sidebar-sticky" />
             </div>
           </div>
           <script
@@ -86,7 +86,7 @@ export default async function RootLayout({
             {/* 푸터 배너 광고 */}
             <div className="max-w-5xl mx-auto px-4 pt-8">
               <div className="ad-banner-wrap">
-                <AdSlot slot="footer-banner" />
+                <AdGate surface="footer" slot="footer-banner" />
               </div>
             </div>
 

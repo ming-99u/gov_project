@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import AdSlot from "@/components/AdSlot";
+import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
 import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
@@ -233,7 +233,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     </div>
                   )}
 
-                  <AdSlot slot="post-mid" />
+                  <AdGate surface="in-article" slot="post-mid" />
 
                   {post.공식URL && (
                     <a
@@ -304,6 +304,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </div>
               </section>
             )}
+            {/* 본문을 다 읽은 직후 — 과업이 끝나 광고를 볼 여유가 가장 큰 지점 */}
+            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
           </article>
 
           {/* ── 사이드바 ── */}
@@ -369,7 +371,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               )}
             </div>
 
-            <AdSlot slot="sidebar-sticky" />
+            <AdGate surface="side" slot="sidebar-sticky" />
           </aside>
         </div>
       </div>

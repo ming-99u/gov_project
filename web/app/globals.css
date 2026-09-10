@@ -304,14 +304,30 @@ select { color-scheme: light; }
 .sidebar-sticky { position: sticky; top: 76px; }
 
 /* ── 광고 슬롯 ──────────────────────────────── */
+/* 광고가 로드되며 아래 콘텐츠를 밀어내지 않도록 자리를 먼저 잡는다.
+   읽던 위치가 튀는 건 광고 자체보다 큰 불쾌감을 준다. */
 .adsbygoogle { min-height: 90px; }
+
 .ad-banner-wrap {
+  position: relative;
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 90px;
+  min-height: 100px;
+  margin-block: 20px 8px;
   overflow: hidden;
+}
+
+/* 광고임을 밝힌다 — 콘텐츠로 오인하게 두지 않는다 */
+.ad-banner-wrap::before {
+  content: "광고";
+  position: absolute;
+  top: -14px;
+  left: 0;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
 }
 
 /* ══════════════════════════════════════════════

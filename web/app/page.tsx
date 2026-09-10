@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ProgramCard from "@/components/ProgramCard";
 import SearchBar from "@/components/SearchBar";
 import CategoryIcon from "@/components/CategoryIcon";
-import AdSlot from "@/components/AdSlot";
+import AdGate from "@/components/AdGate";
+import { shouldInsertGridAd } from "@/lib/ad-policy";
 import AlertModal from "@/components/AlertModal";
 import NewPostsBanner from "@/components/NewPostsBanner";
 import RegionMap, { REGIONS, GROUP_META } from "@/components/RegionMap";
@@ -560,7 +561,7 @@ export default function HomePage() {
                     onShowAll={() => setSigungu("")}
                   />
                   <div className="mt-3">
-                    <AdSlot slot="sidebar-sticky" />
+                    <AdGate surface="side" slot="sidebar-sticky" />
                   </div>
                 </div>
               </div>
@@ -570,7 +571,7 @@ export default function HomePage() {
             {!region && (
               <div className="hidden lg:block w-52 flex-shrink-0">
                 <div className="sidebar-sticky">
-                  <AdSlot slot="sidebar-sticky" />
+                  <AdGate surface="side" slot="sidebar-sticky" />
                 </div>
               </div>
             )}
@@ -689,16 +690,15 @@ export default function HomePage() {
                 {programs.map((p, i) => (
                   <Fragment key={p.id}>
                     <ProgramCard data={p} />
-                    {/* 모바일: 6번째 카드마다 (12의 배수는 데스크탑 광고와 겹치므로 제외) */}
-                    {(i + 1) % 6 === 0 && (i + 1) % 12 !== 0 && (
+                    {/* 첫 화면은 비워두고, 이후 모바일 6장·데스크탑 12장마다 */}
+                    {shouldInsertGridAd(i, true) && (i + 1) % 12 !== 0 && (
                       <div className="block sm:hidden">
-                        <AdSlot slot="grid" />
+                        <AdGate surface="grid" slot="grid" />
                       </div>
                     )}
-                    {/* 태블릿/데스크탑: 12번째 카드마다 */}
-                    {(i + 1) % 12 === 0 && (
+                    {shouldInsertGridAd(i, false) && (
                       <div className="hidden sm:block sm:col-span-2 lg:col-span-3">
-                        <AdSlot slot="grid" />
+                        <AdGate surface="grid" slot="grid" />
                       </div>
                     )}
                   </Fragment>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import ProfileForm, { type ProfileDraft } from "@/components/ProfileForm";
 import MatchCard, { type MatchItem } from "@/components/MatchCard";
-import AdSlot from "@/components/AdSlot";
 import NotifySettings from "@/components/NotifySettings";
 import { CONDITION_LABELS, type ConditionKey } from "@/lib/eligibility";
 
@@ -238,13 +237,6 @@ export default function MyConditionsPage() {
                       ))}
                     </div>
                   </section>
-                )}
-
-                {/* 광고는 결과 사이 한 번만 — 목록을 끊지 않는 위치 */}
-                {likely.length > 0 && maybe.length > 0 && (
-                  <div className="ad-banner-wrap mb-10">
-                    <AdSlot slot="grid" />
-                  </div>
                 )}
 
                 {maybe.length > 0 && (

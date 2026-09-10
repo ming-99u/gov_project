@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
-import AdSlot from "@/components/AdSlot";
+import AdGate from "@/components/AdGate";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
 import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
@@ -113,7 +113,7 @@ export default async function RegionPage({
                 {/* 모바일: 4번째마다, 데스크탑: 9번째마다 광고 */}
                 {(i + 1) % 9 === 0 && (
                   <div key={`ad-${i}`} className="col-span-full">
-                    <AdSlot slot="grid" />
+                    <AdGate surface="grid" slot="grid" />
                   </div>
                 )}
               </>
