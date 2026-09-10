@@ -28,6 +28,16 @@ export default function NavBar() {
           <span className="hidden h-3.5 w-px bg-[var(--border-strong)] sm:block" />
 
           <Link
+            href="/me"
+            className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--accent-dark)]"
+          >
+            <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z" />
+            </svg>
+            내 조건
+          </Link>
+
+          <Link
             href="/calculator"
             className="hidden items-center gap-1.5 text-[13px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--accent-dark)] sm:flex"
           >

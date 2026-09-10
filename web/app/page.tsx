@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -318,8 +319,21 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* 검색 — 히어로의 주 행동 */}
-          <div className="mt-7 max-w-xl animate-fade-in-up animate-delay-300">
+          {/* 주 행동 — 조건으로 걸러보기가 이 서비스의 핵심 가치다 */}
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center animate-fade-in-up animate-delay-300">
+            <Link href="/me" className="btn btn-primary h-11 px-5 text-[14px]">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z" />
+              </svg>
+              내가 받을 수 있는 것 찾기
+            </Link>
+            <p className="text-[12.5px] leading-relaxed text-[var(--text-subtle)]">
+              1분이면 됩니다 · 가입 없이도 가능
+            </p>
+          </div>
+
+          {/* 검색 */}
+          <div className="mt-5 max-w-xl">
             <SearchBar value={query} onChange={setQuery} />
           </div>
 

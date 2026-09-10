@@ -73,10 +73,15 @@ jobs:
           ALIGO_SENDER:   ${{ secrets.ALIGO_SENDER }}
           SITE_DOMAIN:    ${{ secrets.SITE_DOMAIN }}
 
-      - name: "5단계: 벡터 임베딩 동기화 (pgvector)"
+      - name: "5단계: 자격 요건 구조화 추출"
+        run: poetry run python scripts/07_extract_eligibility.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: "6단계: 벡터 임베딩 동기화 (pgvector)"
         run: poetry run python scripts/05_embed.py
 
-      - name: "6단계: 마감 지원사업 정리"
+      - name: "7단계: 마감 지원사업 정리"
         run: poetry run python scripts/06_cleanup.py
 
       - name: 파이프라인 실패 알림

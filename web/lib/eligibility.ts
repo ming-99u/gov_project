@@ -1,0 +1,302 @@
+/**
+ * 자격 판정 모델 — 사이트 전체가 공유하는 단일 진실
+ *
+ * 정부 복지사업의 자격 요건은 사이트마다 흩어져 있고 표현도 제각각이다.
+ * 여기서 그 요건을 하나의 구조로 정규화하고, 사용자 프로필과 대조한다.
+ *
+ * 설계 원칙 — 확실하지 않은 것을 확실한 척하지 않는다.
+ * 원문에서 추출한 조건은 불완전하므로 판정 결과는 항상 confidence를 달고,
+ * UI는 "받을 수 있다"가 아니라 "해당할 가능성이 높다"로 말한다.
+ */
+
+// ── 2026년 기준 중위소득 (월, 원) ─────────────────────────
+// 출처: 보건복지부 고시 제2025-135호 (2026년 기준 중위소득)
+// 전년 대비 6.51% 인상 — 역대 최대폭
+export const YEAR = 2026;
+
+export const BASE_MONTHLY_INCOME: Record<number, number> = {
+  1: 2_564_238,
+  2: 4_199_292,
+  3: 5_359_036,
+  4: 6_494_738,
+  5: 7_556_719,
+  6: 8_555_952,
+  7: 9_515_150,
+};
+
+/** 8인 이상은 1인 증가마다 이 금액을 더한다 */
+export const HOUSEHOLD_INCREMENT = 959_198;
+
+/** 기초생활보장 급여별 선정기준 (기준 중위소득 대비 %) */
+export const BENEFIT_THRESHOLDS = {
+  생계급여: 32,
+  의료급여: 40,
+  주거급여: 48,
+  교육급여: 50,
+} as const;
+
+/** 가구원 수에 따른 기준 중위소득 100% 월액 */
+export function baseIncomeFor(householdSize: number): number {
+  const size = Math.max(1, Math.floor(householdSize));
+  if (size <= 7) return BASE_MONTHLY_INCOME[size];
+  return BASE_MONTHLY_INCOME[7] + HOUSEHOLD_INCREMENT * (size - 7);
+}
+
+/** 월 소득 → 기준 중위소득 대비 % (소수 한 자리) */
+export function incomeRatio(monthlyIncome: number, householdSize: number): number {
+  const base = baseIncomeFor(householdSize);
+  if (!base) return 0;
+  return Math.round((monthlyIncome / base) * 1000) / 10;
+}
+
+// ── 건강보험료 역산 ───────────────────────────────────────
+export const HEALTH_INSURANCE_WORKER_RATE = 0.03545;
+export const LONG_TERM_CARE_RATE = 0.1295;
+
+// ── 조건 축 ───────────────────────────────────────────────
+
+/**
+ * 가구·개인 상태 조건.
+ * 사용자가 "예/아니오"로 답할 수 있는 것만 넣는다 —
+ * 답하기 어려운 조건은 자격 판정이 아니라 안내 문구로 처리한다.
+ */
+export const CONDITION_KEYS = [
+  "noHome",         // 무주택
+  "pregnant",       // 임신·출산
+  "singleParent",   // 한부모
+  "multiChild",     // 다자녀 (2명 이상)
+  "disabled",       // 장애인
+  "newlywed",       // 신혼부부 (혼인 7년 이내)
+  "student",        // 재학생 (대학·대학원)
+  "worker",         // 재직 중
+  "jobSeeker",      // 구직 중
+  "startup",        // 창업 준비·초기
+  "senior",         // 만 65세 이상
+  "veteran",        // 국가보훈대상자
+  "multicultural",  // 다문화·북한이탈주민
+  "basicRecipient", // 기초생활수급자
+  "nearPoor",       // 차상위계층
+] as const;
+
+export type ConditionKey = (typeof CONDITION_KEYS)[number];
+
+export const CONDITION_LABELS: Record<ConditionKey, string> = {
+  noHome: "무주택",
+  pregnant: "임신·출산",
+  singleParent: "한부모",
+  multiChild: "다자녀",
+  disabled: "장애",
+  newlywed: "신혼부부",
+  student: "재학생",
+  worker: "재직 중",
+  jobSeeker: "구직 중",
+  startup: "창업 준비·초기",
+  senior: "만 65세 이상",
+  veteran: "국가보훈대상자",
+  multicultural: "다문화·북한이탈주민",
+  basicRecipient: "기초생활수급자",
+  nearPoor: "차상위계층",
+};
+
+/** 프로필 입력 화면의 묶음 — 답하기 쉬운 순서로 */
+export const CONDITION_GROUPS: { title: string; keys: ConditionKey[] }[] = [
+  { title: "가구", keys: ["noHome", "newlywed", "singleParent", "multiChild"] },
+  { title: "상황", keys: ["pregnant", "student", "worker", "jobSeeker", "startup"] },
+  { title: "해당 시", keys: ["disabled", "senior", "veteran", "multicultural", "basicRecipient", "nearPoor"] },
+];
+
+// ── 자격 요건 ─────────────────────────────────────────────
+
+export type Confidence = "high" | "medium" | "low";
+
+export interface Eligibility {
+  /** 기준 중위소득 대비 상한 % — null이면 소득 무관 */
+  incomeMaxRatio: number | null;
+  /** 하한 % (예: 차상위 이상 대상 사업) */
+  incomeMinRatio: number | null;
+  /** 만 나이 하한·상한 */
+  ageMin: number | null;
+  ageMax: number | null;
+  /** 가구원 수 하한·상한 */
+  householdMin: number | null;
+  householdMax: number | null;
+  /** 거주 시도 약칭 배열 — null이면 전국 */
+  regions: string[] | null;
+  /** 모두 충족해야 하는 조건 */
+  requires: ConditionKey[];
+  /** 하나라도 해당하면 대상에서 제외 */
+  excludes: ConditionKey[];
+  /** 추출 신뢰도 */
+  confidence: Confidence;
+  /** 판단 근거가 된 원문 조각 — 사용자에게 그대로 보여준다 */
+  basis?: string;
+}
+
+export const EMPTY_ELIGIBILITY: Eligibility = {
+  incomeMaxRatio: null,
+  incomeMinRatio: null,
+  ageMin: null,
+  ageMax: null,
+  householdMin: null,
+  householdMax: null,
+  regions: null,
+  requires: [],
+  excludes: [],
+  confidence: "low",
+};
+
+// ── 사용자 프로필 ─────────────────────────────────────────
+
+export interface Profile {
+  householdSize: number;
+  /** 만 나이 */
+  age: number | null;
+  /** 월 소득 (원). null이면 소득 조건을 평가하지 않는다 */
+  monthlyIncome: number | null;
+  /** 거주 시도 약칭 */
+  region: string | null;
+  conditions: ConditionKey[];
+}
+
+export const EMPTY_PROFILE: Profile = {
+  householdSize: 1,
+  age: null,
+  monthlyIncome: null,
+  region: null,
+  conditions: [],
+};
+
+export function isProfileUsable(p: Profile): boolean {
+  return p.monthlyIncome !== null || p.age !== null || p.conditions.length > 0;
+}
+
+// ── 판정 ──────────────────────────────────────────────────
+
+export type Verdict = "likely" | "maybe" | "unlikely";
+
+export interface MatchResult {
+  verdict: Verdict;
+  /** 충족한 조건 설명 */
+  passed: string[];
+  /** 못 미친 조건 설명 */
+  failed: string[];
+  /** 프로필에 값이 없어 판단하지 못한 조건 */
+  unknown: string[];
+  /** 정렬용 점수 — 높을수록 우선 노출 */
+  score: number;
+}
+
+/**
+ * 프로필과 자격 요건을 대조한다.
+ *
+ * - failed가 하나라도 있으면 unlikely
+ * - 판단 근거(passed)가 없고 unknown만 있으면 maybe
+ * - 그 외에는 likely
+ *
+ * 요건이 비어 있는(추출 실패) 사업은 배제하지 않고 maybe로 남긴다.
+ * 정보가 없다는 이유로 기회를 가리면 서비스의 목적에 어긋난다.
+ */
+export function matchEligibility(profile: Profile, e: Eligibility): MatchResult {
+  const passed: string[] = [];
+  const failed: string[] = [];
+  const unknown: string[] = [];
+
+  // 소득
+  if (e.incomeMaxRatio !== null || e.incomeMinRatio !== null) {
+    if (profile.monthlyIncome === null) {
+      unknown.push("소득 기준");
+    } else {
+      const ratio = incomeRatio(profile.monthlyIncome, profile.householdSize);
+      if (e.incomeMaxRatio !== null && ratio > e.incomeMaxRatio) {
+        failed.push(`소득 기준 중위 ${e.incomeMaxRatio}% 이하 (현재 ${ratio}%)`);
+      } else if (e.incomeMinRatio !== null && ratio < e.incomeMinRatio) {
+        failed.push(`소득 기준 중위 ${e.incomeMinRatio}% 이상 (현재 ${ratio}%)`);
+      } else {
+        passed.push(
+          e.incomeMaxRatio !== null
+            ? `소득 기준 충족 (중위 ${e.incomeMaxRatio}% 이하)`
+            : `소득 기준 충족`
+        );
+      }
+    }
+  }
+
+  // 연령
+  if (e.ageMin !== null || e.ageMax !== null) {
+    if (profile.age === null) {
+      unknown.push("연령 기준");
+    } else {
+      const lo = e.ageMin ?? 0;
+      const hi = e.ageMax ?? 200;
+      if (profile.age < lo || profile.age > hi) {
+        const range =
+          e.ageMin !== null && e.ageMax !== null
+            ? `만 ${e.ageMin}~${e.ageMax}세`
+            : e.ageMin !== null
+              ? `만 ${e.ageMin}세 이상`
+              : `만 ${e.ageMax}세 이하`;
+        failed.push(`연령 ${range}`);
+      } else {
+        passed.push("연령 기준 충족");
+      }
+    }
+  }
+
+  // 가구원 수
+  if (e.householdMin !== null && profile.householdSize < e.householdMin) {
+    failed.push(`${e.householdMin}인 이상 가구`);
+  } else if (e.householdMax !== null && profile.householdSize > e.householdMax) {
+    failed.push(`${e.householdMax}인 이하 가구`);
+  } else if (e.householdMin !== null || e.householdMax !== null) {
+    passed.push("가구원 수 조건 충족");
+  }
+
+  // 지역
+  if (e.regions && e.regions.length > 0) {
+    if (!profile.region) {
+      unknown.push("거주 지역");
+    } else if (!e.regions.includes(profile.region)) {
+      failed.push(`${e.regions.join("·")} 거주자 대상`);
+    } else {
+      passed.push(`${profile.region} 거주 조건 충족`);
+    }
+  }
+
+  // 필수 조건
+  for (const key of e.requires) {
+    if (profile.conditions.includes(key)) {
+      passed.push(CONDITION_LABELS[key]);
+    } else {
+      failed.push(`${CONDITION_LABELS[key]} 해당자 대상`);
+    }
+  }
+
+  // 제외 조건
+  for (const key of e.excludes) {
+    if (profile.conditions.includes(key)) {
+      failed.push(`${CONDITION_LABELS[key]}는 대상에서 제외`);
+    }
+  }
+
+  let verdict: Verdict;
+  if (failed.length > 0) verdict = "unlikely";
+  else if (passed.length === 0) verdict = "maybe";
+  else verdict = "likely";
+
+  // 근거가 많을수록, 신뢰도가 높을수록 위로
+  const confidenceBonus = e.confidence === "high" ? 2 : e.confidence === "medium" ? 1 : 0;
+  const score =
+    verdict === "likely"
+      ? 100 + passed.length * 5 + confidenceBonus - unknown.length * 2
+      : verdict === "maybe"
+        ? 50 - unknown.length
+        : 0;
+
+  return { verdict, passed, failed, unknown, score };
+}
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  likely: "조건 충족",
+  maybe: "확인 필요",
+  unlikely: "조건 미해당",
+};

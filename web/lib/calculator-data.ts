@@ -7,25 +7,15 @@
  *   - PROGRAMS: 지원사업 목록 (조건 변경 시 수정)
  */
 
-export const YEAR = 2025;
+// 기준 중위소득·보험료율은 lib/eligibility.ts 가 단일 출처다.
+// 계산기와 자격 매칭이 서로 다른 해의 기준을 쓰는 일이 없도록 재수출한다.
+export {
+  YEAR,
+  BASE_MONTHLY_INCOME,
+  HEALTH_INSURANCE_WORKER_RATE,
+} from "./eligibility";
 
-// ── 기준 중위소득 (월, 원) ─────────────────────────────────
-// 출처: 보건복지부 2025년 기준 중위소득 고시
-export const BASE_MONTHLY_INCOME: Record<number, number> = {
-  1: 2_392_013,
-  2: 3_932_658,
-  3: 5_025_353,
-  4: 6_097_773,
-  5: 7_108_192,
-  6: 8_064_805,
-  7: 9_004_478,
-};
-
-// ── 건강보험료율 (직장가입자 근로자 부담분) ────────────────
-// 건강보험료: 보수월액 × 3.545%
-// 장기요양보험료: 건강보험료 × 12.95%
-export const HEALTH_INSURANCE_WORKER_RATE = 0.03545;
-export const LONG_TERM_CARE_RATE = 0.1295; // 건강보험료 대비
+export { LONG_TERM_CARE_RATE } from "./eligibility";
 
 // ── 지원사업 유형 ─────────────────────────────────────────
 export type AgeGroup = "youth" | "middle" | "senior" | "all";

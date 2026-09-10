@@ -7,6 +7,7 @@
  */
 import { db, sanitizeSearchTerm } from "./supabase";
 import { SIDO_ALIASES } from "./regions";
+import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 const VISIBLE_STATUS = ["published", "draft"];
 
@@ -362,4 +363,136 @@ export async function upsertAlertSetting(
 export async function deleteAlertSetting(settingId: string): Promise<void> {
   const { error } = await db().from("alert_settings").delete().eq("id", settingId);
   if (error) throw new Error(`알림 설정 삭제 실패: ${error.message}`);
+}
+
+
+// ══════════════════════════════════════════════════════════
+// 자격 매칭
+// ══════════════════════════════════════════════════════════
+
+/** eligible_programs RPC 가 돌려주는 한 행 */
+export interface EligibleRow extends ProgramRow {
+  elig_income_max: number | null;
+  elig_income_min: number | null;
+  elig_age_min: number | null;
+  elig_age_max: number | null;
+  elig_household_min: number | null;
+  elig_household_max: number | null;
+  elig_regions: string[] | null;
+  elig_requires: string[] | null;
+  elig_excludes: string[] | null;
+  elig_confidence: string | null;
+  elig_basis: string | null;
+}
+
+/** DB 컬럼 → Eligibility 객체 */
+export function toEligibility(row: EligibleRow): Eligibility {
+  const conf = row.elig_confidence;
+  return {
+    incomeMaxRatio: row.elig_income_max,
+    incomeMinRatio: row.elig_income_min,
+    ageMin: row.elig_age_min,
+    ageMax: row.elig_age_max,
+    householdMin: row.elig_household_min,
+    householdMax: row.elig_household_max,
+    regions: row.elig_regions,
+    requires: (row.elig_requires ?? []) as ConditionKey[],
+    excludes: (row.elig_excludes ?? []) as ConditionKey[],
+    confidence: conf === "high" || conf === "medium" ? conf : "low",
+    basis: row.elig_basis ?? undefined,
+  };
+}
+
+/**
+ * 프로필에 해당할 가능성이 있는 사업 후보를 가져온다.
+ * 하드 필터는 SQL이, "왜 해당하는지"의 설명은 matchEligibility 가 만든다.
+ */
+export async function fetchEligibleCandidates(
+  args: {
+    incomeRatio: number | null;
+    age: number | null;
+    householdSize: number;
+    region: string | null;
+    conditions: ConditionKey[];
+    limit?: number;
+  }
+): Promise<EligibleRow[]> {
+  const { data, error } = await db().rpc("eligible_programs", {
+    p_income_ratio: args.incomeRatio,
+    p_age: args.age,
+    p_household: args.householdSize,
+    p_region: args.region,
+    p_conditions: args.conditions,
+    p_limit: args.limit ?? 60,
+  });
+  if (error) throw new Error(`eligible_programs RPC 실패: ${error.message}`);
+  return (data ?? []) as EligibleRow[];
+}
+
+// ── 사용자 프로필 ──────────────────────────────────────────
+
+export interface ProfileRow {
+  member_id: string;
+  household_size: number | null;
+  birth_year: number | null;
+  monthly_income: number | null;
+  region: string | null;
+  district: string | null;
+  conditions: string[] | null;
+  updated_at?: string;
+}
+
+/** 출생연도 → 만 나이 */
+export function ageFromBirthYear(birthYear: number | null): number | null {
+  if (!birthYear) return null;
+  const age = new Date().getFullYear() - birthYear;
+  return age >= 0 && age <= 120 ? age : null;
+}
+
+export function toProfile(row: ProfileRow | null): Profile | null {
+  if (!row) return null;
+  return {
+    householdSize: row.household_size ?? 1,
+    age: ageFromBirthYear(row.birth_year),
+    monthlyIncome: row.monthly_income,
+    region: row.region,
+    conditions: (row.conditions ?? []) as ConditionKey[],
+  };
+}
+
+export async function getProfile(memberId: string): Promise<ProfileRow | null> {
+  const { data, error } = await db()
+    .from("user_profiles")
+    .select("*")
+    .eq("member_id", memberId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`프로필 조회 실패: ${error.message}`);
+  return (data as ProfileRow | null) ?? null;
+}
+
+export async function upsertProfile(
+  memberId: string,
+  input: {
+    householdSize: number;
+    birthYear: number | null;
+    monthlyIncome: number | null;
+    region: string | null;
+    district: string | null;
+    conditions: string[];
+  }
+): Promise<void> {
+  const { error } = await db()
+    .from("user_profiles")
+    .upsert({
+      member_id: memberId,
+      household_size: input.householdSize,
+      birth_year: input.birthYear,
+      monthly_income: input.monthlyIncome,
+      region: input.region,
+      district: input.district,
+      conditions: input.conditions,
+      updated_at: new Date().toISOString(),
+    });
+  if (error) throw new Error(`프로필 저장 실패: ${error.message}`);
 }
