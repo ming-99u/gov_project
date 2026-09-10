@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import ProfileForm, { type ProfileDraft } from "@/components/ProfileForm";
 import MatchCard, { type MatchItem } from "@/components/MatchCard";
 import AdSlot from "@/components/AdSlot";
+import NotifySettings from "@/components/NotifySettings";
 import { CONDITION_LABELS, type ConditionKey } from "@/lib/eligibility";
 
 const EMPTY: ProfileDraft = {
@@ -283,6 +284,13 @@ export default function MyConditionsPage() {
                         전체 목록 보기
                       </Link>
                     </div>
+                  </div>
+                )}
+
+                {/* 알림 — 결과를 본 직후가 알림을 켤 이유가 가장 분명한 순간 */}
+                {isAuthed && items.length > 0 && (
+                  <div className="mt-10">
+                    <NotifySettings />
                   </div>
                 )}
 

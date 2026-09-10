@@ -388,6 +388,8 @@ export async function deleteAlertSetting(settingId: string): Promise<void> {
 
 /** eligible_programs RPC 가 돌려주는 한 행 */
 export interface EligibleRow extends ProgramRow {
+  /** eligible_programs RPC 가 함께 돌려준다 — 신규 판정에 쓰인다 */
+  created_at?: string;
   elig_income_max: number | null;
   elig_income_min: number | null;
   elig_age_min: number | null;
