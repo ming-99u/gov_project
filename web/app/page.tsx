@@ -10,7 +10,7 @@ import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
 import { shouldInsertGridAd } from "@/lib/ad-policy";
 import AlertModal from "@/components/AlertModal";
-import NewPostsBanner from "@/components/NewPostsBanner";
+import LatestPanel from "@/components/LatestPanel";
 import RegionMap, { REGIONS, GROUP_META } from "@/components/RegionMap";
 import SigunguMap from "@/components/SigunguMap";
 import LocationFilter from "@/components/LocationFilter";
@@ -289,57 +289,63 @@ export default function HomePage() {
     <main className="min-h-screen bg-[var(--bg)] flex flex-col overflow-x-hidden">
 
       {/* ══════════════════════════════════════════
-          HERO — 에디토리얼: 큰 타이포 + 여백, 수치는 문장에 녹인다
+          HERO — 좌: 메시지·행동 / 우: 방금 올라온 공고
+          한 화면 안에서 "무엇을 하는 곳인지"와 "지금 뭐가 있는지"를
+          동시에 보여준다. 제목만으로 첫 화면을 채우지 않는다.
          ══════════════════════════════════════════ */}
       <section className="flex-shrink-0 border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto max-w-5xl px-4 pb-6 pt-10 sm:pt-14">
+        <div className="mx-auto max-w-5xl px-4 pb-6 pt-8 sm:pt-10">
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
 
-          <div className="max-w-2xl">
-            <span className="eyebrow animate-fade-in-up">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-50 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            {/* ── 좌 ── */}
+            <div className="min-w-0">
+              <span className="eyebrow animate-fade-in-up">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-50 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+                </span>
+                매일 아침 자동 업데이트
               </span>
-              매일 아침 자동 업데이트
-            </span>
 
-            <h1 className="display mt-3.5 text-[var(--text)] animate-fade-in-up animate-delay-100">
-              정부지원사업,
-              <br />
-              놓치지 않게.
-            </h1>
+              <h1 className="display mt-3 text-[var(--text)] animate-fade-in-up animate-delay-100">
+                정부지원사업, 놓치지 않게.
+              </h1>
 
-            <p className="lead mt-4 animate-fade-in-up animate-delay-200">
-              출산·육아·청년·주거·창업 지원사업{" "}
-              {statsLoading ? (
-                <span className="skeleton-shimmer inline-block h-[1em] w-12 align-middle" />
-              ) : (
-                <span className="figure-inline">{(stats.total ?? 0).toLocaleString()}건</span>
-              )}
-              을 매일 모아 정리합니다. 관심 조건을 저장해두면 새 공고가 열릴 때 알려드려요.
-            </p>
+              <p className="lead mt-3 animate-fade-in-up animate-delay-200">
+                출산·육아·청년·주거·창업 지원사업{" "}
+                {statsLoading ? (
+                  <span className="skeleton-shimmer inline-block h-[1em] w-12 align-middle" />
+                ) : (
+                  <span className="figure-inline">{(stats.total ?? 0).toLocaleString()}건</span>
+                )}
+                을 매일 모아 정리합니다. 조건을 저장해두면 새 공고가 열릴 때 알려드려요.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 animate-fade-in-up animate-delay-300">
+                <Link href="/me" className="btn btn-primary h-11 px-5 text-[14px]">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z" />
+                  </svg>
+                  내가 받을 수 있는 것 찾기
+                </Link>
+                <p className="text-[12.5px] text-[var(--text-subtle)]">
+                  1분이면 됩니다 · 가입 없이도 가능
+                </p>
+              </div>
+
+              <div className="mt-4">
+                <SearchBar value={query} onChange={setQuery} />
+              </div>
+            </div>
+
+            {/* ── 우 — 데스크탑에서만. 모바일은 아래 목록이 곧 최신순이라 중복 ── */}
+            <div className="hidden lg:block">
+              <LatestPanel />
+            </div>
           </div>
 
-          {/* 주 행동 — 조건으로 걸러보기가 이 서비스의 핵심 가치다 */}
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center animate-fade-in-up animate-delay-300">
-            <Link href="/me" className="btn btn-primary h-11 px-5 text-[14px]">
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z" />
-              </svg>
-              내가 받을 수 있는 것 찾기
-            </Link>
-            <p className="text-[12.5px] leading-relaxed text-[var(--text-subtle)]">
-              1분이면 됩니다 · 가입 없이도 가능
-            </p>
-          </div>
-
-          {/* 검색 */}
-          <div className="mt-5 max-w-xl">
-            <SearchBar value={query} onChange={setQuery} />
-          </div>
-
-          {/* 카테고리 — 세그먼티드 컨트롤 */}
-          <div className="mt-4 -mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide">
+          {/* 카테고리 — 전체 너비를 쓴다 */}
+          <div className="scrollbar-hide -mx-4 mt-5 overflow-x-auto px-4 pb-1">
             <div className="segmented" role="group" aria-label="카테고리 필터">
               {ALL_CATEGORIES.map((c) => {
                 const isActive = cat === c.name;
@@ -365,9 +371,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 신규 게시물 슬라이딩 배너 ── */}
-      <div className="max-w-5xl mx-auto w-full px-4 pt-3">
-        <NewPostsBanner />
+      {/* 모바일 — 기본 화면이 지도라 목록을 안 보게 된다.
+          신규 공고를 여기서 한 번 보여준다. */}
+      <div className="mx-auto w-full max-w-5xl px-4 pt-4 lg:hidden">
+        <LatestPanel />
       </div>
 
       {/* ══════════════════════════════════════════

@@ -59,7 +59,7 @@
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 타입 스케일 — 에디토리얼 리듬 (1.25 비율) */
-  --fs-display: clamp(2.1rem, 5.2vw, 3.1rem);
+  --fs-display: clamp(1.75rem, 3.4vw, 2.35rem);
   --fs-h1:      clamp(1.7rem, 3.6vw, 2.2rem);
   --fs-h2:      1.35rem;
   --fs-lead:    clamp(0.95rem, 1.6vw, 1.075rem);
@@ -339,7 +339,7 @@ select { color-scheme: light; }
 .display {
   font-size: var(--fs-display);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.18;
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
