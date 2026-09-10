@@ -73,10 +73,9 @@ jobs:
           ALIGO_SENDER:   ${{ secrets.ALIGO_SENDER }}
           SITE_DOMAIN:    ${{ secrets.SITE_DOMAIN }}
 
+      # 규칙 기반 추출만 돌린다 — LLM 보정(--llm)은 비용이 들어 수동 실행으로 남겨둠
       - name: "5단계: 자격 요건 구조화 추출"
         run: poetry run python scripts/07_extract_eligibility.py
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: "6단계: 벡터 임베딩 동기화 (pgvector)"
         run: poetry run python scripts/05_embed.py

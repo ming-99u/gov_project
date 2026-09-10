@@ -1,18 +1,22 @@
 """07_extract_eligibility.py — 지원대상 자유 텍스트 → 구조화된 자격 요건
 
 programs.target / apply_method / content_html 의 자연어를 읽어
-elig_* 컬럼을 채운다. 규칙 기반으로 먼저 훑고, 애매한 것만 Claude에 넘긴다.
+elig_* 컬럼을 채운다. 규칙 기반 추출이 주력이다. LLM 보정은 기본 비활성이며 --llm 을 줘야 돈다.
+운영 비용을 감당 가능한 수준으로 유지하기 위한 선택 — 매일 수백 건을 API에
+태우면 광고 수익보다 추출 비용이 커진다.
 
-규칙으로 잡히는 것(연령·소득 %·지역)은 굳이 API를 쓰지 않는다.
-수백 건을 매일 돌리는 파이프라인이라 비용과 실패 지점을 줄이는 편이 낫다.
+정확도 원칙: 놓치는 것보다 잘못 넣는 것이 나쁘다.
+필수 조건(requires)을 잘못 넣으면 그 사업이 해당자에게서 아예 숨겨진다.
+그래서 조건은 "요건 문맥"에서 발견될 때만 requires 로 승격한다.
 
 사용법:
-  poetry run python scripts/07_extract_eligibility.py
+  poetry run python scripts/07_extract_eligibility.py              # 규칙만 (기본)
   poetry run python scripts/07_extract_eligibility.py --limit 50
-  poetry run python scripts/07_extract_eligibility.py --refill   # 이미 추출된 것도 다시
-  poetry run python scripts/07_extract_eligibility.py --no-llm   # 규칙만
+  poetry run python scripts/07_extract_eligibility.py --refill     # 이미 추출된 것도 다시
+  poetry run python scripts/07_extract_eligibility.py --llm        # 저신뢰 건만 LLM 보정
+  poetry run python scripts/07_extract_eligibility.py --dry-run    # 저장 없이 결과만 확인
 
-환경변수: SUPABASE_URL, SUPABASE_SERVICE_KEY, ANTHROPIC_API_KEY
+환경변수: SUPABASE_URL, SUPABASE_SERVICE_KEY (+ --llm 사용 시 ANTHROPIC_API_KEY)
 """
 import json
 import os
@@ -49,25 +53,7 @@ SIDO_PATTERNS = {
     "광주": ["광주"], "전남": ["전라남도", "전남"], "제주도": ["제주"],
 }
 
-# 조건 키워드 — 오탐이 적은 표현만 넣는다
-CONDITION_HINTS = {
-    "noHome":         ["무주택"],
-    "pregnant":       ["임신", "출산", "임산부", "산모"],
-    "singleParent":   ["한부모", "미혼모", "미혼부", "조손가정"],
-    "multiChild":     ["다자녀", "두 자녀", "2자녀", "세 자녀", "3자녀"],
-    "disabled":       ["장애인", "장애아", "중증장애"],
-    "newlywed":       ["신혼부부", "신혼", "예비부부"],
-    "student":        ["대학생", "대학원생", "재학생", "학생"],
-    "worker":         ["재직", "근로자", "직장인", "취업자"],
-    "jobSeeker":      ["구직", "실업", "미취업", "취업준비"],
-    "startup":        ["창업", "예비창업", "초기창업"],
-    "senior":         ["어르신", "노인", "고령자"],
-    "veteran":        ["국가유공자", "보훈"],
-    "multicultural":  ["다문화", "북한이탈", "새터민", "결혼이민"],
-    "basicRecipient": ["기초생활수급", "수급자", "생계급여", "의료급여"],
-    "nearPoor":       ["차상위"],
-}
-
+# ── 텍스트 준비 ─────────────────────────────────────────────
 
 def _strip_html(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", html or "")
@@ -75,6 +61,7 @@ def _strip_html(html: str) -> str:
 
 
 def _corpus(row: dict) -> str:
+    """판정에 쓸 텍스트 뭉치. 지원대상을 앞에 둬 문맥 판정에서 가중치를 갖게 한다."""
     parts = [
         row.get("name") or "",
         row.get("target") or "",
@@ -84,50 +71,224 @@ def _corpus(row: dict) -> str:
     return "\n".join(p for p in parts if p)
 
 
-# ── 규칙 추출 ────────────────────────────────────────────────
+# ── 조건 키워드 ─────────────────────────────────────────────
+# 표기 흔들림을 모두 담는다. 여기 걸린다고 바로 requires 가 되지는 않고,
+# "요건 문맥"에서 발견될 때만 승격한다 (아래 classify_conditions 참고).
+CONDITION_HINTS = {
+    "noHome":         ["무주택"],
+    "pregnant":       ["임신", "임산부", "출산", "산모", "분만", "출생아", "난임"],
+    "singleParent":   ["한부모", "미혼모", "미혼부", "모자가정", "부자가정", "조손가정"],
+    "multiChild":     ["다자녀", "2자녀", "두 자녀", "3자녀", "세 자녀", "자녀 2명", "자녀 3명"],
+    "disabled":       ["장애인", "장애아", "중증장애", "장애정도"],
+    "newlywed":       ["신혼부부", "예비부부", "예비신혼", "혼인신고"],
+    "student":        ["대학생", "대학원생", "재학생", "재학 중", "휴학", "학자금"],
+    "worker":         ["재직", "근로자", "직장인", "취업자", "재직자", "상시근로"],
+    "jobSeeker":      ["구직", "실업", "미취업", "취업준비", "실직", "이직"],
+    "startup":        ["창업", "예비창업", "초기창업", "사업자등록"],
+    "senior":         ["어르신", "노인", "고령자", "경로"],
+    "veteran":        ["국가유공자", "보훈", "참전유공"],
+    "multicultural":  ["다문화", "북한이탈", "새터민", "결혼이민", "탈북"],
+    "basicRecipient": ["기초생활수급", "생계급여", "의료급여", "수급자"],
+    "nearPoor":       ["차상위"],
+}
+
+# 이 표현들 근처에 조건 키워드가 있으면 "요건"으로 본다
+REQUIREMENT_MARKERS = [
+    "대상", "자격", "요건", "해당하는", "한함", "한정", "이어야", "여야",
+    "충족", "신청 가능", "신청자격", "지원대상", "선정기준", "인 자", "인 경우",
+]
+
+# 이 표현들이 붙으면 오히려 제외 조건이다
+EXCLUSION_MARKERS = ["제외", "불가", "아닌", "해당 없음", "지원하지 않", "미해당"]
+
+# 조건이 아니라 단순 언급일 가능성이 큰 표현
+SOFT_MARKERS = ["우대", "가점", "우선", "포함하여", "등을 대상", "도 신청", "도 가능", "참고"]
+
+SENTENCE_SPLIT = re.compile(r"[.\n·•]|(?<=다)\s|(?<=음)\s")
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in SENTENCE_SPLIT.split(text) if s.strip()]
+
+
+def classify_conditions(text: str, target: str) -> tuple[list[str], list[str]]:
+    """조건 키워드를 requires / excludes 로 분류한다.
+
+    핵심 규칙 — 필수 조건은 함부로 넣지 않는다.
+    requires 를 잘못 넣으면 해당하지 않는 사용자에게서 그 사업이 통째로 숨겨진다.
+    "장애인도 신청 가능"이 "장애인만 신청 가능"으로 둔갑하는 사고를 막기 위해,
+    키워드가 요건 문맥 안에 있을 때만 승격한다.
+
+    지원대상(target) 필드는 그 자체가 요건 서술이므로 문맥 판정을 완화한다.
+    """
+    requires: list[str] = []
+    excludes: list[str] = []
+
+    target = target or ""
+    sents = _sentences(text)
+
+    for key, words in CONDITION_HINTS.items():
+        hit_sentences = [s for s in sents if any(w in s for w in words)]
+        if not hit_sentences:
+            continue
+
+        in_target = any(w in target for w in words)
+
+        # 제외 문맥이 하나라도 있으면 제외 조건으로
+        if any(
+            any(w in s for w in words) and any(m in s for m in EXCLUSION_MARKERS)
+            for s in hit_sentences
+        ):
+            excludes.append(key)
+            continue
+
+        # 우대·가점 등 단순 언급이면 필수 조건이 아니다
+        if all(any(m in s for m in SOFT_MARKERS) for s in hit_sentences):
+            continue
+
+        # 요건 문맥에서 발견됐거나, 지원대상 필드에 직접 적혀 있으면 필수 조건
+        in_requirement_context = any(
+            any(m in s for m in REQUIREMENT_MARKERS) for s in hit_sentences
+        )
+        if in_target or in_requirement_context:
+            requires.append(key)
+
+    return requires, excludes
+
+
+# ── 연령 ────────────────────────────────────────────────────
+
+AGE_RANGE_PATTERNS = [
+    # 만 19세 ~ 만 34세 / 19~34세 / 만19세부터 34세까지
+    re.compile(r"만?\s*(\d{1,2})\s*세?\s*(?:~|∼|〜|-|–|부터)\s*만?\s*(\d{1,2})\s*세"),
+    # 19세 이상 39세 이하
+    re.compile(r"만?\s*(\d{1,2})\s*세\s*이상\s*,?\s*만?\s*(\d{1,2})\s*세\s*(?:이하|미만|까지)"),
+    # 청년(19~39세) 같은 괄호 표기
+    re.compile(r"\(\s*만?\s*(\d{1,2})\s*(?:~|∼|-)\s*(\d{1,2})\s*세\s*\)"),
+]
+
+AGE_MIN_PATTERNS = [
+    re.compile(r"만\s*(\d{1,2})\s*세\s*이상"),
+    re.compile(r"(\d{1,2})\s*세\s*이상"),
+]
+AGE_MAX_PATTERNS = [
+    re.compile(r"만\s*(\d{1,2})\s*세\s*(?:이하|미만|까지)"),
+    re.compile(r"(\d{1,2})\s*세\s*(?:이하|미만|까지)"),
+]
+
+# 관용 표현 — 명시적 숫자가 없을 때만 쓴다
+AGE_IDIOMS = [
+    (["청년"], 19, 34),
+    (["어르신", "노인", "고령자", "경로"], 65, None),
+    (["영유아", "영아", "유아"], 0, 5),
+    (["초등학생"], 7, 12),
+    (["중학생"], 13, 15),
+    (["고등학생"], 16, 18),
+    (["아동", "미성년"], 0, 18),
+]
+
 
 def extract_age(text: str) -> tuple[int | None, int | None, str | None]:
-    """만 19~34세 / 만 65세 이상 / 39세 이하 같은 표현을 잡는다."""
-    m = re.search(r"만?\s*(\d{1,2})\s*세?\s*[~∼〜\-–]\s*만?\s*(\d{1,2})\s*세", text)
-    if m:
-        lo, hi = int(m.group(1)), int(m.group(2))
-        if 0 <= lo < hi <= 120:
-            return lo, hi, m.group(0)
+    for pat in AGE_RANGE_PATTERNS:
+        m = pat.search(text)
+        if m:
+            lo, hi = int(m.group(1)), int(m.group(2))
+            if 0 <= lo < hi <= 120:
+                return lo, hi, m.group(0).strip()
 
-    m = re.search(r"만\s*(\d{1,2})\s*세\s*이상", text)
-    if m:
-        return int(m.group(1)), None, m.group(0)
+    lo = hi = None
+    basis = []
+    for pat in AGE_MIN_PATTERNS:
+        m = pat.search(text)
+        if m:
+            v = int(m.group(1))
+            if 0 <= v <= 120:
+                lo, _ = v, basis.append(m.group(0).strip())
+            break
+    for pat in AGE_MAX_PATTERNS:
+        m = pat.search(text)
+        if m:
+            v = int(m.group(1))
+            if 0 <= v <= 120:
+                hi, _ = v, basis.append(m.group(0).strip())
+            break
+    if lo is not None or hi is not None:
+        if lo is not None and hi is not None and lo >= hi:
+            return None, None, None
+        return lo, hi, " ".join(basis) or None
 
-    m = re.search(r"만\s*(\d{1,2})\s*세\s*이하", text)
-    if m:
-        return None, int(m.group(1)), m.group(0)
-
-    # 연령대 관용 표현
-    if re.search(r"청년", text):
-        return 19, 34, "청년"
-    if re.search(r"(어르신|노인|고령자)", text):
-        return 65, None, "노인"
+    for words, a_lo, a_hi in AGE_IDIOMS:
+        if any(w in text for w in words):
+            return a_lo, a_hi, words[0]
     return None, None, None
+
+
+# ── 소득 ────────────────────────────────────────────────────
+
+INCOME_MAX_PATTERNS = [
+    # 기준 중위소득 150% 이하 / 기준중위소득150%이하 / 중위소득의 60% 이하
+    re.compile(r"(?:기준\s*)?중위\s*소득(?:의)?\s*(\d{1,3})\s*%?\s*(?:이하|미만|이내|까지)"),
+    # 소득인정액이 기준 중위소득의 32% 이하
+    re.compile(r"소득인정액[^%]{0,20}?(\d{1,3})\s*%\s*(?:이하|미만)"),
+    # 소득 하위 70%
+    re.compile(r"소득\s*하위\s*(\d{1,3})\s*%"),
+]
+INCOME_MIN_PATTERNS = [
+    re.compile(r"(?:기준\s*)?중위\s*소득(?:의)?\s*(\d{1,3})\s*%?\s*(?:이상|초과)"),
+]
+
+# 제도명이 곧 소득 기준인 경우
+INCOME_BY_PROGRAM = [
+    (["생계급여"], 32.0),
+    (["의료급여"], 40.0),
+    (["주거급여"], 48.0),
+    (["교육급여"], 50.0),
+    (["기초생활수급", "기초수급"], 50.0),
+    (["차상위"], 50.0),
+]
+
+NO_INCOME_LIMIT = ["소득 무관", "소득기준 없음", "소득 제한 없음", "소득에 관계없이"]
 
 
 def extract_income(text: str) -> tuple[float | None, float | None, str | None]:
-    """기준 중위소득 대비 % 상한/하한."""
-    m = re.search(r"중위소득\s*(\d{1,3})\s*%?\s*이하", text)
-    if m:
-        return float(m.group(1)), None, m.group(0)
-    m = re.search(r"중위소득\s*(\d{1,3})\s*%?\s*이상", text)
-    if m:
-        return None, float(m.group(1)), m.group(0)
-    m = re.search(r"소득\s*(\d{1,3})\s*분위\s*이하", text)
-    if m:
-        # 소득분위는 중위소득과 축이 다르지만 대략의 상한으로 쓴다
-        return float(m.group(1)) * 15, None, m.group(0)
-    if "기초생활수급" in text or "생계급여" in text:
-        return 32.0, None, "기초생활수급"
-    if "차상위" in text:
-        return 50.0, None, "차상위"
+    if any(w in text for w in NO_INCOME_LIMIT):
+        return None, None, None
+
+    for pat in INCOME_MAX_PATTERNS:
+        m = pat.search(text)
+        if m:
+            v = float(m.group(1))
+            if 0 < v <= 300:
+                return v, None, m.group(0).strip()
+
+    for pat in INCOME_MIN_PATTERNS:
+        m = pat.search(text)
+        if m:
+            v = float(m.group(1))
+            if 0 < v <= 300:
+                return None, v, m.group(0).strip()
+
+    for words, ratio in INCOME_BY_PROGRAM:
+        if any(w in text for w in words):
+            return ratio, None, words[0]
     return None, None, None
 
+
+# ── 가구원 수 ───────────────────────────────────────────────
+
+def extract_household(text: str) -> tuple[int | None, int | None, str | None]:
+    m = re.search(r"(\d)\s*인\s*이상\s*가구", text)
+    if m:
+        return int(m.group(1)), None, m.group(0)
+    m = re.search(r"(\d)\s*인\s*이하\s*가구", text)
+    if m:
+        return None, int(m.group(1)), m.group(0)
+    if "1인가구" in text or "1인 가구" in text:
+        return 1, 1, "1인 가구"
+    return None, None, None
+
+
+# ── 지역 ────────────────────────────────────────────────────
 
 def extract_regions(text: str, row: dict) -> list[str] | None:
     """수집 시 붙은 region 을 우선 신뢰하고, 없으면 본문에서 찾는다."""
@@ -142,35 +303,45 @@ def extract_regions(text: str, row: dict) -> list[str] | None:
     return found if 0 < len(found) <= 2 else None
 
 
-def extract_conditions(text: str) -> list[str]:
-    return [k for k, words in CONDITION_HINTS.items() if any(w in text for w in words)]
-
+# ── 종합 ────────────────────────────────────────────────────
 
 def rule_extract(row: dict) -> dict:
     text = _corpus(row)
+    target = row.get("target") or ""
+
     age_min, age_max, age_basis = extract_age(text)
     inc_max, inc_min, inc_basis = extract_income(text)
+    hh_min, hh_max, hh_basis = extract_household(text)
     regions = extract_regions(text, row)
-    conditions = extract_conditions(text)
+    requires, excludes = classify_conditions(text, target)
 
-    signals = sum(
-        [age_basis is not None, inc_basis is not None,
-         regions is not None, len(conditions) > 0]
-    )
-    confidence = "high" if signals >= 3 else "medium" if signals == 2 else "low"
+    # 신뢰도 — 구체적인 수치 근거를 더 높게 친다
+    score = 0
+    if inc_basis:
+        score += 2
+    if age_basis:
+        score += 2 if any(ch.isdigit() for ch in age_basis) else 1
+    if hh_basis:
+        score += 1
+    if regions:
+        score += 1
+    if requires:
+        score += 1
 
-    basis = " · ".join(b for b in [inc_basis, age_basis] if b) or None
+    confidence = "high" if score >= 4 else "medium" if score >= 2 else "low"
+
+    basis = " · ".join(b for b in [inc_basis, age_basis, hh_basis] if b) or None
 
     return {
         "elig_income_max": inc_max,
         "elig_income_min": inc_min,
         "elig_age_min": age_min,
         "elig_age_max": age_max,
-        "elig_household_min": None,
-        "elig_household_max": None,
+        "elig_household_min": hh_min,
+        "elig_household_max": hh_max,
         "elig_regions": regions,
-        "elig_requires": conditions,
-        "elig_excludes": [],
+        "elig_requires": requires,
+        "elig_excludes": excludes,
         "elig_confidence": confidence,
         "elig_basis": basis,
     }
@@ -261,8 +432,10 @@ def _has_api_key() -> bool:
 @click.command()
 @click.option("--limit", default=0, type=int, help="최대 처리 건수 (기본: 전체)")
 @click.option("--refill", is_flag=True, help="이미 추출된 레코드도 다시 처리")
-@click.option("--no-llm", is_flag=True, help="규칙 기반만 사용")
-def main(limit, refill, no_llm):
+@click.option("--llm", "use_llm_flag", is_flag=True,
+              help="저신뢰 건만 Claude API 로 보정 (비용 발생, 기본 꺼짐)")
+@click.option("--dry-run", is_flag=True, help="DB에 저장하지 않고 결과만 출력")
+def main(limit, refill, use_llm_flag, dry_run):
     click.echo("=== 07_extract_eligibility 시작 ===")
 
     filters = None if refill else {"elig_extracted_at": None}
@@ -272,11 +445,13 @@ def main(limit, refill, no_llm):
         columns=["id", "name", "target", "apply_method", "content_html", "region"],
         limit=limit or None,
     )
-    click.echo(f"대상: {len(rows)}건 (LLM {'사용 안 함' if no_llm else '보정 사용'})")
 
-    use_llm = not no_llm and _has_api_key()
-    if not no_llm and not use_llm:
-        click.echo("  ANTHROPIC_API_KEY 없음 — 규칙 기반만 적용합니다")
+    use_llm = use_llm_flag and _has_api_key()
+    if use_llm_flag and not use_llm:
+        click.echo("  ⚠ ANTHROPIC_API_KEY 없음 — 규칙 기반만 적용합니다")
+
+    mode = "규칙 + LLM 보정" if use_llm else "규칙만"
+    click.echo(f"대상: {len(rows)}건 · 모드: {mode}{' · DRY RUN' if dry_run else ''}")
 
     stats = {"high": 0, "medium": 0, "low": 0, "llm": 0, "fail": 0}
     now = datetime.now(timezone.utc).isoformat()
@@ -284,28 +459,50 @@ def main(limit, refill, no_llm):
     for i, row in enumerate(rows, 1):
         result = rule_extract(row)
 
-        # 규칙으로 근거를 못 찾은 것만 LLM에 넘긴다
+        # 규칙이 근거를 못 찾은 것만 LLM 에 넘긴다
         if use_llm and result["elig_confidence"] == "low":
             llm = llm_extract(row)
             if llm:
                 result = llm
                 stats["llm"] += 1
 
+        stats[result["elig_confidence"]] += 1
+
+        if dry_run:
+            click.echo(
+                f"  [{result['elig_confidence']:6}] {row.get('name', '')[:36]}"
+                f" | 소득 {result['elig_income_max']}"
+                f" | 나이 {result['elig_age_min']}~{result['elig_age_max']}"
+                f" | 지역 {result['elig_regions']}"
+                f" | 조건 {result['elig_requires']}"
+            )
+            continue
+
         result["elig_extracted_at"] = now
         try:
             db.update("programs", row["id"], result)
-            stats[result["elig_confidence"]] += 1
         except Exception as e:
             stats["fail"] += 1
+            stats[result["elig_confidence"]] -= 1
             click.echo(f"    ⚠ 저장 실패 ({row.get('name', '')[:20]}): {e}")
 
         if i % BATCH == 0:
             click.echo(f"  {i}/{len(rows)} 처리")
 
+    total = max(stats["high"] + stats["medium"] + stats["low"], 1)
     click.echo(
-        f"=== 완료 — high {stats['high']} · medium {stats['medium']} · "
-        f"low {stats['low']} · LLM보정 {stats['llm']} · 실패 {stats['fail']} ==="
+        f"=== 완료 — high {stats['high']} ({stats['high']*100//total}%) · "
+        f"medium {stats['medium']} ({stats['medium']*100//total}%) · "
+        f"low {stats['low']} ({stats['low']*100//total}%)"
+        + (f" · LLM보정 {stats['llm']}" if use_llm else "")
+        + (f" · 실패 {stats['fail']}" if stats["fail"] else "")
+        + " ==="
     )
+    if stats["low"] * 2 > total:
+        click.echo(
+            "  low 비율이 높습니다. LLM을 켜기 전에 CONDITION_HINTS·정규식 패턴을 "
+            "보강하는 편이 비용 대비 효과가 큽니다 (--dry-run 으로 확인)."
+        )
 
 
 if __name__ == "__main__":
