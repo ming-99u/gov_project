@@ -1,12 +1,15 @@
-"""
-Resend 이메일 발송 클라이언트
-"""
-import requests
+# lib/resend_client.py
 import os
+import requests
 
 
 def send_email(to: str, subject: str, html: str) -> dict:
-    """Resend API를 통해 이메일 발송"""
+    """Resend API로 이메일 발송.
+
+    환경변수:
+      RESEND_API_KEY - Resend API 키
+      RESEND_FROM    - 발신자 (예: "복지알리미 <noreply@example.com>")
+    """
     res = requests.post(
         "https://api.resend.com/emails",
         headers={
@@ -14,12 +17,11 @@ def send_email(to: str, subject: str, html: str) -> dict:
             "Content-Type": "application/json",
         },
         json={
-            "from": "복지알리미 <noreply@bokji-alimi.com>",
+            "from": os.environ["RESEND_FROM"],
             "to": [to],
             "subject": subject,
             "html": html,
         },
     )
-    if not res.ok:
-        raise Exception(f"이메일 발송 실패: {res.text}")
+    res.raise_for_status()
     return res.json()

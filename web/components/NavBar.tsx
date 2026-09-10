@@ -8,73 +8,48 @@ export default function NavBar() {
   const { data: session, status } = useSession();
 
   return (
-    <nav
-      className="sticky top-0 z-20 bg-[#FAF8F5]/88 backdrop-blur-xl border-b border-[#F0EBE3]"
-      style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.05)" }}
-    >
-      <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+    <nav className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
 
-        {/* ── 로고 + 메뉴 ── */}
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 group">
-            {/* 로고 아이콘 */}
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{
-                background: "linear-gradient(135deg, #D97706 0%, #92400E 100%)",
-                boxShadow: "0 1px 4px rgba(180,80,0,0.28)",
-              }}
-            >
-              <span className="text-white text-[11px] font-extrabold tracking-tight">복</span>
-            </div>
+        <div className="flex items-center gap-5">
+          <Link href="/" className="group flex items-center gap-2">
             <span
-              className="font-bold text-stone-800 group-hover:text-amber-700 transition-colors text-[15px]"
-              style={{ letterSpacing: "-0.03em" }}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] text-[11.5px] font-extrabold text-white"
+              style={{ background: "var(--accent)" }}
+              aria-hidden="true"
             >
+              복
+            </span>
+            <span className="text-[15px] font-bold text-[var(--text)] transition-colors group-hover:text-[var(--accent-dark)]">
               복지알리미
             </span>
           </Link>
 
-          {/* 구분선 */}
-          <div className="hidden sm:block w-px h-4 bg-stone-200" />
+          <span className="hidden h-3.5 w-px bg-[var(--border-strong)] sm:block" />
 
           <Link
             href="/calculator"
-            className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-amber-600 transition-colors px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-100"
-            style={{ letterSpacing: "-0.01em" }}
+            className="hidden items-center gap-1.5 text-[13px] font-semibold text-[var(--text-muted)] transition-colors hover:text-[var(--accent-dark)] sm:flex"
           >
-            <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+            <svg className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round"
                 d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
             자격 진단
           </Link>
         </div>
 
-        {/* ── 우측 액션 ── */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5">
           {status === "loading" ? (
-            <div className="h-4 w-20 bg-stone-200 animate-pulse rounded-full" />
+            <div className="skeleton-shimmer h-7 w-24 rounded-[var(--r-md)]" />
           ) : session ? (
             <NavUser name={session.user?.name} />
           ) : (
             <>
-              <Link
-                href="/auth/login"
-                className="text-sm text-stone-500 hover:text-stone-800 transition-colors px-2 py-1 font-medium"
-                style={{ letterSpacing: "-0.01em" }}
-              >
+              <Link href="/auth/login" className="btn btn-ghost h-8 px-3 text-[13px]">
                 로그인
               </Link>
-              <Link
-                href="/auth/signup"
-                className="text-sm font-semibold text-white px-4 py-1.5 rounded-xl transition-all shadow-sm hover:opacity-90 hover:-translate-y-px"
-                style={{
-                  background: "linear-gradient(135deg, #D97706 0%, #92400E 100%)",
-                  letterSpacing: "-0.01em",
-                  boxShadow: "0 1px 4px rgba(180,80,0,0.30)",
-                }}
-              >
+              <Link href="/auth/signup" className="btn btn-primary h-8 px-3.5 text-[13px]">
                 무료 가입
               </Link>
             </>

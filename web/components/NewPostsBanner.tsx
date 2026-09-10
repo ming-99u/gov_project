@@ -64,15 +64,15 @@ export default function NewPostsBanner() {
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-[#F0EBE3] shadow-sm bg-white"
+      className="relative overflow-hidden rounded-2xl border border-[var(--border)] shadow-sm bg-white"
       style={{ borderTop: `3px solid ${color}` }}
       onMouseEnter={() => { if (intervalRef.current) clearInterval(intervalRef.current); }}
       onMouseLeave={() => { if (programs.length >= 2) startInterval(); }}
     >
       {/* 신규 배지 */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-white/85 backdrop-blur-sm border border-amber-200/60 rounded-full px-2.5 py-1 shadow-sm">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-        <span className="text-amber-700 text-[10px] font-bold" style={{ letterSpacing: "-0.01em" }}>
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 bg-white/85 backdrop-blur-sm border border-[var(--accent-border)]/60 rounded-full px-2.5 py-1 shadow-sm">
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-soft)]0 animate-pulse" />
+        <span className="text-[var(--accent-dark)] text-[10px] font-bold" style={{ letterSpacing: "-0.01em" }}>
           신규 등록
         </span>
       </div>
@@ -110,7 +110,7 @@ export default function NewPostsBanner() {
 
                   {/* 제목 */}
                   <p
-                    className="font-bold text-stone-900 leading-snug line-clamp-2 mb-1"
+                    className="font-bold text-[var(--text)] leading-snug line-clamp-2 mb-1"
                     style={{ fontSize: "0.95rem", letterSpacing: "-0.025em" }}
                   >
                     {prog.fields.사업명}
@@ -127,10 +127,10 @@ export default function NewPostsBanner() {
                       <span
                         className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
                           urgent
-                            ? "bg-rose-50 text-rose-600 border border-rose-100"
+                            ? "bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger-border)]"
                             : prog.fields.마감일 === "상시"
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                            : "bg-stone-100 text-stone-500"
+                            ? "bg-[var(--accent-soft)] text-[var(--accent-dark)] border border-[var(--accent-border)]"
+                            : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"
                         }`}
                       >
                         {prog.fields.마감일 === "상시"
@@ -173,7 +173,7 @@ export default function NewPostsBanner() {
               style={{
                 width: idx === current ? "16px" : "6px",
                 height: "6px",
-                backgroundColor: idx === current ? color : "#D6CABF",
+                backgroundColor: idx === current ? color : "var(--border-strong)",
               }}
               aria-label={`슬라이드 ${idx + 1}`}
             />

@@ -43,8 +43,8 @@ export default function CategoryTabs({ active, onChange, counts }: CategoryTabsP
                   }
                 : {
                     background: "transparent",
-                    color: "#78716C",
-                    border: "1.5px solid #F0EBE3",
+                    color: "var(--text-muted)",
+                    border: "1.5px solid var(--border)",
                     fontWeight: 500,
                     letterSpacing: "-0.01em",
                   }
@@ -63,7 +63,7 @@ export default function CategoryTabs({ active, onChange, counts }: CategoryTabsP
                 style={
                   isActive
                     ? { backgroundColor: `${color}20`, color: color }
-                    : { backgroundColor: "#F0EBE3", color: "#A8A29E" }
+                    : { backgroundColor: "var(--border)", color: "var(--text-subtle)" }
                 }
               >
                 {count}

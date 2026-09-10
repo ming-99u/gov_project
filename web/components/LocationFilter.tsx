@@ -17,7 +17,7 @@ export default function LocationFilter({
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <svg className="w-3.5 h-3.5 text-stone-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-3.5 h-3.5 text-[var(--text-subtle)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
           d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -27,7 +27,7 @@ export default function LocationFilter({
       <select
         value={region}
         onChange={(e) => { onRegionChange(e.target.value); onSigunguChange(""); }}
-        className="text-xs rounded-lg px-3 py-2 bg-white border border-[#E8DDD2] text-stone-700 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 cursor-pointer transition-all"
+        className="text-xs rounded-lg px-3 py-2 bg-white border border-[var(--border)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] cursor-pointer transition-all"
       >
         <option value="">전국</option>
         {REGIONS.map((r) => (
@@ -37,11 +37,11 @@ export default function LocationFilter({
 
       {region && sigunguList.length > 0 && (
         <>
-          <span className="text-stone-300 text-xs">›</span>
+          <span className="text-[var(--text-subtle)] text-xs">›</span>
           <select
             value={sigungu}
             onChange={(e) => onSigunguChange(e.target.value)}
-            className="text-xs rounded-lg px-3 py-2 bg-white border border-[#E8DDD2] text-stone-700 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-400 cursor-pointer transition-all"
+            className="text-xs rounded-lg px-3 py-2 bg-white border border-[var(--border)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] cursor-pointer transition-all"
           >
             <option value="">전체 {regionDisplayName}</option>
             {sigunguList.map((sg) => (
@@ -54,7 +54,7 @@ export default function LocationFilter({
       {region && (
         <button
           onClick={() => { onRegionChange(""); onSigunguChange(""); }}
-          className="text-xs text-stone-400 hover:text-stone-700 transition-colors px-1"
+          className="text-xs text-[var(--text-subtle)] hover:text-[var(--text)] transition-colors px-1"
         >
           × 초기화
         </button>

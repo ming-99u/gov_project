@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import CalcIcon from "@/components/CalcIcon";
 
 // ── 무주택 기간 점수 (최대 32점) ──────────────────────────
 function getNoHomePt(years: number, isUnder30Unmarried: boolean): number {
@@ -58,29 +59,29 @@ export default function ApartmentPage() {
   }, [noHomeYears, isUnder30, dependents, savingYears, savingMonths]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-2xl mx-auto px-4 py-10">
 
         {/* 헤더 */}
         <div className="mb-6">
-          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 mb-4 transition-colors">
+          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-[var(--text-subtle)] hover:text-[var(--text)] mb-4 transition-colors">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             계산기 목록
           </Link>
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-xl">🏢</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="apartment" className="h-5 w-5" /></div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900">청약 가점 계산기</h1>
-              <p className="text-xs text-slate-400">가점제 84점 만점 기준</p>
+              <h1 className="text-xl font-extrabold text-[var(--text)]">청약 가점 계산기</h1>
+              <p className="text-xs text-[var(--text-subtle)]">가점제 84점 만점 기준</p>
             </div>
           </div>
         </div>
 
         {/* 실시간 결과 미리보기 */}
         <div
-          className="rounded-2xl p-5 mb-4 text-white transition-all"
+          className="rounded-[var(--r-lg)] p-5 mb-4 text-white transition-all"
           style={{ background: `linear-gradient(135deg, ${result.grade.color}, ${result.grade.color}cc)` }}
         >
           <div className="flex items-end justify-between">
@@ -100,26 +101,26 @@ export default function ApartmentPage() {
         </div>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-6">
 
           {/* 무주택 기간 */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-slate-700">
-                무주택 기간 <span className="text-slate-400 font-normal">(최대 32점)</span>
+              <label className="text-xs font-semibold text-[var(--text)]">
+                무주택 기간 <span className="text-[var(--text-subtle)] font-normal">(최대 32점)</span>
               </label>
-              <span className="text-sm font-bold text-emerald-600">{result.noHomePt}점</span>
+              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.noHomePt}점</span>
             </div>
             <div className="flex items-center gap-2 mb-3">
-              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[var(--text-muted)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isUnder30}
                   onChange={(e) => setIsUnder30(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-emerald-600"
+                  className="w-4 h-4 rounded border-[var(--border-strong)] text-[var(--accent-dark)]"
                 />
                 만 30세 미만 미혼
-                <span className="text-slate-400">(0점 고정)</span>
+                <span className="text-[var(--text-subtle)]">(0점 고정)</span>
               </label>
             </div>
             {!isUnder30 && (
@@ -131,44 +132,44 @@ export default function ApartmentPage() {
                   value={noHomeYears}
                   onChange={(e) => setNoHomeYears(e.target.value)}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-xl text-sm text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all text-right font-semibold"
+                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">년</span>
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">년</span>
               </div>
             )}
-            <p className="text-[11px] text-slate-400 mt-1.5">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</p>
+            <p className="text-[11px] text-[var(--text-subtle)] mt-1.5">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</p>
           </div>
 
           {/* 부양가족 수 */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-semibold text-slate-700">
-                부양가족 수 <span className="text-slate-400 font-normal">(최대 35점)</span>
+              <label className="text-xs font-semibold text-[var(--text)]">
+                부양가족 수 <span className="text-[var(--text-subtle)] font-normal">(최대 35점)</span>
               </label>
-              <span className="text-sm font-bold text-emerald-600">{result.dependentPt}점</span>
+              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.dependentPt}점</span>
             </div>
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setDependents(Math.max(0, dependents - 1))}
-                className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-lg hover:border-emerald-400 transition-colors"
+                className="w-10 h-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] font-bold text-lg hover:border-[var(--accent)] transition-colors"
               >−</button>
               <div className="flex-1 text-center">
-                <span className="text-2xl font-extrabold text-slate-900">{dependents}</span>
-                <span className="text-sm text-slate-400 ml-1">명</span>
+                <span className="text-2xl font-extrabold text-[var(--text)]">{dependents}</span>
+                <span className="text-sm text-[var(--text-subtle)] ml-1">명</span>
               </div>
               <button
                 onClick={() => setDependents(Math.min(6, dependents + 1))}
-                className="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-lg hover:border-emerald-400 transition-colors"
+                className="w-10 h-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] font-bold text-lg hover:border-[var(--accent)] transition-colors"
               >+</button>
             </div>
-            <p className="text-[11px] text-slate-400 mt-2">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</p>
+            <p className="text-[11px] text-[var(--text-subtle)] mt-2">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</p>
             {/* 가점표 미니 */}
             <div className="mt-2 grid grid-cols-7 gap-1">
               {[0,1,2,3,4,5,6].map((n) => (
                 <div
                   key={n}
                   className={`text-center py-1.5 rounded-lg text-xs transition-all ${
-                    dependents === n ? "bg-emerald-100 text-emerald-700 font-bold border border-emerald-300" : "bg-slate-50 text-slate-500"
+                    dependents === n ? "bg-[var(--accent-soft)] text-[var(--accent-dark)] font-bold border border-[var(--accent-border)]" : "bg-[var(--bg)] text-[var(--text-muted)]"
                   }`}
                 >
                   <div className="font-semibold">{n}명</div>
@@ -181,10 +182,10 @@ export default function ApartmentPage() {
           {/* 청약통장 가입기간 */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-slate-700">
-                청약통장 가입기간 <span className="text-slate-400 font-normal">(최대 17점)</span>
+              <label className="text-xs font-semibold text-[var(--text)]">
+                청약통장 가입기간 <span className="text-[var(--text-subtle)] font-normal">(최대 17점)</span>
               </label>
-              <span className="text-sm font-bold text-emerald-600">{result.savingPt}점</span>
+              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.savingPt}점</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="relative">
@@ -194,9 +195,9 @@ export default function ApartmentPage() {
                   value={savingYears}
                   onChange={(e) => setSavingYears(e.target.value)}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-xl text-sm text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all text-right font-semibold"
+                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">년</span>
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">년</span>
               </div>
               <div className="relative">
                 <input
@@ -206,17 +207,17 @@ export default function ApartmentPage() {
                   value={savingMonths}
                   onChange={(e) => setSavingMonths(e.target.value)}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-xl text-sm text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition-all text-right font-semibold"
+                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">개월</span>
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">개월</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* 점수 상세 카드 */}
-        <div className="mt-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-          <h2 className="text-sm font-bold text-slate-800 mb-3">항목별 점수</h2>
+        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+          <h2 className="text-sm font-bold text-[var(--text)] mb-3">항목별 점수</h2>
           {[
             { label: "무주택 기간",       score: result.noHomePt,    max: 32, color: "#059669" },
             { label: "부양가족 수",       score: result.dependentPt, max: 35, color: "#0891b2" },
@@ -224,10 +225,10 @@ export default function ApartmentPage() {
           ].map((item) => (
             <div key={item.label} className="mb-3">
               <div className="flex justify-between text-xs mb-1">
-                <span className="text-slate-600">{item.label}</span>
+                <span className="text-[var(--text-muted)]">{item.label}</span>
                 <span className="font-bold" style={{ color: item.color }}>{item.score} / {item.max}점</span>
               </div>
-              <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-2 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{ width: `${(item.score / item.max) * 100}%`, backgroundColor: item.color }}
@@ -235,15 +236,15 @@ export default function ApartmentPage() {
               </div>
             </div>
           ))}
-          <div className="flex justify-between text-sm font-bold border-t border-slate-100 pt-3 mt-2">
-            <span className="text-slate-800">합계</span>
+          <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-3 mt-2">
+            <span className="text-[var(--text)]">합계</span>
             <span style={{ color: result.grade.color }}>{result.total} / 84점</span>
           </div>
         </div>
 
         {/* 지역별 당첨 커트라인 참고 */}
-        <div className="mt-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-          <h2 className="text-sm font-bold text-slate-800 mb-3">지역별 평균 당첨 커트라인 (참고)</h2>
+        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+          <h2 className="text-sm font-bold text-[var(--text)] mb-3">지역별 평균 당첨 커트라인 (참고)</h2>
           <div className="space-y-2 text-xs">
             {[
               { region: "서울 강남·서초·송파", range: "65~75점", color: "#dc2626" },
@@ -252,13 +253,13 @@ export default function ApartmentPage() {
               { region: "지방 광역시",          range: "35~55점", color: "#0891b2" },
               { region: "지방 기타",            range: "20~45점", color: "#6366f1" },
             ].map((row) => (
-              <div key={row.region} className="flex justify-between items-center py-1.5 border-b border-slate-50 last:border-0">
-                <span className="text-slate-600">{row.region}</span>
+              <div key={row.region} className="flex justify-between items-center py-1.5 border-b border-[var(--border)] last:border-0">
+                <span className="text-[var(--text-muted)]">{row.region}</span>
                 <span className="font-semibold" style={{ color: row.color }}>{row.range}</span>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-slate-400 mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</p>
+          <p className="text-[11px] text-[var(--text-subtle)] mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</p>
         </div>
 
         <div className="mt-6 text-center">
@@ -266,7 +267,7 @@ export default function ApartmentPage() {
             href="https://www.applyhome.co.kr"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 font-medium"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium"
           >
             청약홈에서 실제 공고 확인 →
           </a>

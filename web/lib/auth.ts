@@ -1,12 +1,12 @@
 /**
- * NextAuth.js v5 설정
+ * NextAuth.js v5 설정 (Supabase members)
  * 이메일/비밀번호 + Google 소셜 로그인 지원
  */
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
-import { fetchRecords, createAirtable, updateAirtable, escapeAirtableString } from "./airtable";
+import { findMemberByEmail, createMember, touchMemberLogin } from "./db";
 
 const providers = [
   // 이메일 + 비밀번호 로그인
@@ -18,32 +18,23 @@ const providers = [
     async authorize(credentials) {
       if (!credentials?.email || !credentials?.password) return null;
 
-      const members = await fetchRecords(
-        "Members",
-        `{이메일}='${escapeAirtableString(credentials.email as string)}'`
-      );
-      if (!members.length) return null;
-
-      const m = members[0].fields as Record<string, string | boolean>;
-      if (!m.활성상태) return null;
-
-      const passwordHash = m.비밀번호해시 as string;
-      if (!passwordHash) return null;
+      const member = await findMemberByEmail(credentials.email as string);
+      if (!member) return null;
+      if (member.active === false) return null;
+      if (!member.password_hash) return null;
 
       const ok = await bcrypt.compare(
         credentials.password as string,
-        passwordHash
+        member.password_hash
       );
       if (!ok) return null;
 
-      await updateAirtable("Members", members[0].id, {
-        마지막로그인: new Date().toISOString().split("T")[0],
-      });
+      await touchMemberLogin(member.id);
 
       return {
-        id: members[0].id,
-        email: m.이메일 as string,
-        name: m.이름 as string,
+        id: member.id,
+        email: member.email,
+        name: member.name ?? "",
       };
     },
   }),
@@ -63,41 +54,41 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google") {
-        const exists = await fetchRecords(
-          "Members",
-          `{이메일}='${escapeAirtableString(user.email ?? "")}'`
-        );
-        if (!exists.length) {
-          await createAirtable("Members", {
-            이메일: user.email,
-            이름: user.name,
-            소셜공급자: "google",
-            소셜ID: user.id,
-            이메일알림: true,
-            SMS알림: false,
-            활성상태: true,
+        const email = user.email ?? "";
+        if (!email) return false;
+
+        const existing = await findMemberByEmail(email);
+        if (!existing) {
+          await createMember({
+            email,
+            name: user.name ?? "",
+            socialProvider: "google",
+            socialId: user.id ?? null,
           });
         } else {
-          // 마지막 로그인 업데이트
-          await updateAirtable("Members", exists[0].id, {
-            마지막로그인: new Date().toISOString().split("T")[0],
-          });
+          await touchMemberLogin(existing.id);
         }
       }
       return true;
     },
 
-    async jwt({ token, user }) {
-      if (user) {
-        token.airtableId = user.id;
+    async jwt({ token, user, account }) {
+      // Credentials 로그인은 user.id 가 곧 members.id
+      if (user && account?.provider !== "google") {
+        token.memberId = user.id;
+      }
+      // Google 로그인은 이메일로 members.id 를 다시 찾습니다
+      if (account?.provider === "google" && token.email) {
+        const member = await findMemberByEmail(token.email);
+        if (member) token.memberId = member.id;
       }
       return token;
     },
 
     async session({ session, token }) {
-      if (session.user && token.airtableId) {
-        // @ts-expect-error: NextAuth Session 타입 확장 — airtableId 추가
-        session.user.airtableId = token.airtableId;
+      if (session.user && token.memberId) {
+        // @ts-expect-error: NextAuth Session 타입 확장 — memberId 추가
+        session.user.memberId = token.memberId;
       }
       return session;
     },

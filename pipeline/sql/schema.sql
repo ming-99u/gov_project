@@ -1,0 +1,141 @@
+-- ============================================================
+-- Supabase 스키마 — 복지알리미 파이프라인
+-- Supabase SQL Editor에서 순서대로 실행하세요.
+-- ============================================================
+
+-- 1) pgvector 확장 활성화
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- ============================================================
+-- 2) 테이블 생성
+-- ============================================================
+
+-- 지원사업 (programs)
+CREATE TABLE IF NOT EXISTS programs (
+  id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  name           TEXT NOT NULL,
+  category       TEXT,
+  target         TEXT,
+  amount         TEXT,
+  apply_method   TEXT,
+  deadline       TEXT,
+  url            TEXT,
+  content_html   TEXT,
+  status         TEXT DEFAULT 'draft',   -- draft | published | error
+  registered_at  TEXT,
+  collected_at   TEXT,
+  region         TEXT,
+  district       TEXT,
+  source         TEXT,
+  slug           TEXT,
+  embedding      vector(384),             -- paraphrase-multilingual-MiniLM-L12-v2
+  created_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 블로그포스트 (blog_posts)
+CREATE TABLE IF NOT EXISTS blog_posts (
+  id               TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  title            TEXT,
+  slug             TEXT,
+  content_html     TEXT,
+  meta_description TEXT,
+  category         TEXT,
+  amount           TEXT,
+  target           TEXT,
+  url              TEXT,
+  status           TEXT DEFAULT 'ready',  -- ready | published | publish_error
+  blogger_url      TEXT,
+  program_id       TEXT REFERENCES programs(id),
+  published_at     TEXT,
+  created_at       TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Members (웹 인증 + 알림 수신자)
+CREATE TABLE IF NOT EXISTS members (
+  id              TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  name            TEXT,
+  email           TEXT UNIQUE,
+  phone           TEXT,
+  password_hash   TEXT,                      -- bcrypt, 소셜 전용 계정은 NULL
+  active          BOOLEAN DEFAULT TRUE,
+  social_provider TEXT DEFAULT 'email',      -- email | google
+  social_id       TEXT,
+  last_login_at   TEXT,
+  email_notify    BOOLEAN DEFAULT TRUE,
+  sms_notify      BOOLEAN DEFAULT FALSE,
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- AlertSettings
+CREATE TABLE IF NOT EXISTS alert_settings (
+  id               TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  member_id        TEXT REFERENCES members(id),
+  category_filter  TEXT[] DEFAULT '{}',   -- 배열: ['육아','출산']
+  keyword_filter   TEXT,                  -- 콤마 구분 문자열
+  min_amount       INTEGER DEFAULT 0,
+  email_receive    BOOLEAN DEFAULT TRUE,
+  sms_receive      BOOLEAN DEFAULT FALSE,
+  active           BOOLEAN DEFAULT TRUE,
+  last_notified_at TEXT,
+  created_at       TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ============================================================
+-- 3) 벡터 유사도 검색 함수 (코사인 유사도)
+-- ============================================================
+-- 반환 타입 변경 시 DROP 후 재생성 필요
+DROP FUNCTION IF EXISTS match_programs(vector, integer);
+DROP FUNCTION IF EXISTS match_programs(vector, integer, float);
+
+CREATE OR REPLACE FUNCTION match_programs(
+  query_embedding  vector(384),
+  match_count      INT     DEFAULT 10,
+  match_threshold  FLOAT   DEFAULT 0.0
+)
+RETURNS TABLE (
+  id           TEXT,
+  name         TEXT,
+  category     TEXT,
+  target       TEXT,
+  amount       TEXT,
+  url          TEXT,
+  deadline     TEXT,
+  region       TEXT,
+  district     TEXT,
+  apply_method TEXT,
+  similarity   FLOAT
+)
+LANGUAGE SQL STABLE
+AS $$
+  SELECT
+    id,
+    name,
+    category,
+    target,
+    amount,
+    url,
+    deadline,
+    region,
+    district,
+    apply_method,
+    1 - (embedding <=> query_embedding) AS similarity
+  FROM programs
+  WHERE embedding IS NOT NULL
+    AND 1 - (embedding <=> query_embedding) >= match_threshold
+  ORDER BY embedding <=> query_embedding
+  LIMIT match_count;
+$$;
+
+-- ============================================================
+-- 4) 인덱스 (검색 성능)
+-- ============================================================
+CREATE INDEX IF NOT EXISTS idx_programs_status    ON programs(status);
+CREATE INDEX IF NOT EXISTS idx_programs_source    ON programs(source);
+CREATE INDEX IF NOT EXISTS idx_blog_posts_status  ON blog_posts(status);
+CREATE INDEX IF NOT EXISTS idx_blog_posts_date    ON blog_posts(published_at);
+CREATE INDEX IF NOT EXISTS idx_alert_active       ON alert_settings(active);
+
+-- pgvector IVFFlat 인덱스 (레코드 1000건 이상 쌓인 후 생성 권장)
+-- CREATE INDEX idx_programs_embedding
+--   ON programs USING ivfflat (embedding vector_cosine_ops)
+--   WITH (lists = 100);

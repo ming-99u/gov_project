@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import CalcIcon from "@/components/CalcIcon";
 
 // ── 2025년 요율 ────────────────────────────────────────────
 const RATES = {
@@ -50,22 +51,22 @@ export default function HealthInsurancePage() {
   }, [monthly]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-2xl mx-auto px-4 py-10">
 
         {/* 헤더 */}
         <div className="mb-6">
-          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 mb-4 transition-colors">
+          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-[var(--text-subtle)] hover:text-[var(--text)] mb-4 transition-colors">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
             계산기 목록
           </Link>
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-xl">🏥</div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="health-insurance" className="h-5 w-5" /></div>
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900">건강보험료 계산기</h1>
-              <p className="text-xs text-slate-400">2025년 요율 기준 · 직장가입자</p>
+              <h1 className="text-xl font-extrabold text-[var(--text)]">건강보험료 계산기</h1>
+              <p className="text-xs text-[var(--text-subtle)]">2025년 요율 기준 · 직장가입자</p>
             </div>
           </div>
         </div>
@@ -78,17 +79,17 @@ export default function HealthInsurancePage() {
             { label: "고용보험", rate: "0.9%",  color: "#0891b2" },
             { label: "국민연금", rate: "4.5%",  color: "#6366f1" },
           ].map((b) => (
-            <span key={b.label} className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 shadow-sm">
+            <span key={b.label} className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-sm">
               <span style={{ color: b.color }}>{b.label}</span>
-              <span className="text-slate-400">{b.rate}</span>
+              <span className="text-[var(--text-subtle)]">{b.rate}</span>
             </span>
           ))}
         </div>
 
         {/* 입력 */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">월 보수 (보수월액)</label>
-          <p className="text-[11px] text-slate-400 mb-3">세전 월 급여 기준 · 식대 등 비과세 제외한 실질 보수</p>
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+          <label className="block text-xs font-semibold text-[var(--text)] mb-1">월 보수 (보수월액)</label>
+          <p className="text-[11px] text-[var(--text-subtle)] mb-3">세전 월 급여 기준 · 식대 등 비과세 제외한 실질 보수</p>
           <div className="relative">
             <input
               type="text"
@@ -99,9 +100,9 @@ export default function HealthInsurancePage() {
                 setMonthly(v ? Number(v).toLocaleString("ko-KR") : "");
               }}
               placeholder="예: 3,000,000"
-              className="w-full px-4 py-3.5 pr-10 rounded-xl text-sm text-slate-800 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-400 transition-all text-right text-lg font-semibold"
+              className="w-full px-4 py-3.5 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right text-lg font-semibold"
             />
-            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">원</span>
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">원</span>
           </div>
         </div>
 
@@ -110,20 +111,20 @@ export default function HealthInsurancePage() {
           <div className="mt-4 space-y-3">
 
             {/* 본인 부담 합계 */}
-            <div className="bg-red-600 rounded-2xl p-5 text-white">
-              <p className="text-red-200 text-xs mb-1">월 4대보험 본인 부담 합계</p>
+            <div className="bg-[var(--accent)] rounded-[var(--r-lg)] p-5 text-white">
+              <p className="text-[var(--border-strong)] text-xs mb-1">월 4대보험 본인 부담 합계</p>
               <p className="text-3xl font-extrabold">{fmt(result.totalWorker)}원</p>
-              <p className="text-red-300 text-xs mt-1">실수령 월급 ≈ {fmt(result.pay - result.totalWorker)}원</p>
+              <p className="text-[var(--text-subtle)] text-xs mt-1">실수령 월급 ≈ {fmt(result.pay - result.totalWorker)}원</p>
             </div>
 
             {/* 항목별 상세 (근로자 vs 회사) */}
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm overflow-hidden">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50">
+                <thead className="bg-[var(--bg)]">
                   <tr>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500">항목</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-red-500">근로자 부담</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400">회사 부담</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--text-muted)]">항목</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-[var(--accent)]">근로자 부담</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold text-[var(--text-subtle)]">회사 부담</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
@@ -138,35 +139,35 @@ export default function HealthInsurancePage() {
                         <span className="w-2 h-2 rounded-full inline-block mr-2" style={{ backgroundColor: row.color }} />
                         {row.label}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold text-slate-800">{fmt(row.worker)}원</td>
-                      <td className="px-4 py-3 text-right text-slate-400">{fmt(row.company)}원</td>
+                      <td className="px-4 py-3 text-right font-semibold text-[var(--text)]">{fmt(row.worker)}원</td>
+                      <td className="px-4 py-3 text-right text-[var(--text-subtle)]">{fmt(row.company)}원</td>
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50 border-t border-slate-100">
+                <tfoot className="bg-[var(--bg)] border-t border-[var(--border)]">
                   <tr>
-                    <td className="px-4 py-3 font-bold text-slate-800">합계</td>
-                    <td className="px-4 py-3 text-right font-extrabold text-red-600">{fmt(result.totalWorker)}원</td>
-                    <td className="px-4 py-3 text-right font-bold text-slate-500">{fmt(result.totalCompany)}원</td>
+                    <td className="px-4 py-3 font-bold text-[var(--text)]">합계</td>
+                    <td className="px-4 py-3 text-right font-extrabold text-[var(--accent-dark)]">{fmt(result.totalWorker)}원</td>
+                    <td className="px-4 py-3 text-right font-bold text-[var(--text-muted)]">{fmt(result.totalCompany)}원</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
 
             {/* 연간 환산 */}
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-              <h3 className="text-xs font-bold text-slate-700 mb-3">연간 납부 추정액</h3>
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+              <h3 className="text-xs font-bold text-[var(--text)] mb-3">연간 납부 추정액</h3>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">근로자 연간 부담</span>
-                <span className="font-bold text-slate-900">{fmt(result.totalWorker * 12)}원</span>
+                <span className="text-[var(--text-muted)]">근로자 연간 부담</span>
+                <span className="font-bold text-[var(--text)]">{fmt(result.totalWorker * 12)}원</span>
               </div>
               <div className="flex justify-between text-sm mt-2">
-                <span className="text-slate-600">노사 합산 연간</span>
-                <span className="font-semibold text-slate-500">{fmt((result.totalWorker + result.totalCompany) * 12)}원</span>
+                <span className="text-[var(--text-muted)]">노사 합산 연간</span>
+                <span className="font-semibold text-[var(--text-muted)]">{fmt((result.totalWorker + result.totalCompany) * 12)}원</span>
               </div>
             </div>
 
-            <div className="rounded-xl bg-amber-50 border border-amber-100 p-4 text-xs text-amber-700 space-y-1">
+            <div className="rounded-[var(--r-md)] bg-[var(--accent-soft)] border border-[var(--accent-border)] p-4 text-xs text-[var(--accent-dark)] space-y-1">
               <p className="font-semibold">참고사항</p>
               <p>• 식대(월 20만원), 차량유지비 등 비과세 항목은 보수월액에서 제외됩니다.</p>
               <p>• 국민연금 상한 보수월액: 590만원 (2025년 기준)</p>
@@ -176,8 +177,8 @@ export default function HealthInsurancePage() {
         )}
 
         {/* 요율 출처 */}
-        <div className="mt-6 rounded-xl bg-slate-100 p-4 text-xs text-slate-500 space-y-1">
-          <p className="font-semibold text-slate-600">2025년 적용 요율</p>
+        <div className="mt-6 rounded-[var(--r-md)] bg-[var(--surface-subtle)] p-4 text-xs text-[var(--text-muted)] space-y-1">
+          <p className="font-semibold text-[var(--text-muted)]">2025년 적용 요율</p>
           <p>건강보험: 7.09% (노사 각 3.545%) | 장기요양: 건강보험료 × 12.95%</p>
           <p>고용보험: 1.8% (근로자 0.9%, 사업주 0.9%~)</p>
           <p>국민연금: 9% (노사 각 4.5%), 상한 590만원</p>

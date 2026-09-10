@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fetchAirtable } from "@/lib/airtable";
+import { findPostBySlug, findProgramBySlug } from "@/lib/db";
 
 export const runtime = "edge";
 
@@ -11,58 +11,62 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "slug 파라미터 필요" }, { status: 400 });
   }
 
+  // 1순위: blog_posts
   try {
-    // 1순위: 블로그포스트 테이블에서 조회
-    const postData = await fetchAirtable("블로그포스트", {
-      filter: `{슬러그}='${slug}'`,
-      pageSize: 1,
-    });
-
-    if (postData.records.length) {
+    const post = await findPostBySlug(slug);
+    if (post) {
       return NextResponse.json(
-        { record: postData.records[0].fields, source: "post" },
+        {
+          record: {
+            제목: post.title,
+            슬러그: post.slug,
+            카테고리: post.category,
+            지원금액: post.amount,
+            지원대상: post.target,
+            공식URL: post.url,
+            메타설명: post.meta_description,
+            본문_HTML: post.content_html,
+            발행일: post.published_at,
+          },
+          source: "post",
+        },
         { headers: { "Cache-Control": "s-maxage=600, stale-while-revalidate" } }
       );
     }
-  } catch {
-    // 블로그포스트 조회 실패 시 폴백으로 계속 진행
+  } catch (err) {
+    console.error("[api/post] blog_posts 조회 실패:", err);
+    // 폴백으로 계속 진행
   }
 
-  let programData;
+  // 2순위(폴백): programs 원본
   try {
-    // 2순위 (폴백): 지원사업 테이블에서 직접 조회
-    programData = await fetchAirtable("지원사업", {
-      filter: `AND({슬러그}='${slug}',OR({발행상태}='published',{발행상태}='draft'))`,
-      pageSize: 1,
-    });
+    const program = await findProgramBySlug(slug);
+    if (!program) {
+      return NextResponse.json({ error: "콘텐츠를 찾을 수 없습니다" }, { status: 404 });
+    }
+
+    return NextResponse.json(
+      {
+        record: {
+          제목: program.name,
+          슬러그: program.slug,
+          카테고리: program.category,
+          지원금액: program.amount,
+          지원대상: program.target,
+          신청방법: program.apply_method,
+          마감일: program.deadline,
+          공식URL: program.url,
+          시도: program.region,
+          시군구: program.district,
+          메타설명: `${program.target ?? ""} 대상 ${program.name} 지원사업 안내`,
+          본문_HTML: program.content_html || null,
+        },
+        source: "program",
+      },
+      { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate" } }
+    );
   } catch (err) {
+    console.error("[api/post] programs 조회 실패:", err);
     return NextResponse.json({ error: "데이터를 불러올 수 없습니다" }, { status: 500 });
   }
-
-  if (!programData.records.length) {
-    return NextResponse.json({ error: "콘텐츠를 찾을 수 없습니다" }, { status: 404 });
-  }
-
-  // 지원사업 데이터를 블로그포스트 형식으로 맞춰서 반환
-  const f = programData.records[0].fields as Record<string, unknown>;
-  return NextResponse.json(
-    {
-      record: {
-        제목: f.사업명,
-        슬러그: f.슬러그,
-        카테고리: f.카테고리,
-        지원금액: f.지원금액,
-        지원대상: f.지원대상,
-        신청방법: f.신청방법,
-        마감일: f.마감일,
-        공식URL: f.공식URL,
-        시도: f.시도,
-        시군구: f.시군구,
-        메타설명: `${f.지원대상} 대상 ${f.사업명} 지원사업 안내`,
-        본문_HTML: (f.본문HTML as string) || null,
-      },
-      source: "program",
-    },
-    { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate" } }
-  );
 }

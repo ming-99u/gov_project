@@ -1,0 +1,36 @@
+[tool.poetry]
+name        = "bokji-pipeline"
+version     = "1.0.0"
+description = "복지알리미 데이터 수집 및 블로그 자동화 파이프라인"
+authors     = ["Your Name <your@email.com>"]
+readme      = "README.md"
+packages    = [{include = "lib"}]
+
+[tool.poetry.dependencies]
+python           = "~3.11"
+anthropic            = "^0.24.0"
+supabase             = "^2.10.0"
+sentence-transformers = "^3.0.0"
+requests             = "^2.31.0"
+python-dotenv        = "^1.0.0"
+playwright           = "^1.44.0"
+beautifulsoup4       = "^4.12.0"
+click                = "^8.1.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest        = "^8.0.0"
+pytest-mock   = "^3.14.0"
+ruff          = "^0.4.0"
+mypy          = "^1.10.0"
+
+[tool.ruff]
+line-length    = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version        = "3.11"
+ignore_missing_imports = true
+
+[build-system]
+requires      = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

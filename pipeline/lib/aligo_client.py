@@ -1,12 +1,10 @@
-"""
-알리고 SMS 발송 클라이언트
-"""
-import requests
+# lib/aligo_client.py
 import os
+import requests
 
 
 def send_sms(to: str, message: str) -> dict:
-    """알리고 API를 통해 SMS 발송"""
+    """알리고 API로 SMS 발송 (최대 90바이트)"""
     res = requests.post(
         "https://apis.aligo.in/send/",
         data={
@@ -16,9 +14,11 @@ def send_sms(to: str, message: str) -> dict:
             "receiver": to,
             "msg": message[:90],
             "msg_type": "SMS",
+            "title": "",
         },
     )
+    res.raise_for_status()
     result = res.json()
-    if str(result.get("result_code")) != "1":
-        raise Exception(f"SMS 발송 실패: {result}")
+    if result.get("result_code") != "1":
+        raise RuntimeError(f"알리고 SMS 발송 실패: {result.get('message', '')}")
     return result

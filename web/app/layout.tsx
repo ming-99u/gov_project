@@ -45,7 +45,7 @@ export default async function RootLayout({
           />
         )}
       </head>
-      <body className="bg-[#FAF8F5] text-[#1C1917] antialiased" suppressHydrationWarning>
+      <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
         <SessionProvider session={session}>
           {/* 내비게이션 */}
           <NavBar />
@@ -82,7 +82,7 @@ export default async function RootLayout({
           {children}
 
           {/* 푸터 */}
-          <footer className="border-t border-[#F0EBE3] bg-[#FAF8F5] mt-16">
+          <footer className="border-t border-[var(--border)] bg-[var(--bg)] mt-16">
             {/* 푸터 배너 광고 */}
             <div className="max-w-5xl mx-auto px-4 pt-8">
               <div className="ad-banner-wrap">
@@ -97,29 +97,28 @@ export default async function RootLayout({
                 {/* 브랜드 */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <div
-                      className="w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0"
-                      style={{
-                        background: "linear-gradient(135deg, #D97706 0%, #92400E 100%)",
-                      }}
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-extrabold text-white"
+                      style={{ background: "var(--accent)" }}
+                      aria-hidden="true"
                     >
-                      <span className="text-white text-[10px] font-extrabold">복</span>
-                    </div>
-                    <span className="font-bold text-stone-700 text-sm" style={{ letterSpacing: "-0.03em" }}>
+                      복
+                    </span>
+                    <span className="font-bold text-[var(--text)] text-sm" style={{ letterSpacing: "-0.03em" }}>
                       복지알리미
                     </span>
                   </div>
-                  <p className="text-xs text-stone-400 leading-relaxed">
+                  <p className="text-xs text-[var(--text-subtle)] leading-relaxed">
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
                   </p>
-                  <p className="text-[11px] text-stone-300 mt-3">
+                  <p className="text-[11px] text-[var(--text-subtle)] mt-3">
                     © 2025 복지알리미 · 공식 정부 사이트가 아닙니다
                   </p>
                 </div>
 
                 {/* 카테고리 링크 */}
                 <div>
-                  <h3 className="text-xs font-bold text-stone-500 mb-3 uppercase tracking-wider">카테고리</h3>
+                  <h3 className="eyebrow mb-3.5">카테고리</h3>
                   <ul className="space-y-2">
                     {[
                       { name: "출산 지원사업", cat: "출산" },
@@ -132,7 +131,7 @@ export default async function RootLayout({
                       <li key={item.cat}>
                         <Link
                           href={`/?cat=${encodeURIComponent(item.cat)}&all=1`}
-                          className="text-xs text-stone-400 hover:text-amber-700 transition-colors"
+                          className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
                         >
                           {item.name}
                         </Link>
@@ -143,7 +142,7 @@ export default async function RootLayout({
 
                 {/* 지역 링크 */}
                 <div>
-                  <h3 className="text-xs font-bold text-stone-500 mb-3 uppercase tracking-wider">지역별</h3>
+                  <h3 className="eyebrow mb-3.5">지역별</h3>
                   <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {[
                       { name: "서울", filter: "서울" },
@@ -158,7 +157,7 @@ export default async function RootLayout({
                       <li key={item.filter}>
                         <Link
                           href={`/?region=${encodeURIComponent(item.filter)}`}
-                          className="text-xs text-stone-400 hover:text-amber-700 transition-colors"
+                          className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
                         >
                           {item.name} 지원사업
                         </Link>
@@ -168,8 +167,8 @@ export default async function RootLayout({
                 </div>
               </div>
 
-              <div className="border-t border-[#F0EBE3] pt-6 text-center">
-                <p className="text-xs text-stone-400">
+              <div className="border-t border-[var(--border)] pt-6 text-center">
+                <p className="text-xs text-[var(--text-subtle)]">
                   본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
                 </p>
               </div>

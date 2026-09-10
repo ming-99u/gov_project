@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
-import { fetchAirtable } from "@/lib/airtable";
+import { listPublishedPosts } from "@/lib/db";
 
 export const runtime = "edge";
 
 export async function GET() {
   const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
-
-  // 전체 발행 포스트 슬러그 조회
-  const data = await fetchAirtable("블로그포스트", {
-    filter: "{발행상태}='published'",
-    fields: ["슬러그", "발행일"],
-    pageSize: 100,
-  });
+  const posts = await listPublishedPosts();
 
   const SIDO_LIST = [
     "서울", "경기", "부산", "인천", "대구", "광주", "대전",
@@ -30,12 +24,14 @@ export async function GET() {
     })),
   ];
 
-  const postPages = data.records.map((rec) => ({
-    url: `${siteUrl}/post/${rec.fields.슬러그}`,
-    priority: "0.8",
-    changefreq: "weekly",
-    lastmod: rec.fields.발행일 as string,
-  }));
+  const postPages = posts
+    .filter((p) => p.slug)
+    .map((p) => ({
+      url: `${siteUrl}/post/${p.slug}`,
+      priority: "0.8",
+      changefreq: "weekly",
+      lastmod: p.published_at ?? undefined,
+    }));
 
   const allPages = [...staticPages, ...postPages];
 

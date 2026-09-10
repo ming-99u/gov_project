@@ -4,7 +4,7 @@ import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdSlot from "@/components/AdSlot";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
-import { fetchAirtable } from "@/lib/airtable";
+import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
 
 export const revalidate = 3600;
@@ -58,48 +58,31 @@ export default async function RegionPage({
     ? searchParams.cat
     : "전체";
 
-  const filterFormula = activeCat === "전체"
-    ? `AND({시도}='${sido}',{발행상태}='published')`
-    : `AND({시도}='${sido}',{카테고리}='${activeCat}',{발행상태}='published')`;
+  const programs = await listProgramsByRegion(
+    sido,
+    activeCat === "전체" ? null : activeCat,
+    50
+  );
 
-  const data = await fetchAirtable("지원사업", {
-    filter: filterFormula,
-    fields: ["사업명", "카테고리", "지원대상", "지원금액", "마감일", "슬러그", "시도", "시군구"],
-    pageSize: 50,
-    sort: "마감일",
-    sortDir: "asc",
-  });
-
-  const programs = data.records;
-
-  // 카테고리별 건수 (전체 조회 후 집계)
-  const countData = await fetchAirtable("지원사업", {
-    filter: `AND({시도}='${sido}',{발행상태}='published')`,
-    fields: ["카테고리"],
-    pageSize: 100,
-  });
-  const counts = countData.records.reduce<Record<string, number>>((acc, rec) => {
-    const cat = rec.fields.카테고리 as string;
-    if (cat) acc[cat] = (acc[cat] || 0) + 1;
-    return acc;
-  }, {});
+  // 카테고리별 건수
+  const counts = await countProgramsByCategoryInRegion(sido);
 
   const otherRegions = SIDO_LIST.filter((s) => s !== sido);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5]">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* 헤더 */}
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-2">
-            <Link href="/" className="text-sm text-stone-400 hover:text-stone-600 transition-colors">
+            <Link href="/" className="text-sm text-[var(--text-subtle)] hover:text-[var(--text)] transition-colors">
               ← 전체 지원사업
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-stone-900" style={{ letterSpacing: "-0.03em" }}>
+          <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
             {sido} 지역 지원사업
           </h1>
-          <p className="text-sm text-stone-500 mt-1">
+          <p className="text-sm text-[var(--text-muted)] mt-1">
             {sido} 지역에서 신청 가능한 정부지원사업을 한눈에 확인하세요
           </p>
         </div>
@@ -110,13 +93,13 @@ export default async function RegionPage({
         </div>
 
         {/* 결과 수 */}
-        <p className="text-xs text-stone-400 mb-4">
+        <p className="text-xs text-[var(--text-subtle)] mb-4">
           {activeCat === "전체" ? `${sido} 전체` : `${sido} · ${activeCat}`} {programs.length}건
         </p>
 
         {/* 카드 그리드 */}
         {programs.length === 0 ? (
-          <div className="text-center py-20 text-stone-400">
+          <div className="text-center py-20 text-[var(--text-subtle)]">
             <p className="text-sm">해당 조건의 지원사업이 없습니다.</p>
             <Link href={`/region/${encodeURIComponent(sido)}`} className="text-xs mt-2 inline-block underline">
               전체 보기
@@ -139,14 +122,14 @@ export default async function RegionPage({
         )}
 
         {/* 다른 지역 링크 */}
-        <div className="mt-12 pt-8 border-t border-[#F0EBE3]">
-          <h2 className="text-sm font-semibold text-stone-500 mb-3">다른 지역 지원사업 보기</h2>
+        <div className="mt-12 pt-8 border-t border-[var(--border)]">
+          <h2 className="text-sm font-semibold text-[var(--text-muted)] mb-3">다른 지역 지원사업 보기</h2>
           <div className="flex flex-wrap gap-2">
             {otherRegions.map((region) => (
               <Link
                 key={region}
                 href={`/region/${encodeURIComponent(region)}`}
-                className="text-xs px-3 py-1.5 rounded-full border border-[#F0EBE3] text-stone-500 hover:border-stone-300 hover:text-stone-700 transition-colors bg-white"
+                className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors bg-white"
               >
                 {region}
               </Link>

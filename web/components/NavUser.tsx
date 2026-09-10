@@ -12,7 +12,7 @@ export default function NavUser({ name }: NavUserProps) {
     <>
       <Link
         href="/mypage"
-        className="flex items-center gap-1.5 text-sm text-slate-600 hover:text-blue-600 transition-colors"
+        className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
@@ -20,10 +20,10 @@ export default function NavUser({ name }: NavUserProps) {
         </svg>
         알림 설정
       </Link>
-      <span className="text-xs text-slate-400 hidden sm:block">{name}</span>
+      <span className="text-xs text-[var(--text-subtle)] hidden sm:block">{name}</span>
       <button
         onClick={() => signOut({ callbackUrl: "/" })}
-        className="text-sm text-slate-400 hover:text-slate-700 transition-colors"
+        className="text-sm text-[var(--text-subtle)] hover:text-[var(--text)] transition-colors"
       >
         로그아웃
       </button>

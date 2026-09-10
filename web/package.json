@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "airtable": "^0.12.2",
+    "@supabase/supabase-js": "^2.116.0",
     "bcryptjs": "^2.4.3",
     "next": "^14.2.35",
     "next-auth": "^5.0.0-beta.19",

@@ -34,7 +34,7 @@ export default function RegionCategoryTabs({ activeCat, counts }: RegionCategory
             style={
               isActive
                 ? { backgroundColor: `${color}14`, color, border: `1.5px solid ${color}40`, fontWeight: 700 }
-                : { background: "transparent", color: "#78716C", border: "1.5px solid #F0EBE3", fontWeight: 500 }
+                : { background: "transparent", color: "var(--text-muted)", border: "1.5px solid var(--border)", fontWeight: 500 }
             }
           >
             {isActive && (
@@ -47,7 +47,7 @@ export default function RegionCategoryTabs({ activeCat, counts }: RegionCategory
                 style={
                   isActive
                     ? { backgroundColor: `${color}20`, color }
-                    : { backgroundColor: "#F0EBE3", color: "#A8A29E" }
+                    : { backgroundColor: "var(--border)", color: "var(--text-subtle)" }
                 }
               >
                 {count}

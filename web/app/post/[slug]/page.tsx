@@ -4,7 +4,7 @@ import Link from "next/link";
 import AdSlot from "@/components/AdSlot";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { fetchAirtable, escapeAirtableString } from "@/lib/airtable";
+import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
 import { CATEGORY_COLORS } from "@/lib/constants";
 
 export const revalidate = 3600;
@@ -39,46 +39,56 @@ interface PostData {
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
-  const slug = escapeAirtableString(decodeURIComponent(rawSlug));
+  const slug = decodeURIComponent(rawSlug);
+
+  // 1순위: blog_posts
   try {
-    const postData = await fetchAirtable("블로그포스트", {
-      filter: `{슬러그}='${slug}'`,
-      pageSize: 1,
-    });
-    if (postData.records.length) {
-      return { data: postData.records[0].fields as unknown as PostData, source: "post" };
+    const post = await findPostBySlug(slug);
+    if (post) {
+      return {
+        data: {
+          제목: post.title ?? "",
+          슬러그: post.slug ?? slug,
+          카테고리: post.category ?? "",
+          지원금액: post.amount ?? undefined,
+          지원대상: post.target ?? undefined,
+          공식URL: post.url ?? undefined,
+          메타설명: post.meta_description ?? undefined,
+          본문_HTML: post.content_html ?? null,
+          발행일: post.published_at ?? undefined,
+        },
+        source: "post",
+      };
     }
-  } catch {
+  } catch (err) {
+    console.error("[getPost] blog_posts 조회 실패:", err);
     // 폴백으로 계속 진행
   }
 
+  // 2순위(폴백): programs 원본
   try {
-    const programData = await fetchAirtable("지원사업", {
-      filter: `AND({슬러그}='${slug}',OR({발행상태}='published',{발행상태}='draft'))`,
-      pageSize: 1,
-    });
-    if (!programData.records.length) return null;
+    const program = await findProgramBySlug(slug);
+    if (!program) return null;
 
-    const f = programData.records[0].fields as Record<string, unknown>;
     return {
       data: {
-        제목: f.사업명 as string,
-        슬러그: f.슬러그 as string,
-        카테고리: f.카테고리 as string,
-        지원금액: f.지원금액 as string | undefined,
-        지원대상: f.지원대상 as string | undefined,
-        신청방법: f.신청방법 as string | undefined,
-        마감일: f.마감일 as string | undefined,
-        공식URL: f.공식URL as string | undefined,
-        시도: f.시도 as string | undefined,
-        시군구: f.시군구 as string | undefined,
-        메타설명: `${f.지원대상} 대상 ${f.사업명} 지원사업 안내`,
-        본문_HTML: f.본문HTML ? extractBodyContent(f.본문HTML as string) : null,
+        제목: program.name ?? "",
+        슬러그: program.slug ?? slug,
+        카테고리: program.category ?? "",
+        지원금액: program.amount ?? undefined,
+        지원대상: program.target ?? undefined,
+        신청방법: program.apply_method ?? undefined,
+        마감일: program.deadline ?? undefined,
+        공식URL: program.url ?? undefined,
+        시도: program.region ?? undefined,
+        시군구: program.district ?? undefined,
+        메타설명: `${program.target ?? ""} 대상 ${program.name} 지원사업 안내`,
+        본문_HTML: program.content_html ? extractBodyContent(program.content_html) : null,
       },
       source: "program",
     };
   } catch (err) {
-    console.error("[getPost] 지원사업 조회 실패:", err);
+    console.error("[getPost] programs 조회 실패:", err);
     return null;
   }
 }
@@ -117,18 +127,7 @@ export async function generateMetadata({
 }
 
 async function getRelatedPrograms(category: string, currentSlug: string) {
-  try {
-    const safeCategory = escapeAirtableString(category);
-    const safeSlug = escapeAirtableString(currentSlug);
-    const data = await fetchAirtable("지원사업", {
-      filter: `AND({카테고리}='${safeCategory}',{슬러그}!='${safeSlug}',OR({발행상태}='published',{발행상태}='draft'))`,
-      fields: ["사업명", "카테고리", "지원대상", "지원금액", "마감일", "슬러그", "시도", "시군구"],
-      pageSize: 4,
-    });
-    return data.records;
-  } catch {
-    return [];
-  }
+  return listRelatedPrograms(category, currentSlug, 4);
 }
 
 export default async function PostPage({ params }: { params: { slug: string } }) {
@@ -141,7 +140,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const relatedPrograms = await getRelatedPrograms(post.카테고리, post.슬러그);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5]">
+    <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-5xl mx-auto px-4 py-8">
         <BackButton />
 
@@ -150,11 +149,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
           <article className="flex-1 min-w-0 space-y-4">
             {hasBlogContent ? (
               <div
-                className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[#F0EBE3] shadow-sm"
+                className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-sm"
                 dangerouslySetInnerHTML={{ __html: post.본문_HTML! }}
               />
             ) : (
-              <div className="bg-white rounded-2xl overflow-hidden border border-[#F0EBE3] shadow-sm">
+              <div className="bg-white rounded-2xl overflow-hidden border border-[var(--border)] shadow-sm">
                 {/* 히어로 */}
                 <div
                   className="p-8 relative overflow-hidden"
@@ -168,12 +167,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   >
                     {post.카테고리}
                   </span>
-                  <h1 className="text-2xl font-bold mb-4 leading-snug text-stone-900 relative">
+                  <h1 className="text-2xl font-bold mb-4 leading-snug text-[var(--text)] relative">
                     {post.제목}
                   </h1>
                   {post.지원금액 && (
-                    <div className="inline-block px-4 py-2 rounded-xl relative bg-white border border-[#F0EBE3] shadow-sm">
-                      <p className="text-xs text-stone-400">지원금액</p>
+                    <div className="inline-block px-4 py-2 rounded-xl relative bg-white border border-[var(--border)] shadow-sm">
+                      <p className="text-xs text-[var(--text-subtle)]">지원금액</p>
                       <p className="font-bold text-lg" style={{ color }}>{post.지원금액}</p>
                     </div>
                   )}
@@ -182,11 +181,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 <div className="p-6 space-y-5">
                   {post.지원대상 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-semibold text-stone-800 text-base mb-3">
+                      <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
                         <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         지원 대상
                       </h2>
-                      <div className="rounded-xl p-4 text-sm text-stone-600 leading-relaxed whitespace-pre-line bg-[#FAF8F5] border border-[#F0EBE3]">
+                      <div className="rounded-xl p-4 text-sm text-[var(--text-muted)] leading-relaxed whitespace-pre-line bg-[var(--bg)] border border-[var(--border)]">
                         {post.지원대상}
                       </div>
                     </section>
@@ -194,20 +193,20 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
                   {post.신청방법 && (
                     <section>
-                      <h2 className="flex items-center gap-2 font-semibold text-stone-800 text-base mb-3">
+                      <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
                         <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
                         신청 방법
                       </h2>
                       <div className="space-y-2">
                         {post.신청방법.split(/\n|(?=\d+\.)/).filter(Boolean).map((step, i) => (
-                          <div key={i} className="flex items-start gap-3 rounded-xl p-3 bg-[#FAF8F5] border border-[#F0EBE3]">
+                          <div key={i} className="flex items-start gap-3 rounded-xl p-3 bg-[var(--bg)] border border-[var(--border)]">
                             <span
                               className="flex-shrink-0 w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5"
                               style={{ backgroundColor: color }}
                             >
                               {i + 1}
                             </span>
-                            <p className="text-sm text-stone-600 leading-relaxed">
+                            <p className="text-sm text-[var(--text-muted)] leading-relaxed">
                               {step.replace(/^\d+\.\s*/, "").trim()}
                             </p>
                           </div>
@@ -217,19 +216,19 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   )}
 
                   {post.마감일 && post.마감일 !== "상시" ? (
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-100">
-                      <span className="text-xl">📅</span>
+                    <div className="flex items-center gap-3 p-4 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--surface)] text-[var(--accent-dark)]"><svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M8 2v3M16 2v3M3.5 8.5h17M4 6h16a1 1 0 011 1v13a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1z" /></svg></span>
                       <div>
-                        <p className="text-xs text-amber-600 font-medium">신청 마감일</p>
-                        <p className="font-semibold text-amber-700">{post.마감일}</p>
+                        <p className="text-xs text-[var(--accent)] font-medium">신청 마감일</p>
+                        <p className="font-semibold text-[var(--accent-dark)]">{post.마감일}</p>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-100">
-                      <span className="text-xl">✅</span>
+                    <div className="flex items-center gap-3 p-4 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--surface)] text-[var(--accent-dark)]"><svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.5l4.5 4.5 10.5-10.5" /></svg></span>
                       <div>
-                        <p className="text-xs text-emerald-600 font-medium">신청 기간</p>
-                        <p className="font-semibold text-emerald-700">상시 신청 가능</p>
+                        <p className="text-xs text-[var(--accent-dark)] font-medium">신청 기간</p>
+                        <p className="font-semibold text-[var(--accent-dark)]">상시 신청 가능</p>
                       </div>
                     </div>
                   )}
@@ -252,9 +251,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
             )}
 
             {hasBlogContent && post.공식URL && (
-              <div className="rounded-2xl p-6 text-center bg-white border border-[#F0EBE3] shadow-sm"
+              <div className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm"
                 style={{ borderTop: `3px solid ${color}` }}>
-                <p className="text-sm text-slate-500 mb-3">지금 바로 신청하세요!</p>
+                <p className="text-sm text-[var(--text-muted)] mb-3">지금 바로 신청하세요!</p>
                 <a
                   href={post.공식URL}
                   target="_blank"
@@ -282,7 +281,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {relatedPrograms.length > 0 && (
               <section className="mt-8">
-                <h2 className="text-base font-bold text-stone-700 mb-4 flex items-center gap-2">
+                <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
                   <span
                     className="w-1 h-4 rounded-full inline-block"
                     style={{ backgroundColor: color }}
@@ -310,7 +309,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           {/* ── 사이드바 ── */}
           <aside className="lg:w-64 space-y-4 sidebar-sticky">
             <div
-              className="bg-white rounded-2xl p-5 border border-[#F0EBE3] shadow-sm"
+              className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm"
               style={{ borderTop: `3px solid ${color}` }}
             >
               <span
@@ -319,26 +318,26 @@ export default async function PostPage({ params }: { params: { slug: string } })
               >
                 {post.카테고리}
               </span>
-              <h2 className="font-semibold text-stone-800 text-sm mb-4 leading-snug">{post.제목}</h2>
+              <h2 className="font-semibold text-[var(--text)] text-sm mb-4 leading-snug">{post.제목}</h2>
 
               {post.지원금액 && (
-                <div className="mb-3 pb-3 border-b border-[#F0EBE3]">
-                  <p className="text-xs text-stone-400 mb-1">지원금액</p>
+                <div className="mb-3 pb-3 border-b border-[var(--border)]">
+                  <p className="text-xs text-[var(--text-subtle)] mb-1">지원금액</p>
                   <p className="font-semibold text-sm" style={{ color }}>{post.지원금액}</p>
                 </div>
               )}
 
               {post.지원대상 && (
                 <div className="mb-4">
-                  <p className="text-xs text-stone-400 mb-1">지원대상</p>
-                  <p className="text-xs text-stone-500 line-clamp-3 leading-relaxed">{post.지원대상}</p>
+                  <p className="text-xs text-[var(--text-subtle)] mb-1">지원대상</p>
+                  <p className="text-xs text-[var(--text-muted)] line-clamp-3 leading-relaxed">{post.지원대상}</p>
                 </div>
               )}
 
               {(post.시도 || post.시군구) && (
-                <div className="mb-3 pb-3 border-b border-[#F0EBE3]">
-                  <p className="text-xs text-stone-400 mb-1">지역</p>
-                  <p className="text-xs text-stone-500">
+                <div className="mb-3 pb-3 border-b border-[var(--border)]">
+                  <p className="text-xs text-[var(--text-subtle)] mb-1">지역</p>
+                  <p className="text-xs text-[var(--text-muted)]">
                     📍 {[post.시도, post.시군구].filter(Boolean).join(" ")}
                   </p>
                 </div>
@@ -346,12 +345,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
               {post.마감일 && post.마감일 !== "상시" ? (
                 <div className="mb-4">
-                  <p className="text-xs text-stone-400 mb-1">마감일</p>
-                  <p className="text-xs font-medium text-rose-500">{post.마감일}</p>
+                  <p className="text-xs text-[var(--text-subtle)] mb-1">마감일</p>
+                  <p className="text-xs font-medium text-[var(--danger)]">{post.마감일}</p>
                 </div>
               ) : (
                 <div className="mb-4">
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-dark)] border border-[var(--accent-border)]">
                     상시 신청
                   </span>
                 </div>
