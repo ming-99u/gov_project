@@ -59,10 +59,10 @@
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 타입 스케일 — 에디토리얼 리듬 (1.25 비율) */
-  --fs-display: clamp(1.75rem, 3.4vw, 2.35rem);
+  --fs-display: clamp(1.5rem, 2.6vw, 1.85rem);
   --fs-h1:      clamp(1.7rem, 3.6vw, 2.2rem);
   --fs-h2:      1.35rem;
-  --fs-lead:    clamp(0.95rem, 1.6vw, 1.075rem);
+  --fs-lead:    clamp(0.8125rem, 1.1vw, 0.875rem);
   --fs-body:    0.875rem;
   --fs-sm:      0.8125rem;
   --fs-xs:      0.6875rem;
@@ -347,7 +347,7 @@ select { color-scheme: light; }
 /* 리드 문단 — 타이틀 바로 아래 한 문단 */
 .lead {
   font-size: var(--fs-lead);
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--text-muted);
   text-wrap: pretty;
   max-width: 46ch;
