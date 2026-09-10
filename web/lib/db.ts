@@ -284,8 +284,24 @@ export async function findMemberByEmail(email: string): Promise<MemberRow | null
   return (data as MemberRow | null) ?? null;
 }
 
+export async function findMemberBySocial(
+  provider: string,
+  socialId: string
+): Promise<MemberRow | null> {
+  const { data, error } = await db()
+    .from("members")
+    .select("*")
+    .eq("social_provider", provider)
+    .eq("social_id", socialId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`members 소셜 조회 실패: ${error.message}`);
+  return (data as MemberRow | null) ?? null;
+}
+
 export async function createMember(input: {
-  email: string;
+  /** 카카오는 이메일 동의를 안 받으면 주지 않으므로 null 을 허용한다 */
+  email: string | null;
   name: string;
   phone?: string | null;
   passwordHash?: string | null;
@@ -295,7 +311,7 @@ export async function createMember(input: {
   const { data, error } = await db()
     .from("members")
     .insert({
-      email: input.email,
+      email: input.email || null,
       name: input.name,
       phone: input.phone ?? null,
       password_hash: input.passwordHash ?? null,

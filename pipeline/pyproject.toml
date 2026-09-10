@@ -6,16 +6,28 @@ authors     = ["Your Name <your@email.com>"]
 readme      = "README.md"
 packages    = [{include = "lib"}]
 
+# 무거운 의존성(torch·브라우저)은 그룹으로 분리한다.
+#   poetry install                      → 전부 설치 (CI가 쓰는 경로)
+#   poetry install --without embed,scrape → 수집·추출만 할 때 (수 GB 절약)
 [tool.poetry.dependencies]
-python           = "~3.11"
-anthropic            = "^0.24.0"
-supabase             = "^2.10.0"
+python        = ">=3.11,<3.14"
+supabase      = "^2.10.0"
+requests      = "^2.31.0"
+python-dotenv = "^1.0.0"
+click         = "^8.1.0"
+beautifulsoup4 = "^4.12.0"
+
+# 블로그 생성·자격 추출 LLM 보정용
+[tool.poetry.group.llm.dependencies]
+anthropic = "^0.24.0"
+
+# 05_embed 전용 — torch를 끌고 와 무겁다
+[tool.poetry.group.embed.dependencies]
 sentence-transformers = "^3.0.0"
-requests             = "^2.31.0"
-python-dotenv        = "^1.0.0"
-playwright           = "^1.44.0"
-beautifulsoup4       = "^4.12.0"
-click                = "^8.1.0"
+
+# 01_collect 의 아이사랑·K-Startup 스크래핑 전용
+[tool.poetry.group.scrape.dependencies]
+playwright = "^1.44.0"
 
 [tool.poetry.group.dev.dependencies]
 pytest        = "^8.0.0"

@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import SocialButtons from "@/components/SocialButtons";
+import type { ProviderId } from "@/lib/oauth-providers";
+
+const inputClass = `
+  w-full px-4 py-3 rounded-xl text-sm text-[var(--text)] placeholder-stone-400
+  bg-white border border-[var(--border)]
+  focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]
+  transition-all
+`.trim();
+
+export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
+  const router = useRouter();
+  const [form, setForm] = useState({ email: "", name: "", password: "", passwordConfirm: "", phone: "" });
+  const [error, setError]     = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (form.password !== form.passwordConfirm) { setError("비밀번호가 일치하지 않습니다"); return; }
+    if (form.password.length < 8) { setError("비밀번호는 8자 이상이어야 합니다"); return; }
+
+    setLoading(true);
+    const res = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: form.email, name: form.name, password: form.password, phone: form.phone || undefined }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      setError(data.error || "회원가입에 실패했습니다");
+      setLoading(false);
+      return;
+    }
+
+    await signIn("credentials", { email: form.email, password: form.password, redirect: false });
+    router.push("/mypage?welcome=true");
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-8">
+          <Link href="/" className="inline-flex items-center gap-2 group">
+            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] text-sm font-extrabold text-white" style={{ background: "var(--accent)" }} aria-hidden="true">복</span>
+            <span className="text-lg font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)] transition-colors">복지알리미</span>
+          </Link>
+          <p className="text-[var(--text-muted)] text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
+        </div>
+
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
+
+          <SocialButtons enabled={enabled} callbackUrl="/me" />
+
+          {enabled.length > 0 && (
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-[var(--border)]" />
+              <span className="text-xs text-[var(--text-subtle)]">또는 이메일로 가입</span>
+              <div className="h-px flex-1 bg-[var(--border)]" />
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {[
+              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com" },
+              { label: "이름 *",   name: "name",  type: "text",  placeholder: "홍길동" },
+            ].map((f) => (
+              <div key={f.name}>
+                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">{f.label}</label>
+                <input type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
+                  onChange={handleChange} required placeholder={f.placeholder}
+                  className={inputClass} />
+              </div>
+            ))}
+
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 * (8자 이상)</label>
+              <input type="password" name="password" value={form.password} onChange={handleChange}
+                required placeholder="••••••••" className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 확인 *</label>
+              <input type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
+                required placeholder="••••••••" className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
+                전화번호 <span className="text-[var(--text-subtle)] font-normal">(선택 — SMS 알림용)</span>
+              </label>
+              <input type="tel" name="phone" value={form.phone} onChange={handleChange}
+                placeholder="01012345678" className={inputClass} />
+            </div>
+
+            {error && (
+              <p className="text-xs text-[var(--danger)] px-3 py-2.5 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger-border)]">
+                {error}
+              </p>
+            )}
+
+            <button type="submit" disabled={loading}
+              className="w-full py-3 bg-[var(--text)] hover:bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
+              {loading ? "가입 중..." : "무료 회원가입"}
+            </button>
+          </form>
+
+          <p className="text-center text-xs text-[var(--text-muted)]">
+            이미 계정이 있으신가요?{" "}
+            <Link href="/auth/login" className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
+              로그인
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

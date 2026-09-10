@@ -5,8 +5,30 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
+import Kakao from "next-auth/providers/kakao";
+import Naver from "next-auth/providers/naver";
 import bcrypt from "bcryptjs";
-import { findMemberByEmail, createMember, touchMemberLogin } from "./db";
+import {
+  findMemberByEmail,
+  findMemberBySocial,
+  createMember,
+  touchMemberLogin,
+} from "./db";
+import type { ProviderId } from "./oauth-providers";
+
+/** 키가 둘 다 있어야 그 provider 를 켠다 */
+function configured(idKey: string, secretKey: string): boolean {
+  return !!process.env[idKey] && !!process.env[secretKey];
+}
+
+/** 서버·클라이언트가 같은 판단을 하도록 노출 */
+export function enabledProviders(): ProviderId[] {
+  const list: ProviderId[] = [];
+  if (configured("KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET")) list.push("kakao");
+  if (configured("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET")) list.push("naver");
+  if (configured("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")) list.push("google");
+  return list;
+}
 
 const providers = [
   // 이메일 + 비밀번호 로그인
@@ -38,49 +60,96 @@ const providers = [
       };
     },
   }),
-  // Google 소셜 로그인 (크레덴셜이 설정된 경우에만)
-  ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+
+  // 소셜 — 키가 설정된 것만 켠다
+  ...(configured("KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET")
+    ? [Kakao({
+        clientId: process.env.KAKAO_CLIENT_ID!,
+        clientSecret: process.env.KAKAO_CLIENT_SECRET!,
+      })]
+    : []),
+  ...(configured("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET")
+    ? [Naver({
+        clientId: process.env.NAVER_CLIENT_ID!,
+        clientSecret: process.env.NAVER_CLIENT_SECRET!,
+      })]
+    : []),
+  ...(configured("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
     ? [Google({
-        clientId: process.env.GOOGLE_CLIENT_ID,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        clientId: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       })]
     : []),
 ];
+
+const SOCIAL_PROVIDERS = new Set(["kakao", "naver", "google"]);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   trustHost: true,
 
   callbacks: {
+    /**
+     * 소셜 로그인 사용자를 members 에 연결한다.
+     *
+     * 카카오는 이메일 제공이 선택 동의라 없을 수 있다. 그래서 신원 확인을
+     * 이메일 → 소셜ID 순으로 시도하고, 둘 다 없으면 소셜ID로 새로 만든다.
+     * 이메일 없는 계정은 웹푸시로만 알림이 가고, 나중에 마이페이지에서
+     * 이메일을 채우면 메일 알림이 열린다.
+     */
     async signIn({ user, account }) {
-      if (account?.provider === "google") {
-        const email = user.email ?? "";
-        if (!email) return false;
+      if (!account || !SOCIAL_PROVIDERS.has(account.provider)) return true;
 
-        const existing = await findMemberByEmail(email);
-        if (!existing) {
+      const provider = account.provider;
+      const socialId = account.providerAccountId || user.id || "";
+      const email = user.email || null;
+
+      try {
+        let member = email ? await findMemberByEmail(email) : null;
+        if (!member && socialId) {
+          member = await findMemberBySocial(provider, socialId);
+        }
+
+        if (!member) {
+          if (!email && !socialId) return false; // 신원을 특정할 수 없으면 거부
           await createMember({
             email,
             name: user.name ?? "",
-            socialProvider: "google",
-            socialId: user.id ?? null,
+            socialProvider: provider,
+            socialId: socialId || null,
           });
         } else {
-          await touchMemberLogin(existing.id);
+          await touchMemberLogin(member.id);
         }
+        return true;
+      } catch (err) {
+        console.error("[auth signIn] 회원 연결 실패:", err);
+        return false;
       }
-      return true;
     },
 
     async jwt({ token, user, account }) {
       // Credentials 로그인은 user.id 가 곧 members.id
-      if (user && account?.provider !== "google") {
+      if (user && (!account || !SOCIAL_PROVIDERS.has(account.provider))) {
         token.memberId = user.id;
+        return token;
       }
-      // Google 로그인은 이메일로 members.id 를 다시 찾습니다
-      if (account?.provider === "google" && token.email) {
-        const member = await findMemberByEmail(token.email);
-        if (member) token.memberId = member.id;
+
+      // 소셜은 로그인 직후 한 번만 members.id 를 찾아 토큰에 심는다
+      if (account && SOCIAL_PROVIDERS.has(account.provider)) {
+        try {
+          const socialId = account.providerAccountId || "";
+          const email = user?.email || token.email || null;
+          const member =
+            (email ? await findMemberByEmail(email as string) : null) ??
+            (socialId ? await findMemberBySocial(account.provider, socialId) : null);
+          if (member) {
+            token.memberId = member.id;
+            if (member.email) token.email = member.email;
+          }
+        } catch (err) {
+          console.error("[auth jwt] memberId 조회 실패:", err);
+        }
       }
       return token;
     },

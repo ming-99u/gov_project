@@ -26,8 +26,15 @@
 
 ## 로컬 실행
 
+Python 3.11~3.13 이면 됩니다. pyenv 로 특정 패치버전을 맞출 필요는 없습니다.
+
 ```bash
+# 자격 추출·수집만 할 거면 무거운 의존성은 건너뛴다 (torch·브라우저 제외)
+poetry install --without embed,scrape
+
+# 전체 (05_embed 임베딩까지 돌릴 때)
 poetry install
+
 cp ../.env.example ../.env      # 리포 루트의 .env 를 읽습니다
 # ../.env 에 실제 값 입력
 
