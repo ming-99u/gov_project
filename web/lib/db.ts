@@ -111,6 +111,23 @@ export function toProgramRecord(row: ProgramRow): ProgramRecord {
   };
 }
 
+/**
+ * 검색 대상 필드.
+ * 사업명·지원대상만 보면 "서울", "창업" 같은 자연스러운 검색어가 걸리지 않는다.
+ * 지역·카테고리·신청방법까지 넓혀 체감 적중률을 올린다.
+ */
+const SEARCH_FIELDS = ["name", "target", "category", "region", "district", "apply_method"];
+
+/** 검색어를 낱말로 분해. 너무 많으면 쿼리가 길어지므로 4개까지만 쓴다. */
+function searchTerms(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/\s+/)
+    .map((t) => sanitizeSearchTerm(t))
+    .filter((t) => t.length > 0)
+    .slice(0, 4);
+}
+
 const PROGRAM_LIST_COLUMNS =
   "id,name,category,target,amount,apply_method,deadline,url,slug,region,district,status";
 
@@ -145,8 +162,15 @@ export async function listPrograms(
   }
   if (params.sigungu) query = query.eq("district", params.sigungu);
 
-  const term = params.q ? sanitizeSearchTerm(params.q) : "";
-  if (term) query = query.or(`name.ilike.%${term}%,target.ilike.%${term}%`);
+  // 검색 — 공백으로 나눈 낱말을 모두 만족해야 하고(AND),
+  // 낱말 하나는 아래 필드 중 어디에 있어도 된다(OR).
+  //   "서울 청년" → (서울이 어딘가에) AND (청년이 어딘가에)
+  // supabase-js 의 .or() 를 여러 번 부르면 서로 AND 로 묶인다.
+  for (const term of searchTerms(params.q)) {
+    query = query.or(
+      SEARCH_FIELDS.map((f) => `${f}.ilike.%${term}%`).join(",")
+    );
+  }
 
   // 마감일은 TEXT라 정렬이 무의미하므로 최신순으로 처리합니다.
   if (params.sort === "name") query = query.order("name", { ascending: true });

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -147,6 +148,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 영역 ── */}
           <article className="flex-1 min-w-0 space-y-4">
+            {/* 본문 진입 직전 — 첫 화면에서 가장 잘 보이는 자리 */}
+            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
+
             {hasBlogContent ? (
               <div
                 className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-sm"
@@ -289,8 +293,16 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   이런 지원사업도 있어요
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {relatedPrograms.map((rec) => (
-                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+                  {relatedPrograms.map((rec, i) => (
+                    <Fragment key={rec.id}>
+                      <ProgramCard data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+                      {/* 본문을 다 읽고 다음 걸 고르는 지점 */}
+                      {i === 1 && relatedPrograms.length > 2 && (
+                        <div className="sm:col-span-2">
+                          <AdGate surface="in-article" slot="grid" className="ad-banner-wrap" />
+                        </div>
+                      )}
+                    </Fragment>
                   ))}
                 </div>
                 <div className="mt-4 text-center">
@@ -304,8 +316,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </div>
               </section>
             )}
-            {/* 본문을 다 읽은 직후 — 과업이 끝나 광고를 볼 여유가 가장 큰 지점 */}
-            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
           </article>
 
           {/* ── 사이드바 ── */}
