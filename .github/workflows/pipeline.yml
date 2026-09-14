@@ -1,11 +1,9 @@
 name: 복지알리미 파이프라인
 
 on:
-  schedule:
-    - cron: "0 0 * * *"   # 매일 KST 09:00 (UTC 00:00)
+  # 자동 실행은 Supabase 부하 점검 전까지 중지한다.
+  # 필요할 때 GitHub Actions의 "Run workflow"로 수동 실행할 수 있다.
   workflow_dispatch:
-  repository_dispatch:
-    types: [run-pipeline]
 
 defaults:
   run:

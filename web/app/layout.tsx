@@ -79,19 +79,19 @@ export default async function RootLayout({
           />
 
           {/* 본문 */}
-          {children}
+          <div id="main-content">{children}</div>
 
           {/* 푸터 */}
           <footer className="border-t border-[var(--border)] bg-[var(--bg)] mt-16">
             {/* 푸터 배너 광고 */}
-            <div className="max-w-5xl mx-auto px-4 pt-8">
+            <div className="max-w-[1120px] mx-auto px-4 pt-8">
               <div className="ad-banner-wrap">
                 <AdGate surface="footer" slot="footer-banner" />
               </div>
             </div>
 
             {/* 푸터 링크 그리드 */}
-            <div className="max-w-5xl mx-auto px-4 py-10">
+            <div className="max-w-[1120px] mx-auto px-4 py-10">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-10">
 
                 {/* 브랜드 */}
@@ -112,7 +112,7 @@ export default async function RootLayout({
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
                   </p>
                   <p className="text-[11px] text-[var(--text-subtle)] mt-3">
-                    © 2025 복지알리미 · 공식 정부 사이트가 아닙니다
+                    © {new Date().getFullYear()} 복지알리미 · 공식 정부 사이트가 아닙니다
                   </p>
                 </div>
 

@@ -37,3 +37,14 @@ export function normalizeSido(raw: string): string | null {
   }
   return null;
 }
+
+/** Explicit national records plus province-wide and selected district records. */
+export function regionalScope(region: string, district: string): string | null {
+  const aliases = SIDO_ALIASES[region];
+  if (!aliases) return null;
+  const province = `region.in.(${aliases.join(",")})`;
+  const safeDistrict = /^[가-힣a-zA-Z0-9\s]{1,40}$/.test(district) ? district : "";
+  return safeDistrict
+    ? `region.eq.전국,and(${province},or(district.eq.${safeDistrict},district.is.null,district.eq.,district.eq.전체))`
+    : `region.eq.전국,${province}`;
+}

@@ -64,14 +64,14 @@ const CALCULATORS = [
 export default function CalculatorHubPage() {
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className="mx-auto max-w-5xl px-4 py-10">
 
         <div className="mb-8">
-          <span className="badge badge-neutral mb-3">2025년 기준</span>
+          <span className="badge badge-neutral mb-3">신청 전, 간편하게 확인</span>
           <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">
             생활 계산기
           </h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
+          <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             퇴직금부터 복지 자격까지, 자주 찾는 계산을 한곳에 모았습니다.
             입력한 값은 브라우저를 벗어나지 않습니다.
           </p>
@@ -85,7 +85,7 @@ export default function CalculatorHubPage() {
               className="block rounded-[var(--r-lg)]"
               aria-label={`${c.title} 열기`}
             >
-              <article className="card card-hover group flex h-full flex-col overflow-hidden">
+              <article className="card card-hover calculator-hub-card group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: c.color }} />
                 <div className="flex flex-1 flex-col p-4">
                   <div className="mb-2.5 flex items-start justify-between gap-2">
@@ -98,14 +98,14 @@ export default function CalculatorHubPage() {
                     {c.tag && <span className="badge badge-accent">{c.tag}</span>}
                   </div>
 
-                  <h2 className="mb-1 text-[14.5px] font-bold text-[var(--text)]">
+                  <h2 className="mb-1 text-[17px] font-bold text-[var(--text)]">
                     {c.title}
                   </h2>
-                  <p className="flex-1 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
+                  <p className="flex-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
                     {c.desc}
                   </p>
 
-                  <span className="mt-3 flex items-center gap-0.5 text-[11.5px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+                  <span className="mt-3 flex items-center gap-0.5 text-[13px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
                     계산하기
                     <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -117,7 +117,7 @@ export default function CalculatorHubPage() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-[11.5px] leading-relaxed text-[var(--text-subtle)]">
+        <p className="mt-8 text-center text-[13px] leading-relaxed text-[var(--text-subtle)]">
           계산 결과는 참고용 추정치입니다. 실제 지급액은 개인 상황과 기관 심사에 따라 달라질 수 있습니다.
         </p>
       </div>

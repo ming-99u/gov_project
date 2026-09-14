@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const data = await listPrograms({
+      includeCommon: searchParams.get("common") === "1",
       cat: validCat,
       q,
       region: validRegion,
@@ -36,6 +37,16 @@ export async function GET(req: NextRequest) {
     });
   } catch (err) {
     console.error("[api/programs]", err);
-    return NextResponse.json({ error: "데이터를 불러올 수 없습니다" }, { status: 500 });
+    const message = err instanceof Error ? err.message : String(err);
+    const unavailable = /gateway timeout|fetch failed|timed out|timeout/i.test(message);
+    return NextResponse.json(
+      {
+        error: unavailable
+          ? "지원 데이터 서버가 응답하지 않습니다. Supabase 프로젝트 상태를 확인해 주세요."
+          : "데이터를 불러올 수 없습니다",
+        code: unavailable ? "DATA_PROVIDER_UNAVAILABLE" : "PROGRAMS_QUERY_FAILED",
+      },
+      { status: unavailable ? 503 : 500, headers: { "Retry-After": "30" } }
+    );
   }
 }

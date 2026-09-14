@@ -8,6 +8,8 @@
 # Node / Next.js
 node_modules/
 web/.next/
+web/.next-preview/
+web/.next-build/
 web/out/
 web/tsconfig.tsbuildinfo
 .vercel/

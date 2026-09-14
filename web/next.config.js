@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // 외부 이미지 허용 도메인
   images: {
     domains: ["lh3.googleusercontent.com"],

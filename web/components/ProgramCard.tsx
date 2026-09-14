@@ -31,7 +31,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     ? Math.ceil((new Date(f.마감일!).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;
   const isDeadlineSoon = daysLeft !== null && daysLeft <= 7 && daysLeft >= 0;
-  const isAlwaysOpen = !f.마감일 || f.마감일 === "상시";
+  const isAlwaysOpen = f.마감일 === "상시";
   const region = [f.시도, f.시군구].filter(Boolean).join(" ");
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
@@ -43,10 +43,10 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     <span className="text-[11px] tabular-nums text-[var(--text-subtle)]">
       {isDateFormat ? `~${f.마감일}` : f.마감일}
     </span>
-  ) : null;
+  ) : <span className="text-[11px] text-[var(--text-subtle)]">일정 확인 필요</span>;
 
   const card = (
-    <article className="card card-hover group flex h-full flex-col p-5">
+    <article className="card card-hover program-card group flex h-full flex-col p-5">
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
@@ -60,7 +60,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
       </div>
 
       {/* 사업명이 카드의 주인공 */}
-      <h3 className="mb-3 line-clamp-2 text-[15.5px] font-bold leading-[1.4] tracking-[-0.025em] text-[var(--text)]">
+      <h3 className="mb-3 line-clamp-2 text-[17px] font-bold leading-[1.4] tracking-[-0.025em] text-[var(--text)]">
         {f.사업명}
       </h3>
 
@@ -68,7 +68,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
       {f.지원금액 && (
         <div className="mb-3">
           <span className="block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
-            지원금액
+            지원 내용
           </span>
           <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
             {f.지원금액}
@@ -76,7 +76,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         </div>
       )}
 
-      <p className="line-clamp-2 flex-1 text-[12.5px] leading-[1.6] text-[var(--text-muted)]">
+      <p className="line-clamp-2 flex-1 text-[14px] leading-[1.6] text-[var(--text-muted)]">
         {f.지원대상}
       </p>
 
@@ -94,7 +94,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         )}
 
         <span className="flex items-center gap-0.5 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
-          자세히
+          {slug || f.공식URL ? "자세히 보기" : "상세 정보 준비 중"}
           <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>

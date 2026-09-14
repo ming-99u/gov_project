@@ -6,7 +6,7 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, sanitizeSearchTerm } from "./supabase";
-import { SIDO_ALIASES } from "./regions";
+import { SIDO_ALIASES, regionalScope } from "./regions";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 const VISIBLE_STATUS = ["published", "draft"];
@@ -134,6 +134,7 @@ const PROGRAM_LIST_COLUMNS =
 // ── programs 조회 ───────────────────────────────────────────
 
 export interface ListProgramsParams {
+  includeCommon?: boolean;
   cat?: string | null;
   q?: string | null;
   region?: string | null;
@@ -157,10 +158,12 @@ export async function listPrograms(
     .in("status", VISIBLE_STATUS);
 
   if (params.cat) query = query.eq("category", params.cat);
-  if (params.region) {
-    query = query.in("region", SIDO_ALIASES[params.region] ?? [params.region]);
+  const scope = params.includeCommon && params.region ? regionalScope(params.region, params.sigungu || "") : null;
+  if (scope) query = query.or(scope);
+  else {
+    if (params.region) query = query.in("region", SIDO_ALIASES[params.region] ?? [params.region]);
+    if (params.sigungu) query = query.eq("district", params.sigungu);
   }
-  if (params.sigungu) query = query.eq("district", params.sigungu);
 
   // 검색 — 공백으로 나눈 낱말을 모두 만족해야 하고(AND),
   // 낱말 하나는 아래 필드 중 어디에 있어도 된다(OR).

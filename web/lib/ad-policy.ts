@@ -42,7 +42,7 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
 
   // ── 목록 ──────────────────────────────────────────────
   if (pathname === "/" || pathname.startsWith("/region/")) {
-    return ["grid", "side", "footer"];
+    return ["grid", "footer"];
   }
 
   return ["footer"];

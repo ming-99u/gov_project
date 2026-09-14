@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+const fs = require('node:fs');
+const code = ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../lib/regions.ts'),'utf8'), { compilerOptions: {module: ts.ModuleKind.CommonJS} }).outputText;
+const mod = {exports:{}}; new Function('exports','require','module',code)(mod.exports,require,mod);
+assert.equal(typeof mod.exports.regionalScope, 'function', 'regional scope must include national and province programs');
+const scope = mod.exports.regionalScope('서울','강남구');
+assert.match(scope, /region.eq.전국/);
+assert.match(scope, /서울특별시/);
+assert.match(scope, /district.eq.강남구/);
+assert.match(scope, /district.is.null/);
+assert.ok(!scope.includes('region.is.null'));
+assert.equal(mod.exports.regionalScope('invalid','x'), null);
+assert.equal(mod.exports.regionalScope('서울','x),region.eq.부산'), mod.exports.regionalScope('서울',''));
+console.log('Regional scope checks passed');
