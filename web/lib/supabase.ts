@@ -19,8 +19,24 @@ export function db(): SupabaseClient {
 
   _client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      // DB가 느려졌을 때 90초씩 매달려 있지 않도록 상한을 둔다.
+      // 사용자를 기다리게 하는 대신 빨리 실패하고 다시 시도하게 하는 편이 낫다.
+      fetch: (input, init) =>
+        fetch(input, { ...init, signal: AbortSignal.timeout(DB_TIMEOUT_MS) }),
+    },
   });
   return _client;
+}
+
+/** Supabase 요청 상한 (ms) */
+export const DB_TIMEOUT_MS = 8000;
+
+/** 타임아웃으로 끊긴 요청인지 — 사용자에게 다른 문구를 보여주기 위해 */
+export function isTimeout(err: unknown): boolean {
+  const name = (err as { name?: string })?.name;
+  const msg = String((err as { message?: string })?.message ?? "");
+  return name === "TimeoutError" || name === "AbortError" || msg.includes("aborted");
 }
 
 /**
