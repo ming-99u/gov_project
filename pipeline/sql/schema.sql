@@ -27,6 +27,16 @@ CREATE TABLE IF NOT EXISTS programs (
   region         TEXT,
   district       TEXT,
   source         TEXT,
+  source_id      TEXT,
+  summary        TEXT,
+  provider_name  TEXT,
+  managing_agency TEXT,
+  contact        TEXT,
+  benefit_type   TEXT,
+  eligibility_text TEXT,
+  application_start DATE,
+  application_end DATE,
+  source_updated_at DATE,
   slug           TEXT,
   embedding      vector(384),             -- paraphrase-multilingual-MiniLM-L12-v2
   created_at     TIMESTAMPTZ DEFAULT NOW()
@@ -131,6 +141,7 @@ $$;
 -- ============================================================
 CREATE INDEX IF NOT EXISTS idx_programs_status    ON programs(status);
 CREATE INDEX IF NOT EXISTS idx_programs_source    ON programs(source);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_programs_source_identity ON programs(source, source_id);
 CREATE INDEX IF NOT EXISTS idx_blog_posts_status  ON blog_posts(status);
 CREATE INDEX IF NOT EXISTS idx_blog_posts_date    ON blog_posts(published_at);
 CREATE INDEX IF NOT EXISTS idx_alert_active       ON alert_settings(active);

@@ -66,15 +66,11 @@ def main() -> None:
         all_embeddings.extend(vecs.tolist())
         print(f"  {min(i + BATCH_SIZE, len(texts))}/{len(texts)} 임베딩 완료")
 
-    # Supabase upsert (embedding 컬럼만 업데이트)
-    print(f"[05_embed] Supabase pgvector upsert 중... ({len(rows)}건)")
-    sb = db._client()
-    for i, (rid, emb) in enumerate(zip(ids, all_embeddings)):
-        sb.table("programs").update({"embedding": emb}).eq("id", rid).execute()
-        if (i + 1) % 50 == 0:
-            print(f"  {i + 1}/{len(rows)} upsert 완료")
+    # Supabase 저장 — 배치당 UPDATE 1회 (건별 UPDATE 는 디스크 IO 를 태운다)
+    print(f"[05_embed] Supabase pgvector 저장 중... ({len(rows)}건)")
+    saved = db.set_embeddings(list(zip(ids, all_embeddings)))
 
-    print(f"[05_embed] 완료 — {len(rows)}개 벡터 저장")
+    print(f"[05_embed] 완료 — {saved}개 벡터 저장")
 
 
 if __name__ == "__main__":

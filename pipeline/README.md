@@ -42,9 +42,16 @@ poetry run python scripts/01_collect.py            # 전체 소스
 poetry run python scripts/01_collect.py --kstartup --limit 5
 poetry run python scripts/01_collect.py --refill   # 기존 레코드 덮어쓰기
 
+# 공식 5개 출처 통합 수집: 먼저 미리보기, 검토 후 저장
+poetry run python -m scripts.source_ingest --pages 1 --output /tmp/gov-programs-preview.json
+poetry run python -m scripts.source_ingest --pages 1 --save
+
 poetry run pytest tests/ -v
 poetry run ruff check .
 ```
+
+`source_ingest.py` 출처: `bokjiro` `gov24` `youth` `bizinfo` `kstartup`
+기본 실행은 저장하지 않으며, `--save`를 지정해야 Supabase에 upsert합니다.
 
 `01_collect.py` 주요 옵션: `--bokjiro` `--gov24` `--childcare` `--kstartup`
 `--start_date` `--end_date` `--limit N` `--refill` `--generate`
