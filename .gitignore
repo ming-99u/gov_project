@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+!.env.enc
+.env.bak.*
+.env.tmp
+.env.enc.tmp
 .env.local
 .env*.local
 

@@ -1,0 +1,4 @@
+# 개인 age 키로 암호화 (비밀키: ~/.config/sops/age/keys.txt — git에 절대 넣지 않음)
+creation_rules:
+  - path_regex: \.env\.enc$
+    age: age1u07wrflkttsyckm9c4jq037dpcccm66dtg0z44ztmzgrasq4wpkqafx9w6

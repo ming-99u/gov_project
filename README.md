@@ -53,3 +53,19 @@ cd web && npm install && npm run dev
 - 웹 운영값 → Vercel 프로젝트 Environment Variables
 
 필요한 키 목록은 `.env.example`을 그대로 따릅니다.
+
+## 시크릿 관리 (SOPS + age)
+
+`.env`는 git에 커밋하지 않습니다. 대신 SOPS(age 키)로 암호화한 `.env.enc`를 커밋합니다.
+
+```bash
+make encrypt   # .env -> .env.enc (키를 바꾼 뒤 git push 전)
+make decrypt   # .env.enc -> .env (git pull 후. 기존 .env가 다르면 .env.bak.* 로 백업)
+```
+
+새 컴퓨터 준비 (1회):
+1. `brew install sops age`
+2. 기존 컴퓨터의 비밀키 `~/.config/sops/age/keys.txt`를 같은 경로로 복사 (`chmod 600`). **이 파일은 git·메신저에 올리지 말 것** — 비밀번호 관리자 보관 권장
+3. `make decrypt`
+
+비밀키를 잃어버리면 `.env.enc`를 복호화할 수 없으니 반드시 따로 보관하세요.
