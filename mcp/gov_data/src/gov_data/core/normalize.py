@@ -1,0 +1,131 @@
+"""1차 가공 공통 규칙 (결정적 코드). 원문 내용은 바꾸지 않고 형식만 맞춘다."""
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import re
+from datetime import date, datetime
+
+# 웹앱(lib/regions.ts)이 쓰는 시도 약칭으로 통일
+_SIDO = {
+    "서울특별시": "서울", "서울": "서울",
+    "부산광역시": "부산", "부산": "부산",
+    "대구광역시": "대구", "대구": "대구",
+    "인천광역시": "인천", "인천": "인천",
+    "광주광역시": "광주", "광주": "광주",
+    "대전광역시": "대전", "대전": "대전",
+    "울산광역시": "울산", "울산": "울산",
+    "세종특별자치시": "세종", "세종": "세종",
+    "경기도": "경기", "경기": "경기",
+    "강원특별자치도": "강원", "강원도": "강원", "강원": "강원",
+    "충청북도": "충북", "충북": "충북",
+    "충청남도": "충남", "충남": "충남",
+    "전북특별자치도": "전북", "전라북도": "전북", "전북": "전북",
+    "전라남도": "전남", "전남": "전남",
+    "경상북도": "경북", "경북": "경북",
+    "경상남도": "경남", "경남": "경남",
+    "제주특별자치도": "제주도", "제주도": "제주도", "제주": "제주도",
+}
+# 2026 출범 통합특별시: 광주 자치구면 광주, 나머지는 전남
+_GWANGJU_GU = {"동구", "서구", "남구", "북구", "광산구"}
+
+CATEGORIES = ("육아", "출산", "청년", "주거", "창업", "기타복지")
+
+
+def clean(value) -> str:
+    """HTML 태그·엔티티·CR 정리, 줄바꿈은 유지."""
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    text = html.unescape(str(value))
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[ \t ]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n", text)
+    return text.strip()
+
+
+def ymd(value) -> date | None:
+    """'20261103', '2026-11-03', '2026.11.3', '20261103142613' → date"""
+    if not value:
+        return None
+    s = str(value).strip()
+    m = re.match(r"^(\d{4})(\d{2})(\d{2})", s)
+    if not m:
+        m = re.search(r"(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})", s)
+    if not m:
+        return None
+    try:
+        d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+    return None if d.year >= 9999 else d
+
+
+def period(text: str) -> tuple[date | None, date | None]:
+    """본문에서 YYYY.MM.DD 형식 날짜 두 개를 찾아 (시작, 종료)."""
+    found = re.findall(r"20\d{2}\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}", text or "")
+    dates = [d for d in (ymd(f) for f in found) if d]
+    if not dates:
+        return None, None
+    return dates[0], (dates[1] if len(dates) > 1 else None)
+
+
+def region(sido: str, sigungu: str = "") -> tuple[str, str]:
+    sido = (sido or "").strip()
+    sigungu = (sigungu or "").strip()
+    if not sido or "전국" in sido:
+        return "전국", ""
+    if sido.startswith("전남광주"):
+        return ("광주" if sigungu in _GWANGJU_GU else "전남"), sigungu
+    for full, short in _SIDO.items():
+        if sido.startswith(full):
+            return short, sigungu
+    return sido, sigungu
+
+
+def category(*texts: str, default: str | None = None) -> str:
+    s = " ".join(t for t in texts if t)
+    if re.search(r"아동|영유아|육아|보육|돌봄|양육", s):
+        return "육아"
+    if re.search(r"출산|임신|산모|난임|출생", s):
+        return "출산"
+    if re.search(r"청년", s):
+        return "청년"
+    if re.search(r"주거|주택|전세|월세|임대", s):
+        return "주거"
+    if re.search(r"창업|스타트업|사업화|입주기업", s):
+        return "창업"
+    return default or "기타복지"
+
+
+def content_hash(obj) -> str:
+    payload = json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(payload.encode()).hexdigest()[:32]
+
+
+def slug(name: str, source: str, source_id: str) -> str:
+    stem = re.sub(r"[^가-힣a-zA-Z0-9\s-]", "", name or "")
+    stem = re.sub(r"[\s-]+", "-", stem.strip()).lower()[:48] or "program"
+    return f"{stem}-{hashlib.sha1(f'{source}:{source_id}'.encode()).hexdigest()[:8]}"
+
+
+def today() -> date:
+    return datetime.now().date()
+
+
+def recruit_status(start: date | None, end: date | None, always: bool = False, today_: date | None = None) -> str:
+    """open(모집중) | always(상시) | upcoming(예정) | closed(마감) | unknown(기간 불명)"""
+    t = today_ or today()
+    if always:
+        return "always"
+    if end and end < t:
+        return "closed"
+    if start and start > t:
+        return "upcoming"
+    if start or end:
+        return "open"
+    return "unknown"

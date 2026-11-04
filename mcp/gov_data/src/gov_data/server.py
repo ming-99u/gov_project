@@ -1,0 +1,125 @@
+"""gov-data MCP 서버 (stdio). Claude Desktop 에서 실행된다."""
+from __future__ import annotations
+
+import logging
+
+from mcp.server.fastmcp import FastMCP
+
+# httpx/httpcore 는 요청 URL(쿼리의 serviceKey 포함)을 INFO 로 찍는다 → 키 유출 방지
+for _name in ("httpx", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
+
+from .core import normalize as n
+from .core import pipeline
+from .core import rules as r
+
+mcp = FastMCP(
+    "gov-data",
+    instructions=(
+        "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
+        "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
+        "2차 가공 규칙은 staging_next 결과의 rules(=docs/refine-rules.md, 호출마다 새로 읽음)를 따른다."
+    ),
+)
+
+
+@mcp.tool()
+def list_sources() -> list[dict]:
+    """출처 목록과 상태(활성 여부, 필요한 키, 마지막 성공 시점, 최근 오류, 출처별 주의사항)."""
+    return pipeline.list_sources()
+
+
+@mcp.tool()
+def collect(
+    source: str = "all",
+    since: str | None = None,
+    until: str | None = None,
+    recruit: str = "open",
+    dry_run: bool = False,
+    max_details: int = 300,
+) -> dict:
+    """① 수집 + ② 1차 가공 → staging 저장.
+
+    source: "all" 또는 출처명(쉼표로 여러 개). 예: "bokjiro_local,kstartup"
+    since/until: 등록·수정일 기준 기간 (YYYY-MM-DD).
+      - since 를 비우면 '증분 모드': 출처별 마지막 성공 시점(하루 여유) 이후만 수집 — 매일 루틴용
+      - since 를 주면 '기간 모드': 초기 대량 적재용. until 을 주면 sync_state 는 갱신하지 않음
+    recruit: 모집 상태 필터
+      - "open"(기본): 지금 신청 가능한 것 (모집중 + 상시 + 기간 불명)
+      - "dated": 신청기간이 명시된 모집중만
+      - "open_upcoming": open + 접수 예정
+      - "all": 마감 포함 전부
+    dry_run: True 면 저장하지 않고 건수·샘플만 (대량 적재 전 미리보기 권장)
+    max_details: 이번 실행에서 상세조회 API 호출 상한 (공공데이터포털 개발계정 일일 한도 보호).
+      남은 건은 pending_detail 로 남고 다음 collect 때 이어서 처리된다.
+    """
+    return pipeline.collect(source, since, until, recruit, dry_run, max_details)
+
+
+@mcp.tool()
+def staging_status() -> dict:
+    """staging 테이블의 출처별·단계별 건수 (pending_detail / normalized / filtered / refined / published)."""
+    return pipeline.staging_status()
+
+
+@mcp.tool()
+def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all",
+                 include_rules: bool = True) -> dict:
+    """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
+    결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
+    include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
+    result = pipeline.staging_next(limit, source, recruit)
+    rules = r.load_rules()
+    if not include_rules:
+        rules = {k: v for k, v in rules.items() if k != "text"}
+    result["rules"] = rules
+    return result
+
+
+@mcp.tool()
+def staging_save_refined(items: list[dict]) -> dict:
+    """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
+    선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점)."""
+    return pipeline.staging_save_refined(items)
+
+
+@mcp.tool()
+def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
+    """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=draft), 기존은 내용만 갱신."""
+    return pipeline.publish(source, limit, dry_run)
+
+
+@mcp.tool()
+def cleanup_expired(dry_run: bool = True) -> dict:
+    """신청 종료일(application_end)이 지난 programs 정리. 기본은 미리보기(dry_run=True)."""
+    return pipeline.cleanup_expired(dry_run)
+
+
+@mcp.tool()
+def refine_spec() -> dict:
+    """2차 가공 규격: 규칙 본문(docs/refine-rules.md, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
+    return {
+        "required": list(pipeline.REFINED_REQUIRED),
+        "optional": ["category", "refine_notes"],
+        "categories": list(n.CATEGORIES),
+        "rules": r.load_rules(),
+    }
+
+
+@mcp.tool()
+def update_refine_rules(new_text: str | None = None, old_str: str | None = None,
+                        new_str: str | None = None) -> dict:
+    """2차 가공 규칙 파일(docs/refine-rules.md) 수정 — 다음 staging_next 부터 바로 반영.
+    부분 수정: old_str(파일에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text.
+    수정 전 내용은 docs/.refine-rules-backup/ 에 자동 백업(최근 20개 보관).
+    사용자가 규칙 변경을 요청했을 때만 사용하고, 바꿀 내용을 먼저 보여준 뒤 실행한다.
+    필수 필드·카테고리 목록 변경은 코드 수정이 필요하므로 이 도구로 할 수 없다."""
+    return r.update_rules(new_text, old_str, new_str)
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

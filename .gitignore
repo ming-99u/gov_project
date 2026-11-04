@@ -25,3 +25,6 @@ __pycache__/
 # 기타
 .DS_Store
 *.log
+
+# 2차 가공 규칙 자동 백업
+docs/.refine-rules-backup/

@@ -1,0 +1,27 @@
+---
+name: gov-refine
+description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
+---
+
+# gov-refine — 2차 가공
+
+규칙 본문은 이 스킬에 없다. **gov-data MCP가 주는 `rules.text`를 그대로 따른다.**
+(규칙 파일 `docs/refine-rules.md` 는 호출마다 새로 읽히므로, 수정하면 바로 반영된다.)
+
+## 진행 방법
+
+1. `staging_next(limit=10)` 로 대기 건과 `rules`를 받는다 (필요하면 `source=` 로 출처 지정).
+   - 첫 호출 결과의 `rules.text` 를 끝까지 읽고 그 규격·금지사항대로 정리한다.
+   - 같은 작업 중 반복 호출은 `include_rules=False` 로 토큰을 아껴도 된다. 단, 응답의 `rules.version` 이 처음과 다르면 `refine_spec()` 으로 규칙을 다시 읽는다.
+2. 각 건을 규칙대로 정리해 `staging_save_refined(items=[...])` 로 저장한다. `errors` 가 있으면 고쳐서 다시 저장.
+3. `remaining_including_these` 가 0 이 될 때까지, 또는 사용자가 정한 건수만큼 반복한다.
+4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
+
+`staging_next` 가 규칙 파일 오류(파일 없음 등)를 내면 가공하지 말고 오류 내용을 사용자에게 알린다.
+
+## 규칙 수정 요청을 받았을 때
+
+1. `refine_spec()` 으로 현재 규칙을 읽는다.
+2. 바꿀 부분(전/후)을 사용자에게 보여주고 확인받는다.
+3. `update_refine_rules(old_str=..., new_str=...)` 로 부분 수정한다 (전체를 다시 쓸 때만 `new_text`). 자동 백업된다.
+4. 필수 필드·허용 카테고리 변경은 MCP 코드 수정 + Desktop 재시작이 필요하다고 안내한다.
