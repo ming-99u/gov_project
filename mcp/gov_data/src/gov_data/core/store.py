@@ -137,6 +137,34 @@ def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
     return out
 
 
+def programs_without_guide(limit: int, category: str | None = None) -> list[dict]:
+    """해설(guide)이 없는 공개 사업 — 2차 가공된 것(summary 있음) 먼저, 최근 수집 순."""
+    params = {
+        "select": "id,name,category,source,source_id,summary,target,amount,apply_method,deadline",
+        "guide": "is.null",
+        "status": "in.(published,draft)",
+        "order": "summary.nullslast,collected_at.desc",
+        "limit": str(limit),
+    }
+    if category:
+        params["category"] = f"eq.{category}"
+    return _check(_c().get("/programs", params=params)).json()
+
+
+def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
+    """staging 의 1차 가공 원문(normalized) — 해설을 쓸 때 사실 확인용."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={"select": "source_id,normalized", "source": f"eq.{source}", "source_id": _in(ids[i : i + 150])},
+            )
+        )
+        out.update({row["source_id"]: row.get("normalized") or {} for row in r.json()})
+    return out
+
+
 def programs_insert(rows: list[dict]) -> None:
     for i in range(0, len(rows), 200):
         _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=rows[i : i + 200]))

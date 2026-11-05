@@ -79,7 +79,8 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
 @mcp.tool()
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
-    선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점)."""
+    선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
+    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq, 규칙 6항. 원문에 근거가 있는 칸만)."""
     return pipeline.staging_save_refined(items)
 
 
@@ -100,10 +101,31 @@ def refine_spec() -> dict:
     """2차 가공 규격: 규칙 본문(docs/refine-rules.md, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
     return {
         "required": list(pipeline.REFINED_REQUIRED),
-        "optional": ["category", "refine_notes"],
+        "optional": ["category", "refine_notes", "guide"],
+        "guide": {
+            "quick": "{who, amount, when, where} 중 3개 이상, 각 200자",
+            "checklist": "질문형 문자열 최대 8개, 각 150자",
+            "documents": "문자열 최대 10개, 각 120자",
+            "mistakes": "문자열 최대 5개, 각 250자",
+            "compare": "[{name ≤60, diff ≤300, slug?}] 최대 4개",
+            "faq": "[{q ≤120, a ≤600}] 최대 10개",
+        },
         "categories": list(n.CATEGORIES),
         "rules": r.load_rules(),
     }
+
+
+@mcp.tool()
+def guide_next(limit: int = 10, category: str | None = None) -> dict:
+    """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
+    규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다."""
+    return pipeline.guide_next(limit, category)
+
+
+@mcp.tool()
+def guide_save(items: list[dict]) -> dict:
+    """guide_next 로 받은 사업의 상세 해설 저장. 각 item: {id, guide}. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다."""
+    return pipeline.guide_save(items)
 
 
 @mcp.tool()

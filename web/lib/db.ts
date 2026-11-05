@@ -23,6 +23,8 @@ export interface ProgramRow {
   deadline: string | null;
   url: string | null;
   content_html: string | null;
+  /** 상세 해설 (lib/program-guide.ts 로 걸러서 쓴다) */
+  guide?: unknown;
   status: string | null;
   region: string | null;
   district: string | null;

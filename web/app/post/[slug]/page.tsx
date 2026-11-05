@@ -9,6 +9,8 @@ import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { programDescription, programTitle } from "@/lib/seo";
+import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
+import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
 import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
@@ -77,6 +79,8 @@ interface PostData {
   출처?: string;
   담당?: string;
   문의?: string;
+  /** 상세 해설 — 체크리스트·서류·실수·비교·FAQ (lib/program-guide.ts) */
+  해설?: ProgramGuide | null;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -135,6 +139,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         출처: program.source ? SOURCE_LABEL[program.source] ?? program.source : undefined,
         담당: program.managing_agency || program.provider_name || undefined,
         문의: program.contact ?? undefined,
+        해설: parseGuide(program.guide),
       },
       source: "program",
     };
@@ -219,12 +224,14 @@ function jsonLd(post: PostData, source: string) {
   ];
 
   // 자주 묻는 질문 — 2차 가공 필드에서 자동 생성 (원문에 있는 내용만)
-  const faq = [
+  // 해설 FAQ 가 있으면 그것을, 없으면 2차 가공 필드로 만든다
+  const auto = [
     post.지원대상 && { q: `${post.제목}은 누가 받을 수 있나요?`, a: plainText(post.지원대상) },
     post.지원금액 && { q: `${post.제목}은 얼마나 받나요?`, a: plainText(post.지원금액) },
     post.신청방법 && { q: `${post.제목}은 어떻게 신청하나요?`, a: plainText(post.신청방법) },
     post.마감일 && { q: `${post.제목} 신청 기간은 언제인가요?`, a: plainText(post.마감일) },
   ].filter(Boolean) as { q: string; a: string }[];
+  const faq = post.해설?.faq?.length ? post.해설.faq : auto;
   if (faq.length >= 2) {
     graph.push({
       "@type": "FAQPage",
@@ -234,6 +241,16 @@ function jsonLd(post: PostData, source: string) {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
+/** 분야별로 같이 보면 좋은 계산기 */
+const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
+  육아: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  출산: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  청년: [{ href: "/calculator/unemployment", label: "실업급여 계산기" }, { href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  주거: [{ href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  창업: [{ href: "/calculator/health-insurance", label: "4대 보험료 계산기" }, { href: "/calculator/severance", label: "퇴직금 계산기" }],
+  기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
+};
+
 export default async function PostPage({ params }: { params: { slug: string } }) {
   const result = await getPost(params.slug);
   if (!result) notFound();
@@ -241,6 +258,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
   const relatedPrograms = await listRelatedPrograms(post.카테고리, post.슬러그, 4);
+  const catPage = categoryPageByCategory(post.카테고리);
+  const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
   const region = [post.시도, post.시군구].filter(Boolean).join(" ");
   const deadline = post.마감일 && post.마감일 !== "상시" ? plainText(post.마감일) : "상시 신청 가능";
   const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML) : ["", ""];
@@ -264,7 +283,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           {post.카테고리 && (
             <>
               <span className="mx-1.5">›</span>
-              <Link href={`/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
+              <Link href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
                 {post.카테고리} 지원사업
               </Link>
             </>
@@ -313,6 +332,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </p>
               )}
             </header>
+
+            {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
 
             {post.가공본문 && post.본문_HTML ? (
               <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
@@ -371,6 +392,33 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 )}
               </div>
             )}
+
+            {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+
+            {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
+            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+              <h2 className="mb-3 text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
+              <div className="flex flex-wrap gap-2">
+                {tools.map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                  >
+                    {t.label} →
+                  </Link>
+                ))}
+                {catPage && (
+                  <Link
+                    href={`/category/${catPage.slug}`}
+                    className="rounded-full border px-3 py-1.5 text-[13px] font-medium"
+                    style={{ color, borderColor: `${color}40`, backgroundColor: `${color}0d` }}
+                  >
+                    {catPage.label} 지원 전체 보기 →
+                  </Link>
+                )}
+              </div>
+            </section>
 
             {post.공식URL && (
               <div className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>

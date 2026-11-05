@@ -18,6 +18,79 @@ RECRUIT_MODES = {
 TEXT_LIMIT = 3000
 REFINED_REQUIRED = ("summary", "target", "amount", "apply_method", "deadline", "content_html")
 
+# ── 상세 해설(programs.guide) — 선택 필드. 규격: docs/refine-rules.md 6항, 웹 lib/program-guide.ts
+GUIDE_QUICK_KEYS = ("who", "amount", "when", "where")
+GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": (5, 250)}
+
+
+def clean_guide(raw) -> tuple[dict | None, list[str]]:
+    """guide 를 규격대로 거른다. (정리된 guide 또는 None, 문제 목록)
+    모르는 키·빈 값은 버리고, 길이 초과는 오류로 돌려 다시 쓰게 한다 (자르면 문장이 깨진다)."""
+    if raw in (None, "", {}):
+        return None, []
+    if not isinstance(raw, dict):
+        return None, ["guide 는 객체여야 함"]
+    errs: list[str] = []
+    out: dict = {}
+
+    def text(v, limit: int, where: str) -> str | None:
+        if not isinstance(v, str) or not v.strip():
+            return None
+        v = v.strip()
+        if len(v) > limit:
+            errs.append(f"{where} 가 {limit}자를 넘음({len(v)}자)")
+            return None
+        if "<" in v or "**" in v:
+            errs.append(f"{where} 에 HTML·마크다운 기호 금지")
+            return None
+        return v
+
+    q = raw.get("quick")
+    if q is not None:
+        if not isinstance(q, dict):
+            errs.append("guide.quick 은 객체여야 함")
+        else:
+            quick = {k: t for k in GUIDE_QUICK_KEYS if (t := text(q.get(k), 200, f"quick.{k}"))}
+            if len(quick) >= 3:
+                out["quick"] = quick
+            elif quick:
+                errs.append("guide.quick 은 who·amount·when·where 중 3개 이상")
+    for key, (max_n, each) in GUIDE_LIST_LIMITS.items():
+        v = raw.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            errs.append(f"guide.{key} 는 문자열 배열이어야 함")
+            continue
+        items = [t for i, x in enumerate(v) if (t := text(x, each, f"{key}[{i}]"))]
+        if len(items) > max_n:
+            errs.append(f"guide.{key} 는 최대 {max_n}개")
+        elif items:
+            out[key] = items
+    for key, fields, max_n in (("compare", ("name", "diff"), 4), ("faq", ("q", "a"), 10)):
+        v = raw.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            errs.append(f"guide.{key} 는 객체 배열이어야 함")
+            continue
+        limits = {"name": 60, "diff": 300, "q": 120, "a": 600}
+        items = []
+        for i, x in enumerate(v):
+            if not isinstance(x, dict):
+                errs.append(f"{key}[{i}] 는 객체여야 함")
+                continue
+            vals = {f: text(x.get(f), limits[f], f"{key}[{i}].{f}") for f in fields}
+            if all(vals.values()):
+                if key == "compare" and isinstance(x.get("slug"), str) and x["slug"].strip():
+                    vals["slug"] = x["slug"].strip()[:200]
+                items.append(vals)
+        if len(items) > max_n:
+            errs.append(f"guide.{key} 는 최대 {max_n}개")
+        elif items:
+            out[key] = items
+    return (out or None), errs
+
 
 def adapters(source: str = "all") -> list[SourceAdapter]:
     reg = load_sources()
@@ -287,6 +360,12 @@ def staging_save_refined(items: list[dict]) -> dict:
             errors.append({"source_id": sid, "error": f"category 는 {n.CATEGORIES} 중 하나"})
             continue
         refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes")}
+        guide, guide_errs = clean_guide(it.get("guide"))
+        if guide_errs:
+            errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
+            continue
+        if guide:
+            refined["guide"] = guide
         store.staging_patch(src, sid, {"refined": refined, "stage": "refined", "refined_at": store.now_iso()})
         ok += 1
     return {"saved": ok, "errors": errors}
@@ -318,6 +397,8 @@ def _program_row(norm: dict, ref: dict) -> dict:
         "application_start": norm.get("application_start"),
         "application_end": norm.get("application_end"),
         "source_updated_at": norm.get("source_updated_at"),
+        # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
+        **({"guide": ref["guide"]} if ref.get("guide") else {}),
     }
 
 
@@ -367,3 +448,51 @@ def cleanup_expired(dry_run: bool = True) -> dict:
             {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]
         ],
     }
+
+
+# ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
+def guide_next(limit: int = 10, category: str | None = None) -> dict:
+    """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
+    2차 가공이 끝난(summary 있는) 사업부터, 같은 조건이면 최근 수집 순."""
+    rows = store.programs_without_guide(min(max(limit, 1), 20), category)
+    by_src: dict[str, list[str]] = {}
+    for r in rows:
+        if r.get("source") and r.get("source_id"):
+            by_src.setdefault(r["source"], []).append(r["source_id"])
+    originals: dict[tuple[str, str], dict] = {}
+    for src, ids in by_src.items():
+        for sid, norm in store.staging_normalized(src, ids).items():
+            originals[(src, sid)] = norm
+    items = []
+    for r in rows:
+        norm = originals.get((r.get("source"), r.get("source_id"))) or {}
+        items.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "category": r.get("category"),
+                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                },
+            }
+        )
+    return {"count": len(items), "items": items}
+
+
+def guide_save(items: list[dict]) -> dict:
+    """guide_next 로 받은 사업의 해설 저장. 각 item: {id, guide}. 규격 오류가 있으면 저장하지 않는다."""
+    ok, errors = 0, []
+    for it in items:
+        pid = it.get("id")
+        guide, errs = clean_guide(it.get("guide"))
+        if not pid:
+            errors.append({"item": it.get("name"), "error": "id 필수"})
+        elif errs:
+            errors.append({"id": pid, "error": errs})
+        elif not guide:
+            errors.append({"id": pid, "error": "guide 가 비어 있음"})
+        else:
+            store.programs_update(pid, {"guide": guide})
+            ok += 1
+    return {"saved": ok, "errors": errors}
