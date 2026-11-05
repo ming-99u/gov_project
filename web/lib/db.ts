@@ -69,17 +69,6 @@ export interface MemberRow {
   last_login_at: string | null;
 }
 
-export interface AlertSettingRow {
-  id: string;
-  member_id: string;
-  category_filter: string[] | null;
-  keyword_filter: string | null;
-  min_amount: number | null;
-  email_receive: boolean | null;
-  sms_receive: boolean | null;
-  active: boolean | null;
-}
-
 // ── UI 어댑터 (영문 로우 → 한글 fields) ──────────────────────
 
 export interface ProgramRecord {
@@ -459,54 +448,6 @@ export async function touchMemberLogin(memberId: string): Promise<void> {
     .update({ last_login_at: new Date().toISOString().split("T")[0] })
     .eq("id", memberId);
 }
-
-// ── alert_settings ─────────────────────────────────────────
-
-export async function getAlertSetting(memberId: string): Promise<AlertSettingRow | null> {
-  const { data, error } = await db()
-    .from("alert_settings")
-    .select("*")
-    .eq("member_id", memberId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`alert_settings 조회 실패: ${error.message}`);
-  return (data as AlertSettingRow | null) ?? null;
-}
-
-export async function upsertAlertSetting(
-  memberId: string,
-  input: {
-    categories: string[];
-    keywords: string;
-    minAmount: number;
-    emailOn: boolean;
-    smsOn: boolean;
-  }
-): Promise<void> {
-  const fields = {
-    member_id: memberId,
-    category_filter: input.categories,
-    keyword_filter: input.keywords,
-    min_amount: input.minAmount,
-    email_receive: input.emailOn,
-    sms_receive: input.smsOn,
-    active: true,
-  };
-
-  const existing = await getAlertSetting(memberId);
-  const query = existing
-    ? db().from("alert_settings").update(fields).eq("id", existing.id)
-    : db().from("alert_settings").insert(fields);
-
-  const { error } = await query;
-  if (error) throw new Error(`알림 설정 저장 실패: ${error.message}`);
-}
-
-export async function deleteAlertSetting(settingId: string): Promise<void> {
-  const { error } = await db().from("alert_settings").delete().eq("id", settingId);
-  if (error) throw new Error(`알림 설정 삭제 실패: ${error.message}`);
-}
-
 
 // ══════════════════════════════════════════════════════════
 // 자격 매칭
