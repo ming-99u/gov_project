@@ -8,17 +8,14 @@ import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db"
 import { CATEGORIES } from "@/lib/constants";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 3600;
+// DB 조회가 no-store 라 요청마다 새로 그린다 (정적 생성 후 런타임 갱신 시 static→dynamic 오류 방지)
+export const dynamic = "force-dynamic";
 
 const SIDO_LIST = [
   "서울", "경기", "부산", "인천", "대구", "광주", "대전",
   "울산", "세종", "강원", "충북", "충남", "전북", "전남",
   "경북", "경남", "제주",
 ];
-
-export function generateStaticParams() {
-  return SIDO_LIST.map((sido) => ({ sido: encodeURIComponent(sido) }));
-}
 
 export async function generateMetadata({
   params,

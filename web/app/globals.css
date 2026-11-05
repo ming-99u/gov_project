@@ -561,3 +561,12 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
  .home-calculators{padding-top:38px;}.calculator-links{grid-template-columns:1fr;}.calculator-links>a{padding:18px;}.calc-symbol{display:grid;}.calculator-links h3{font-size:15px;}.calculator-links p{font-size:12px;}.home-alert{padding:24px;display:block;margin-top:28px;}.home-alert h2{font-size:19px;}.home-alert p{line-height:1.7;}.home-alert .btn{margin-top:20px;}.result-empty{padding:45px 20px;}
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;} }
+
+/* ── 지도 지역별 지원사업 수 ───────────────────── */
+/* 라벨 폭을 늘리지 않도록 숫자는 오른쪽 위 배지로 띄운다 (좁은 지도에서 라벨 겹침 방지) */
+.map-count { position: absolute; top: -7px; right: -7px; font-size: 9.5px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 999px; background: #3569e8; color: #fff; min-width: 17px; text-align: center; box-shadow: 0 1px 3px #1c36531f; pointer-events: none; }
+.map-label.is-selected .map-count, .map-label:hover .map-count { background: #fff; color: #2454c6; }
+.map-label.is-empty { color: #a7b3c4; border-color: #e9eef5; }
+.map-label.is-empty .map-count { display: none; }
+.map-label.is-empty:hover, .map-label.is-empty.is-selected { color: #fff; }
+.map-count.is-loading { display: none; }

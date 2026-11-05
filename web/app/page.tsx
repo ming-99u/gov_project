@@ -33,6 +33,7 @@ export default function HomePage() {
   const [retry, setRetry] = useState(0);
   const [next, setNext] = useState<string>();
   const [search, setSearch] = useState(params.get("q") || "");
+  const [stats, setStats] = useState<{total: number; byCategory: Record<string, number>; byRegion: Record<string, number>; byRegionByCategory: Record<string, Record<string, number>>} | null>(null);
   const explicitRegion = params.has("region") || params.get("all") === "1";
   const region = explicitRegion ? normalizeSido(params.get("region") || "") || "" : defaultRegion.region;
   const district = explicitRegion ? params.get("sigungu") || "" : defaultRegion.district;
@@ -42,6 +43,13 @@ export default function HomePage() {
   const offset = String(Math.max(0, parseInt(params.get("offset") || "0", 10) || 0));
 
   useEffect(() => { setSearch(query); }, [query]);
+  // 지도·지역 선택에 보여줄 지역별 지원사업 수 (한 번만 불러옴, 서버에서 1시간 캐시)
+  useEffect(() => {
+    fetch("/api/stats").then(r => r.ok ? r.json() : null).then(d => { if (d && !d.error) setStats(d); }).catch(() => {});
+  }, []);
+  const regionCounts = stats ? (category === "전체" ? stats.byRegion : stats.byRegionByCategory[category] || {}) : undefined;
+  const categoryTotal = stats ? (category === "전체" ? stats.total : stats.byCategory[category] || 0) : 0;
+  const nationwideCount = regionCounts ? Math.max(0, categoryTotal - Object.values(regionCounts).reduce((a, b) => a + b, 0)) : 0;
   useEffect(() => {
     if (status === "loading") return;
     let cancelled = false;
@@ -130,11 +138,11 @@ export default function HomePage() {
         <aside className="region-panel">
           <div className="region-panel-heading"><h3>지역으로 찾기</h3><button onClick={() => selectRegion("")}>전국 보기</button></div>
           <p>지도를 눌러 우리 지역 혜택을 살펴보세요.</p>
-          <div className="region-selects"><select aria-label="시도 선택" value={region} onChange={e => selectRegion(e.target.value)}><option value="">전국 모든 지역</option>{REGIONS.map(r => <option value={r.filter} key={r.filter}>{r.name}</option>)}</select>
+          <div className="region-selects"><select aria-label="시도 선택" value={region} onChange={e => selectRegion(e.target.value)}><option value="">전국 모든 지역</option>{REGIONS.map(r => <option value={r.filter} key={r.filter}>{r.name}{regionCounts ? ` (${regionCounts[r.filter] ?? 0})` : ""}</option>)}</select>
           {region && <select aria-label="시군구 선택" value={district} onChange={e => selectRegion(region,e.target.value)}><option value="">시·군·구 전체</option>{(SIGUNGU_MAP[region] || []).map(s => <option key={s}>{s}</option>)}</select>}</div>
           <button className="mobile-map-toggle" aria-expanded={mapOpen} aria-controls="region-map-panel" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? "지도 접기 −" : "지도에서 변경 +"}</button>
-          <div id="region-map-panel" className={`map-container ${mapOpen ? "map-open" : ""}`}><RegionMap selected={region} onSelect={selectRegion}/></div>
-          <div className="region-note"><span>⌖</span><div><strong>{region ? `${region} ${district}` : "어디에 살든, 놓치지 않게"}</strong><p>{region ? "전국 공통 지원도 함께 보여드려요." : "지역을 선택하면 공통 지원도 함께 찾아요."}</p></div></div>
+          <div id="region-map-panel" className={`map-container ${mapOpen ? "map-open" : ""}`}><RegionMap selected={region} onSelect={selectRegion} counts={regionCounts} countsLoading={!stats}/></div>
+          <div className="region-note"><span>⌖</span><div><strong>{region ? `${region} ${district}` : "어디에 살든, 놓치지 않게"}</strong><p>{region ? "전국 공통 지원도 함께 보여드려요." : "지역을 선택하면 공통 지원도 함께 찾아요."}{regionCounts && nationwideCount > 0 && <> 지도 숫자는 그 지역 전용 지원이고, 전국 공통 지원 {nationwideCount}건은 어느 지역에서나 함께 보여요.</>}</p></div></div>
           <Link href="/me" className="save-region-link">내 지역·조건 설정 <span>→</span></Link>
         </aside>
         <div className="results-panel">

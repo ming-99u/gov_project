@@ -22,8 +22,13 @@ export function db(): SupabaseClient {
     global: {
       // DB가 느려졌을 때 90초씩 매달려 있지 않도록 상한을 둔다.
       // 사용자를 기다리게 하는 대신 빨리 실패하고 다시 시도하게 하는 편이 낫다.
+      //
+      // cache: "no-store" — Next.js 14 는 서버의 fetch 결과를 기본으로 Data Cache 에 무기한
+      // 저장한다(revalidate 31536000 으로 저장되는 것을 확인). 그대로 두면 새 지원사업이
+      // 통계·사이트맵·llms.txt 에 반영되지 않는다. 페이지 단위 캐시는 각 페이지의 revalidate 와
+      // 응답 Cache-Control 로 따로 관리한다.
       fetch: (input, init) =>
-        fetch(input, { ...init, signal: AbortSignal.timeout(DB_TIMEOUT_MS) }),
+        fetch(input, { ...init, cache: "no-store", signal: AbortSignal.timeout(DB_TIMEOUT_MS) }),
     },
   });
   return _client;

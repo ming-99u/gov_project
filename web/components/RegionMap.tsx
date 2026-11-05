@@ -122,13 +122,13 @@ interface Props {
   countsLoading?: boolean;
 }
 
-export default function RegionMap({ selected, onSelect }: Props) {
+export default function RegionMap({ selected, onSelect, counts, countsLoading }: Props) {
   // Spread labels around dense metropolitan areas; selectors provide a full-size alternative.
   const positions: Record<string, [number, number]> = {
     서울: [40, 24], 인천: [22, 29], 경기: [49, 34], 강원: [70, 21],
-    충북: [57, 44], 충남: [25, 45], 세종: [38, 49], 대전: [48, 57],
-    경북: [78, 42], 대구: [69, 54], 울산: [88, 62], 부산: [77, 72],
-    경남: [57, 68], 전북: [29, 60], 광주: [27, 71], 전남: [36, 81], 제주도: [22, 94],
+    충북: [62, 44], 충남: [16, 48], 세종: [36, 48], 대전: [50, 58],
+    경북: [81, 40], 대구: [69, 54], 울산: [88, 62], 부산: [77, 72],
+    경남: [57, 69], 전북: [29, 60], 광주: [27, 71], 전남: [36, 81], 제주도: [22, 94],
   };
   return <div className="region-map" aria-label="지도에서 지역 선택">
     <svg viewBox="-20 0 170 204" aria-hidden="true">
@@ -136,10 +136,19 @@ export default function RegionMap({ selected, onSelect }: Props) {
       <path d={JEJU_MAIN} fill="#e8eef7" stroke="#d0dced" strokeWidth="0.8" />
     </svg>
     <span className="map-sea">동해</span>
-    {REGIONS.map(r => <button key={r.filter} type="button"
-      className={`map-label ${selected === r.filter ? "is-selected" : ""}`}
-      style={{left: `${positions[r.filter][0]}%`, top: `${positions[r.filter][1]}%`}}
-      aria-pressed={selected === r.filter} aria-label={`${r.name} 지원사업 보기`}
-      onClick={() => onSelect(r.filter)}>{r.name === "제주도" ? "제주" : r.name}</button>)}
+    {REGIONS.map(r => {
+      const label = r.name === "제주도" ? "제주" : r.name;
+      const n = counts ? counts[r.filter] ?? 0 : null;
+      return <button key={r.filter} type="button"
+        className={`map-label ${selected === r.filter ? "is-selected" : ""} ${n === 0 ? "is-empty" : ""}`}
+        style={{left: `${positions[r.filter][0]}%`, top: `${positions[r.filter][1]}%`}}
+        aria-pressed={selected === r.filter}
+        aria-label={n === null ? `${r.name} 지원사업 보기` : `${r.name} 지원사업 ${n}건 보기`}
+        onClick={() => onSelect(r.filter)}>
+        {label}
+        {n !== null && <span className="map-count">{n}</span>}
+        {n === null && countsLoading && <span className="map-count is-loading" aria-hidden="true">·</span>}
+      </button>;
+    })}
   </div>;
 }
