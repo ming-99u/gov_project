@@ -50,9 +50,4 @@ vercel-pull:
 	@[ -f web/.vercel/project.json ] || (cd web && vercel link --yes --project gov-project)
 	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
 	(cd web && vercel env pull "$$tmp" --environment=production --yes >/dev/null) || { echo "[fail]    vercel env pull 실패"; exit 1; }; \
-	{ echo "# Vercel 운영(Production) 환경변수 스냅샷 — gov-project (gov.mmiinngg.com)"; \
-	  echo "# 갱신: make vercel-pull  (Vercel 시스템 변수 VERCEL_*, TURBO_* 는 제외)"; \
-	  echo "# Vercel 값을 바꿀 때는 Vercel 대시보드/vercel env add 로 바꾼 뒤 make vercel-pull -> make encrypt"; \
-	  grep -vE '^(#|$$|VERCEL=|VERCEL_|TURBO_|NX_DAEMON=)' "$$tmp"; } > web/.env.vercel.production; \
-	chmod 600 web/.env.vercel.production; \
-	echo "[pull]    web/.env.vercel.production ($$(grep -cvE '^(#|$$)' web/.env.vercel.production)개 키) — make encrypt 로 암호화하세요"
+	python3 tools/vercel_env_annotate.py "$$tmp" web/.env.vercel.production && chmod 600 web/.env.vercel.production

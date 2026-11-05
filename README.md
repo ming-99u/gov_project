@@ -45,7 +45,8 @@ gov_project/
 ├── web/                   Next.js 14 웹 서비스
 ├── pipeline/              기존 Python 파이프라인 (사용 안 함, 참고용) — sql/migrations 는 DB 스키마로 계속 사용
 │   └── sql/migrations/    DB 마이그레이션 (005_program_sources, 006_staging_sync …)
-├── Makefile               make encrypt / make decrypt (시크릿 암복호화)
+├── Makefile               make encrypt / decrypt / vercel-pull (시크릿 관리)
+├── tools/                 vercel_env_annotate.py (Vercel 사본에 키 설명 자동 추가) · vercel-env-sync.sh (1회성 Vercel 정리)
 ├── .env.enc               암호화된 시크릿 (.env + web/.env.local + web/.env.vercel.production) — git에 커밋됨
 └── .env.example           필요한 환경변수 목록 (플레이스홀더)
 ```
