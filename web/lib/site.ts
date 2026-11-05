@@ -86,7 +86,7 @@ export function metaDescription(s: string | null | undefined, max = 150): string
  */
 export const OPERATOR = {
   /** 운영자 이름 또는 상호 */
-  name: process.env.NEXT_PUBLIC_OPERATOR_NAME || "복지알리미 운영자",
+  name: process.env.NEXT_PUBLIC_OPERATOR_NAME || "evan",
   /** 문의·개인정보 보호책임자 연락 이메일 */
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
 };

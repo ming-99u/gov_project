@@ -51,7 +51,8 @@ export default function TermsPage() {
         <li>이메일 또는 카카오·네이버·구글 계정으로 가입할 수 있고, 회원이 아니어도 정보 보기와 계산기는 쓸 수 있어요.</li>
         <li>회원은 본인 정보로 가입해야 하고, 계정을 다른 사람에게 넘기거나 빌려주면 안 돼요.</li>
         <li>
-          회원은 언제든 탈퇴할 수 있어요. 방법은 <Link href="/privacy">개인정보처리방침</Link> 5항을 확인해 주세요.
+          회원은 언제든 <Link href="/mypage">찜·알림</Link> 화면의 &lsquo;회원 탈퇴&rsquo;에서 탈퇴할 수 있어요. 자세한 내용은{" "}
+          <Link href="/privacy">개인정보처리방침</Link> 5항을 확인해 주세요.
         </li>
       </ol>
 

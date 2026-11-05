@@ -581,3 +581,15 @@ export async function upsertProfile(
     });
   if (error) throw new Error(`프로필 저장 실패: ${error.message}`);
 }
+
+/**
+ * 회원 탈퇴 — 회원과 딸린 개인 데이터를 모두 지운다.
+ * user_profiles·bookmarks·notification_log·push_subscriptions·chat_usage 는 ON DELETE CASCADE.
+ * alert_settings 는 CASCADE 가 없어(옛 테이블) 먼저 지운다.
+ */
+export async function deleteMember(memberId: string): Promise<void> {
+  const { error: alertErr } = await db().from("alert_settings").delete().eq("member_id", memberId);
+  if (alertErr) throw new Error(`alert_settings 삭제 실패: ${alertErr.message}`);
+  const { error } = await db().from("members").delete().eq("id", memberId);
+  if (error) throw new Error(`members 삭제 실패: ${error.message}`);
+}
