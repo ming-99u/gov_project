@@ -85,6 +85,8 @@ export default function AskClient() {
     } finally {
       setBusy(false);
       setProgress("");
+      // 실패한 질문은 서버가 횟수를 되돌리므로 남은 횟수를 다시 읽는다
+      fetch("/api/chat").then((r) => r.json()).then((s: Status) => s.enabled && setStatus(s)).catch(() => {});
     }
   }
 

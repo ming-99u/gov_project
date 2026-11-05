@@ -31,6 +31,10 @@ export function chatClient(): Anthropic {
   return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: "https://api.anthropic.com" });
 }
 
+/** 검색 횟수를 다 쓴 뒤 마지막 회차 직전에 덧붙이는 안내 (사용자에게는 보이지 않음) */
+export const FINAL_ROUND_NOTE =
+  "[안내] 검색은 여기까지만 할 수 있어요. 더 검색하지 말고 지금까지 찾은 결과만으로 답변을 마무리하세요. 결과가 없던 분야는 없다고 짧게 말하고, 검색어를 바꿔 다시 물어보라고 안내하세요.";
+
 /** 스트림 안의 진행 상태 줄 — 화면은 이 구간을 본문 대신 "찾는 중" 표시로 보여주고 대화 기록에는 넣지 않는다 */
 export const STATUS_MARK = "\u001e";
 export const statusLine = (text: string) => `${STATUS_MARK}${text}${STATUS_MARK}`;

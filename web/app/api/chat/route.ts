@@ -16,6 +16,7 @@ import {
   CHAT_MAX_QUESTION,
   CHAT_MAX_TOOL_ROUNDS,
   CHAT_MODEL,
+  FINAL_ROUND_NOTE,
   SEARCH_TOOL,
   chatClient,
   chatEnabled,
@@ -87,19 +88,30 @@ export async function POST(req: NextRequest) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const write = (s: string) => controller.enqueue(encoder.encode(s));
+      let answered = false; // 모델이 쓴 글자가 하나라도 나갔는지
+      let failed = false; // API·서버 오류로 끝났는지
+      let needBreak = false; // 앞 회차에 쓴 글 뒤에 이어 쓸 때 줄을 바꾼다
       try {
         for (let round = 0; round <= CHAT_MAX_TOOL_ROUNDS; round++) {
-          const last = round === CHAT_MAX_TOOL_ROUNDS; // 마지막 회차는 도구 없이 답만
+          // 마지막 회차는 도구 호출 없이 답만. tools 목록은 그대로 두고 tool_choice 로 막는다 —
+          // 앞 회차의 thinking 블록은 같은 system·tools·messages 에 묶여 있어서 tools 를 빼면 400 이 난다.
+          const last = round === CHAT_MAX_TOOL_ROUNDS;
           const s = client.messages.stream({
             model: CHAT_MODEL,
             max_tokens: 2000,
             output_config: { effort: "low" },
             system: systemPrompt(today),
-            tools: last ? undefined : [SEARCH_TOOL],
+            tools: [SEARCH_TOOL],
+            ...(last ? { tool_choice: { type: "none" as const } } : {}),
             messages,
           });
           for await (const event of s) {
-            if (event.type === "content_block_delta" && event.delta.type === "text_delta") write(event.delta.text);
+            if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+              if (needBreak) write("\n\n");
+              needBreak = false;
+              answered = true;
+              write(event.delta.text);
+            }
             else if (event.type === "content_block_start" && event.content_block.type === "tool_use") write(statusLine("지원사업 찾는 중…"));
           }
           const msg = await s.finalMessage();
@@ -113,6 +125,7 @@ export async function POST(req: NextRequest) {
           if (msg.stop_reason !== "tool_use" || toolUses.length === 0) break;
 
           messages.push({ role: "assistant", content: msg.content });
+          needBreak = answered;
           const results: Anthropic.ToolResultBlockParam[] = [];
           for (const t of toolUses) {
             const input = t.name === SEARCH_TOOL.name ? parseSearchInput(t.input) : null;
@@ -131,9 +144,14 @@ export async function POST(req: NextRequest) {
               results.push({ type: "tool_result", tool_use_id: t.id, is_error: true, content: "검색 중 오류가 났어요." });
             }
           }
-          messages.push({ role: "user", content: results });
+          // 다음이 마지막 회차면 검색 결과 뒤에 마무리 안내를 덧붙인다 (도구가 막힌 걸 모르면 검색을 흉내 내며 답이 망가진다).
+          // 기존 메시지를 고치지 않고 뒤에 붙이기만 하므로 앞 회차 thinking 블록이 그대로 유효하다.
+          const content: Anthropic.MessageParam["content"] =
+            round + 1 === CHAT_MAX_TOOL_ROUNDS ? [...results, { type: "text", text: FINAL_ROUND_NOTE }] : results;
+          messages.push({ role: "user", content });
         }
       } catch (err) {
+        failed = true;
         if (err instanceof RateLimitError) write("\n\n지금 사용하는 분이 많아요. 잠시 후 다시 물어봐 주세요.");
         else if (err instanceof APIError) {
           console.error("[api/chat] api", err.status, err.message);
@@ -143,6 +161,11 @@ export async function POST(req: NextRequest) {
           write("\n\n답변을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
         }
       } finally {
+        // 답변을 못 만들었으면 오늘 사용 횟수를 되돌린다 (화면은 끝난 뒤 GET 으로 남은 횟수를 다시 읽음)
+        if (failed || !answered) {
+          const { error } = await db().rpc("chat_usage_refund", { p_member: member.id, p_day: today });
+          if (error) console.error("[api/chat] refund", error);
+        }
         controller.close();
       }
     },
