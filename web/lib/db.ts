@@ -524,6 +524,8 @@ export interface ProfileRow {
   region: string | null;
   district: string | null;
   conditions: string[] | null;
+  /** 민감정보(건강 관련 조건) 별도 동의 시각 — NULL 이면 해당 조건 미저장 */
+  sensitive_consent_at?: string | null;
   updated_at?: string;
 }
 
@@ -565,6 +567,7 @@ export async function upsertProfile(
     region: string | null;
     district: string | null;
     conditions: string[];
+    sensitiveConsentAt: string | null;
   }
 ): Promise<void> {
   const { error } = await db()
@@ -577,6 +580,7 @@ export async function upsertProfile(
       region: input.region,
       district: input.district,
       conditions: input.conditions,
+      sensitive_consent_at: input.sensitiveConsentAt,
       updated_at: new Date().toISOString(),
     });
   if (error) throw new Error(`프로필 저장 실패: ${error.message}`);

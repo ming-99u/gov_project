@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { findMemberByEmail, getProfile, upsertProfile } from "@/lib/db";
-import { CONDITION_KEYS, type ConditionKey } from "@/lib/eligibility";
+import { CONDITION_KEYS, hasSensitive, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
 import { VALID_REGIONS } from "@/lib/regions";
 
 async function memberId(email: string) {
@@ -28,6 +28,7 @@ export async function GET() {
         region: row.region,
         district: row.district,
         conditions: row.conditions ?? [],
+        sensitiveConsent: !!row.sensitive_consent_at,
       },
     });
   } catch (err) {
@@ -60,11 +61,15 @@ export async function PUT(req: NextRequest) {
   const region = body.region && VALID_REGIONS.has(body.region) ? body.region : null;
   const district = region && typeof body.district === "string" ? body.district.slice(0, 40) : null;
 
-  const conditions: ConditionKey[] = Array.isArray(body.conditions)
+  const requested: ConditionKey[] = Array.isArray(body.conditions)
     ? body.conditions.filter((c: string): c is ConditionKey =>
         (CONDITION_KEYS as readonly string[]).includes(c)
       )
     : [];
+  // 건강 관련 조건(민감정보)은 별도 동의가 있을 때만 저장하고, 동의 시각을 남긴다
+  const consent = body.sensitiveConsent === true;
+  const conditions = consent ? requested : withoutSensitive(requested);
+  const sensitiveConsentAt = consent && hasSensitive(conditions) ? new Date().toISOString() : null;
 
   try {
     const id = await memberId(session.user.email);
@@ -77,6 +82,7 @@ export async function PUT(req: NextRequest) {
       region,
       district,
       conditions,
+      sensitiveConsentAt,
     });
     return NextResponse.json({ ok: true });
   } catch (err) {

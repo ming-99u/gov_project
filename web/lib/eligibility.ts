@@ -101,6 +101,21 @@ export const CONDITION_LABELS: Record<ConditionKey, string> = {
   nearPoor: "차상위계층",
 };
 
+/**
+ * 건강 관련 조건 — 개인정보 보호법 제23조의 민감정보.
+ * 일반 동의와 따로 동의를 받아야 저장·이용할 수 있다. 동의가 없으면 이 조건은 빼고 저장·매칭한다.
+ * (서버 app/api/profile 과 화면 components/ProfileForm 이 같은 목록을 쓴다)
+ */
+export const SENSITIVE_CONDITIONS: readonly ConditionKey[] = ["disabled", "pregnant"];
+
+export function hasSensitive(conditions: readonly string[]): boolean {
+  return conditions.some((c) => (SENSITIVE_CONDITIONS as readonly string[]).includes(c));
+}
+
+export function withoutSensitive<T extends string>(conditions: readonly T[]): T[] {
+  return conditions.filter((c) => !(SENSITIVE_CONDITIONS as readonly string[]).includes(c));
+}
+
 /** 프로필 입력 화면의 묶음 — 답하기 쉬운 순서로 */
 export const CONDITION_GROUPS: { title: string; keys: ConditionKey[] }[] = [
   { title: "가구", keys: ["noHome", "newlywed", "singleParent", "multiChild"] },
