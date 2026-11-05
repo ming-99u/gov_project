@@ -133,7 +133,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
           <button type="submit">검색 <span aria-hidden="true">↗</span></button>
         </form>
-        <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}</div>
+        <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}<Link href="/ask" className="ask-entry">✦ AI에게 물어보기</Link></div>
       </div>
       <Link href="/me" className="hero-personal">
         <span className="personal-label">나를 위한 지원 찾기 <span>↗</span></span>

@@ -288,6 +288,12 @@ npm run dev            # http://localhost:3001
 curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/notify?dry=1"
 ```
 
+**AI 상담 (`/ask`)** — 회원 전용 채팅. Claude Haiku 5.5 가 `search_programs` 도구로 우리 DB만 검색해 추천하고, 상세 페이지 링크를 붙입니다.
+
+- 키: `ANTHROPIC_API_KEY` (없으면 "준비 중" 화면) — 넣는 곳은 `web/.env.local`(로컬)과 Vercel Production·Preview
+- 제한: 회원당 하루 20회(`chat_usage` 테이블, `chat_usage_take()`), 질문 500자, 최근 6번 주고받은 대화만 전송
+- 설정값: `web/lib/chat.ts` (모델, 하루 한도, 시스템 프롬프트)
+
 ---
 
 ## 9. 기존 Python 파이프라인 (pipeline/) — 사용 안 함

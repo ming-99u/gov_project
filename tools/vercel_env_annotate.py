@@ -57,6 +57,9 @@ DESCRIPTIONS: list[tuple[str, list[tuple[str, str]]]] = [
     ("알림 — Cron", [
         ("CRON_SECRET", "/api/cron/notify 호출 인증값. Vercel Cron 이 Bearer 헤더로 자동 전송. 없으면 항상 401 (vercel.json 에 crons 설정 시 사용)"),
     ]),
+    ("AI 상담", [
+        ("ANTHROPIC_API_KEY", "Claude API 키 (console.anthropic.com → API Keys, 개인 계정). /ask 채팅에 사용. 비우면 '준비 중' 화면"),
+    ]),
 ]
 
 SYSTEM = re.compile(r"^(VERCEL|VERCEL_[A-Z0-9_]+|TURBO_[A-Z0-9_]+|NX_DAEMON)$")

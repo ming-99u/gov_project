@@ -1,0 +1,210 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
+
+type Msg = { role: "user" | "assistant"; content: string };
+type Status = { enabled: boolean; loggedIn?: boolean; remaining?: number; limit?: number };
+
+const EXAMPLES = [
+  "경남 사는 30대 부부인데 출산 지원 뭐 있어요?",
+  "서울 사는 20대 청년이 받을 수 있는 월세 지원 알려줘",
+  "예비창업자가 받을 수 있는 지원금이 궁금해요",
+  "빚 때문에 개인회생을 알아보는데 도움받을 곳이 있나요?",
+];
+const MAX = 500;
+
+export default function AskClient() {
+  const { status: authStatus } = useSession();
+  const [status, setStatus] = useState<Status | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (authStatus === "loading") return;
+    fetch("/api/chat").then((r) => r.json()).then(setStatus).catch(() => setStatus({ enabled: false }));
+  }, [authStatus]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [msgs]);
+
+  async function send(text: string) {
+    const q = text.trim();
+    if (!q || busy) return;
+    if (q.length > MAX) return setNotice(`질문은 ${MAX}자까지 쓸 수 있어요.`);
+    setNotice("");
+    const history: Msg[] = [...msgs, { role: "user", content: q }];
+    setMsgs([...history, { role: "assistant", content: "" }]);
+    setInput("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history }),
+      });
+      if (!res.ok || !res.body) {
+        const d = await res.json().catch(() => ({}));
+        setMsgs(history.slice(0, -1)); // 보낸 질문은 입력칸으로 되돌린다
+        setInput(q);
+        setNotice(d.error || "답변을 받지 못했어요. 잠시 후 다시 시도해 주세요.");
+        if (typeof d.remaining === "number") setStatus((s) => (s ? { ...s, remaining: d.remaining } : s));
+        return;
+      }
+      const rem = res.headers.get("X-Chat-Remaining");
+      if (rem !== null) setStatus((s) => (s ? { ...s, remaining: Number(rem) } : s));
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let acc = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += dec.decode(value, { stream: true });
+        setMsgs([...history, { role: "assistant", content: acc }]);
+      }
+      if (!acc.trim()) setMsgs([...history, { role: "assistant", content: "답변을 만들지 못했어요. 다시 물어봐 주세요." }]);
+    } catch {
+      setNotice("연결이 끊겼어요. 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ── 상태별 화면 ──
+  if (authStatus === "loading" || status === null) {
+    return <Shell><div className="skeleton-shimmer h-40 rounded-2xl" /></Shell>;
+  }
+  if (!status.enabled) {
+    return (
+      <Shell>
+        <Card title="AI 상담은 준비 중이에요" body="곧 열 예정이에요. 그동안 지원 찾기와 맞춤 혜택에서 찾아보세요.">
+          <Link href="/" className="btn btn-primary">지원 찾기로 가기</Link>
+        </Card>
+      </Shell>
+    );
+  }
+  if (authStatus !== "authenticated" || !status.loggedIn) {
+    return (
+      <Shell>
+        <Card title="회원 전용 기능이에요" body="로그인하면 내 상황을 말하고 받을 수 있는 지원사업을 물어볼 수 있어요. 가입은 1분이면 돼요.">
+          <div className="flex gap-2">
+            <Link href="/auth/login?callbackUrl=/ask" className="btn btn-primary">로그인</Link>
+            <Link href="/auth/signup?callbackUrl=/ask" className="btn btn-secondary">가입하기</Link>
+          </div>
+        </Card>
+      </Shell>
+    );
+  }
+
+  const out = status.remaining === 0;
+  return (
+    <Shell remaining={status.remaining} limit={status.limit}>
+      <div className="ask-log" aria-live="polite">
+        {msgs.length === 0 ? (
+          <div className="ask-empty">
+            <p>사는 지역, 나이, 가족 상황처럼 알려주실수록 더 잘 찾아드려요.</p>
+            <div className="ask-examples">
+              {EXAMPLES.map((e) => (
+                <button key={e} type="button" onClick={() => send(e)} disabled={busy || out}>{e}</button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          msgs.map((m, i) => (
+            <div key={i} className={`ask-msg ${m.role === "user" ? "is-user" : "is-bot"}`}>
+              {m.role === "assistant" && !m.content ? <span className="ask-typing" aria-label="답변 쓰는 중"><i /><i /><i /></span> : <Rich text={m.content} />}
+            </div>
+          ))
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {notice && <p className="ask-notice" role="alert">{notice}</p>}
+      <form
+        className="ask-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
+          placeholder={out ? "오늘 질문을 모두 썼어요. 내일 다시 만나요." : "예) 부산 사는 40대 한부모인데 받을 수 있는 지원이 있나요?"}
+          maxLength={MAX}
+          rows={2}
+          disabled={busy || out}
+          aria-label="질문 입력"
+        />
+        <button type="submit" className="btn btn-primary" disabled={busy || out || !input.trim()}>
+          {busy ? "답변 중…" : "보내기"}
+        </button>
+      </form>
+      <p className="ask-foot">AI 답변은 틀릴 수 있어요. 신청 전에 공고와 담당 기관에서 꼭 확인해 주세요.</p>
+    </Shell>
+  );
+}
+
+function Shell({ children, remaining, limit }: { children: React.ReactNode; remaining?: number; limit?: number }) {
+  return (
+    <main className="ask-shell">
+      <header className="ask-head">
+        <div>
+          <h1>AI에게 물어보기</h1>
+          <p>내 상황을 말하면 받을 수 있는 지원사업을 찾아드려요.</p>
+        </div>
+        {typeof remaining === "number" && limit ? <span className="ask-quota">오늘 {remaining}/{limit}회 남음</span> : null}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+function Card({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
+  return (
+    <div className="ask-card">
+      <h2>{title}</h2>
+      <p>{body}</p>
+      {children}
+    </div>
+  );
+}
+
+/** 답변 표시 — [글](링크), **굵게**, 줄바꿈만 지원. 링크는 이 사이트 주소만 클릭되게 한다 */
+function Rich({ text }: { text: string }) {
+  const site = typeof window !== "undefined" ? window.location.origin : "";
+  return (
+    <>
+      {text.split("\n").map((line, li) => (
+        <p key={li}>
+          {line.split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*)/g).map((part, pi) => {
+            const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+            if (link) {
+              const [, label, href] = link;
+              let path: string | null = null;
+              try {
+                const u = new URL(href, site || "https://gov.mmiinngg.com");
+                if (u.origin === site || u.hostname === "gov.mmiinngg.com" || u.hostname === "localhost") path = u.pathname + u.search;
+              } catch { /* 잘못된 주소는 글자로 */ }
+              return path ? <Link key={pi} href={path}>{label}</Link> : <span key={pi}>{label}</span>;
+            }
+            const bold = part.match(/^\*\*([^*]+)\*\*$/);
+            if (bold) return <strong key={pi}>{bold[1]}</strong>;
+            return <span key={pi}>{part}</span>;
+          })}
+        </p>
+      ))}
+    </>
+  );
+}

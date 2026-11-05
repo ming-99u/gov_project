@@ -35,6 +35,7 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   if (pathname.startsWith("/auth")) return NONE;                       // 가입 마찰
   if (pathname === "/me" || pathname.startsWith("/me/")) return NONE;   // 조건 입력·자격 결과
   if (pathname.startsWith("/mypage")) return NONE;                      // 계정 설정
+  if (pathname.startsWith("/ask")) return ["side"];                     // AI 상담 — 답을 기다리는 화면이라 본문엔 넣지 않음
 
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
   if (pathname.startsWith("/post/")) return ["in-article", "side"];
