@@ -26,7 +26,7 @@ export default function HomePage() {
   const qs = params.toString();
   const [defaultRegion, setDefaultRegion] = useState({region: "", district: ""});
   const [ready, setReady] = useState(false);
-  const [mapOpen, setMapOpen] = useState(true);
+  const [mapOpen, setMapOpen] = useState(false);
   const [records, setRecords] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -140,7 +140,7 @@ export default function HomePage() {
           <p>지도를 눌러 우리 지역 혜택을 살펴보세요.</p>
           <div className="region-selects"><select aria-label="시도 선택" value={region} onChange={e => selectRegion(e.target.value)}><option value="">전국 모든 지역</option>{REGIONS.map(r => <option value={r.filter} key={r.filter}>{r.name}{regionCounts ? ` (${regionCounts[r.filter] ?? 0})` : ""}</option>)}</select>
           {region && <select aria-label="시군구 선택" value={district} onChange={e => selectRegion(region,e.target.value)}><option value="">시·군·구 전체</option>{(SIGUNGU_MAP[region] || []).map(s => <option key={s}>{s}</option>)}</select>}</div>
-          <button className="mobile-map-toggle" aria-expanded={mapOpen} aria-controls="region-map-panel" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? "지도 접기 −" : "지도에서 변경 +"}</button>
+          <button className="mobile-map-toggle" aria-expanded={mapOpen} aria-controls="region-map-panel" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? "지도 접기 −" : "지도에서 고르기 +"}</button>
           <div id="region-map-panel" className={`map-container ${mapOpen ? "map-open" : ""}`}><RegionMap selected={region} onSelect={selectRegion} counts={regionCounts} countsLoading={!stats}/></div>
           <div className="region-note"><span>⌖</span><div><strong>{region ? `${region} ${district}` : "어디에 살든, 놓치지 않게"}</strong><p>{region ? "전국 공통 지원도 함께 보여드려요." : "지역을 선택하면 공통 지원도 함께 찾아요."}{regionCounts && nationwideCount > 0 && <> 지도 숫자는 그 지역 전용 지원이고, 전국 공통 지원 {nationwideCount}건은 어느 지역에서나 함께 보여요.</>}</p></div></div>
           <Link href="/me" className="save-region-link">내 지역·조건 설정 <span>→</span></Link>

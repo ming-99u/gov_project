@@ -13,6 +13,7 @@ interface ProgramCardProps {
       카테고리: string;
       지원대상: string;
       지원금액: string;
+      요약?: string;
       마감일?: string;
       슬러그?: string;
       공식URL?: string;
@@ -34,6 +35,8 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const isDeadlineSoon = daysLeft !== null && daysLeft <= 7 && daysLeft >= 0;
   const isAlwaysOpen = f.마감일 === "상시";
   const region = [f.시도, f.시군구].filter(Boolean).join(" ");
+  const summary = f.요약 ? plainText(f.요약) : "";
+  const target = plainText(f.지원대상);
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
   const deadline = isDeadlineSoon ? (
@@ -65,21 +68,35 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         {f.사업명}
       </h3>
 
+      {/* 한 줄 요약 — 2차 가공된 사업만 있다. 카드만 보고도 무슨 사업인지 알 수 있게 */}
+      {summary && (
+        <p className="mb-3 line-clamp-2 text-[14px] leading-[1.6] text-[var(--text-muted)]">{summary}</p>
+      )}
+
       {/* 금액 — 사용자가 가장 먼저 찾는 값이라 라벨을 붙여 크게 */}
       {f.지원금액 && (
-        <div className="mb-3">
+        <div className="program-amount mb-3">
           <span className="block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
             지원 내용
           </span>
-          <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
+          <span className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
             {plainText(f.지원금액)}
           </span>
         </div>
       )}
 
-      <p className="line-clamp-2 flex-1 text-[14px] leading-[1.6] text-[var(--text-muted)]">
-        {plainText(f.지원대상)}
-      </p>
+      {/* 대상 — 요약이 있으면 한 줄로 줄이고, 없으면 지금처럼 두 줄 */}
+      {summary ? (
+        target && (
+          <p className="mt-auto line-clamp-1 text-[12.5px] leading-[1.5] text-[var(--text-subtle)]">
+            <span className="font-semibold">대상</span> · {target}
+          </p>
+        )
+      ) : (
+        <div className="flex-1">
+          <p className="line-clamp-2 text-[14px] leading-[1.6] text-[var(--text-muted)]">{target}</p>
+        </div>
+      )}
 
       <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
         {region ? (

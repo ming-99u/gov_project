@@ -89,6 +89,7 @@ export interface ProgramRecord {
     카테고리: string;
     지원대상: string;
     지원금액: string;
+    요약?: string;
     신청방법?: string;
     마감일?: string;
     공식URL?: string;
@@ -108,6 +109,7 @@ export function toProgramRecord(row: ProgramRow): ProgramRecord {
       카테고리: row.category ?? "",
       지원대상: row.target ?? "",
       지원금액: row.amount ?? "",
+      요약: row.summary ?? undefined,
       신청방법: row.apply_method ?? undefined,
       마감일: row.deadline ?? undefined,
       공식URL: row.url ?? undefined,
@@ -138,7 +140,7 @@ function searchTerms(raw: string | null | undefined): string[] {
 }
 
 const PROGRAM_LIST_COLUMNS =
-  "id,name,category,target,amount,apply_method,deadline,url,slug,region,district,status";
+  "id,name,category,target,amount,summary,apply_method,deadline,url,slug,region,district,status";
 
 // ── programs 조회 ───────────────────────────────────────────
 
