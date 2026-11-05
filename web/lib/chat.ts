@@ -2,7 +2,7 @@
  * AI 채팅 — 지원사업 상담 (Claude Haiku 5.5 + 지원사업 검색 도구)
  * 서버 전용. ANTHROPIC_API_KEY 가 없으면 채팅은 "준비 중"으로 보인다.
  */
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { listPrograms } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
 import { VALID_REGIONS, normalizeSido } from "@/lib/regions";
@@ -22,6 +22,19 @@ export function chatEnabled(): boolean {
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
+/**
+ * Anthropic 클라이언트 — 주소와 키를 명시해 고정한다.
+ * SDK 는 기본적으로 ANTHROPIC_BASE_URL·ANTHROPIC_AUTH_TOKEN 환경변수를 따라가는데,
+ * 개발 PC 에 다른 게이트웨이 설정(예: 회사 Claude 설정)이 있으면 키가 그쪽으로 전송된다.
+ */
+export function chatClient(): Anthropic {
+  return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, baseURL: "https://api.anthropic.com" });
+}
+
+/** 스트림 안의 진행 상태 줄 — 화면은 이 구간을 본문 대신 "찾는 중" 표시로 보여주고 대화 기록에는 넣지 않는다 */
+export const STATUS_MARK = "\u001e";
+export const statusLine = (text: string) => `${STATUS_MARK}${text}${STATUS_MARK}`;
+
 export function systemPrompt(today: string): string {
   return `당신은 "복지알리미"(${SITE_URL})의 정부지원사업 안내 도우미예요. 오늘은 ${today}이에요.
 
@@ -33,7 +46,7 @@ export function systemPrompt(today: string): string {
 
 답변 방식
 - 친근한 해요체로, 짧고 쉽게 써요. 정부 용어는 풀어서 말해요.
-- 추천은 2~5개. 각 항목은 "- [사업명](링크): 한 줄 설명 (지원 내용, 마감)" 형식으로 써요. 링크는 도구 결과의 url 을 그대로 써요.
+- 추천은 2~5개. 각 항목은 "- [사업명](링크): 한 줄 설명 (지원 내용, 마감)" 형식으로 써요. 링크는 도구 결과의 url 을 그대로 써요 (/post/… 처럼 /로 시작하는 주소).
 - 마지막에 한 줄로 "정확한 자격과 금액은 신청 전에 공고나 담당 기관에서 꼭 확인해 주세요."라고 덧붙여요.
 - 표, 제목(#), 긴 서론은 쓰지 마세요.
 
@@ -110,7 +123,8 @@ export async function runSearch(input: SearchInput): Promise<string> {
       summary: cut(f.요약 || f.지원대상, 120),
       amount: cut(f.지원금액, 100),
       deadline: f.마감일 || "일정 확인 필요",
-      url: f.슬러그 ? `${SITE_URL}/post/${encodeURIComponent(f.슬러그)}` : f.공식URL || SITE_URL,
+      // 상대 주소 — 운영·미리보기·로컬 어디서 열어도 그 사이트 안에서 열린다
+      url: f.슬러그 ? `/post/${encodeURIComponent(f.슬러그)}` : f.공식URL || "/",
     };
   });
   return JSON.stringify({ count: items.length, items });

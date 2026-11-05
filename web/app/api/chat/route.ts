@@ -5,7 +5,8 @@
  *   헤더 X-Chat-Remaining: 오늘 남은 질문 수
  */
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
+import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { findMemberByEmail } from "@/lib/db";
@@ -16,9 +17,11 @@ import {
   CHAT_MAX_TOOL_ROUNDS,
   CHAT_MODEL,
   SEARCH_TOOL,
+  chatClient,
   chatEnabled,
   parseSearchInput,
   runSearch,
+  statusLine,
   systemPrompt,
 } from "@/lib/chat";
 
@@ -77,7 +80,7 @@ export async function POST(req: NextRequest) {
   }
   const remaining = Math.max(0, CHAT_DAILY_LIMIT - Number(used));
 
-  const client = new Anthropic();
+  const client = chatClient();
   const encoder = new TextEncoder();
   const messages: Anthropic.MessageParam[] = [...history];
 
@@ -97,6 +100,7 @@ export async function POST(req: NextRequest) {
           });
           for await (const event of s) {
             if (event.type === "content_block_delta" && event.delta.type === "text_delta") write(event.delta.text);
+            else if (event.type === "content_block_start" && event.content_block.type === "tool_use") write(statusLine("지원사업 찾는 중…"));
           }
           const msg = await s.finalMessage();
 
@@ -116,8 +120,12 @@ export async function POST(req: NextRequest) {
               results.push({ type: "tool_result", tool_use_id: t.id, is_error: true, content: "입력 형식이 잘못됐어요. query, region, category 를 문자열로 주세요." });
               continue;
             }
+            const what = [input.region, input.category, input.query && `'${input.query}'`].filter(Boolean).join(" · ");
+            write(statusLine(`${what || "전체"} 찾는 중…`));
             try {
-              results.push({ type: "tool_result", tool_use_id: t.id, content: await runSearch(input) });
+              const found = await runSearch(input);
+              results.push({ type: "tool_result", tool_use_id: t.id, content: found });
+              write(statusLine(`${(JSON.parse(found) as { count: number }).count}건 찾았어요. 정리하는 중…`));
             } catch (err) {
               console.error("[api/chat] search", err);
               results.push({ type: "tool_result", tool_use_id: t.id, is_error: true, content: "검색 중 오류가 났어요." });
@@ -126,8 +134,8 @@ export async function POST(req: NextRequest) {
           messages.push({ role: "user", content: results });
         }
       } catch (err) {
-        if (err instanceof Anthropic.RateLimitError) write("\n\n지금 사용하는 분이 많아요. 잠시 후 다시 물어봐 주세요.");
-        else if (err instanceof Anthropic.APIError) {
+        if (err instanceof RateLimitError) write("\n\n지금 사용하는 분이 많아요. 잠시 후 다시 물어봐 주세요.");
+        else if (err instanceof APIError) {
           console.error("[api/chat] api", err.status, err.message);
           write("\n\n답변을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
         } else {

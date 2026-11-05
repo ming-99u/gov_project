@@ -14,6 +14,15 @@ const EXAMPLES = [
   "빚 때문에 개인회생을 알아보는데 도움받을 곳이 있나요?",
 ];
 const MAX = 500;
+/** 서버(lib/chat.ts statusLine)가 \u001e…\u001e 로 감싸 보내는 진행 상태 — 본문·대화 기록에서는 뺀다 */
+const STATUS_RE = /\u001e([^\u001e]*)\u001e/g;
+function splitStream(acc: string): { text: string; progress: string } {
+  let progress = "";
+  acc.replace(STATUS_RE, (_, p: string) => ((progress = p), ""));
+  // 아직 닫히지 않은 상태 줄 조각은 숨긴다
+  const text = acc.replace(STATUS_RE, "").replace(/\u001e[^\u001e]*$/, "");
+  return { text: text.replace(/^\s+/, ""), progress };
+}
 
 export default function AskClient() {
   const { status: authStatus } = useSession();
@@ -22,6 +31,7 @@ export default function AskClient() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [progress, setProgress] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,13 +75,16 @@ export default function AskClient() {
         const { done, value } = await reader.read();
         if (done) break;
         acc += dec.decode(value, { stream: true });
-        setMsgs([...history, { role: "assistant", content: acc }]);
+        const { text, progress: p } = splitStream(acc);
+        setProgress(p);
+        setMsgs([...history, { role: "assistant", content: text }]);
       }
-      if (!acc.trim()) setMsgs([...history, { role: "assistant", content: "답변을 만들지 못했어요. 다시 물어봐 주세요." }]);
+      if (!splitStream(acc).text.trim()) setMsgs([...history, { role: "assistant", content: "답변을 만들지 못했어요. 다시 물어봐 주세요." }]);
     } catch {
       setNotice("연결이 끊겼어요. 다시 시도해 주세요.");
     } finally {
       setBusy(false);
+      setProgress("");
     }
   }
 
@@ -117,7 +130,12 @@ export default function AskClient() {
         ) : (
           msgs.map((m, i) => (
             <div key={i} className={`ask-msg ${m.role === "user" ? "is-user" : "is-bot"}`}>
-              {m.role === "assistant" && !m.content ? <span className="ask-typing" aria-label="답변 쓰는 중"><i /><i /><i /></span> : <Rich text={m.content} />}
+              {m.role === "assistant" && !m.content ? (
+                <span className="ask-wait" aria-live="polite">
+                  <span className="ask-typing" aria-hidden="true"><i /><i /><i /></span>
+                  <span>{i === msgs.length - 1 && progress ? `🔎 ${progress}` : "답변 쓰는 중"}</span>
+                </span>
+              ) : <Rich text={m.content} />}
             </div>
           ))
         )}
