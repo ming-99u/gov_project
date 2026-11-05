@@ -8,6 +8,7 @@ import ProgramCard from "@/components/ProgramCard";
 import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
+import { programDescription, programTitle } from "@/lib/seo";
 import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
@@ -124,7 +125,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         공식URL: program.url ?? undefined,
         시도: program.region ?? undefined,
         시군구: program.district ?? undefined,
-        메타설명: program.summary || `${plainText(program.target).slice(0, 80)} 대상 ${program.name} 안내`,
+        메타설명: program.summary ?? undefined,
         본문_HTML: program.content_html
           ? refined ? program.content_html : extractBodyContent(program.content_html)
           : null,
@@ -146,14 +147,16 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const result = await getPost(params.slug);
   if (!result) return { title: "페이지를 찾을 수 없어요" };
-  const { data } = result;
-  const description = metaDescription(data.요약 || data.메타설명 || data.지원대상);
+  const { data, source } = result;
+  const description = postDescription(data);
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(data.슬러그)}`;
+  // 레이아웃 template 이 "| 복지알리미" 를 붙인다. 규칙은 lib/seo.ts
+  const title = source === "program" ? programTitle(data.제목, data.확인일) : data.제목;
   return {
-    title: data.제목, // 레이아웃 template 이 "| 복지알리미" 를 붙인다
+    title,
     description,
     openGraph: {
-      title: data.제목,
+      title,
       description,
       type: "article",
       url: pageUrl,
@@ -161,21 +164,37 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       locale: "ko_KR",
       images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
     },
-    twitter: { card: "summary_large_image", title: data.제목, description },
+    twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: pageUrl },
   };
+}
+
+/** 검색 결과 설명 — 120~150자 완결 문장 (lib/seo.ts) */
+function postDescription(post: PostData): string {
+  return (
+    programDescription({
+      name: post.제목,
+      summary: post.요약 || post.메타설명,
+      category: post.카테고리,
+      region: post.시도,
+      district: post.시군구,
+      amount: post.지원금액,
+      deadline: post.마감일,
+    }) || metaDescription(post.메타설명 || post.지원대상)
+  );
 }
 
 /** 검색·AI 검색용 구조화 데이터 */
 function jsonLd(post: PostData, source: string) {
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const area = [post.시도, post.시군구].filter((v) => v && v !== "전국").join(" ") || "대한민국";
+  const catPage = categoryPageByCategory(post.카테고리);
   const graph: Record<string, unknown>[] = [
     {
       "@type": source === "post" ? "Article" : "GovernmentService",
       "@id": `${pageUrl}#service`,
       name: post.제목,
-      description: plainText(post.요약 || post.메타설명),
+      description: postDescription(post),
       url: pageUrl,
       ...(post.카테고리 && { serviceType: `${post.카테고리} 지원` }),
       areaServed: { "@type": "AdministrativeArea", name: area },
@@ -191,10 +210,10 @@ function jsonLd(post: PostData, source: string) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "홈", item: SITE_URL },
-        ...(post.카테고리
-          ? [{ "@type": "ListItem", position: 2, name: `${post.카테고리} 지원사업`, item: `${SITE_URL}/?cat=${encodeURIComponent(post.카테고리)}` }]
+        ...(catPage
+          ? [{ "@type": "ListItem", position: 2, name: `${catPage.label} 지원사업`, item: `${SITE_URL}/category/${catPage.slug}` }]
           : []),
-        { "@type": "ListItem", position: post.카테고리 ? 3 : 2, name: post.제목, item: pageUrl },
+        { "@type": "ListItem", position: catPage ? 3 : 2, name: post.제목, item: pageUrl },
       ],
     },
   ];
