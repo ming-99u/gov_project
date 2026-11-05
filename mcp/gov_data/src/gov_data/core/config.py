@@ -3,6 +3,7 @@
 우선순위: 프로세스 환경변수(Claude Desktop MCP 설정의 env) > GOV_DATA_ENV_FILE > 리포 루트 .env
 키 값은 로그·응답에 절대 포함하지 않는다.
 """
+
 from __future__ import annotations
 
 import os

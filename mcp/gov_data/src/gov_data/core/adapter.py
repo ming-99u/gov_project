@@ -3,13 +3,15 @@
 새 출처 추가 = sources/ 에 파일 하나 만들고 SourceAdapter 를 상속해 @register 붙이기.
 공통 정규화·2차 가공·저장 코드는 수정할 필요 없다.
 """
+
 from __future__ import annotations
 
 import importlib
 import pkgutil
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import date
-from typing import ClassVar, Iterator
+from typing import ClassVar
 
 from . import config
 
@@ -25,22 +27,22 @@ class NormalizedProgram:
     category: str = "기타복지"
     region: str = "전국"
     district: str = ""
-    provider_name: str = ""      # 소관기관
-    managing_agency: str = ""    # 담당부서·수행기관
+    provider_name: str = ""  # 소관기관
+    managing_agency: str = ""  # 담당부서·수행기관
     contact: str = ""
-    benefit_type: str = ""       # 지원유형·분야
-    summary_raw: str = ""        # 원문 요약/개요
-    target_raw: str = ""         # 지원대상
-    criteria_raw: str = ""       # 선정기준
-    benefit_raw: str = ""        # 지원내용·금액
-    apply_raw: str = ""          # 신청방법
-    deadline_text: str = ""      # 신청기간 원문
+    benefit_type: str = ""  # 지원유형·분야
+    summary_raw: str = ""  # 원문 요약/개요
+    target_raw: str = ""  # 지원대상
+    criteria_raw: str = ""  # 선정기준
+    benefit_raw: str = ""  # 지원내용·금액
+    apply_raw: str = ""  # 신청방법
+    deadline_text: str = ""  # 신청기간 원문
     application_start: date | None = None
     application_end: date | None = None
-    recruit_status: str = "unknown"   # open | always | upcoming | closed | unknown
+    recruit_status: str = "unknown"  # open | always | upcoming | closed | unknown
     registered_at: date | None = None
     source_updated_at: date | None = None
-    needs_detail: bool = False   # 상세 API 호출이 아직 필요한지
+    needs_detail: bool = False  # 상세 API 호출이 아직 필요한지
     extra: dict = field(default_factory=dict)
 
     def to_json(self) -> dict:

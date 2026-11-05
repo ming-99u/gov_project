@@ -1,30 +1,32 @@
 name: CI
 
+# 로컬과 같은 검사: make check (web ESLint·tsc + mcp ruff·pyright)
 on:
   push:
     branches: [main, develop]
   pull_request:
+  workflow_dispatch:
 
 jobs:
-  pipeline-test:
+  mcp-check:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pipeline
+        working-directory: mcp/gov_data
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.11"
-      - run: pip install poetry
-      - run: poetry install --no-root
-      - name: ruff
-        continue-on-error: true   # 기존 코드 정리 전까지 리포트만
-        run: poetry run ruff check .
-      - name: pytest
-        run: poetry run pytest tests/ -v
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - name: ruff check
+        run: uv run ruff check src
+      - name: ruff format
+        run: uv run ruff format --check src
+      - name: pyright
+        run: uv run pyright
 
-  web-build:
+  web-check:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,6 +39,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - name: next lint
-        continue-on-error: true   # 기존 코드 정리 전까지 리포트만
+      - name: ESLint
         run: npm run lint
+      - name: tsc
+        run: npm run typecheck

@@ -3,6 +3,7 @@
 호출할 때마다 파일을 새로 읽으므로, 파일을 고치면 MCP 재시작 없이 다음 호출부터 반영된다.
 경로: 환경변수 GOV_REFINE_RULES_FILE > 리포 루트 docs/refine-rules.md
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -73,5 +74,10 @@ def update_rules(new_text: str | None = None, old_str: str | None = None, new_st
 
     path.write_text(updated, encoding="utf-8")
     new = load_rules()
-    return {"changed": True, "previous_version": cur["version"], "version": new["version"],
-            "path": str(path), "backup": str(backup)}
+    return {
+        "changed": True,
+        "previous_version": cur["version"],
+        "version": new["version"],
+        "path": str(path),
+        "backup": str(backup),
+    }

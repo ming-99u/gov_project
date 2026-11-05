@@ -1,4 +1,5 @@
 """gov-data MCP 서버 (stdio). Claude Desktop 에서 실행된다."""
+
 from __future__ import annotations
 
 import logging
@@ -63,8 +64,7 @@ def staging_status() -> dict:
 
 
 @mcp.tool()
-def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all",
-                 include_rules: bool = True) -> dict:
+def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all", include_rules: bool = True) -> dict:
     """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
     결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
     include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
@@ -107,8 +107,7 @@ def refine_spec() -> dict:
 
 
 @mcp.tool()
-def update_refine_rules(new_text: str | None = None, old_str: str | None = None,
-                        new_str: str | None = None) -> dict:
+def update_refine_rules(new_text: str | None = None, old_str: str | None = None, new_str: str | None = None) -> dict:
     """2차 가공 규칙 파일(docs/refine-rules.md) 수정 — 다음 staging_next 부터 바로 반영.
     부분 수정: old_str(파일에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text.
     수정 전 내용은 docs/.refine-rules-backup/ 에 자동 백업(최근 20개 보관).

@@ -6,6 +6,7 @@
   3. implemented = True 로 바꾸고 collect(source="youth", dry_run=True) 로 미리보기
 공통 정규화·2차 가공·저장 코드는 수정하지 않아도 된다.
 """
+
 from __future__ import annotations
 
 from ..core import config, http
@@ -25,13 +26,19 @@ class Youth(SourceAdapter):
     notes = "키 승인 대기. 필드 매핑은 승인 후 실제 응답으로 확정."
 
     def fetch_list(self, page, recruit):
-        r = http.get(self.name, URL, {
-            "apiKeyNm": config.require("YOUTH_API_KEY"),  # TODO: 파라미터명 확인
-            "pageNum": page, "pageSize": PAGE_SIZE, "rtnType": "json",
-        })
+        r = http.get(
+            self.name,
+            URL,
+            {
+                "apiKeyNm": config.require("YOUTH_API_KEY"),  # TODO: 파라미터명 확인
+                "pageNum": page,
+                "pageSize": PAGE_SIZE,
+                "rtnType": "json",
+            },
+        )
         data = r.json()
         result = data.get("result") or data
-        items = result.get("youthPolicyList") or []          # TODO
+        items = result.get("youthPolicyList") or []  # TODO
         total = (result.get("pagging") or {}).get("totCount") or 0  # TODO
         return ListPage(items, has_more=page * PAGE_SIZE < total, total=total)
 

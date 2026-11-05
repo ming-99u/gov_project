@@ -37,8 +37,8 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
     if (pushed.current || !adClientId) return;
     pushed.current = true;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
+      const w = window as unknown as { adsbygoogle?: unknown[] };
+      (w.adsbygoogle = w.adsbygoogle || []).push({});
     } catch {
       // AdSense 미로드 환경에서는 무시
     }

@@ -1,4 +1,5 @@
 """정부24 대한민국 공공서비스(혜택) 정보 (행정안전부, api.odcloud.kr)."""
+
 from __future__ import annotations
 
 import re
@@ -15,13 +16,22 @@ PAGE_SIZE = 1000
 class Gov24(SourceAdapter):
     name = "gov24"
     label = "정부24 공공서비스(혜택)"
-    notes = ("목록에 대상·기준·내용·신청방법이 모두 있어 상세조회 불필요. 수정일 정렬이 아니어서 전체 페이지(약 11회)를 훑는다. "
-             "신청기한유형: 상시신청→always, 기간설정/직접입력은 본문 날짜로 판단, 날짜 없으면 unknown.")
+    notes = (
+        "목록에 대상·기준·내용·신청방법이 모두 있어 상세조회 불필요. 수정일 정렬이 아니어서 전체 페이지(약 11회)를 훑는다. "
+        "신청기한유형: 상시신청→always, 기간설정/직접입력은 본문 날짜로 판단, 날짜 없으면 unknown."
+    )
 
     def fetch_list(self, page, recruit):
-        r = http.get(self.name, URL, {
-            "serviceKey": config.require("GOV_API_KEY"), "page": page, "perPage": PAGE_SIZE, "returnType": "JSON",
-        })
+        r = http.get(
+            self.name,
+            URL,
+            {
+                "serviceKey": config.require("GOV_API_KEY"),
+                "page": page,
+                "perPage": PAGE_SIZE,
+                "returnType": "JSON",
+            },
+        )
         try:
             data = r.json()
         except ValueError as e:
@@ -47,8 +57,7 @@ class Gov24(SourceAdapter):
         deadline_type = item.get("신청기한유형", "")
         deadline = n.clean(item.get("신청기한"))
         start, end = n.period(deadline)
-        always = deadline_type == "상시신청" or (
-            not (start or end) and bool(re.search(r"상시|수시|연중", deadline)))
+        always = deadline_type == "상시신청" or (not (start or end) and bool(re.search(r"상시|수시|연중", deadline)))
         name = n.clean(item.get("서비스명"))
         target = n.clean(item.get("지원대상"))
         summary = n.clean(item.get("서비스목적요약"))
@@ -63,12 +72,22 @@ class Gov24(SourceAdapter):
             provider_name=n.clean(agency),
             managing_agency=n.clean(item.get("부서명")),
             contact=n.clean(item.get("전화문의")),
-            benefit_type=" / ".join(filter(None, [item.get("서비스분야"), (item.get("지원유형") or "").replace("||", ", ")])),
+            benefit_type=" / ".join(
+                filter(None, [item.get("서비스분야"), (item.get("지원유형") or "").replace("||", ", ")])
+            ),
             summary_raw=summary,
             target_raw=target,
             criteria_raw=n.clean(item.get("선정기준")),
             benefit_raw=n.clean(item.get("지원내용")),
-            apply_raw="\n".join(filter(None, [n.clean(item.get("신청방법")), ("접수기관: " + n.clean(item.get("접수기관"))) if item.get("접수기관") else ""])),
+            apply_raw="\n".join(
+                filter(
+                    None,
+                    [
+                        n.clean(item.get("신청방법")),
+                        ("접수기관: " + n.clean(item.get("접수기관"))) if item.get("접수기관") else "",
+                    ],
+                )
+            ),
             deadline_text="상시" if always else (deadline or ""),
             application_start=start,
             application_end=end,

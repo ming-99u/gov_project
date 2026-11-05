@@ -1,4 +1,5 @@
 """수집(①) → 1차 가공(②) → staging → [Claude 2차 가공(③)] → 저장(④)."""
+
 from __future__ import annotations
 
 from collections import Counter
@@ -9,8 +10,8 @@ from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
 RECRUIT_MODES = {
-    "open": {"open", "always", "unknown"},   # 지금 신청 가능 (상시·기간불명 포함)
-    "dated": {"open"},                         # 신청기간이 명시된 모집중만
+    "open": {"open", "always", "unknown"},  # 지금 신청 가능 (상시·기간불명 포함)
+    "dated": {"open"},  # 신청기간이 명시된 모집중만
     "open_upcoming": {"open", "always", "unknown", "upcoming"},
     "all": {"open", "always", "unknown", "upcoming", "closed"},
 }
@@ -46,11 +47,19 @@ def list_sources() -> list[dict]:
     out = []
     for name, cls in reg.items():
         st = state.get(name, {})
-        out.append({
-            "source": name, "label": cls.label, "enabled": cls.enabled(), "implemented": cls.implemented,
-            "missing_env": cls.missing_env(), "has_detail_api": cls.has_detail,
-            "last_success": st.get("last_success"), "last_error": st.get("last_error"), "notes": cls.notes,
-        })
+        out.append(
+            {
+                "source": name,
+                "label": cls.label,
+                "enabled": cls.enabled(),
+                "implemented": cls.implemented,
+                "missing_env": cls.missing_env(),
+                "has_detail_api": cls.has_detail,
+                "last_success": st.get("last_success"),
+                "last_error": st.get("last_error"),
+                "notes": cls.notes,
+            }
+        )
     if "_error" in state:
         out.append({"source": "_sync_state", "error": state["_error"]["last_error"]})
     return out
@@ -67,30 +76,54 @@ def _parse_date(v: str | None) -> date | None:
 
 def _staging_row(p: NormalizedProgram, raw: dict, h: str, stage: str, item_date: date | None) -> dict:
     return {
-        "source": p.source, "source_id": p.source_id, "normalized": p.to_json(), "raw": raw,
-        "content_hash": h, "stage": stage, "recruit_status": p.recruit_status,
+        "source": p.source,
+        "source_id": p.source_id,
+        "normalized": p.to_json(),
+        "raw": raw,
+        "content_hash": h,
+        "stage": stage,
+        "recruit_status": p.recruit_status,
         "item_date": item_date.isoformat() if item_date else None,
-        "collected_at": store.now_iso(), "error": None, "refined": None,
+        "collected_at": store.now_iso(),
+        "error": None,
+        "refined": None,
     }
 
 
 def _sample(p: NormalizedProgram) -> dict:
     return {
-        "source_id": p.source_id, "name": p.name, "category": p.category, "region": f"{p.region} {p.district}".strip(),
-        "recruit_status": p.recruit_status, "deadline": p.deadline_text,
-        "updated": (p.source_updated_at or p.registered_at or "").__str__(), "url": p.url,
+        "source_id": p.source_id,
+        "name": p.name,
+        "category": p.category,
+        "region": f"{p.region} {p.district}".strip(),
+        "recruit_status": p.recruit_status,
+        "deadline": p.deadline_text,
+        "updated": (p.source_updated_at or p.registered_at or "").__str__(),
+        "url": p.url,
     }
 
 
-def collect(source: str = "all", since: str | None = None, until: str | None = None, recruit: str = "open",
-            dry_run: bool = False, max_details: int = 300, max_pages: int = 100) -> dict:
+def collect(
+    source: str = "all",
+    since: str | None = None,
+    until: str | None = None,
+    recruit: str = "open",
+    dry_run: bool = False,
+    max_details: int = 300,
+    max_pages: int = 100,
+) -> dict:
     if recruit not in RECRUIT_MODES:
         raise ValueError(f"recruit 은 {list(RECRUIT_MODES)} 중 하나")
     allowed = RECRUIT_MODES[recruit]
     since_d, until_d = _parse_date(since), _parse_date(until)
     incremental = since_d is None
     state = {} if dry_run and not incremental else store.sync_get()
-    report: dict = {"mode": "증분" if incremental else "기간지정", "recruit": recruit, "dry_run": dry_run, "sources": []}
+    report: dict = {
+        "mode": "증분" if incremental else "기간지정",
+        "recruit": recruit,
+        "dry_run": dry_run,
+        "sources": [],
+    }
     detail_budget = max_details
 
     for ad in adapters(source):
@@ -99,23 +132,38 @@ def collect(source: str = "all", since: str | None = None, until: str | None = N
         eff_since = since_d
         if incremental:
             last = (state.get(ad.name) or {}).get("last_success")
-            eff_since = (n.ymd(last) - timedelta(days=1)) if last else (n.today() - timedelta(days=1))
+            # 저장된 날짜를 못 읽으면(None) 어제부터 — None - timedelta 오류 방지
+            eff_since = ((n.ymd(last) if last else None) or n.today()) - timedelta(days=1)
         calls_before = http.CALLS[ad.name]
-        entry = {"source": ad.name, "label": ad.label, "since": eff_since.isoformat() if eff_since else None,
-                 "until": until_d.isoformat() if until_d else None}
+        entry = {
+            "source": ad.name,
+            "label": ad.label,
+            "since": eff_since.isoformat() if eff_since else None,
+            "until": until_d.isoformat() if until_d else None,
+        }
         try:
             # 0) 이전 실행에서 상세조회를 못 한 건 먼저 이어서 처리
             if ad.has_detail and not dry_run:
                 for row in store.staging_select("pending_detail", ad.name, limit=detail_budget):
                     if detail_budget <= 0:
                         break
-                    p = NormalizedProgram(**{**row["normalized"], **{k: n.ymd(row["normalized"].get(k)) for k in (
-                        "application_start", "application_end", "registered_at", "source_updated_at")}})
+                    p = NormalizedProgram(
+                        **{
+                            **row["normalized"],
+                            **{
+                                k: n.ymd(row["normalized"].get(k))
+                                for k in ("application_start", "application_end", "registered_at", "source_updated_at")
+                            },
+                        }
+                    )
                     detail_budget -= 1
                     p = ad.merge_detail(p, ad.fetch_detail(p.source_id) or {})
                     stage = "normalized" if p.recruit_status in allowed else "filtered"
-                    store.staging_patch(ad.name, p.source_id, {"normalized": p.to_json(), "stage": stage,
-                                                              "recruit_status": p.recruit_status})
+                    store.staging_patch(
+                        ad.name,
+                        p.source_id,
+                        {"normalized": p.to_json(), "stage": stage, "recruit_status": p.recruit_status},
+                    )
                     res["resumed_detail"] += 1
                     res[f"→{stage}"] += 1
 
@@ -171,7 +219,9 @@ def collect(source: str = "all", since: str | None = None, until: str | None = N
             if rows:
                 store.staging_upsert(rows)
             if not dry_run and until_d is None:
-                store.sync_set(ad.name, {"last_success": store.now_iso(), "last_since": entry["since"], "last_error": None})
+                store.sync_set(
+                    ad.name, {"last_success": store.now_iso(), "last_since": entry["since"], "last_error": None}
+                )
             entry["ok"] = True
         except Exception as e:  # noqa: BLE001 — 한 출처 실패해도 나머지 계속
             entry["ok"] = False
@@ -206,9 +256,13 @@ def _trim(v):
 
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
     limit = max(1, min(limit, 30))
-    rows = store.staging_select("normalized", source, limit=limit,
-                                recruit=None if recruit == "all" else sorted(RECRUIT_MODES[recruit]),
-                                select="source,source_id,normalized")
+    rows = store.staging_select(
+        "normalized",
+        source,
+        limit=limit,
+        recruit=None if recruit == "all" else sorted(RECRUIT_MODES[recruit]),
+        select="source,source_id,normalized",
+    )
     items = []
     for r in rows:
         p = r["normalized"]
@@ -281,7 +335,9 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
             row = _program_row(g["normalized"], g["refined"])
             old = existing.get(g["source_id"])
             if len(preview) < 3:
-                preview.append({"action": "update" if old else "insert", "name": row["name"], "summary": row["summary"]})
+                preview.append(
+                    {"action": "update" if old else "insert", "name": row["name"], "summary": row["summary"]}
+                )
             if dry_run:
                 result["would_update" if old else "would_insert"] += 1
                 continue
@@ -304,5 +360,10 @@ def cleanup_expired(dry_run: bool = True) -> dict:
     rows = store.programs_expired(n.today().isoformat(), sources)
     if not dry_run and rows:
         store.programs_delete([r["id"] for r in rows])
-    return {"dry_run": dry_run, "expired": len(rows), "examples": [
-        {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]]}
+    return {
+        "dry_run": dry_run,
+        "expired": len(rows),
+        "examples": [
+            {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]
+        ],
+    }

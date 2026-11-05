@@ -304,6 +304,24 @@ make decrypt        # 비밀번호 1번 입력 → .env, web/.env.local, web/.en
 
 ---
 
+## 코드 검사 (린트·타입)
+
+polaris 와 같은 구성입니다. push 전에 `make check` 를 돌리거나, 훅을 설치해 자동으로 검사하세요.
+
+| 명령 | 내용 |
+|---|---|
+| `make lint` | 웹 ESLint(`next lint`) + MCP ruff(check·format) |
+| `make typecheck` | 웹 `tsc --noEmit` + MCP pyright |
+| `make check` | 위 두 가지 전부 |
+| `make mcp-format` | MCP 코드 자동 정리 (ruff fix + format) |
+| `make install-hooks` | `git push` 할 때 **바뀐 부분만** 자동 검사, 실패하면 push 차단 (`.githooks/pre-push`) |
+
+- 급할 때 훅 건너뛰기: `git push --no-verify`
+- GitHub Actions(`.github/workflows/ci.yml`)도 PR·main push 때 같은 검사를 돌립니다.
+- 설정 위치: 웹 `web/.eslintrc.json`, MCP `mcp/gov_data/pyproject.toml` (`[tool.ruff]`, `[tool.pyright]`)
+
+---
+
 ## 11. 새 컴퓨터 세팅 체크리스트
 
 ```bash
@@ -314,7 +332,8 @@ git clone https://github.com/ming-99u/gov_project.git
 cd gov_project && git checkout feature/ui-redesign
 # 3) 시크릿 복원 (비밀번호 입력)
 make decrypt
-# 4) MCP 의존성 확인
+# 4) 검사 훅 설치 + MCP 의존성 확인
+make install-hooks
 cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeline; print(pipeline.staging_status())"
 ```
 

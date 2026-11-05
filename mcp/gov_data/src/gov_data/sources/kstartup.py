@@ -1,4 +1,5 @@
 """K-Startup 사업공고 (창업진흥원, 공공데이터포털)."""
+
 from __future__ import annotations
 
 from ..core import config, http
@@ -27,7 +28,10 @@ class KStartup(SourceAdapter):
 
     def fetch_list(self, page, recruit):
         params = {
-            "serviceKey": config.require("GOV_API_KEY"), "page": page, "perPage": PAGE_SIZE, "returnType": "json",
+            "serviceKey": config.require("GOV_API_KEY"),
+            "page": page,
+            "perPage": PAGE_SIZE,
+            "returnType": "json",
         }
         if recruit in ("open", "dated"):
             params["cond[rcrt_prgs_yn::EQ]"] = "Y"
@@ -54,12 +58,17 @@ class KStartup(SourceAdapter):
         apply = [f"{label}: {n.clean(item[k])}" for k, label in _APPLY if item.get(k)]
         if item.get("biz_aply_url"):
             apply.append(f"신청 페이지: {item['biz_aply_url']}")
-        target = "\n".join(filter(None, [
-            n.clean(item.get("aply_trgt_ctnt")),
-            f"대상 구분: {item['aply_trgt']}" if item.get("aply_trgt") else "",
-            f"창업업력: {item['biz_enyy']}" if item.get("biz_enyy") else "",
-            f"대상연령: {item['biz_trgt_age']}" if item.get("biz_trgt_age") else "",
-        ]))
+        target = "\n".join(
+            filter(
+                None,
+                [
+                    n.clean(item.get("aply_trgt_ctnt")),
+                    f"대상 구분: {item['aply_trgt']}" if item.get("aply_trgt") else "",
+                    f"창업업력: {item['biz_enyy']}" if item.get("biz_enyy") else "",
+                    f"대상연령: {item['biz_trgt_age']}" if item.get("biz_trgt_age") else "",
+                ],
+            )
+        )
         region, _ = n.region(item.get("supt_regin", ""))
         return NormalizedProgram(
             source=self.name,
@@ -74,7 +83,8 @@ class KStartup(SourceAdapter):
             benefit_type=n.clean(item.get("supt_biz_clsfc")),
             summary_raw=n.clean(item.get("pbanc_ctnt")),
             target_raw=target,
-            criteria_raw=n.clean(item.get("aply_excl_trgt_ctnt")) and ("제외대상: " + n.clean(item.get("aply_excl_trgt_ctnt"))),
+            criteria_raw=n.clean(item.get("aply_excl_trgt_ctnt"))
+            and ("제외대상: " + n.clean(item.get("aply_excl_trgt_ctnt"))),
             benefit_raw=n.clean(item.get("prfn_matr")) and ("우대사항: " + n.clean(item.get("prfn_matr"))),
             apply_raw="\n".join(apply),
             deadline_text=" ~ ".join(x.isoformat() for x in (start, end) if x),
@@ -82,5 +92,9 @@ class KStartup(SourceAdapter):
             application_end=end,
             recruit_status=status,
             registered_at=start,
-            extra={"guide_url": item.get("biz_gdnc_url"), "supervisor": item.get("sprv_inst"), "integrated_biz": item.get("intg_pbanc_biz_nm")},
+            extra={
+                "guide_url": item.get("biz_gdnc_url"),
+                "supervisor": item.get("sprv_inst"),
+                "integrated_biz": item.get("intg_pbanc_biz_nm"),
+            },
         )

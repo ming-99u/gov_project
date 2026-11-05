@@ -1,4 +1,5 @@
 """복지로 중앙부처복지서비스 (공공데이터포털 15090532, 한국사회보장정보원)."""
+
 from __future__ import annotations
 
 from ..core import config, http
@@ -17,10 +18,17 @@ class BokjiroNational(SourceAdapter):
     notes = "전국 공통 상시 복지(모집기간 없음 → always). 목록에 수정일이 없어 증분 기준은 최초등록일(svcfrstRegTs). 내용 변경은 content_hash로 감지."
 
     def fetch_list(self, page, recruit):
-        r = http.get(self.name, f"{BASE}/NationalWelfarelistV001", {
-            "serviceKey": config.require("GOV_API_KEY"), "callTp": "L",
-            "pageNo": page, "numOfRows": PAGE_SIZE, "srchKeyCode": "001",
-        })
+        r = http.get(
+            self.name,
+            f"{BASE}/NationalWelfarelistV001",
+            {
+                "serviceKey": config.require("GOV_API_KEY"),
+                "callTp": "L",
+                "pageNo": page,
+                "numOfRows": PAGE_SIZE,
+                "srchKeyCode": "001",
+            },
+        )
         root = http.xml_root(r)
         total = int(root.findtext("totalCount") or 0)
         return ListPage(http.xml_items(root, "servList"), has_more=page * PAGE_SIZE < total, total=total)
@@ -32,7 +40,9 @@ class BokjiroNational(SourceAdapter):
         return n.ymd(item.get("svcfrstRegTs"))
 
     def to_normalized(self, item):
-        themes = " ".join(filter(None, [item.get("lifeArray"), item.get("intrsThemaArray"), item.get("trgterIndvdlArray")]))
+        themes = " ".join(
+            filter(None, [item.get("lifeArray"), item.get("intrsThemaArray"), item.get("trgterIndvdlArray")])
+        )
         return NormalizedProgram(
             source=self.name,
             source_id=item.get("servId", ""),
@@ -53,9 +63,15 @@ class BokjiroNational(SourceAdapter):
         )
 
     def fetch_detail(self, source_id):
-        r = http.get(self.name, f"{BASE}/NationalWelfaredetailedV001", {
-            "serviceKey": config.require("GOV_API_KEY"), "callTp": "D", "servId": source_id,
-        })
+        r = http.get(
+            self.name,
+            f"{BASE}/NationalWelfaredetailedV001",
+            {
+                "serviceKey": config.require("GOV_API_KEY"),
+                "callTp": "D",
+                "servId": source_id,
+            },
+        )
         return http.node_to_dict(http.xml_root(r))
 
     def merge_detail(self, prog: NormalizedProgram, d: dict) -> NormalizedProgram:
@@ -65,12 +81,14 @@ class BokjiroNational(SourceAdapter):
         prog.summary_raw = n.clean(d.get("wlfareInfoOutlCn")) or prog.summary_raw
         steps = [
             n.clean(x.get("servSeDetailLink"))
-            for x in d.get("applmetList", []) if isinstance(x, dict) and x.get("servSeDetailLink")
+            for x in d.get("applmetList", [])
+            if isinstance(x, dict) and x.get("servSeDetailLink")
         ]
         prog.apply_raw = "\n".join(f"{i}. {s}" for i, s in enumerate(steps, 1))
         contacts = [
             " ".join(filter(None, [x.get("servSeDetailNm"), x.get("servSeDetailLink")]))
-            for x in d.get("inqplCtadrList", []) if isinstance(x, dict)
+            for x in d.get("inqplCtadrList", [])
+            if isinstance(x, dict)
         ]
         prog.contact = ", ".join(filter(None, contacts)) or prog.contact
         homepages = [x.get("servSeDetailLink") for x in d.get("inqplHmpgReldList", []) if isinstance(x, dict)]
