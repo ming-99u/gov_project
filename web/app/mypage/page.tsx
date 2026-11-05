@@ -112,7 +112,7 @@ export default function MyPage() {
         <BookmarkList />
 
         {/* 알림 받는 방법 — 실제 발송에 쓰이는 설정 */}
-        <NotifySettings />
+        <NotifySettings compact />
 
         {/* 새 지원사업 알림 조건 — 맞춤 혜택 조건을 그대로 쓴다 */}
         <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
