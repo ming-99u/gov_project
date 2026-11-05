@@ -6,20 +6,56 @@ import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
+import LeftRailAd from "@/components/LeftRailAd";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "복지알리미 — 정부지원사업 한눈에",
+    default: "복지알리미 — 흩어진 정부지원사업을 한곳에",
     template: "%s | 복지알리미",
   },
-  description:
-    "출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하고 맞춤 알림을 받으세요",
-  keywords: ["정부지원사업", "복지", "보조금", "지원금", "청년지원"],
+  description: SITE_DESCRIPTION,
+  keywords: ["정부지원사업", "복지", "지원금", "보조금", "청년지원", "출산지원금", "육아지원", "주거지원", "창업지원"],
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "ko_KR",
-    siteName: "복지알리미",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: "복지알리미" }],
   },
+  twitter: { card: "summary_large_image" },
+  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
+};
+
+/** 사이트 전체 구조화 데이터 — 검색·AI 검색이 사이트 정체를 파악하도록 */
+const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}#org`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/apple-icon.png`,
+      description: SITE_DESCRIPTION,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: "ko-KR",
+      publisher: { "@id": `${SITE_URL}#org` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${SITE_URL}/?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ],
 };
 
 export default async function RootLayout({
@@ -33,6 +69,7 @@ export default async function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head suppressHydrationWarning>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
         {/* Pretendard 폰트 프리커넥트 */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
         {/* Google AdSense */}
@@ -50,33 +87,8 @@ export default async function RootLayout({
           {/* 내비게이션 */}
           <NavBar />
 
-          {/* ── 좌우 사이드 고정 광고 (뷰포트 충분히 넓을 때만) ── */}
-          <div
-            className="fixed top-36 z-10"
-            style={{
-              display: "none",
-              right: "max(8px, calc(50% - 512px - 168px))",
-            }}
-            id="side-ad-right"
-          >
-            <div className="w-40">
-              <AdGate surface="side" slot="sidebar-sticky" />
-            </div>
-          </div>
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `
-                function checkSideAds() {
-                  var minWidth = 1024 + 168 * 2 + 32;
-                  var show = window.innerWidth >= minWidth;
-                  var r = document.getElementById('side-ad-right');
-                  if (r) r.style.display = show ? 'block' : 'none';
-                }
-                checkSideAds();
-                window.addEventListener('resize', checkSideAds);
-              `,
-            }}
-          />
+          {/* 왼쪽 고정 사이드바 광고 (데스크탑, 본문과 겹치지 않을 때만) */}
+          <LeftRailAd />
 
           {/* 본문 */}
           <div id="main-content">{children}</div>
@@ -84,10 +96,9 @@ export default async function RootLayout({
           {/* 푸터 */}
           <footer className="border-t border-[var(--border)] bg-[var(--bg)] mt-16">
             {/* 푸터 배너 광고 */}
-            <div className="max-w-[1120px] mx-auto px-4 pt-8">
-              <div className="ad-banner-wrap">
-                <AdGate surface="footer" slot="footer-banner" />
-              </div>
+            {/* 광고가 허용되지 않는 페이지에서는 감싸는 칸도 남기지 않는다 */}
+            <div className="max-w-[1120px] mx-auto px-4">
+              <AdGate surface="footer" slot="footer-banner" className="ad-banner-wrap mt-8" />
             </div>
 
             {/* 푸터 링크 그리드 */}

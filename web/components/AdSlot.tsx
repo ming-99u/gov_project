@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 interface AdSlotProps {
   slot: "post-top" | "post-mid" | "sidebar" | "grid" | "header-banner" | "footer-banner" | "sidebar-sticky";
   className?: string;
+  /** 고정 크기 광고(예: 왼쪽 사이드바 160×600). 없으면 반응형 */
+  size?: { width: number; height: number };
 }
 
 const SLOT_IDS: Record<AdSlotProps["slot"], string> = {
@@ -17,44 +19,49 @@ const SLOT_IDS: Record<AdSlotProps["slot"], string> = {
   "sidebar-sticky": "2921678048",
 };
 
-const SLOT_FORMATS: Record<AdSlotProps["slot"], { format: string; style: string }> = {
-  "post-top":       { format: "auto",  style: "display:block" },
-  "post-mid":       { format: "auto",  style: "display:block" },
-  "sidebar":        { format: "auto",  style: "display:block" },
-  "grid":           { format: "fluid", style: "display:block" },
-  "header-banner":  { format: "auto",  style: "display:block;width:100%" },
-  "footer-banner":  { format: "auto",  style: "display:block;width:100%" },
-  "sidebar-sticky": { format: "auto",  style: "display:block" },
+const SLOT_FORMATS: Record<AdSlotProps["slot"], string> = {
+  "post-top":       "auto",
+  "post-mid":       "auto",
+  "sidebar":        "auto",
+  "grid":           "fluid",
+  "header-banner":  "auto",
+  "footer-banner":  "auto",
+  "sidebar-sticky": "auto",
 };
 
-export default function AdSlot({ slot, className }: AdSlotProps) {
-  const adRef = useRef<HTMLDivElement>(null);
+export default function AdSlot({ slot, className, size }: AdSlotProps) {
+  const pushed = useRef(false);
   const adClientId = process.env.NEXT_PUBLIC_ADSENSE_ID;
 
   useEffect(() => {
-    if (adRef.current && typeof window !== "undefined") {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-      } catch {
-        // AdSense 미로드 환경에서는 무시
-      }
+    if (pushed.current || !adClientId) return;
+    pushed.current = true;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
+    } catch {
+      // AdSense 미로드 환경에서는 무시
     }
-  }, []);
+  }, [adClientId]);
 
   if (!adClientId) return null;
 
-  const config = SLOT_FORMATS[slot];
+  // 예전에는 "display:block;width:100%" 문자열을 display 값 하나로 넘겨
+  // <ins> 가 inline(폭 0)으로 렌더링 → 광고가 채워지지 않았다. 스타일 객체로 명시한다.
+  const style: React.CSSProperties = size
+    ? { display: "inline-block", width: size.width, height: size.height }
+    : { display: "block", width: "100%" };
 
   return (
-    <div ref={adRef} className={`overflow-hidden ${className || ""}`}>
+    <div className={`ad-slot overflow-hidden ${className || ""}`}>
       <ins
         className="adsbygoogle"
-        style={{ display: config.style as React.CSSProperties["display"] }}
+        style={style}
         data-ad-client={adClientId}
         data-ad-slot={SLOT_IDS[slot]}
-        data-ad-format={config.format}
-        data-full-width-responsive="true"
+        {...(size
+          ? {}
+          : { "data-ad-format": SLOT_FORMATS[slot], "data-full-width-responsive": "true" })}
       />
     </div>
   );

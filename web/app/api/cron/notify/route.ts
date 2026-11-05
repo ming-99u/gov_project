@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
+import { SITE_URL } from "@/lib/site";
 import {
   fetchEligibleCandidates,
   toEligibility,
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
+  const siteUrl = SITE_URL;
   const since = new Date(Date.now() - NEW_WITHIN_DAYS * 864e5).toISOString();
 
   const stats = { members: 0, emails: 0, pushes: 0, skipped: 0 };

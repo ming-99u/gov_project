@@ -28,6 +28,15 @@ export interface ProgramRow {
   district: string | null;
   slug: string | null;
   created_at?: string;
+  // MCP(gov-data) 2차 가공 필드 — 옛 데이터에는 없음
+  summary?: string | null;
+  source?: string | null;
+  provider_name?: string | null;
+  managing_agency?: string | null;
+  contact?: string | null;
+  collected_at?: string | null;
+  source_updated_at?: string | null;
+  application_end?: string | null;
 }
 
 export interface BlogPostRow {
@@ -230,7 +239,7 @@ export async function listProgramsByRegion(
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .in("region", SIDO_ALIASES[sido] ?? [sido])
-    .eq("status", "published");
+    .in("status", VISIBLE_STATUS);
   if (category) query = query.eq("category", category);
 
   const { data, error } = await query.order("deadline", { ascending: true }).limit(limit);
@@ -246,7 +255,7 @@ export async function countProgramsByCategoryInRegion(
     .from("programs")
     .select("category")
     .in("region", SIDO_ALIASES[sido] ?? [sido])
-    .eq("status", "published")
+    .in("status", VISIBLE_STATUS)
     .limit(1000);
   if (error) return {};
   return ((data ?? []) as { category: string | null }[]).reduce<Record<string, number>>(
@@ -283,6 +292,34 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
     .maybeSingle();
   if (error) throw new Error(`blog_posts 조회 실패: ${error.message}`);
   return (data as BlogPostRow | null) ?? null;
+}
+
+/** llms.txt 용 — 공개 지원사업 요약 목록 (최근 수집 순) */
+export async function listProgramsForLlms(limit = 300): Promise<
+  { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[]
+> {
+  const { data, error } = await db()
+    .from("programs")
+    .select("name,slug,category,region,district,summary")
+    .in("status", VISIBLE_STATUS)
+    .not("slug", "is", null)
+    .order("collected_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
+  if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
+  return (data ?? []) as { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[];
+}
+
+/** 사이트맵용 — 공개 중인 지원사업 slug·갱신일 */
+export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
+  const { data, error } = await db()
+    .from("programs")
+    .select("slug,collected_at,source_updated_at,created_at")
+    .in("status", VISIBLE_STATUS)
+    .not("slug", "is", null)
+    .limit(5000);
+  if (error) throw new Error(`사이트맵 programs 조회 실패: ${error.message}`);
+  return ((data ?? []) as { slug: string; collected_at: string | null; source_updated_at: string | null; created_at: string | null }[])
+    .map((r) => ({ slug: r.slug, lastmod: r.collected_at || r.source_updated_at || r.created_at || null }));
 }
 
 export async function listPublishedPosts(

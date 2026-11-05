@@ -289,7 +289,7 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
                 store.programs_update(old["id"], row)  # status·slug·elig_* 는 건드리지 않음
                 result["updated"] += 1
             else:
-                inserts.append({**row, "status": "draft", "slug": n.slug(row["name"], src, g["source_id"])})
+                inserts.append({**row, "status": "published", "slug": n.slug(row["name"], src, g["source_id"])})
         if inserts:
             store.programs_insert(inserts)
             result["inserted"] += len(inserts)

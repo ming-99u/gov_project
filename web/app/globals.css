@@ -319,7 +319,28 @@ select { color-scheme: light; }
   overflow: hidden;
 }
 
-/* 광고임을 밝힌다 — 콘텐츠로 오인하게 두지 않는다 */
+/* 광고가 채워지지 않으면 자리를 접는다 — 빈칸이 남으면 사이트가 깨져 보인다 */
+ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+.ad-slot:has(ins[data-ad-status="unfilled"]),
+.ad-banner-wrap:has(ins[data-ad-status="unfilled"]),
+.left-rail-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+
+/* 왼쪽 고정 사이드바 광고 */
+.left-rail-ad {
+  position: fixed;
+  top: 112px;
+  z-index: 10;
+}
+.left-rail-label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  margin-bottom: 4px;
+}
+
+/* 광고임을 밝힌다 — 콘텐츠로 오인하게 두지 않는다 (채워졌을 때만) */
+.ad-banner-wrap:not(:has(ins[data-ad-status="filled"]))::before { content: none; }
 .ad-banner-wrap::before {
   content: "광고";
   position: absolute;

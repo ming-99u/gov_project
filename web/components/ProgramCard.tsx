@@ -3,6 +3,7 @@
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import { CATEGORY_COLORS, DATE_FORMAT_REGEX } from "@/lib/constants";
+import { plainText } from "@/lib/site";
 
 interface ProgramCardProps {
   data: {
@@ -71,13 +72,13 @@ export default function ProgramCard({ data }: ProgramCardProps) {
             지원 내용
           </span>
           <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
-            {f.지원금액}
+            {plainText(f.지원금액)}
           </span>
         </div>
       )}
 
       <p className="line-clamp-2 flex-1 text-[14px] leading-[1.6] text-[var(--text-muted)]">
-        {f.지원대상}
+        {plainText(f.지원대상)}
       </p>
 
       <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">

@@ -67,7 +67,7 @@ gov_project/
    staging에서 10건씩 꺼냄 → 원문을 쉬운 말로 요약·구조화 → staging에 저장
         ▼
 ④ 저장(publish)       ── gov-data MCP (코드)
-   정리 끝난 건만 programs 테이블에 upsert (신규는 status=draft) → 웹에 노출
+   정리 끝난 건만 programs 테이블에 upsert (신규는 status=published) → 웹에 바로 공개
         ▼
    마감 정리(cleanup_expired) · 결과 보고
 ```

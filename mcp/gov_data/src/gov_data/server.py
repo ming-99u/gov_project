@@ -85,7 +85,7 @@ def staging_save_refined(items: list[dict]) -> dict:
 
 @mcp.tool()
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
-    """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=draft), 기존은 내용만 갱신."""
+    """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=published, 바로 웹 공개), 기존은 내용만 갱신."""
     return pipeline.publish(source, limit, dry_run)
 
 

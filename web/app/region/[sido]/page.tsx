@@ -6,6 +6,7 @@ import AdGate from "@/components/AdGate";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
 import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
+import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -25,10 +26,10 @@ export async function generateMetadata({
   params: { sido: string };
 }): Promise<Metadata> {
   const sido = decodeURIComponent(params.sido);
-  if (!SIDO_LIST.includes(sido)) return { title: "페이지를 찾을 수 없습니다" };
-  const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
-  const title = `${sido} 정부지원사업 한눈에 | 복지알리미`;
-  const description = `${sido} 지역 출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하세요. 신청 방법과 지원금액까지 쉽게 정리했습니다.`;
+  if (!SIDO_LIST.includes(sido)) return { title: "페이지를 찾을 수 없어요" };
+  const siteUrl = SITE_URL;
+  const title = `${sido} 정부지원사업 한눈에`;
+  const description = `${sido} 지역 출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하세요. 신청 방법과 지원 금액까지 쉽게 정리했어요.`;
   return {
     title,
     description,
@@ -100,7 +101,7 @@ export default async function RegionPage({
         {/* 카드 그리드 */}
         {programs.length === 0 ? (
           <div className="text-center py-20 text-[var(--text-subtle)]">
-            <p className="text-sm">해당 조건의 지원사업이 없습니다.</p>
+            <p className="text-sm">아직 이 조건에 맞는 지원사업이 없어요.</p>
             <Link href={`/region/${encodeURIComponent(sido)}`} className="text-xs mt-2 inline-block underline">
               전체 보기
             </Link>

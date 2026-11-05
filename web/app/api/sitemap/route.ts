@@ -1,58 +1,59 @@
 import { NextResponse } from "next/server";
-import { listPublishedPosts } from "@/lib/db";
+import { listPublishedPosts, listSitemapPrograms } from "@/lib/db";
+import { SITE_URL, SIDO_LIST } from "@/lib/site";
 
+// /sitemap.xml → 이 라우트 (vercel.json rewrites)
 export const runtime = "edge";
 
+type Entry = { url: string; priority: string; changefreq: string; lastmod?: string };
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const isoDate = (s?: string | null) => (s ? s.slice(0, 10) : undefined);
+
 export async function GET() {
-  const siteUrl = process.env.NEXT_PUBLIC_URL || "https://bokji-alimi.com";
-  const posts = await listPublishedPosts();
+  const [programs, posts] = await Promise.all([
+    listSitemapPrograms().catch(() => []),
+    listPublishedPosts().catch(() => []),
+  ]);
 
-  const SIDO_LIST = [
-    "서울", "경기", "부산", "인천", "대구", "광주", "대전",
-    "울산", "세종", "강원", "충북", "충남", "전북", "전남",
-    "경북", "경남", "제주",
-  ];
-
-  const staticPages: { url: string; priority: string; changefreq: string; lastmod?: string }[] = [
-    { url: siteUrl, priority: "1.0", changefreq: "daily" },
-    { url: `${siteUrl}/auth/login`, priority: "0.3", changefreq: "monthly" },
-    { url: `${siteUrl}/auth/signup`, priority: "0.3", changefreq: "monthly" },
+  const staticPages: Entry[] = [
+    { url: SITE_URL, priority: "1.0", changefreq: "daily" },
+    { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly" },
     ...SIDO_LIST.map((sido) => ({
-      url: `${siteUrl}/region/${encodeURIComponent(sido)}`,
+      url: `${SITE_URL}/region/${encodeURIComponent(sido)}`,
       priority: "0.7",
-      changefreq: "weekly",
+      changefreq: "daily",
     })),
   ];
 
-  const postPages = posts
-    .filter((p) => p.slug)
-    .map((p) => ({
-      url: `${siteUrl}/post/${p.slug}`,
+  // 지원사업 상세 — 검색 유입의 핵심
+  const seen = new Set<string>();
+  const detailPages: Entry[] = [];
+  for (const p of [...programs, ...posts.map((b) => ({ slug: b.slug, lastmod: b.published_at }))]) {
+    if (!p.slug || seen.has(p.slug)) continue;
+    seen.add(p.slug);
+    detailPages.push({
+      url: `${SITE_URL}/post/${encodeURIComponent(p.slug)}`,
       priority: "0.8",
       changefreq: "weekly",
-      lastmod: p.published_at ?? undefined,
-    }));
-
-  const allPages = [...staticPages, ...postPages];
+      lastmod: isoDate(p.lastmod),
+    });
+  }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allPages
+${[...staticPages, ...detailPages]
   .map(
-    (p) => `  <url>
-    <loc>${p.url}</loc>
-    <changefreq>${p.changefreq}</changefreq>
-    <priority>${p.priority}</priority>
-    ${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ""}
-  </url>`
+    (p) =>
+      `  <url><loc>${esc(p.url)}</loc>${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ""}<changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority></url>`
   )
   .join("\n")}
 </urlset>`;
 
   return new NextResponse(xml, {
     headers: {
-      "Content-Type": "application/xml",
-      "Cache-Control": "s-maxage=21600, stale-while-revalidate",
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 }

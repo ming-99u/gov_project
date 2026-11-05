@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "복지 자격 진단 | 복지알리미",
+  title: "복지 자격 진단",
   description:
     "소득·가구원 수를 입력하면 기준 중위소득 대비 몇 %에 해당하는지 계산하고, 받을 수 있는 정부 지원사업을 자동으로 찾아드립니다. 원천징수영수증·건강보험료로도 계산 가능.",
   keywords: [
