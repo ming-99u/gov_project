@@ -32,22 +32,26 @@ export default function AskClient() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [progress, setProgress] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(true); // 사용자가 위로 올려 읽는 중이면 자동으로 내리지 않는다
 
   useEffect(() => {
     if (authStatus === "loading") return;
     fetch("/api/chat").then((r) => r.json()).then(setStatus).catch(() => setStatus({ enabled: false }));
   }, [authStatus]);
 
+  // 대화창 안에서만 스크롤 — 페이지 전체는 움직이지 않는다
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [msgs]);
+    const el = logRef.current;
+    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [msgs, progress]);
 
   async function send(text: string) {
     const q = text.trim();
     if (!q || busy) return;
     if (q.length > MAX) return setNotice(`질문은 ${MAX}자까지 쓸 수 있어요.`);
     setNotice("");
+    stickRef.current = true; // 새 질문을 보내면 맨 아래로
     const history: Msg[] = [...msgs, { role: "user", content: q }];
     setMsgs([...history, { role: "assistant", content: "" }]);
     setInput("");
@@ -119,7 +123,15 @@ export default function AskClient() {
   const out = status.remaining === 0;
   return (
     <Shell remaining={status.remaining} limit={status.limit}>
-      <div className="ask-log" aria-live="polite">
+      <div
+        className="ask-log"
+        aria-live="polite"
+        ref={logRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
         {msgs.length === 0 ? (
           <div className="ask-empty">
             <p>사는 지역, 나이, 가족 상황처럼 알려주실수록 더 잘 찾아드려요.</p>
@@ -141,7 +153,6 @@ export default function AskClient() {
             </div>
           ))
         )}
-        <div ref={endRef} />
       </div>
 
       {notice && <p className="ask-notice" role="alert">{notice}</p>}
