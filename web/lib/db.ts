@@ -249,6 +249,19 @@ export async function listProgramsByRegion(
   return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
 }
 
+/** 분야 페이지 목록 — 마감 임박·최신 순 */
+export async function listProgramsByCategory(category: string, limit = 100): Promise<ProgramRecord[]> {
+  const { data, error } = await db()
+    .from("programs")
+    .select(PROGRAM_LIST_COLUMNS)
+    .eq("category", category)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`분야별 programs 조회 실패: ${error.message}`);
+  return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
+}
+
 /** 지역 페이지의 카테고리별 건수 */
 export async function countProgramsByCategoryInRegion(
   sido: string

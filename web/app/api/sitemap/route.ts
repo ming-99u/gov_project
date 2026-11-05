@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { listPublishedPosts, listSitemapPrograms } from "@/lib/db";
-import { SITE_URL, SIDO_LIST } from "@/lib/site";
+import { SITE_URL, SIDO_LIST, CATEGORY_PAGES } from "@/lib/site";
+import { getProgramStats } from "@/lib/stats";
 
 // /sitemap.xml → 이 라우트 (vercel.json rewrites)
 export const runtime = "edge";
@@ -11,14 +12,21 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const isoDate = (s?: string | null) => (s ? s.slice(0, 10) : undefined);
 
 export async function GET() {
-  const [programs, posts] = await Promise.all([
+  const [programs, posts, stats] = await Promise.all([
     listSitemapPrograms().catch(() => []),
     listPublishedPosts().catch(() => []),
+    getProgramStats().catch(() => null),
   ]);
 
   const staticPages: Entry[] = [
     { url: SITE_URL, priority: "1.0", changefreq: "daily" },
     { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly" },
+    // 사업이 하나도 없는 분야 페이지는 빈 페이지라 넣지 않는다
+    ...CATEGORY_PAGES.filter((c) => !stats || (stats.byCategory[c.category] ?? 0) > 0).map((c) => ({
+      url: `${SITE_URL}/category/${c.slug}`,
+      priority: "0.8",
+      changefreq: "daily",
+    })),
     ...SIDO_LIST.map((sido) => ({
       url: `${SITE_URL}/region/${encodeURIComponent(sido)}`,
       priority: "0.7",

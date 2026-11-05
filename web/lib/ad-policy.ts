@@ -16,7 +16,7 @@
  *
  * 지면별 최대 개수
  *  - 상세: 왼쪽 사이드바 + 본문 중간 + 관련 사업 사이 = 3
- *  - 목록(메인·지역): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
+ *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
  *
  * AdSense 대시보드의 자동 광고(인텐트 기반 형식·비네트·앵커)는 끈다 — 이 정책 밖에서 광고가 늘어난다.
  */
@@ -43,7 +43,7 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   if (pathname.startsWith("/calculator")) return ["side", "footer"];
 
   // ── 목록 ──────────────────────────────────────────────
-  if (pathname === "/" || pathname.startsWith("/region/")) return ["grid", "side", "footer"];
+  if (pathname === "/" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];
 
   return ["footer"];
 }
