@@ -107,23 +107,60 @@ gov_project/
 
 ## 4. Claude Desktop 설정
 
-### 4-1. MCP 서버 등록
+### 4-1. MCP 서버 등록 (컴퓨터마다 1회)
 
-`~/Library/Application Support/Claude/claude_desktop_config.json` 의 `mcpServers`에 추가 (경로는 컴퓨터에 맞게):
+Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 바로 실행**합니다 (사본 업로드 아님).
+그래서 컴퓨터마다 "저장소를 어디에 받았는지"를 Desktop 설정에 한 번 적어줘야 합니다.
 
-```json
-"gov-data": {
-  "command": "/Users/<사용자>/.local/bin/uv",
-  "args": ["run", "--directory", "/<저장소 경로>/gov_project/mcp/gov_data", "gov-data-mcp"],
-  "env": { "GOV_DATA_ENV_FILE": "/<저장소 경로>/gov_project/.env" }
-}
-```
+- 설정 파일 `claude_desktop_config.json` 은 **컴퓨터마다 따로** 있고 git 에 올라가지 않습니다.
+- 회사·집 컴퓨터의 저장소 경로가 **달라도 됩니다.** 각 컴퓨터 설정에 그 컴퓨터 경로만 적으면 됩니다.
+- 코드 안에는 고정 경로가 없습니다. MCP 가 자기 위치에서 저장소 루트를 찾아 `.env`·`docs/refine-rules.md` 를 읽습니다.
 
-- `uv` 위치: 터미널에서 `which uv`
-- 필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY` (+ 온통청년 승인 후 `YOUTH_API_KEY`)
-- 선택: `GOV_REFINE_RULES_FILE` — 2차 가공 규칙 파일 경로 변경 (기본 `docs/refine-rules.md`)
-- 저장 후 **Claude Desktop 완전 종료(Cmd+Q) 후 재실행**. MCP 코드(`mcp/gov_data/src`)를 고쳤을 때도 재시작 필요.
-- DB 선행 조건: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql` 적용
+**순서**
+
+1. 저장소 받기 + 키 복원 → [11장](#11-새-컴퓨터-세팅-체크리스트) (`make decrypt` 로 `.env` 생성)
+2. 경로 두 개 확인
+   ```bash
+   which uv                              # 예: /Users/ming/.local/bin/uv
+   cd <받은 저장소> && pwd                  # 예: /Users/ming/project/gov_project
+   ```
+3. 설정 파일 열기 — Desktop → 설정 → 개발자 → "설정 편집", 또는
+   ```bash
+   open -e ~/Library/Application\ Support/Claude/claude_desktop_config.json
+   ```
+   파일이 없으면 새로 만들고, 이미 다른 서버가 있으면 `mcpServers` 안에 `gov-data` 항목만 추가합니다.
+4. 2번에서 확인한 경로로 채우기
+
+   ```json
+   {
+     "mcpServers": {
+       "gov-data": {
+         "command": "/Users/ming/.local/bin/uv",
+         "args": ["run", "--directory", "/Users/ming/project/gov_project/mcp/gov_data", "gov-data-mcp"],
+         "env": { "GOV_DATA_ENV_FILE": "/Users/ming/project/gov_project/.env" }
+       }
+     }
+   }
+   ```
+
+   - `GOV_DATA_ENV_FILE` 은 생략 가능 — 없으면 저장소 루트의 `.env` 를 씁니다.
+   - 선택: `GOV_REFINE_RULES_FILE` — 2차 가공 규칙 파일 경로 변경 (기본 `docs/refine-rules.md`)
+5. **Claude Desktop 완전 종료(Cmd+Q) 후 재실행**
+6. 확인 — 새 대화에서 "staging 현황 알려줘" → `staging_status` 도구가 응답하면 성공.
+   안 뜨면 Desktop → 설정 → 개발자에서 gov-data 로그 확인 (대부분 경로 오타 또는 `.env` 없음).
+
+**필요한 키(`.env`)**: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY` (+ 온통청년 승인 후 `YOUTH_API_KEY`)
+
+**DB 선행 조건**: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql` 적용 (한 번만, 이미 적용됨)
+
+**평소 반영 방법**
+
+| 바뀐 것 | 할 일 |
+|---|---|
+| MCP 코드 (`mcp/gov_data/src`) | `git pull` → Desktop 재시작 (Cmd+Q) |
+| 2차 가공 규칙 (`docs/refine-rules.md`) | `git pull` 만 (호출마다 새로 읽음) |
+| 스킬 (`skills/*/SKILL.md`) | zip 재생성 → 재업로드 ([4-2](#4-2-스킬-업로드)) |
+| 키 (`.env.enc`) | `git pull` → `make decrypt` → Desktop 재시작 |
 
 ### 4-2. 스킬 업로드
 
@@ -337,8 +374,8 @@ make install-hooks
 cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeline; print(pipeline.staging_status())"
 ```
 
-5. Claude Desktop 설정 파일에 gov-data MCP 등록 ([4-1](#4-1-mcp-서버-등록), 경로를 이 컴퓨터에 맞게) → Desktop 재시작
-6. 스킬 zip 2개 업로드 ([4-2](#4-2-스킬-업로드))
+5. Claude Desktop 설정 파일에 gov-data MCP 등록 ([4-1](#4-1-mcp-서버-등록-컴퓨터마다-1회), 경로를 이 컴퓨터에 맞게) → Desktop 재시작
+6. 스킬 zip 2개 업로드 ([4-2](#4-2-스킬-업로드)) — 같은 claude.ai 계정이면 이미 올라가 있으니 생략
 7. 확인: Desktop 채팅에서 "refine_spec 보여줘" → `rules`가 나오면 정상
 8. (선택) 예약 작업 등록 ([4-3](#4-3-예약-작업-매일-자동-수집)) — **예약 작업은 한 컴퓨터에서만** 켜두세요 (중복 수집 방지)
 
