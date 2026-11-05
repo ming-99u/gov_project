@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import PushToggle from "./PushToggle";
 
-/** compact: 찜·알림 화면처럼 작은 제목의 칸 / 기본: 맞춤 혜택 화면의 큰 카드 */
-export default function NotifySettings({ compact = false }: { compact?: boolean }) {
+/** 알림 받는 방법 (찜·알림 화면) — 이메일 members.email_notify · 브라우저 알림 push_subscriptions */
+export default function NotifySettings() {
   const [email, setEmail] = useState<string | null>(null);
   const [emailNotify, setEmailNotify] = useState(true);
   const [loaded, setLoaded] = useState(false);
@@ -39,16 +39,10 @@ export default function NotifySettings({ compact = false }: { compact?: boolean 
   if (!loaded) return <div className="skeleton-shimmer h-24 w-full rounded-[var(--r-lg)]" />;
 
   return (
-    <div className={compact ? "rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm" : "card p-5 sm:p-6"}>
-      {compact ? (
-        <h2 className="mb-1.5 text-sm font-semibold text-[var(--text)]">알림 받는 방법</h2>
-      ) : (
-        <div className="section-head">
-          <h2>알림 받기</h2>
-        </div>
-      )}
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+      <h2 className="mb-1.5 text-sm font-semibold text-[var(--text)]">알림 받는 방법</h2>
 
-      <p className={compact ? "mb-4 text-xs leading-relaxed text-[var(--text-subtle)]" : "mb-5 text-[12.5px] leading-relaxed text-[var(--text-muted)]"}>
+      <p className="mb-4 text-xs leading-relaxed text-[var(--text-subtle)]">
         찜한 지원 마감 알림과 내 조건에 맞는 새 지원 알림을 받을 방법이에요. 새 지원은 하루 최대 3건, 같은 사업은 다시 보내지 않아요.
       </p>
 

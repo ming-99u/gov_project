@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import ProfileForm, { type ProfileDraft } from "@/components/ProfileForm";
 import MatchCard, { type MatchItem } from "@/components/MatchCard";
-import NotifySettings from "@/components/NotifySettings";
 import { CONDITION_LABELS, type ConditionKey } from "@/lib/eligibility";
 
 const EMPTY: ProfileDraft = {
@@ -195,6 +194,18 @@ export default function MyConditionsPage() {
           </div>
         )}
 
+        {/* 알림 안내 — 설정은 찜·알림 화면 한곳에서 */}
+        {!editing && isAuthed && (
+          <Link
+            href="/mypage"
+            className="mb-8 -mt-4 flex items-center gap-3 rounded-[var(--r-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-[13px] text-[var(--text)] transition-colors hover:border-[var(--accent)]"
+          >
+            <span aria-hidden="true">🔔</span>
+            <span className="flex-1">이 조건에 맞는 새 지원이 올라오면 알림으로 받아보세요.</span>
+            <span className="shrink-0 font-semibold text-[var(--accent)]">알림 설정 →</span>
+          </Link>
+        )}
+
         {/* 결과 */}
         {!editing && (
           <>
@@ -276,13 +287,6 @@ export default function MyConditionsPage() {
                         전체 목록 보기
                       </Link>
                     </div>
-                  </div>
-                )}
-
-                {/* 알림 — 결과를 본 직후가 알림을 켤 이유가 가장 분명한 순간 */}
-                {isAuthed && items.length > 0 && (
-                  <div className="mt-10">
-                    <NotifySettings />
                   </div>
                 )}
 
