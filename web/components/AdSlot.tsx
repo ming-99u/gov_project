@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { adsSuppressed } from "@/lib/ad-suppress";
 
 interface AdSlotProps {
   slot: "post-top" | "post-mid" | "sidebar" | "grid" | "header-banner" | "footer-banner" | "sidebar-sticky";
@@ -35,13 +36,19 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
 
   useEffect(() => {
     if (pushed.current || !adClientId) return;
-    pushed.current = true;
-    try {
-      const w = window as unknown as { adsbygoogle?: unknown[] };
-      (w.adsbygoogle = w.adsbygoogle || []).push({});
-    } catch {
-      // AdSense 미로드 환경에서는 무시
-    }
+    // 한 프레임 미뤄서 요청한다 — 그 사이 페이지가 <NoAds /> 로 광고를 거두면
+    // 이 슬롯은 사라지고(cleanup) 광고 요청도 나가지 않는다.
+    const id = requestAnimationFrame(() => {
+      if (pushed.current || adsSuppressed()) return;
+      pushed.current = true;
+      try {
+        const w = window as unknown as { adsbygoogle?: unknown[] };
+        (w.adsbygoogle = w.adsbygoogle || []).push({});
+      } catch {
+        // AdSense 미로드 환경에서는 무시
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [adClientId]);
 
   if (!adClientId) return null;

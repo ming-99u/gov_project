@@ -633,3 +633,9 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .hero-search button:disabled { opacity: .5; }
 .search-suggestions em { margin-left: auto; font-style: normal; color: #9aa6b8; }
 @media (max-width: 767px) { .search-mode { margin-top: 18px; } .search-mode button { padding: 6px 11px; font-size: 12px; } .search-suggestions { flex-wrap: wrap; row-gap: 0; } .search-suggestions em { display: none; } }
+
+/* 공식 정부 사이트 아님 — 광고 노출 화면 상단 한 줄 고지 */
+.not-official-notice { background: var(--surface-subtle); border-bottom: 1px solid var(--border); }
+.not-official-notice p { max-width: 1120px; margin: 0 auto; padding: 7px 16px; font-size: 12px; line-height: 1.5; color: var(--text-muted); word-break: keep-all; }
+.not-official-notice strong { color: var(--text); font-weight: 600; }
+.not-official-notice a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }

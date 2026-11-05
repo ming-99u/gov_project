@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import AdSlot from "./AdSlot";
 import { isAllowed } from "@/lib/ad-policy";
+import { useAdsSuppressed } from "@/lib/ad-suppress";
 
 /**
  * 왼쪽 고정 사이드바 광고 (데스크탑 전용)
@@ -21,7 +22,8 @@ const GAP = 20;
 export default function LeftRailAd() {
   const pathname = usePathname() || "/";
   const [rail, setRail] = useState<{ width: number; left: number } | null>(null);
-  const allowed = isAllowed(pathname, "side");
+  const suppressed = useAdsSuppressed();
+  const allowed = isAllowed(pathname, "side") && !suppressed;
   const contentWidth = CONTENT_WIDTH.find((c) => c.test(pathname))!.width;
 
   useEffect(() => {

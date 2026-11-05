@@ -1,8 +1,10 @@
 import Link from "next/link";
+import NoAds from "@/components/NoAds";
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-[var(--surface-subtle)] flex items-center justify-center p-4">
+      <NoAds />
       <div className="text-center">
         <div className="text-6xl mb-6">🔍</div>
         <h1 className="text-2xl font-bold text-[var(--text)] mb-2">

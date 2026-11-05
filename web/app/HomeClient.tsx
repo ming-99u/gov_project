@@ -10,6 +10,7 @@ import CategoryIcon from "@/components/CategoryIcon";
 import { ALL_CATEGORIES } from "@/lib/constants";
 import { normalizeSido } from "@/lib/regions";
 import AdGate from "@/components/AdGate";
+import NoAds from "@/components/NoAds";
 import { CATEGORY_PAGES } from "@/lib/site";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
 import type { ProgramStats } from "@/lib/stats";
@@ -191,6 +192,8 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           </div>
           {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
           {records.length >= HOME_PAGE_SIZE && <AdGate surface="grid" slot="grid" className="mt-6"/>}
+          {/* 결과 없음·불러오기 실패 화면은 광고를 거둔다 (lib/ad-policy.ts) */}
+          {!loading && (error || records.length === 0) && <NoAds/>}
         </div>
       </div>
     </section>

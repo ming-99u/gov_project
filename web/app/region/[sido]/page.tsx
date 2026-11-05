@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
+import NoAds from "@/components/NoAds";
+import { isThinListing } from "@/lib/ad-policy";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
 import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db";
 import { CATEGORIES } from "@/lib/constants";
@@ -27,7 +29,11 @@ export async function generateMetadata({
   const siteUrl = SITE_URL;
   const title = `${sido} 정부지원사업 한눈에`;
   const description = `${sido} 지역 출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하세요. 신청 방법과 지원 금액까지 쉽게 정리했어요.`;
+  // 지역 전용 사업이 MIN_LISTING_ITEMS 건 미만이면 얇은 페이지라 색인에서 뺀다 (조회 실패 때는 그대로)
+  const count = await listProgramsByRegion(sido, null, 50).then((r) => r.length).catch(() => null);
+  const thin = count !== null && isThinListing(count);
   return {
+    ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
     description,
     keywords: [`${sido} 지원사업`, `${sido} 복지`, `${sido} 지원금`, `${sido} 정부지원`, `${sido} 보조금`],
@@ -69,6 +75,8 @@ export default async function RegionPage({
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      {/* 보이는 목록이 얇으면 광고를 거둔다 (lib/ad-policy.ts) */}
+      {isThinListing(programs.length) && <NoAds />}
       <div className="max-w-5xl mx-auto px-4 py-8">
         {/* 헤더 */}
         <div className="mb-6">

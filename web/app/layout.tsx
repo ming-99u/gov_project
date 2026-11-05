@@ -8,6 +8,7 @@ import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
+import NotOfficialNotice from "@/components/NotOfficialNotice";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -89,6 +90,9 @@ export default function RootLayout({
         <BookmarkProvider>
           {/* 내비게이션 */}
           <NavBar />
+
+          {/* 광고가 나오는 화면은 본문 위에 '공식 정부 사이트 아님' 고지 */}
+          <NotOfficialNotice />
 
           {/* 왼쪽 고정 사이드바 광고 (데스크탑, 본문과 겹치지 않을 때만) */}
           <LeftRailAd />

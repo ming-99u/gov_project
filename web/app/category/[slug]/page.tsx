@@ -9,6 +9,8 @@ import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
+import NoAds from "@/components/NoAds";
+import { isThinListing } from "@/lib/ad-policy";
 import { listProgramsByCategory } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { normalizeSido } from "@/lib/regions";
@@ -26,10 +28,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!page) return { title: "페이지를 찾을 수 없어요" };
   const url = `${SITE_URL}/category/${page.slug}`;
   const title = `${page.label} 정부지원사업 모음`;
-  // 아직 사업이 없는 분야는 빈 페이지라 검색 색인에서 뺀다 (채워지면 자동으로 다시 색인)
-  const empty = (await listProgramsByCategory(page.category, 1).catch(() => [1])).length === 0;
+  // 사업이 MIN_LISTING_ITEMS 건 미만인 분야는 얇은 페이지라 검색 색인에서 뺀다 (채워지면 자동으로 다시 색인)
+  // 조회 실패 때는 색인을 그대로 둔다. 본문과 같은 조회라 캐시를 같이 쓴다.
+  const count = await listProgramsByCategory(page.category, 100).then((r) => r.length).catch(() => null);
+  const thin = count !== null && isThinListing(count);
   return {
-    ...(empty ? { robots: { index: false, follow: true } } : {}),
+    ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
     description: page.intro,
     keywords: page.keywords,
@@ -94,6 +98,8 @@ export default async function CategoryPage({ params }: { params: { slug: string 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
+      {isThinListing(programs.length) && <NoAds />}
 
       <nav aria-label="경로" className="mb-4 text-[13px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>

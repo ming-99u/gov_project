@@ -18,8 +18,24 @@
  *  - 상세: 왼쪽 사이드바 + 본문 중간 + 관련 사업 사이 = 3
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
  *
+ * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
+ *  - 목록(분야·지역) 건수가 MIN_LISTING_ITEMS 미만 → 광고 없음 + noindex
+ *  - 검색·필터 결과 0건, 404 → 광고 없음
+ *  페이지는 isThinListing() 으로 판단하고, 광고를 끌 때는 <NoAds /> 를 그린다.
+ *
+ * '공식 정부 사이트 아님' 고지 — 광고가 나오는 경로는 본문 위에 항상 보인다 (showsNotOfficialNotice).
+ *  서브도메인이 gov. 로 시작해 공공기관으로 오인할 수 있기 때문.
+ *
  * AdSense 대시보드의 자동 광고(인텐트 기반 형식·비네트·앵커)는 끈다 — 이 정책 밖에서 광고가 늘어난다.
  */
+
+/** 목록 페이지가 광고·색인 대상이 되는 최소 건수 */
+export const MIN_LISTING_ITEMS = 5;
+
+/** 목록이 얇아서 광고를 거두고 noindex 할지 */
+export function isThinListing(count: number): boolean {
+  return count < MIN_LISTING_ITEMS;
+}
 
 export type AdSurface =
   | "in-article"  // 본문 중간 — 읽기 흐름의 자연스러운 쉼표
@@ -54,4 +70,9 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
 
 export function isAllowed(pathname: string, surface: AdSurface): boolean {
   return allowedSurfaces(pathname).includes(surface);
+}
+
+/** 본문 위에 '공식 정부 사이트 아님' 고지를 보일지 — 광고 지면이 하나라도 있는 경로 */
+export function showsNotOfficialNotice(pathname: string): boolean {
+  return allowedSurfaces(pathname).length > 0;
 }
