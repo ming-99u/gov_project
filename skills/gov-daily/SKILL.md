@@ -19,7 +19,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 | "마감된 것도 전부" | `recruit="all"` |
 | "복지로 지자체만", "K-Startup이랑 정부24" | `source="bokjiro_local"`, `source="kstartup,gov24"` |
 
-출처명: `bokjiro_local`(지자체복지) · `bokjiro_national`(중앙부처복지) · `gov24`(정부24) · `kstartup`(K-Startup) · `youth`(온통청년, 키 승인 후)
+출처명: `bokjiro_local`(지자체복지) · `bokjiro_national`(중앙부처복지) · `gov24`(정부24) · `kstartup`(K-Startup) · `youth`(온통청년 청년정책 — 처음 넣을 때는 `since="2024-01-01"`처럼 기간 지정, 이후 매일 증분)
 
 ## 매일 루틴 (예약 작업) — 사람 확인 없이 끝까지
 

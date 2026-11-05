@@ -44,7 +44,7 @@ gov_project/
 │       ├─ bokjiro_national.py 복지로 중앙부처복지서비스
 │       ├─ gov24.py           정부24 공공서비스(혜택)
 │       ├─ kstartup.py        K-Startup 사업공고
-│       └─ youth.py           온통청년 청년정책 (키 승인 후 활성화)
+│       └─ youth.py           온통청년 청년정책 (목록만, 등록일 내림차순)
 ├─ skills/
 │   ├─ gov-refine/SKILL.md    2차 가공 진행 절차 (규칙 본문은 docs/refine-rules.md)
 │   └─ gov-daily/SKILL.md     전체 진행 절차 (예약 작업이 실행)
@@ -73,11 +73,8 @@ class SourceAdapter:
         # 출처 필드 → 공통 스키마 매핑 (1차 가공의 출처별 부분)
 ```
 
-**온통청년 추가 절차** (키 승인 후):
-1. `.env`에 `YOUTH_POLICY_API_KEY` 추가
-2. `sources/youth.py`에 위 4개 메서드 구현 (현재 API 주소·파라미터는 승인 후 확인)
-3. `list_sources`에서 활성 확인 → `collect(source="youth", dry_run=true)`로 미리보기
-4. 공통 정규화·2차 가공·저장은 수정 없이 그대로 사용
+**온통청년** (2026-11-05 구현): `getPlcy` 목록에 모든 내용이 있어 상세조회 없음. 모집상태는 `aplyPrdSeCd`(0057001 특정기간 / 0057002 상시 / 0057003 마감) → `aplyYmd` 기간(여러 줄 가능) → `bizPrdEndYmd`(사업 종료) 순으로 판정. 지역은 `zipCd` 앞 2자리(12 = 전남광주통합특별시). 담당자 이름·조회수는 원문 저장에서 제외. 판정 테스트: `mcp/gov_data/tests/test_youth.py`.
+**첫 수집은 기간 지정**으로 해야 전체를 훑는다 (`collect(source="youth", since="2024-01-01")`). 증분 모드는 마지막 성공 이후 *새로 등록된* 정책만 잡고, 기간 연장 같은 수정분은 기간 지정 재수집으로 갱신.
 
 출처별 증분 기준(초안):
 
@@ -87,7 +84,7 @@ class SourceAdapter:
 | bokjiro_national | `NationalWelfarelistV001` | 수정일 | `NationalWelfaredetailedV001` |
 | gov24 | `gov24/v3/serviceList` | `수정일시` / `등록일시` | `serviceDetail`, `supportConditions` |
 | kstartup | `getAnnouncementInformation01` | 공고 등록일 (모집중만) | 목록에 상세 포함 |
-| youth | 승인 후 확인 | 승인 후 확인 | 승인 후 확인 |
+| youth | `go/ythip/getPlcy` | `frstRegDt` 등록일 (내림차순) | 없음 (목록에 상세 포함) |
 
 ## 4. 데이터 형식
 

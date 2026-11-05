@@ -14,8 +14,8 @@
 | 1 | 복지로 (중앙부처 복지) | 공공데이터포털 · 한국사회보장정보원_중앙부처복지서비스 (data.go.kr/data/15090532) | `GOV_API_KEY` | 호출 확인 | 2026-11-04 | 같은 키. 코드의 복지로 엔드포인트를 data.go.kr 주소로 수정 필요 |
 | 1 | 복지로 (지자체 복지) | 공공데이터포털 · 한국사회보장정보원_지자체복지서비스 (data.go.kr/data/15108347) | `GOV_API_KEY` | 호출 확인 | 2026-11-04 | 같은 키. 신규 출처(수집기 추가 필요) |
 | 2 | 기업마당 (지원사업) | 기업마당(bizinfo.go.kr) API 신청 | `BIZINFO_API_KEY` | 제외 | | 2026-11-04 사용자 결정으로 제외 (기업·소상공인 대상이라 개인 복지 서비스와 결이 다름). 필요 시 재검토 |
-| 3 | 온통청년 (청년정책·청년콘텐츠) | 온통청년 OpenAPI · 청년정책API (신청번호 13274) + 청년콘텐츠API | `YOUTH_POLICY_API_KEY` (정책) · `YOUTH_CONTENT_API_KEY` (콘텐츠) | 발급 완료 — 수집 구현 전 | 2026-11-05 | API 마다 키가 따로 발급됨. 정책 키는 youth 수집기용, 콘텐츠 키는 예약. https://www.youthcenter.go.kr/myPage/openapi/openapiRegFinal/13274 |
-| 3 | 온통청년 (청년정책·청년콘텐츠) | 온통청년 OpenAPI · 청년정책API (신청번호 13274) + 청년콘텐츠API | `YOUTH_POLICY_API_KEY` (정책) · `YOUTH_CONTENT_API_KEY` (콘텐츠) | 발급 완료 — 수집 구현 전 | 2026-11-05 | API 마다 키가 따로 발급됨. 정책 키는 youth 수집기용, 콘텐츠 키는 예약. https://www.youthcenter.go.kr/myPage/openapi/openapiRegFinal/13274 |
+| 3 | 온통청년 (청년정책·청년콘텐츠) | 온통청년 OpenAPI · 청년정책API (신청번호 13274) + 청년콘텐츠API | `YOUTH_POLICY_API_KEY` (정책) · `YOUTH_CONTENT_API_KEY` (콘텐츠) | 발급 완료 — 정책 API 수집기 구현 완료 | 2026-11-05 | API 마다 키가 따로 발급됨. 정책 키는 youth 수집기용(`/go/ythip/getPlcy`), 콘텐츠 키(`/go/ythip/getContent`, 청년뉴스·교육모집 등 게시판 글 319건)는 미사용. https://www.youthcenter.go.kr/myPage/openapi/openapiRegFinal/13274 |
+| 3 | 온통청년 (청년정책·청년콘텐츠) | 온통청년 OpenAPI · 청년정책API (신청번호 13274) + 청년콘텐츠API | `YOUTH_POLICY_API_KEY` (정책) · `YOUTH_CONTENT_API_KEY` (콘텐츠) | 발급 완료 — 정책 API 수집기 구현 완료 | 2026-11-05 | API 마다 키가 따로 발급됨. 정책 키는 youth 수집기용(`/go/ythip/getPlcy`), 콘텐츠 키(`/go/ythip/getContent`, 청년뉴스·교육모집 등 게시판 글 319건)는 미사용. https://www.youthcenter.go.kr/myPage/openapi/openapiRegFinal/13274 |
 | 선택 | 정부지원일자리 (청년인턴 등) | 공공데이터포털 · 한국고용정보원_워크넷 정부지원일자리정보 | `GOV_API_KEY` | 보류 | | 일자리 성격, 우선순위 낮음 |
 | – | 아이사랑 (출산지원금) | API 없음 | – | 해당없음 | | Playwright 스크래핑 유지 |
 

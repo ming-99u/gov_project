@@ -17,7 +17,7 @@
 }
 ```
 
-필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, (온통청년 활성화 시) `YOUTH_POLICY_API_KEY` (청년정책 API — 콘텐츠 API 키 `YOUTH_CONTENT_API_KEY`는 예약)
+필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API)
 
 DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
 
@@ -49,7 +49,7 @@ Desktop 채팅에서 "가공 규칙에서 summary 50자로 바꿔줘"처럼 요�
 
 `src/gov_data/sources/<name>.py` 에 `SourceAdapter` 상속 클래스 + `@register`.
 구현: `fetch_list`, `item_id`, `item_date`, `to_normalized` (+ 상세 API 가 있으면 `fetch_detail`, `merge_detail`).
-예시는 `kstartup.py`(목록만), `bokjiro_local.py`(목록+상세). 온통청년은 `youth.py` 의 TODO 를 채우고 `implemented = True`.
+예시는 `kstartup.py`(목록만), `bokjiro_local.py`(목록+상세). `youth.py`(목록만, 코드+날짜로 모집상태 판정). 판정 테스트: `uv run pytest -q tests`.
 
 ## 로컬 테스트
 

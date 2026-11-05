@@ -98,7 +98,7 @@ gov_project/
 | `bokjiro_national` | 복지로 중앙부처복지서비스 | 공공데이터포털 (목록+상세) | `GOV_API_KEY` | 사용 중 |
 | `gov24` | 정부24 공공서비스(혜택) | odcloud | `GOV_API_KEY` | 사용 중 |
 | `kstartup` | K-Startup 사업공고 | 공공데이터포털 (목록만) | `GOV_API_KEY` | 사용 중 |
-| `youth` | 온통청년 청년정책 | 온통청년 OpenAPI | `YOUTH_POLICY_API_KEY` | 키 발급 완료, 수집 구현 전 (`youth.py` TODO). 콘텐츠 API 키 `YOUTH_CONTENT_API_KEY`는 예약 |
+| `youth` | 온통청년 청년정책 | 온통청년 OpenAPI (목록만, 500건×8회) | `YOUTH_POLICY_API_KEY` | 구현 완료 (아직 수집 안 함). 모집상태는 신청기간구분 코드 + 신청기간 + 사업기간으로 판정. 콘텐츠 API(`YOUTH_CONTENT_API_KEY`)는 게시판 글이라 미사용 |
 
 4개 공공데이터포털 API는 **같은 인증키 하나**(`GOV_API_KEY`)를 씁니다. 신청 현황은 `docs/api-key-status.md`.
 
