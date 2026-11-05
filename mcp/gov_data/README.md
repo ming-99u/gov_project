@@ -17,7 +17,7 @@
 }
 ```
 
-필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, (온통청년 활성화 시) `YOUTH_API_KEY`
+필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, (온통청년 활성화 시) `YOUTH_POLICY_API_KEY` (청년정책 API — 콘텐츠 API 키 `YOUTH_CONTENT_API_KEY`는 예약)
 
 DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
 

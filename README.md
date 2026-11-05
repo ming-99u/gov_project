@@ -20,7 +20,7 @@
 7. [2차 가공 규칙 수정](#7-2차-가공-규칙-수정)
 8. [웹 (web/)](#8-웹-web)
 9. [기존 Python 파이프라인 (pipeline/) — 사용 안 함](#9-기존-python-파이프라인-pipeline--사용-안-함)
-10. [시크릿 관리 — 암호화·복호화](#10-시크릿-관리--암호화복호화)
+10. [환경변수 관리 — .env 하나로 동기화·암호화](#10-환경변수-관리--env-하나로-동기화암호화)
 11. [새 컴퓨터 세팅 체크리스트](#11-새-컴퓨터-세팅-체크리스트)
 12. [문서](#12-문서)
 
@@ -45,10 +45,11 @@ gov_project/
 ├── web/                   Next.js 14 웹 서비스
 ├── pipeline/              기존 Python 파이프라인 (사용 안 함, 참고용) — sql/migrations 는 DB 스키마로 계속 사용
 │   └── sql/migrations/    DB 마이그레이션 (005_program_sources, 006_staging_sync …)
-├── Makefile               make encrypt / decrypt / vercel-pull (시크릿 관리)
-├── tools/                 vercel_env_annotate.py (Vercel 사본에 키 설명 자동 추가) · vercel-env-sync.sh (1회성 Vercel 정리)
-├── .env.enc               암호화된 시크릿 (.env + web/.env.local + web/.env.vercel.production) — git에 커밋됨
-└── .env.example           필요한 환경변수 목록 (플레이스홀더)
+├── Makefile               make env-sync / env-check / encrypt / decrypt (환경변수) · check (코드 검사)
+├── tools/env_sync.py      .env → web/.env.local + Vercel 운영·미리보기 동기화
+├── .env                   ★ 환경변수 원본 — 이것만 관리 (git 제외)
+├── .env.enc               .env 암호화본 — git에 커밋됨
+└── .env.example           .env 템플릿 (키 이름·설명, 값 없음)
 ```
 
 ---
@@ -97,7 +98,7 @@ gov_project/
 | `bokjiro_national` | 복지로 중앙부처복지서비스 | 공공데이터포털 (목록+상세) | `GOV_API_KEY` | 사용 중 |
 | `gov24` | 정부24 공공서비스(혜택) | odcloud | `GOV_API_KEY` | 사용 중 |
 | `kstartup` | K-Startup 사업공고 | 공공데이터포털 (목록만) | `GOV_API_KEY` | 사용 중 |
-| `youth` | 온통청년 청년정책 | 온통청년 OpenAPI | `YOUTH_API_KEY` | 키 승인 대기 (승인 후 `youth.py` TODO 구현) |
+| `youth` | 온통청년 청년정책 | 온통청년 OpenAPI | `YOUTH_POLICY_API_KEY` | 키 발급 완료, 수집 구현 전 (`youth.py` TODO). 콘텐츠 API 키 `YOUTH_CONTENT_API_KEY`는 예약 |
 
 4개 공공데이터포털 API는 **같은 인증키 하나**(`GOV_API_KEY`)를 씁니다. 신청 현황은 `docs/api-key-status.md`.
 
@@ -149,7 +150,7 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 6. 확인 — 새 대화에서 "staging 현황 알려줘" → `staging_status` 도구가 응답하면 성공.
    안 뜨면 Desktop → 설정 → 개발자에서 gov-data 로그 확인 (대부분 경로 오타 또는 `.env` 없음).
 
-**필요한 키(`.env`)**: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY` (+ 온통청년 승인 후 `YOUTH_API_KEY`)
+**필요한 키(`.env`)**: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년). 웹 키도 같은 `.env`에 있지만 MCP는 무시합니다.
 
 **DB 선행 조건**: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql` 적용 (한 번만, 이미 적용됨)
 
@@ -266,8 +267,7 @@ npm --prefix web install
 npm run dev            # http://localhost:3001
 ```
 
-- 로컬 개발 키: `web/.env.local` (localhost 기준)
-- 운영 환경변수: Vercel 프로젝트 `gov-project` (https://gov.mmiinngg.com) → 사본 `web/.env.vercel.production` ([10장](#10-시크릿-관리--암호화복호화))
+- 키는 루트 `.env` 하나에서 관리합니다. `make env-sync`가 `web/.env.local`(로컬, localhost 주소로 자동 변환)과 Vercel 프로젝트 `gov-project`(운영·미리보기)에 넣어 줍니다 ([10장](#10-환경변수-관리--env-하나로-동기화암호화))
 - `web/lib/db.ts`는 Airtable 시절 한글 키 형태로 UI에 데이터를 넘기는 매퍼를 포함합니다.
 
 **캐시** — 공개 데이터(목록·상세·통계)는 `publicDb()`로 5분 캐시, 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다. 새로 저장한 지원사업은 사이트에 최대 5분 늦게 보입니다.
@@ -290,7 +290,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/
 
 **AI 상담 (`/ask`)** — 회원 전용 채팅. Claude Haiku 5.5 가 `search_programs` 도구로 우리 DB만 검색해 추천하고, 상세 페이지 링크를 붙입니다.
 
-- 키: `ANTHROPIC_API_KEY` (없으면 "준비 중" 화면) — 넣는 곳은 `web/.env.local`(로컬)과 Vercel Production·Preview
+- 키: `ANTHROPIC_API_KEY` (없으면 "준비 중" 화면) — 루트 `.env`에 적고 `make env-sync`
 - 제한: 회원당 하루 20회(`chat_usage` 테이블, `chat_usage_take()`), 질문 500자, 최근 6번 주고받은 대화만 전송
 - 설정값: `web/lib/chat.ts` (모델, 하루 한도, 시스템 프롬프트)
 
@@ -303,65 +303,82 @@ GitHub Actions `.github/workflows/pipeline.yml`도 자동 실행이 꺼져 있�
 
 ---
 
-## 10. 시크릿 관리 — 암호화·복호화
+## 10. 환경변수 관리 — `.env` 하나로 동기화·암호화
 
-실제 키 파일은 **git에 올리지 않습니다.** 대신 아래 파일들을 묶어 **비밀번호로 암호화한 `.env.enc`** 를 커밋해서, 어느 컴퓨터에서든 비밀번호만 알면 복원할 수 있게 합니다.
+**원본은 루트 `.env` 하나뿐입니다.** 여기에만 값을 적고 명령을 치면 나머지는 자동으로 맞춰집니다.
 
-| 파일 | 용도 |
-|---|---|
-| `.env` | gov-data MCP (Supabase, 공공데이터포털 키) |
-| `web/.env.local` | 웹 로컬 개발 (localhost 기준) |
-| `web/.env.vercel.production` | Vercel 운영 환경변수 사본 (`make vercel-pull`로 갱신) |
-
-- 도구: [age](https://github.com/FiloSottile/age) 비밀번호 모드 (무료·오픈소스, 회사 계정·클라우드 키 불필요)
-- **비밀번호는 본인이 정하고 비밀번호 관리자에 보관합니다.** 잊어버리면 `.env.enc`는 복구할 수 없습니다 (이 경우 각 사이트에서 키를 다시 발급받아야 함).
-- 권장: 16자 이상, 단어 4~5개를 이어 붙인 문구
-
-### 준비 (컴퓨터마다 1회)
-
-```bash
-brew install age
+```
+.env  (직접 고치는 유일한 파일 — 수집기 키 + 웹 키 전부)
+  │  make env-sync
+  ├─▶ web/.env.local      로컬 웹(npm run dev)용 자동 생성. 주소 키는 http://localhost:3001 로 바뀜
+  ├─▶ Vercel Production   웹 키만 (수집기 전용 키 제외)
+  └─▶ Vercel Preview      위와 같음, 단 NEXTAUTH_URL 제외 (미리보기 로그인이 운영으로 넘어가지 않게)
+  │  make encrypt
+  └─▶ .env.enc            암호화본 — 이것만 git 에 커밋
 ```
 
-### 키를 바꿨을 때 → 암호화 후 커밋
+### 평소 쓰는 법 (키 추가·변경)
 
 ```bash
-make encrypt        # 비밀번호 2번 입력 → .env.enc 갱신
+vi .env            # 1. 값 적기 (새 키면 알맞은 구역에 줄 추가)
+make env-sync      # 2. web/.env.local 재생성 + Vercel 운영·미리보기에 바뀐 키만 업로드
+make encrypt       # 3. .env.enc 갱신 (비밀번호 2번)
 git add .env.enc && git commit -m "chore: 시크릿 갱신" && git push
 ```
 
-- 내용이 바뀌지 않았으면 `[no-op]`으로 건너뜁니다.
-- 암호화할 때마다 같은 비밀번호를 쓰세요 (다른 비밀번호를 넣으면 그 비밀번호로 바뀝니다).
+- Claude Code 에서는 `! make env-sync`, `! make encrypt` 처럼 앞에 `!`를 붙여 실행합니다.
+- Vercel 환경변수는 **새 배포부터** 적용됩니다. 미리보기는 다음 push, 운영은 main 배포 때 반영됩니다 (바로 하려면 `cd web && vercel redeploy <배포 주소>`).
+- 수집기(MCP) 키를 바꿨다면 Claude Desktop 도 재시작(Cmd+Q)하세요.
 
-### Vercel 운영 환경변수 갱신
+### 명령 모음
 
-Vercel 대시보드에서 값을 바꿨다면 사본도 갱신해 둡니다.
+| 명령 | 하는 일 | Vercel 변경 |
+|---|---|---|
+| `make env-sync` | `web/.env.local` 재생성 + Vercel 운영·미리보기에 **값이 다른 키만** 업로드 | ○ |
+| `make env-check` | `.env`와 Vercel 이 다른 키만 보여줌 (`[same]` `[diff]` `[new]` `[empty]` `[extra]`) | ✕ |
+| `make env-local` | `web/.env.local`만 재생성 | ✕ |
+| `make encrypt` | `.env` → `.env.enc` | ✕ |
+| `make decrypt` | `.env.enc` → `.env` 복원 + `web/.env.local` 자동 생성 | ✕ |
+
+동기화 규칙 (`tools/env_sync.py`)
+
+- 값은 화면에 출력하지 않습니다 (키 이름과 상태만).
+- **수집기 전용 키**(`GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, `YOUTH_CONTENT_API_KEY`)는 Vercel 에 올리지 않습니다.
+- `.env`에서 **값이 빈 키는 올리지 않고**, Vercel 에 있던 값도 지우지 않습니다.
+- **Vercel 에만 있는 키**는 지우지 않고 `[extra]`로 알려만 줍니다. 필요 없으면 `cd web && vercel env rm <이름> <production|preview>`.
+- 주소 키(`NEXTAUTH_URL`, `NEXT_PUBLIC_URL`)는 `.env`에 **운영 주소**로 적습니다. 로컬 파일에만 localhost 로 바뀌어 들어갑니다.
+- 수집기 전용 키를 새로 만들면 `tools/env_sync.py`의 `MCP_ONLY`에 이름을 추가하세요 (안 하면 Vercel 에도 올라갑니다).
+
+### 어떤 파일이 git 에 올라가나
+
+| 파일 | git | 암호화(`.env.enc`)에 포함 | 비고 |
+|---|---|---|---|
+| `.env` | ✕ | **○ (유일)** | 원본. 직접 관리 |
+| `.env.enc` | **○** | — | `.env` 암호화본 |
+| `.env.example` | **○** | ✕ | 키 이름·설명만 (값 없음). 새 키를 만들면 여기도 이름 추가 |
+| `web/.env.local` | ✕ | ✕ | 자동 생성 — 직접 고치지 마세요 (다음 동기화 때 덮어씀) |
+| `.env.enc.sha256` | ✕ | ✕ | 변경 감지용 (내용이 같으면 `make encrypt`가 `[no-op]`) |
+| `*.bak.*` | ✕ | ✕ | `make decrypt`가 덮어쓰기 전에 남기는 백업 (평문 — 확인 후 지우세요) |
+
+### 다른 컴퓨터에서
 
 ```bash
-npm i -g vercel && vercel login   # 처음 1회
-make vercel-pull                  # Vercel Production → web/.env.vercel.production
-make encrypt                      # 그다음 커밋·푸시
-```
-
-- 사본은 **백업·참고용**입니다. 운영 값의 원본은 Vercel이며, 이 파일을 고쳐도 Vercel에 반영되지 않습니다.
-- Vercel 값을 바꾸려면 대시보드 또는 `cd web && vercel env add <이름> production` 사용 후 재배포.
-
-### 다른 컴퓨터에서 → 받아서 복호화
-
-```bash
+brew install age                     # 처음 1회
+npm i -g vercel && vercel login      # 처음 1회 (env-sync·env-check 를 쓸 때만)
 git pull
-make decrypt        # 비밀번호 1번 입력 → .env, web/.env.local, web/.env.vercel.production 생성
+make decrypt                         # 비밀번호 1번 → .env 복원 + web/.env.local 생성
 ```
 
-- 기존 파일과 내용이 다르면 덮어쓰기 전에 `<파일>.bak.<시각>`으로 백업합니다.
-- 비밀번호가 틀리면 `[fail]`만 출력하고 기존 파일은 건드리지 않습니다.
+- `make decrypt`는 **Vercel 을 건드리지 않습니다.** 그 컴퓨터에서 키를 바꿨을 때만 `make env-sync`.
+- 기존 `.env`와 내용이 다르면 덮어쓰기 전에 `.env.bak.<시각>`으로 백업합니다. 비밀번호가 틀리면 `[fail]`만 출력하고 아무것도 바꾸지 않습니다.
+- 두 컴퓨터에서 각각 키를 바꾸면 나중에 `make encrypt` 한 쪽이 이깁니다. 바꾸기 전에 `git pull && make decrypt` 먼저.
 
-### 주의
+### 비밀번호
 
-- `.env`, `web/.env.local`, `web/.env.vercel.production`, `*.bak.*`, `.env.enc.sha256`, `.vercel/`은 `.gitignore`로 제외되어 있습니다. `git status`에 이 파일들이 보이면 커밋하지 마세요.
+- 도구: [age](https://github.com/FiloSottile/age) 비밀번호 모드 (무료·오픈소스, 회사 계정·클라우드 키 불필요)
+- **비밀번호는 본인이 정하고 비밀번호 관리자에 보관합니다.** 잊어버리면 `.env.enc`는 복구할 수 없습니다 (각 사이트에서 키를 다시 발급받아야 함).
+- 암호화할 때마다 같은 비밀번호를 쓰세요 (다른 비밀번호를 넣으면 그 비밀번호로 바뀝니다). 권장: 16자 이상, 단어 4~5개를 이어 붙인 문구.
 - `.env.enc`는 공개돼도 비밀번호 없이는 열 수 없지만, 비밀번호가 약하면 대입 공격에 취약합니다.
-- 웹 운영 환경 키의 원본은 Vercel Environment Variables 입니다.
-- 필요한 키 목록은 `.env.example` 참고.
 
 ---
 

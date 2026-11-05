@@ -222,9 +222,9 @@ def _params(source: str, page: int, rows: int) -> dict:
     if source == "gov24":
         return {"serviceKey": key, "page": page, "perPage": rows, "returnType": "JSON"}
     if source == "youth":
-        youth_key = os.environ.get("YOUTH_API_KEY")
+        youth_key = os.environ.get("YOUTH_POLICY_API_KEY")
         if not youth_key:
-            raise RuntimeError("YOUTH_API_KEY가 필요합니다 (온통청년에서 별도 발급)")
+            raise RuntimeError("YOUTH_POLICY_API_KEY가 필요합니다 (온통청년에서 별도 발급)")
         return {"openApiVlak": youth_key, "pageIndex": page, "display": rows}
     if source == "bizinfo":
         bizinfo_key = os.environ.get("BIZINFO_API_KEY")

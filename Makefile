@@ -6,18 +6,20 @@
 #   make check         lint + typecheck 전부 (push 전 권장)
 #   make install-hooks push 전에 바뀐 부분만 자동 검사 (.githooks/pre-push)
 #
-# 시크릿 관리 (age 비밀번호 방식)
-#   make encrypt     : 시크릿 파일들 -> .env.enc   (키를 바꾼 뒤 git push 전)
-#   make decrypt     : .env.enc -> 시크릿 파일들   (git pull 후)
-#   make vercel-pull : Vercel 운영 환경변수 -> web/.env.vercel.production (vercel login 필요)
+# 환경변수 (루트 .env 하나만 관리, age 비밀번호 방식으로 암호화)
+#   make env-sync  : .env -> web/.env.local 재생성 + Vercel 운영·미리보기에 바뀐 키 업로드
+#   make env-check : .env 와 Vercel 이 다른 키만 보여줌 (업로드 안 함)
+#   make env-local : web/.env.local 만 재생성
+#   make encrypt   : .env -> .env.enc   (키를 바꾼 뒤 git push 전)
+#   make decrypt   : .env.enc -> .env + web/.env.local 자동 생성 (git pull 후, Vercel 은 안 건드림)
 # 비밀번호는 직접 정하고 비밀번호 관리자에 보관. 키 파일·회사 계정 불필요.
 # 필요한 도구: age (brew install age)
 
-SECRET_FILES := .env web/.env.local web/.env.vercel.production
+SECRET_FILES := .env
 ENC_FILE     := .env.enc
 HASH_FILE    := .env.enc.sha256
 
-.PHONY: help encrypt decrypt secrets-check vercel-pull \
+.PHONY: help encrypt decrypt secrets-check env-sync env-check env-local \
         lint typecheck check web-lint web-tsc mcp-lint mcp-format mcp-typecheck install-hooks
 
 NPM ?= npm
@@ -31,10 +33,11 @@ help:
 	@echo "  make mcp-format    MCP 코드 자동 정리 (ruff format + fix)"
 	@echo "  make install-hooks push 전 자동 검사 훅 설치"
 	@echo ""
-	@echo "Secrets (age 비밀번호):"
-	@echo "  make encrypt   $(SECRET_FILES) -> $(ENC_FILE)  (비밀번호 2번 입력)"
-	@echo "  make decrypt   $(ENC_FILE) -> $(SECRET_FILES)  (비밀번호 1번 입력)"
-	@echo "  make vercel-pull  Vercel 운영 환경변수 -> web/.env.vercel.production"
+	@echo "환경변수 (원본은 루트 .env 하나):"
+	@echo "  make env-sync  .env -> web/.env.local + Vercel 운영·미리보기"
+	@echo "  make env-check .env 와 Vercel 차이만 보기"
+	@echo "  make encrypt   .env -> $(ENC_FILE)  (비밀번호 2번 입력)"
+	@echo "  make decrypt   $(ENC_FILE) -> .env + web/.env.local  (비밀번호 1번 입력)"
 
 secrets-check:
 	@command -v age >/dev/null || { echo "age 가 없습니다: brew install age"; exit 1; }
@@ -61,15 +64,18 @@ decrypt: secrets-check
 			bak="$$f.bak.$$(date +%Y%m%d-%H%M%S)"; cp "$$f" "$$bak"; echo "[backup]  기존 $$f -> $$bak"; fi; \
 		mkdir -p "$$(dirname "$$f")"; cp "$$tmp/$$f" "$$f"; chmod 600 "$$f"; echo "[write]   $$f"; \
 	done; \
-	[ -n "$$files" ] || { echo "[fail]    $(ENC_FILE) 안에 파일이 없습니다"; exit 1; }; \
-	hash=$$(cat $$files | shasum -a 256 | cut -d' ' -f1)$$(echo $$files | shasum | cut -c1-8); echo "$$hash" > $(HASH_FILE)
+	[ -n "$$files" ] || { echo "[fail]    $(ENC_FILE) 안에 .env 가 없습니다"; exit 1; }; \
+	hash=$$(cat $$files | shasum -a 256 | cut -d' ' -f1)$$(echo $$files | shasum | cut -c1-8); echo "$$hash" > $(HASH_FILE); \
+	python3 tools/env_sync.py local
 
-vercel-pull:
-	@command -v vercel >/dev/null || { echo "vercel CLI 가 없습니다: npm i -g vercel && vercel login"; exit 1; }
-	@[ -f web/.vercel/project.json ] || (cd web && vercel link --yes --project gov-project)
-	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
-	(cd web && vercel env pull "$$tmp" --environment=production --yes >/dev/null) || { echo "[fail]    vercel env pull 실패"; exit 1; }; \
-	python3 tools/vercel_env_annotate.py "$$tmp" web/.env.vercel.production && chmod 600 web/.env.vercel.production
+env-sync:
+	@python3 tools/env_sync.py push
+
+env-check:
+	@python3 tools/env_sync.py check
+
+env-local:
+	@python3 tools/env_sync.py local
 
 # ── 코드 검사 ────────────────────────────────────────────────────────────────
 lint: web-lint mcp-lint

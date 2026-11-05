@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `bokjiro` | 복지로 | `https://www.bokjiro.go.kr/openapi/rest/welfareServices` | `GOV_API_KEY` as `authKey` |
 | `gov24` | 보조금24 | `https://api.odcloud.kr/api/gov24/v3/serviceList` | `GOV_API_KEY` as `serviceKey` |
-| `youth` | 온통청년 | `https://www.youthcenter.go.kr/opi/youthPlcyList.do` | Separately issued `YOUTH_API_KEY` |
+| `youth` | 온통청년 | `https://www.youthcenter.go.kr/opi/youthPlcyList.do` | Separately issued `YOUTH_POLICY_API_KEY` |
 | `bizinfo` | 기업마당 | `https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do` | Separately issued `BIZINFO_API_KEY` |
 | `kstartup` | K-Startup | `https://apis.data.go.kr/B552735/kisedKstartupService01/getAnnouncementInformation` | `GOV_API_KEY` as `serviceKey` |
 

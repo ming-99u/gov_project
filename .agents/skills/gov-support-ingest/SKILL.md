@@ -11,7 +11,7 @@ Use the project's deterministic collector to turn five official feeds into the `
 
 1. Work from the repository root and read [references/sources-and-schema.md](references/sources-and-schema.md) when changing a source mapping or database field.
 2. Confirm `pipeline/sql/migrations/005_program_sources.sql` has been applied before the first save. If database access is available, inspect the columns; otherwise tell the user exactly which migration remains.
-3. Ensure `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, and all three API keys are available: `GOV_API_KEY`, `YOUTH_API_KEY`, and `BIZINFO_API_KEY`. Never print secret values.
+3. Ensure `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, and all three API keys are available: `GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, and `BIZINFO_API_KEY`. Never print secret values.
 4. Preview first:
 
    ```bash

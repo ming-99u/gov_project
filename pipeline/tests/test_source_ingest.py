@@ -66,10 +66,10 @@ def test_record_key_prefers_stable_source_id_then_url():
 
 def test_site_specific_keys_are_required(monkeypatch):
     monkeypatch.setenv("GOV_API_KEY", "public-data-key")
-    monkeypatch.delenv("YOUTH_API_KEY", raising=False)
+    monkeypatch.delenv("YOUTH_POLICY_API_KEY", raising=False)
     monkeypatch.delenv("BIZINFO_API_KEY", raising=False)
 
-    with pytest.raises(RuntimeError, match="YOUTH_API_KEY"):
+    with pytest.raises(RuntimeError, match="YOUTH_POLICY_API_KEY"):
         _params("youth", 1, 10)
     with pytest.raises(RuntimeError, match="BIZINFO_API_KEY"):
         _params("bizinfo", 1, 10)

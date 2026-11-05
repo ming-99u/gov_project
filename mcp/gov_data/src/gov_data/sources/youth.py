@@ -1,7 +1,7 @@
-"""온통청년 청년정책 (youthcenter.go.kr OpenAPI) — 키 승인 대기 중이라 비활성.
+"""온통청년 청년정책 (youthcenter.go.kr OpenAPI) — 키 발급 완료, 수집 구현 전이라 비활성.
 
 활성화 절차 (docs/api-key-status.md 참고):
-  1. 온통청년 마이페이지 → OPEN API → 청년정책API 승인 확인, 인증키를 .env 의 YOUTH_API_KEY 에 등록
+  1. 온통청년 마이페이지 → OPEN API → 청년정책API 승인 확인, 인증키를 .env 의 YOUTH_POLICY_API_KEY 에 등록 (콘텐츠 API 키는 YOUTH_CONTENT_API_KEY, 미사용)
   2. 승인 안내 문서로 URL·파라미터·응답 필드명을 확인해 아래 TODO 를 채운다
   3. implemented = True 로 바꾸고 collect(source="youth", dry_run=True) 로 미리보기
 공통 정규화·2차 가공·저장 코드는 수정하지 않아도 된다.
@@ -21,16 +21,16 @@ PAGE_SIZE = 100
 class Youth(SourceAdapter):
     name = "youth"
     label = "온통청년 청년정책"
-    env_keys = ("YOUTH_API_KEY",)
+    env_keys = ("YOUTH_POLICY_API_KEY",)
     implemented = False  # TODO: 키 승인·필드 확인 후 True
-    notes = "키 승인 대기. 필드 매핑은 승인 후 실제 응답으로 확정."
+    notes = "키 발급 완료(정책 API). 필드 매핑은 승인 후 실제 응답으로 확정."
 
     def fetch_list(self, page, recruit):
         r = http.get(
             self.name,
             URL,
             {
-                "apiKeyNm": config.require("YOUTH_API_KEY"),  # TODO: 파라미터명 확인
+                "apiKeyNm": config.require("YOUTH_POLICY_API_KEY"),  # TODO: 파라미터명 확인
                 "pageNum": page,
                 "pageSize": PAGE_SIZE,
                 "rtnType": "json",

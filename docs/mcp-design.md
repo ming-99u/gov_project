@@ -59,7 +59,7 @@ gov_project/
 class SourceAdapter:
     name: str                    # "youth"
     label: str                   # "온통청년 청년정책"
-    env_keys: list[str]          # ["YOUTH_API_KEY"] — 없으면 비활성으로 표시
+    env_keys: list[str]          # ["YOUTH_POLICY_API_KEY"] — 없으면 비활성으로 표시
     default_category: str | None # "청년" (규칙 분류 실패 시 기본값)
 
     def fetch_list(self, page: int, since: date | None) -> ListPage: ...
@@ -74,7 +74,7 @@ class SourceAdapter:
 ```
 
 **온통청년 추가 절차** (키 승인 후):
-1. `.env`에 `YOUTH_API_KEY` 추가
+1. `.env`에 `YOUTH_POLICY_API_KEY` 추가
 2. `sources/youth.py`에 위 4개 메서드 구현 (현재 API 주소·파라미터는 승인 후 확인)
 3. `list_sources`에서 활성 확인 → `collect(source="youth", dry_run=true)`로 미리보기
 4. 공통 정규화·2차 가공·저장은 수정 없이 그대로 사용
