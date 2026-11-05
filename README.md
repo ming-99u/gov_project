@@ -326,7 +326,7 @@ make encrypt       # 3. .env.enc 갱신 (비밀번호 2번)
 git add .env.enc && git commit -m "chore: 시크릿 갱신" && git push
 ```
 
-- Claude Code 에서는 `! make env-sync`, `! make encrypt` 처럼 앞에 `!`를 붙여 실행합니다.
+- Claude Code 에서는 `! make env-sync`처럼 앞에 `!`를 붙여 실행할 수 있습니다. 단 **`make encrypt`·`make decrypt`는 비밀번호를 입력해야 해서 별도 터미널 창에서** 실행하세요 (`!`로 하면 `/dev/tty is not available` 오류).
 - Vercel 환경변수는 **새 배포부터** 적용됩니다. 미리보기는 다음 push, 운영은 main 배포 때 반영됩니다 (바로 하려면 `cd web && vercel redeploy <배포 주소>`).
 - 수집기(MCP) 키를 바꿨다면 Claude Desktop 도 재시작(Cmd+Q)하세요.
 
