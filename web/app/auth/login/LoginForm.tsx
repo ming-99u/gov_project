@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeRedirect } from "@/lib/safe-url";
 import Link from "next/link";
 import SocialButtons from "@/components/SocialButtons";
 import type { ProviderId } from "@/lib/oauth-providers";
@@ -15,16 +16,11 @@ const inputClass = `
 `.trim();
 
 /** 동일 오리진 상대경로만 허용 — 외부 URL 리디렉션(Open Redirect) 방지 */
-function sanitizeCallbackUrl(raw: string | null): string {
-  if (!raw) return "/";
-  // /로 시작하되 //로 시작하지 않는 상대경로만 허용
-  return /^\/(?!\/)/.test(raw) ? raw : "/";
-}
 
 export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = sanitizeCallbackUrl(searchParams.get("callbackUrl"));
+  const callbackUrl = safeRedirect(searchParams.get("callbackUrl"));
 
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");

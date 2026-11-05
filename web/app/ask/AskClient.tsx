@@ -35,10 +35,29 @@ export default function AskClient() {
   const logRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true); // 사용자가 위로 올려 읽는 중이면 자동으로 내리지 않는다
 
+  // 메인 검색창(AI 모드)에서 넘어온 질문 — /ask?q=…
+  const [pendingQ, setPendingQ] = useState("");
+  useEffect(() => {
+    setPendingQ((new URLSearchParams(window.location.search).get("q") || "").trim().slice(0, MAX));
+  }, []);
+
   useEffect(() => {
     if (authStatus === "loading") return;
     fetch("/api/chat").then((r) => r.json()).then(setStatus).catch(() => setStatus({ enabled: false }));
   }, [authStatus]);
+
+  // 쓸 수 있는 상태면 바로 보내고, 횟수를 다 썼으면 입력칸에만 넣는다.
+  // 로그인 전이면 주소의 q 를 남겨 로그인 후 돌아와서 이어 보낸다. 보낸 뒤엔 주소에서 지워 새로고침해도 다시 안 보낸다.
+  useEffect(() => {
+    if (!pendingQ || !status?.enabled || !status.loggedIn || authStatus !== "authenticated") return;
+    const q = pendingQ;
+    setPendingQ("");
+    window.history.replaceState(null, "", "/ask");
+    if (status.remaining === 0) setInput(q);
+    else void send(q);
+    // send 는 매 렌더 새로 만들어지지만 한 번만 실행되면 된다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingQ, status, authStatus]);
 
   // 대화창 안에서만 스크롤 — 페이지 전체는 움직이지 않는다
   useEffect(() => {
@@ -108,12 +127,14 @@ export default function AskClient() {
     );
   }
   if (authStatus !== "authenticated" || !status.loggedIn) {
+    // 로그인 후 쓰던 질문을 이어서 보내도록 돌아올 주소에 q 를 담는다
+    const back = encodeURIComponent(pendingQ ? `/ask?q=${encodeURIComponent(pendingQ)}` : "/ask");
     return (
       <Shell>
         <Card title="회원 전용 기능이에요" body="로그인하면 내 상황을 말하고 받을 수 있는 지원사업을 물어볼 수 있어요. 가입은 1분이면 돼요.">
           <div className="flex gap-2">
-            <Link href="/auth/login?callbackUrl=/ask" className="btn btn-primary">로그인</Link>
-            <Link href="/auth/signup?callbackUrl=/ask" className="btn btn-secondary">가입하기</Link>
+            <Link href={`/auth/login?callbackUrl=${back}`} className="btn btn-primary">로그인</Link>
+            <Link href={`/auth/signup?callbackUrl=${back}`} className="btn btn-secondary">가입하기</Link>
           </div>
         </Card>
       </Shell>

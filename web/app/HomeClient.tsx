@@ -44,6 +44,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const [next, setNext] = useState<string | undefined>(initial?.next);
   const initialUsed = useRef(!initial);
   const [search, setSearch] = useState(params.get("q") || "");
+  // 검색창 모드 — 기본은 키워드 검색, AI 모드면 보낼 때 AI 상담 화면으로 넘어간다
+  const [searchMode, setSearchMode] = useState<"search" | "ai">("search");
+  const [aiQuestion, setAiQuestion] = useState("");
   const [stats, setStats] = useState<ProgramStats | null>(initial?.stats ?? null);
   const explicitRegion = params.has("region") || params.get("all") === "1";
   const region = explicitRegion ? normalizeSido(params.get("region") || "") || "" : defaultRegion.region;
@@ -122,18 +125,37 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     setMapOpen(false);
   }
 
+  /** AI 모드 검색 → AI 상담 화면으로 넘어가 그 질문을 바로 보낸다 */
+  function askAi(text: string) {
+    const q = text.trim().slice(0, 500);
+    if (q) router.push(`/ask?q=${encodeURIComponent(q)}`);
+  }
+
   return <main className="home-shell">
     <section className="home-hero">
       <div className="hero-copy">
         <span className="hero-kicker"><span /> 나에게 가까운 지원, 더 쉽게</span>
         <h1>몰라서 놓치는 혜택,<br /><span>이제 없도록.</span></h1>
         <p>흩어져 있던 정부 지원을 한곳에.<br className="sm:hidden" /> 내 지역부터, 내 상황에 맞게 찾아보세요.</p>
-        <form className="hero-search" onSubmit={e => {e.preventDefault(); update({q: search.trim()});}}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
-          <button type="submit">검색 <span aria-hidden="true">↗</span></button>
-        </form>
-        <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}<Link href="/ask" className="ask-entry">✦ AI에게 물어보기</Link></div>
+        <div className="search-mode" role="tablist" aria-label="검색 방식">
+          <button type="button" role="tab" aria-selected={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
+          <button type="button" role="tab" aria-selected={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기</button>
+        </div>
+        {searchMode === "search" ? <>
+          <form className="hero-search" onSubmit={e => {e.preventDefault(); update({q: search.trim()});}}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
+            <button type="submit">검색 <span aria-hidden="true">↗</span></button>
+          </form>
+          <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}</div>
+        </> : <>
+          <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
+            <span className="ai-spark" aria-hidden="true">✦</span>
+            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 경남 30대 부부, 출산 지원 있어요?" autoFocus />
+            <button type="submit" disabled={!aiQuestion.trim()}>물어보기 <span aria-hidden="true">↗</span></button>
+          </form>
+          <div className="search-suggestions"><span>이렇게 물어보세요</span>{["서울 20대 월세 지원 알려줘", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
+        </>}
       </div>
       <Link href="/me" className="hero-personal">
         <span className="personal-label">나를 위한 지원 찾기 <span>↗</span></span>

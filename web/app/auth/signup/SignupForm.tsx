@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { safeRedirect } from "@/lib/safe-url";
 import Link from "next/link";
 import SocialButtons from "@/components/SocialButtons";
 import type { ProviderId } from "@/lib/oauth-providers";
@@ -16,6 +17,8 @@ const inputClass = `
 
 export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   const router = useRouter();
+  // 가입 전에 있던 화면 (예: AI 상담에서 가입하러 옴) — 환영 창 "나중에 하기"가 여기로 돌려보낸다
+  const next = safeRedirect(useSearchParams().get("callbackUrl"));
   const [form, setForm] = useState({ email: "", name: "", password: "", passwordConfirm: "", phone: "" });
   const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
@@ -44,7 +47,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
     }
 
     await signIn("credentials", { email: form.email, password: form.password, redirect: false });
-    router.push("/mypage?welcome=true");
+    router.push(`/mypage?welcome=true${next !== "/" ? `&next=${encodeURIComponent(next)}` : ""}`);
   };
 
   return (

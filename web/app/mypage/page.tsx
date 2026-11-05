@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import BookmarkList from "@/components/BookmarkList";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { safeRedirect } from "@/lib/safe-url";
 import { CATEGORIES, CATEGORY_COLORS } from "@/lib/constants";
 
 interface AlertSetting {
@@ -29,10 +30,16 @@ export default function MyPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
+  const [afterWelcome, setAfterWelcome] = useState("/");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("welcome") === "true") setShowWelcome(true);
+    if (params.get("welcome") === "true") {
+      setShowWelcome(true);
+      setAfterWelcome(safeRedirect(params.get("next")));
+      // 새로고침해도 환영 창이 다시 뜨지 않게 주소에서 지운다
+      window.history.replaceState(null, "", "/mypage");
+    }
   }, []);
 
   useEffect(() => {
@@ -115,7 +122,7 @@ export default function MyPage() {
               ))}
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setShowWelcome(false)}
+              <button onClick={() => { setShowWelcome(false); router.push(afterWelcome); }}
                 className="flex-1 py-2.5 rounded-xl text-sm text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] hover:bg-[var(--bg)] transition-all">
                 나중에 하기
               </button>
