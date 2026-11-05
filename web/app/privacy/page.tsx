@@ -129,7 +129,7 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td>Google LLC (미국)</td>
-              <td>광고 제공(애드센스), 구글 로그인</td>
+              <td>광고 제공(애드센스), 구글 로그인{process.env.NEXT_PUBLIC_GA_ID ? ", 방문 통계(애널리틱스)" : ""}</td>
               <td>쿠키·광고 식별자, 구글 계정 식별값</td>
             </tr>
             <tr>
@@ -175,6 +175,13 @@ export default function PrivacyPage() {
           맞춤 광고를 원하지 않으면 <a href="https://adssettings.google.com" {...ext}>Google 광고 설정</a>에서 끌 수 있어요. 다른
           제3자 업체의 맞춤 광고 쿠키는 <a href="https://www.aboutads.info/choices" {...ext}>aboutads.info</a>에서 끌 수 있어요.
         </li>
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <li>
+            어떤 페이지가 많이 읽히는지 알아보려고 <strong>Google 애널리틱스</strong>를 써요. 쿠키로 방문 페이지·머문 시간·기기 정보를
+            개인을 알아볼 수 없는 통계로 모아요.{" "}
+            <a href="https://tools.google.com/dlpage/gaoptout?hl=ko" {...ext}>Google 애널리틱스 차단 브라우저 부가 기능</a>으로 끌 수 있어요.
+          </li>
+        )}
         <li>
           브라우저 설정에서 쿠키를 모두 막을 수도 있어요. 다만 그러면 로그인을 유지할 수 없어요.
         </li>

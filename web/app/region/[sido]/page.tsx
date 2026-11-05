@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -6,7 +7,10 @@ import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
 import { isThinListing } from "@/lib/ad-policy";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
-import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db";
+import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByDistrict } from "@/lib/db";
+import { sigunguListFor } from "@/lib/sigungu";
+import { normalizeSido } from "@/lib/regions";
+import AlertCta from "@/components/AlertCta";
 import { CATEGORIES } from "@/lib/constants";
 import { SITE_URL } from "@/lib/site";
 
@@ -73,6 +77,10 @@ export default async function RegionPage({
 
   const otherRegions = SIDO_LIST.filter((s) => s !== sido);
 
+  // 시·군·구 허브 — 전용 사업이 있는 곳을 앞에
+  const districtCounts = (await countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)))[normalizeSido(sido) ?? sido] ?? {};
+  const sigungus = [...sigunguListFor(sido)].sort((a, b) => (districtCounts[b] ?? 0) - (districtCounts[a] ?? 0));
+
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       {/* 보이는 목록이 얇으면 광고를 거둔다 (lib/ad-policy.ts) */}
@@ -114,18 +122,41 @@ export default async function RegionPage({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {programs.map((rec, i) => (
-              <>
-                <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+              <Fragment key={rec.id}>
+                <ProgramCard data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
                 {/* 모바일: 4번째마다, 데스크탑: 9번째마다 광고 */}
                 {(i + 1) % 9 === 0 && (
-                  <div key={`ad-${i}`} className="col-span-full">
+                  <div className="col-span-full">
                     <AdGate surface="grid" slot="grid" />
                   </div>
                 )}
-              </>
+              </Fragment>
             ))}
           </div>
         )}
+
+        {/* 시·군·구별 허브 */}
+        {sigungus.length > 1 && (
+          <section className="mt-12 pt-8 border-t border-[var(--border)]">
+            <h2 className="text-sm font-semibold text-[var(--text-muted)] mb-3">{sido} 시·군·구별 지원사업</h2>
+            <div className="flex flex-wrap gap-2">
+              {sigungus.map((s) => (
+                <Link
+                  key={s}
+                  href={`/region/${encodeURIComponent(sido)}/${encodeURIComponent(s)}`}
+                  className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors bg-white"
+                >
+                  {s}
+                  {districtCounts[s] ? <span className="ml-1 font-semibold text-[#3569e8]">{districtCounts[s]}</span> : null}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="mt-10">
+          <AlertCta topic={sido} />
+        </div>
 
         {/* 다른 지역 링크 */}
         <div className="mt-12 pt-8 border-t border-[var(--border)]">

@@ -6,7 +6,9 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, publicDb, sanitizeSearchTerm } from "./supabase";
-import { SIDO_ALIASES, regionalScope } from "./regions";
+import { SIDO_ALIASES, normalizeSido, regionalScope } from "./regions";
+import { districtAliases, sigunguListFor } from "./sigungu";
+import { daysUntil, deadlineEnd } from "./deadline";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 const VISIBLE_STATUS = ["published", "draft"];
@@ -598,4 +600,88 @@ export async function deleteMember(memberId: string): Promise<void> {
   if (alertErr) throw new Error(`alert_settings 삭제 실패: ${alertErr.message}`);
   const { error } = await db().from("members").delete().eq("id", memberId);
   if (error) throw new Error(`members 삭제 실패: ${error.message}`);
+}
+
+// ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
+
+const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,created_at`;
+type HubRow = ProgramRow & { application_end?: string | null; created_at?: string | null };
+
+/** 마감이 가까운 순 — 날짜가 있는 사업 먼저, 상시·날짜 없음은 뒤로 */
+function byDeadline(rows: HubRow[]): HubRow[] {
+  const end = (r: HubRow) => deadlineEnd(r.application_end, r.deadline) ?? "9999-12-31";
+  return [...rows].sort((a, b) => end(a).localeCompare(end(b)));
+}
+
+/**
+ * 시·군·구 허브 — 그 시군구 전용 사업(local)과 시도 전체 사업(sidoWide)을 마감 순으로.
+ * 마감이 지난 사업은 뺀다.
+ */
+export async function listProgramsBySigungu(
+  sido: string,
+  sigungu: string
+): Promise<{ local: ProgramRecord[]; sidoWide: ProgramRecord[] }> {
+  const regions = SIDO_ALIASES[normalizeSido(sido) ?? sido] ?? [sido];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("region", regions)
+    .in("status", VISIBLE_STATUS)
+    .limit(500);
+  if (error) throw new Error(`시군구 programs 조회 실패: ${error.message}`);
+  const names = new Set(districtAliases(sigungu));
+  const open = byDeadline((data ?? []) as unknown as HubRow[]).filter((r) => {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    return !end || daysUntil(end) >= 0;
+  });
+  return {
+    local: open.filter((r) => r.district && names.has(r.district.trim())).map(toProgramRecord),
+    sidoWide: open.filter((r) => !r.district || !r.district.trim()).map(toProgramRecord),
+  };
+}
+
+/**
+ * 시도별 시군구 전용 사업 수 — { 경남: { 의령군: 1, "": 3 } }. 표기("고성")는 목록 이름("고성군")으로 맞춘다.
+ * 빈 키("")는 시군구 없이 시도 전체 대상인 사업 수.
+ */
+export async function countProgramsByDistrict(): Promise<Record<string, Record<string, number>>> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("region,district")
+    .in("status", VISIBLE_STATUS)
+    .limit(5000);
+  if (error) return {};
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of (data ?? []) as { region: string | null; district: string | null }[]) {
+    const sido = r.region ? normalizeSido(r.region) : null;
+    const d = (r.district ?? "").trim();
+    if (!sido || sido === "전국") continue;
+    const name = d ? sigunguListFor(sido).find((s) => districtAliases(s).includes(d)) : "";
+    if (name === undefined) continue;
+    (out[sido] ??= {})[name] = (out[sido][name] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** 새로 올라온 사업(최근 days 일)과 마감 임박 사업(days 일 이내) */
+export async function listLatestAndClosing(days = 7): Promise<{ fresh: ProgramRecord[]; closing: (ProgramRecord & { dday: number })[] }> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
+  const rows = (data ?? []) as unknown as HubRow[];
+  const cutoff = Date.now() - days * 864e5;
+  const fresh = rows.filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff).slice(0, 30).map(toProgramRecord);
+  const closing = byDeadline(rows)
+    .map((r) => {
+      const end = deadlineEnd(r.application_end, r.deadline);
+      return { r, dday: end ? daysUntil(end) : null };
+    })
+    .filter((x): x is { r: HubRow; dday: number } => x.dday !== null && x.dday >= 0 && x.dday <= days)
+    .slice(0, 30)
+    .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
+  return { fresh, closing };
 }

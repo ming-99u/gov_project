@@ -10,6 +10,7 @@ import ProgramCard from "@/components/ProgramCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
+import AlertCta from "@/components/AlertCta";
 import { isThinListing } from "@/lib/ad-policy";
 import { listProgramsByCategory } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -156,6 +157,10 @@ export default async function CategoryPage({ params }: { params: { slug: string 
           ))}
         </div>
       )}
+
+      <div className="mt-10">
+        <AlertCta topic={page.label} />
+      </div>
 
       {/* 지역별로 보기 */}
       <section className="mt-12 border-t border-[var(--border)] pt-8">

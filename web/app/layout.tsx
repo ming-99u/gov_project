@@ -9,6 +9,7 @@ import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
 import NotOfficialNotice from "@/components/NotOfficialNotice";
+import Analytics from "@/components/Analytics";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -66,6 +67,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
+  const gaId = process.env.NEXT_PUBLIC_GA_ID;
 
   return (
     <html lang="ko" suppressHydrationWarning>
@@ -87,6 +89,8 @@ export default function RootLayout({
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
         <SessionProvider>
           <RouteTracker />
+          {/* 페이지 유형별 측정 (GA4 ID 가 있을 때만) */}
+          {gaId && <Analytics gaId={gaId} />}
         <BookmarkProvider>
           {/* 내비게이션 */}
           <NavBar />
@@ -138,6 +142,11 @@ export default function RootLayout({
                 <div>
                   <h3 className="eyebrow mb-3.5">카테고리</h3>
                   <ul className="space-y-2">
+                    <li>
+                      <Link href="/latest" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                        이번 주 새 지원·마감 임박
+                      </Link>
+                    </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
                         <Link

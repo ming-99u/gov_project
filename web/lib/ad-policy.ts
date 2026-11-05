@@ -65,7 +65,7 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   if (pathname.startsWith("/calculator/")) return ["in-article", "side", "footer"];
 
   // ── 목록 ──────────────────────────────────────────────
-  if (pathname === "/" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];
+  if (pathname === "/" || pathname === "/latest" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];
 
   return ["footer"];
 }

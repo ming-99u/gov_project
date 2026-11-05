@@ -11,6 +11,7 @@ import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText
 import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
+import AlertCta from "@/components/AlertCta";
 import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
@@ -472,6 +473,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 )}
               </section>
             )}
+
+            <AlertCta topic={catPage ? catPage.label : "비슷한"} />
           </article>
 
           {/* ── 오른쪽: 신청 정보 카드 (광고 없음) ── */}
