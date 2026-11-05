@@ -8,8 +8,8 @@ import { listProgramsByRegion, countProgramsByCategoryInRegion } from "@/lib/db"
 import { CATEGORIES } from "@/lib/constants";
 import { SITE_URL } from "@/lib/site";
 
-// DB 조회가 no-store 라 요청마다 새로 그린다 (정적 생성 후 런타임 갱신 시 static→dynamic 오류 방지)
-export const dynamic = "force-dynamic";
+// ?cat= 을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
+export const revalidate = 300;
 
 const SIDO_LIST = [
   "서울", "경기", "부산", "인천", "대구", "광주", "대전",

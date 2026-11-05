@@ -10,6 +10,7 @@ import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
 import { normalizeSido, VALID_REGIONS } from "@/lib/regions";
 import { CATEGORIES } from "@/lib/constants";
 
+// 주소 조건(?cat=, ?q=)을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
 export const dynamic = "force-dynamic";
 
 type SP = Record<string, string | string[] | undefined>;

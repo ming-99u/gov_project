@@ -2,7 +2,7 @@ import { listProgramsForLlms } from "@/lib/db";
 import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plainText } from "@/lib/site";
 
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)
-export const dynamic = "force-dynamic"; // DB 조회 no-store — 응답 Cache-Control 로 CDN 1시간 캐시
+export const revalidate = 3600; // 1시간마다 새로 만듦
 
 
 export async function GET() {

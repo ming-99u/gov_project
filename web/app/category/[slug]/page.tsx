@@ -13,8 +13,13 @@ import { listProgramsByCategory } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { normalizeSido } from "@/lib/regions";
 
-// DB 조회가 no-store 라 요청마다 새로 그린다
-export const dynamic = "force-dynamic";
+// 5분마다 새로 만들고 그 사이에는 만들어 둔 페이지를 보낸다 (DB 조회도 5분 캐시)
+export const revalidate = 300;
+
+// 6개 분야는 빌드 때 미리 만든다 (없으면 Next 14 가 매 요청 새로 그리는 페이지로 취급)
+export function generateStaticParams() {
+  return CATEGORY_PAGES.map((c) => ({ slug: c.slug }));
+}
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const page = categoryPageBySlug(params.slug);

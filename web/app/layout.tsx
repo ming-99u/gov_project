@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SessionProvider } from "next-auth/react";
-import { auth } from "@/lib/auth";
 import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -58,12 +57,11 @@ const SITE_JSON_LD = {
   ],
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
 
   return (
@@ -83,7 +81,8 @@ export default async function RootLayout({
         )}
       </head>
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
-        <SessionProvider session={session}>
+        {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
+        <SessionProvider>
           {/* 내비게이션 */}
           <NavBar />
 
@@ -131,20 +130,13 @@ export default async function RootLayout({
                 <div>
                   <h3 className="eyebrow mb-3.5">카테고리</h3>
                   <ul className="space-y-2">
-                    {[
-                      { name: "출산 지원사업", cat: "출산" },
-                      { name: "육아 지원사업", cat: "육아" },
-                      { name: "청년 지원사업", cat: "청년" },
-                      { name: "주거 지원사업", cat: "주거" },
-                      { name: "창업 지원사업", cat: "창업" },
-                      { name: "기타복지 지원사업", cat: "기타복지" },
-                    ].map((item) => (
-                      <li key={item.cat}>
+                    {CATEGORY_PAGES.map((c) => (
+                      <li key={c.slug}>
                         <Link
-                          href={`/?cat=${encodeURIComponent(item.cat)}&all=1`}
+                          href={`/category/${c.slug}`}
                           className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
                         >
-                          {item.name}
+                          {c.label} 지원사업
                         </Link>
                       </li>
                     ))}

@@ -9,7 +9,12 @@ import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, metaDescription, plainText } from "@/lib/site";
 
-export const revalidate = 3600;
+export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
+
+// 빌드 때는 만들지 않고 처음 요청될 때 만들어 캐시한다. 빈 배열이어야 Next 14 가 캐시 페이지(ISR)로 취급한다.
+export function generateStaticParams() {
+  return [];
+}
 
 const SOURCE_LABEL: Record<string, string> = {
   bokjiro_local: "복지로 (지자체 복지서비스)",

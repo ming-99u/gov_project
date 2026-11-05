@@ -5,7 +5,7 @@
  * UI 컴포넌트는 아직 Airtable 시절의 한글 키({ id, fields: { 사업명 ... } })를 기대합니다.
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
-import { db, sanitizeSearchTerm } from "./supabase";
+import { db, publicDb, sanitizeSearchTerm } from "./supabase";
 import { SIDO_ALIASES, regionalScope } from "./regions";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
@@ -163,7 +163,7 @@ export async function listPrograms(
   const pageSize = Math.min(params.pageSize ?? 30, 100);
   const from = Math.max(parseInt(params.offset || "0", 10) || 0, 0);
 
-  let query = db()
+  let query = publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .in("status", VISIBLE_STATUS);
@@ -205,7 +205,7 @@ export async function listPrograms(
 }
 
 export async function findProgramBySlug(slug: string): Promise<ProgramRow | null> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("*")
     .eq("slug", slug)
@@ -221,7 +221,7 @@ export async function listRelatedPrograms(
   excludeSlug: string,
   limit = 4
 ): Promise<ProgramRecord[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .eq("category", category)
@@ -237,7 +237,7 @@ export async function listProgramsByRegion(
   category: string | null,
   limit = 50
 ): Promise<ProgramRecord[]> {
-  let query = db()
+  let query = publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .in("region", SIDO_ALIASES[sido] ?? [sido])
@@ -251,7 +251,7 @@ export async function listProgramsByRegion(
 
 /** 분야 페이지 목록 — 마감 임박·최신 순 */
 export async function listProgramsByCategory(category: string, limit = 100): Promise<ProgramRecord[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .eq("category", category)
@@ -266,7 +266,7 @@ export async function listProgramsByCategory(category: string, limit = 100): Pro
 export async function countProgramsByCategoryInRegion(
   sido: string
 ): Promise<Record<string, number>> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("category")
     .in("region", SIDO_ALIASES[sido] ?? [sido])
@@ -291,7 +291,7 @@ export interface StatRow {
 }
 
 export async function fetchProgramStats(): Promise<StatRow[]> {
-  const { data, error } = await db().rpc("program_stats");
+  const { data, error } = await publicDb().rpc("program_stats");
   if (error) throw new Error(`program_stats RPC 실패: ${error.message}`);
   return (data ?? []) as StatRow[];
 }
@@ -299,7 +299,7 @@ export async function fetchProgramStats(): Promise<StatRow[]> {
 // ── blog_posts 조회 ─────────────────────────────────────────
 
 export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("blog_posts")
     .select("*")
     .eq("slug", slug)
@@ -313,7 +313,7 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
 export async function listProgramsForLlms(limit = 300): Promise<
   { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[]
 > {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("name,slug,category,region,district,summary")
     .in("status", VISIBLE_STATUS)
@@ -326,7 +326,7 @@ export async function listProgramsForLlms(limit = 300): Promise<
 
 /** 사이트맵용 — 공개 중인 지원사업 slug·갱신일 */
 export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("slug,collected_at,source_updated_at,created_at")
     .in("status", VISIBLE_STATUS)
@@ -340,7 +340,7 @@ export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: st
 export async function listPublishedPosts(
   limit = 1000
 ): Promise<{ slug: string | null; published_at: string | null }[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("blog_posts")
     .select("slug,published_at")
     .eq("status", "published")
