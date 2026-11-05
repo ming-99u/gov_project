@@ -1,0 +1,215 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import LegalPage, { ContactEmail } from "@/components/LegalPage";
+import { OPERATOR, POLICY_EFFECTIVE_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
+
+const TITLE = "개인정보처리방침";
+const DESCRIPTION =
+  "복지알리미가 어떤 개인정보를 왜 받고 얼마나 보관하는지, 광고 쿠키를 어떻게 쓰는지, 내 정보를 보거나 지우려면 어떻게 하는지 안내해요.";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESCRIPTION,
+  alternates: { canonical: `${SITE_URL}/privacy` },
+  openGraph: { title: `${TITLE} | ${SITE_NAME}`, description: DESCRIPTION, url: `${SITE_URL}/privacy`, siteName: SITE_NAME },
+};
+
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage
+      path="/privacy"
+      title={TITLE}
+      updated={POLICY_EFFECTIVE_DATE}
+      lead={`${OPERATOR.name}(이하 "운영자")는 복지알리미(${SITE_URL.replace(/^https?:\/\//, "")}, 이하 "서비스") 이용자의 개인정보를 「개인정보 보호법」에 따라 처리하고, 아래와 같이 안내해요.`}
+    >
+      <h2>1. 받는 개인정보와 이유</h2>
+      <p>회원가입 없이도 지원사업 보기·검색·계산기는 모두 쓸 수 있어요. 아래 정보는 해당 기능을 쓸 때만 받아요.</p>
+      <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>언제</th>
+              <th>받는 항목</th>
+              <th>왜</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>이메일로 가입</td>
+              <td>(필수) 이메일, 비밀번호(복원할 수 없게 암호화해 저장), 이름</td>
+              <td>회원 식별, 로그인</td>
+            </tr>
+            <tr>
+              <td>카카오·네이버·구글로 가입</td>
+              <td>(필수) 각 서비스가 주는 회원 식별값, 이메일, 이름(닉네임)</td>
+              <td>회원 식별, 로그인</td>
+            </tr>
+            <tr>
+              <td>맞춤 조건 저장</td>
+              <td>
+                (선택) 출생연도, 가구원 수, 월 소득, 사는 지역(시·도, 시·군·구), 해당 조건(예: 한부모, 다자녀, 장애,
+                기초생활수급 등)
+              </td>
+              <td>조건에 맞는 지원사업 추천, 새 지원 알림 대상 선정</td>
+            </tr>
+            <tr>
+              <td>찜·알림 사용</td>
+              <td>(선택) 찜한 사업, 이메일 알림 수신 여부, 브라우저 알림 구독 정보, 알림 보낸 기록</td>
+              <td>찜 목록 보관, 알림 발송, 같은 알림 중복 방지</td>
+            </tr>
+            <tr>
+              <td>AI에게 물어보기</td>
+              <td>입력한 질문, 하루 이용 횟수(회원)</td>
+              <td>답변 생성, 남용 방지. 질문 내용은 답변 생성에만 쓰고 서비스에 따로 저장하지 않아요</td>
+            </tr>
+            <tr>
+              <td>서비스 이용 중 자동으로</td>
+              <td>접속 IP, 브라우저 종류, 접속 일시, 방문 기록, 쿠키</td>
+              <td>로그인 유지, 보안·부정 이용 방지, 광고 제공(6항)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        &lsquo;장애&rsquo; 같은 건강 관련 조건은 민감한 정보라서, 직접 고른 경우에만 저장하고 지원사업을 골라 주는 데만 써요. 입력하지
+        않아도 서비스를 쓰는 데 문제가 없어요.
+      </p>
+      <p>
+        로그인하지 않고 쓴 찜 목록·맞춤 조건·최근 고른 지역은 운영자 서버가 아니라 <strong>이용자 브라우저 저장소에만</strong> 남아요.
+        브라우저 데이터를 지우면 함께 사라져요.
+      </p>
+
+      <h2>2. 보관 기간</h2>
+      <ul>
+        <li>회원 정보·맞춤 조건·찜·알림 설정: 회원 탈퇴 때까지. 탈퇴하면 바로 지워요.</li>
+        <li>알림 보낸 기록·AI 이용 횟수: 회원 탈퇴 때 함께 지워요.</li>
+        <li>접속 기록: 「통신비밀보호법」에 따라 3개월.</li>
+      </ul>
+
+      <h2>3. 다른 곳에 주는 경우</h2>
+      <p>
+        운영자는 이용자의 개인정보를 다른 회사나 기관에 <strong>제공하지 않아요.</strong> 법령에 따라 수사기관 등이 정해진 절차로
+        요구하는 경우만 예외예요.
+      </p>
+
+      <h2>4. 처리를 맡기는 곳 (위탁·국외 이전)</h2>
+      <p>서비스를 운영하려고 아래 회사에 일부 처리를 맡겨요. 이 회사들은 해외에 서버를 둘 수 있어요.</p>
+      <div className="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>회사</th>
+              <th>맡기는 일</th>
+              <th>넘어가는 정보</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Vercel Inc. (미국)</td>
+              <td>웹사이트 호스팅</td>
+              <td>접속 기록</td>
+            </tr>
+            <tr>
+              <td>Supabase Inc. (미국)</td>
+              <td>데이터베이스 보관</td>
+              <td>1항의 회원·조건·찜·알림 정보</td>
+            </tr>
+            <tr>
+              <td>Resend Inc. (미국)</td>
+              <td>알림 이메일 발송</td>
+              <td>이메일 주소, 알림 내용</td>
+            </tr>
+            <tr>
+              <td>Anthropic PBC (미국)</td>
+              <td>AI 답변 생성</td>
+              <td>입력한 질문</td>
+            </tr>
+            <tr>
+              <td>Google LLC (미국)</td>
+              <td>광고 제공(애드센스), 구글 로그인</td>
+              <td>쿠키·광고 식별자, 구글 계정 식별값</td>
+            </tr>
+            <tr>
+              <td>카카오, 네이버</td>
+              <td>소셜 로그인</td>
+              <td>각 서비스 회원 식별값</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>정보는 서비스 이용 중 네트워크로 전송되고, 보관 기간은 2항과 같아요. 국외 이전을 원하지 않으면 회원가입을 하지 않거나 탈퇴하면 돼요.</p>
+
+      <h2>5. 내 정보 보기·고치기·지우기</h2>
+      <ul>
+        <li>
+          맞춤 조건과 알림 설정은 로그인 후 <Link href="/me">내 조건</Link>·<Link href="/mypage">찜·알림</Link>에서 직접 보고 고칠 수 있어요.
+        </li>
+        <li>
+          개인정보 열람·정정·삭제·처리 정지, 회원 탈퇴는 아래 보호책임자 이메일로 요청해 주세요. 본인 확인 후 10일 안에 처리해요.
+        </li>
+        <li>만 14세 미만 아동의 개인정보는 법정대리인이 대신 요청할 수 있어요.</li>
+      </ul>
+
+      <h2>6. 쿠키와 광고</h2>
+      <p>
+        서비스는 로그인 상태를 유지하려고 쿠키를 써요. 또 운영비를 마련하려고 <strong>Google 애드센스</strong> 광고를 보여 줘요.
+      </p>
+      <ul>
+        <li>
+          Google을 포함한 제3자 광고 업체는 쿠키를 써서 이용자가 이 사이트나 다른 사이트를 방문한 기록을 바탕으로 광고를 보여 줄 수
+          있어요.
+        </li>
+        <li>
+          Google은 광고 쿠키를 써서, Google과 파트너가 이 사이트·다른 사이트 방문 기록에 맞는 광고를 보여 줄 수 있게 해요. 자세한
+          내용은{" "}
+          <a href="https://policies.google.com/technologies/ads?hl=ko" {...ext}>Google 광고 정책</a>에서 볼 수 있어요.
+        </li>
+        <li>
+          맞춤 광고를 원하지 않으면 <a href="https://adssettings.google.com" {...ext}>Google 광고 설정</a>에서 끌 수 있어요. 다른
+          제3자 업체의 맞춤 광고 쿠키는 <a href="https://www.aboutads.info/choices" {...ext}>aboutads.info</a>에서 끌 수 있어요.
+        </li>
+        <li>
+          브라우저 설정에서 쿠키를 모두 막을 수도 있어요. 다만 그러면 로그인을 유지할 수 없어요.
+        </li>
+      </ul>
+
+      <h2>7. 파기 방법</h2>
+      <p>보관 기간이 끝나거나 처리 목적을 이루면 데이터베이스에서 다시 살릴 수 없게 지워요. 종이로 출력한 개인정보는 없어요.</p>
+
+      <h2>8. 안전하게 지키는 방법</h2>
+      <ul>
+        <li>비밀번호는 복원할 수 없는 방식(bcrypt)으로 암호화해 저장해요.</li>
+        <li>모든 통신은 HTTPS로 암호화해요.</li>
+        <li>데이터베이스 접근 권한은 운영자로만 제한하고, 접근 키는 암호화해 보관해요.</li>
+      </ul>
+
+      <h2>9. 개인정보 보호책임자</h2>
+      <ul>
+        <li>책임자: {OPERATOR.name}</li>
+        <li>
+          연락처: <ContactEmail email={OPERATOR.email} />
+        </li>
+      </ul>
+      <p>개인정보 침해로 상담이나 구제가 필요하면 아래 기관에도 문의할 수 있어요.</p>
+      <ul>
+        <li>
+          개인정보침해 신고센터: 국번 없이 118 (<a href="https://privacy.kisa.or.kr" {...ext}>privacy.kisa.or.kr</a>)
+        </li>
+        <li>
+          개인정보 분쟁조정위원회: 1833-6972 (<a href="https://www.kopico.go.kr" {...ext}>kopico.go.kr</a>)
+        </li>
+        <li>대검찰청: 국번 없이 1301 · 경찰청: 국번 없이 182</li>
+      </ul>
+
+      <h2>10. 바뀔 때 알리는 방법</h2>
+      <p>
+        이 방침을 바꾸면 시행 7일 전부터 이 페이지에 알려요. 이용자 권리에 중요한 변경이면 30일 전에 알려요.
+      </p>
+      <p>
+        <strong>시행일: {POLICY_EFFECTIVE_DATE}</strong>
+      </p>
+    </LegalPage>
+  );
+}

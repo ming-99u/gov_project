@@ -79,3 +79,25 @@ export function metaDescription(s: string | null | undefined, max = 150): string
   const t = plainText(s);
   return t.length > max ? t.slice(0, max - 1) + "…" : t;
 }
+
+/**
+ * 운영자 정보 — 소개·문의·개인정보처리방침·약관이 함께 쓴다.
+ * 배포 환경변수로 채운다. 비어 있으면 화면에 "준비 중"으로 보인다.
+ */
+export const OPERATOR = {
+  /** 운영자 이름 또는 상호 */
+  name: process.env.NEXT_PUBLIC_OPERATOR_NAME || "복지알리미 운영자",
+  /** 문의·개인정보 보호책임자 연락 이메일 */
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
+};
+
+/** 신뢰 페이지 4종 — 푸터·사이트맵이 같은 목록을 쓴다 */
+export const TRUST_PAGES = [
+  { href: "/about", label: "서비스 소개" },
+  { href: "/contact", label: "문의·오류 신고" },
+  { href: "/terms", label: "이용약관" },
+  { href: "/privacy", label: "개인정보처리방침" },
+] as const;
+
+/** 방침·약관 시행일 — 내용을 바꾸면 함께 고친다 */
+export const POLICY_EFFECTIVE_DATE = "2026-11-05";

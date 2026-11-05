@@ -8,7 +8,7 @@ import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -163,7 +163,7 @@ export default function RootLayout({
                     ].map((item) => (
                       <li key={item.filter}>
                         <Link
-                          href={`/?region=${encodeURIComponent(item.filter)}`}
+                          href={`/region/${encodeURIComponent(item.filter)}`}
                           className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
                         >
                           {item.name} 지원사업
@@ -175,6 +175,23 @@ export default function RootLayout({
               </div>
 
               <div className="border-t border-[var(--border)] pt-6 text-center">
+                {/* 신뢰 페이지 — 모든 페이지 푸터에 노출 */}
+                <nav aria-label="사이트 정보" className="mb-3">
+                  <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                    {TRUST_PAGES.map((p) => (
+                      <li key={p.href}>
+                        <Link
+                          href={p.href}
+                          className={`text-xs transition-colors hover:text-[var(--accent-dark)] ${
+                            p.href === "/privacy" ? "font-semibold text-[var(--text-muted)]" : "text-[var(--text-subtle)]"
+                          }`}
+                        >
+                          {p.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
                 <p className="text-xs text-[var(--text-subtle)]">
                   본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
                 </p>
