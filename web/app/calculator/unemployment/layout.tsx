@@ -1,17 +1,17 @@
-import { Metadata } from "next";
+import CalcGuide from "@/components/CalcGuide";
+import { calcMetadata } from "@/lib/calc-meta";
 
-export const metadata: Metadata = {
-  title: "실업급여 계산기 2025",
-  description:
-    "월급·고용 기간·나이를 입력하면 구직급여(실업급여) 일액과 총 수령액, 수급 기간을 자동 계산합니다. 2025년 고용보험법 기준.",
-  keywords: ["실업급여 계산기", "구직급여", "실업급여 조건", "실업급여 금액", "고용보험"],
-  openGraph: {
-    title: "실업급여 계산기 2025",
-    description: "월급과 고용 기간만 입력하면 실업급여를 바로 계산합니다.",
-    type: "website",
-  },
-};
+// 제목·설명은 lib/calc-meta.ts, 아래 해설은 lib/calc-guides.ts
+export const metadata = calcMetadata("unemployment");
+
+// 관련 지원사업 카드는 5분마다 새로 (DB 조회도 5분 캐시)
+export const revalidate = 300;
 
 export default function UnemploymentLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <CalcGuide slug="unemployment" />
+    </>
+  );
 }

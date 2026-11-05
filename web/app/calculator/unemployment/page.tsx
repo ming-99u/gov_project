@@ -3,30 +3,13 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { UNEMPLOYMENT, RULES_YEAR, calcUnemployment } from "@/lib/calc-rules";
 
-// ── 2025년 기준 상수 ───────────────────────────────────────
-const MIN_WAGE_HOURLY = 10_030;          // 시급
-const DAILY_UPPER     = 66_000;          // 구직급여 일 상한액
-const DAILY_LOWER     = Math.round(MIN_WAGE_HOURLY * 0.8 * 8); // 64,192원
+// 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다
+const MIN_WAGE_HOURLY = UNEMPLOYMENT.minWageHourly;
+const DAILY_UPPER     = UNEMPLOYMENT.dailyUpper;
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
-
-// ── 지급일수 테이블 ────────────────────────────────────────
-// [피보험기간 구간 (년), 50세미만, 50세이상/장애]
-const BENEFIT_DAYS: [number, number, number][] = [
-  [1,   120, 120],
-  [3,   150, 180],
-  [5,   180, 210],
-  [10,  210, 240],
-  [Infinity, 240, 270],
-];
-
-function getBenefitDays(insuredYears: number, isOver50: boolean): number {
-  for (const [limit, under50, over50] of BENEFIT_DAYS) {
-    if (insuredYears < limit) return isOver50 ? over50 : under50;
-  }
-  return isOver50 ? 270 : 240;
-}
 
 export default function UnemploymentPage() {
   const [monthly, setMonthly]       = useState("");
@@ -44,30 +27,24 @@ export default function UnemploymentPage() {
 
     if (!monthlyNum || totalYears < 0.5) return null; // 6개월 미만 수급 불가
 
-    const dailyWorkHours = workHours === "full" ? 8 : 4;
-    // 평균임금 = 월급 / (30일) → 일 평균임금
-    const avgDailyWage = (monthlyNum * 3) / 91;
-
-    // 구직급여 일액 = 평균임금 × 60%
-    const rawDaily    = avgDailyWage * 0.6;
-    const lowerAdjusted = Math.round(MIN_WAGE_HOURLY * 0.8 * dailyWorkHours);
-    const dailyBenefit  = Math.min(DAILY_UPPER, Math.max(lowerAdjusted, rawDaily));
-
-    const benefitDays   = getBenefitDays(totalYears, age === "over50");
-    const totalBenefit  = dailyBenefit * benefitDays;
-    const monthlyBenefit = dailyBenefit * 30;
+    const r = calcUnemployment({
+      monthlyWage: monthlyNum,
+      insuredYears: totalYears,
+      over50: age === "over50",
+      dailyHours: workHours === "full" ? 8 : 4,
+    });
 
     return {
-      avgDailyWage,
-      rawDaily,
-      dailyBenefit,
-      lowerAdjusted,
-      benefitDays,
-      totalBenefit,
-      monthlyBenefit,
+      avgDailyWage: r.avgDailyWage,
+      rawDaily: r.rawDaily,
+      dailyBenefit: r.dailyBenefit,
+      lowerAdjusted: r.lower,
+      benefitDays: r.days,
+      totalBenefit: r.total,
+      monthlyBenefit: r.monthly,
       totalYears,
-      isUpper: rawDaily >= DAILY_UPPER,
-      isLower: rawDaily <= lowerAdjusted,
+      isUpper: r.isUpper,
+      isLower: r.isLower,
     };
   }, [monthly, insuredYears, insuredMonths, age, workHours]);
 
@@ -89,7 +66,7 @@ export default function UnemploymentPage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="unemployment" className="h-5 w-5" /></div>
             <div>
               <h1 className="text-xl font-extrabold text-[var(--text)]">실업급여 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">2025년 고용보험법 기준 · 시급 {fmt(MIN_WAGE_HOURLY)}원</p>
+              <p className="text-xs text-[var(--text-subtle)]">{RULES_YEAR}년 고용보험법 기준 · 최저시급 {fmt(MIN_WAGE_HOURLY)}원 · 하루 상한 {fmt(DAILY_UPPER)}원</p>
             </div>
           </div>
         </div>

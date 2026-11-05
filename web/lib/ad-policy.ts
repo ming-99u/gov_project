@@ -17,6 +17,7 @@
  * 지면별 최대 개수
  *  - 상세: 왼쪽 사이드바 + 본문 중간 + 관련 사업 사이 = 3
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
+ *  - 계산기: 왼쪽 사이드바 + 계산기와 해설 사이 + 푸터 = 3
  *
  * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
  *  - 목록(분야·지역) 건수가 MIN_LISTING_ITEMS 미만 → 광고 없음 + noindex
@@ -59,8 +60,9 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
   if (pathname.startsWith("/post/")) return ["in-article", "side"];
 
-  // ── 계산기: 입력 중이라 본문에는 넣지 않음 ─────────────
-  if (pathname.startsWith("/calculator")) return ["side", "footer"];
+  // ── 계산기: 입력 칸 사이에는 넣지 않고, 계산기 아래 해설 시작 전에 1개 ──
+  if (pathname === "/calculator") return ["side", "footer"];
+  if (pathname.startsWith("/calculator/")) return ["in-article", "side", "footer"];
 
   // ── 목록 ──────────────────────────────────────────────
   if (pathname === "/" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];

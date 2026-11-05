@@ -1,17 +1,17 @@
-import { Metadata } from "next";
+import CalcGuide from "@/components/CalcGuide";
+import { calcMetadata } from "@/lib/calc-meta";
 
-export const metadata: Metadata = {
-  title: "청약 가점 계산기 2025",
-  description:
-    "무주택 기간·부양가족 수·청약통장 가입기간을 입력하면 청약 가점을 자동 계산합니다. 국민주택 1순위 청약 가점제 기준.",
-  keywords: ["청약 가점 계산기", "청약 가점", "무주택 기간", "부양가족", "청약통장", "아파트 청약"],
-  openGraph: {
-    title: "청약 가점 계산기 2025",
-    description: "내 청약 가점이 몇 점인지 바로 계산해보세요.",
-    type: "website",
-  },
-};
+// 제목·설명은 lib/calc-meta.ts, 아래 해설은 lib/calc-guides.ts
+export const metadata = calcMetadata("apartment");
+
+// 관련 지원사업 카드는 5분마다 새로 (DB 조회도 5분 캐시)
+export const revalidate = 300;
 
 export default function ApartmentLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <CalcGuide slug="apartment" />
+    </>
+  );
 }

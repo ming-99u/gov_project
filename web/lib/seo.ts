@@ -13,9 +13,10 @@
  */
 import { plainText } from "./site";
 import { normalizeSido } from "./regions";
+import { RULES_YEAR } from "./calc-rules";
 
-/** 계산기 기준 연도 — 법정 수치(최저임금·요율·상한액)를 새 연도로 바꿀 때 함께 올린다 */
-export const CALC_BASE_YEAR = 2026;
+/** 계산기 기준 연도 — 법정 수치와 함께 lib/calc-rules.ts 의 RULES_YEAR 하나로 관리한다 */
+export const CALC_BASE_YEAR = RULES_YEAR;
 
 export const DESC_MIN = 120;
 export const DESC_MAX = 150;

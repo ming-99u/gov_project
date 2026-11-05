@@ -52,8 +52,9 @@ export function incomeRatio(monthlyIncome: number, householdSize: number): numbe
 }
 
 // ── 건강보험료 역산 ───────────────────────────────────────
-export const HEALTH_INSURANCE_WORKER_RATE = 0.03545;
-export const LONG_TERM_CARE_RATE = 0.1295;
+// 2026년: 건강보험료율 7.19%(근로자 절반 3.595%), 장기요양 = 건강보험료 × 13.14% — lib/calc-rules.ts 와 같은 값
+export const HEALTH_INSURANCE_WORKER_RATE = 0.03595;
+export const LONG_TERM_CARE_RATE = 0.1314;
 
 // ── 조건 축 ───────────────────────────────────────────────
 

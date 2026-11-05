@@ -3,25 +3,9 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { LEAVE_BOTH, LEAVE_MAX_MONTHS, LEAVE_MAX_MONTHS_EXTENDED, RULES_YEAR, calcParentalLeave } from "@/lib/calc-rules";
 
-// ── 2025년 육아휴직 급여 기준 ─────────────────────────────
-// 부모 모두 육아휴직 사용 시 '6+6 부모육아휴직제' 상한 별도
-const STANDARD = [
-  { period: "1 ~ 3개월",  rate: 1.0, upper: 2_500_000, lower: 700_000 },
-  { period: "4 ~ 6개월",  rate: 1.0, upper: 2_000_000, lower: 700_000 },
-  { period: "7 ~ 12개월", rate: 0.8, upper: 1_600_000, lower: 700_000 },
-];
-
-// 6+6 부모육아휴직제 (부모 각각 첫 6개월)
-const BOTH_PARENTS = [
-  { period: "1개월",  rate: 1.0, upper: 2_000_000, lower: 700_000 },
-  { period: "2개월",  rate: 1.0, upper: 2_500_000, lower: 700_000 },
-  { period: "3개월",  rate: 1.0, upper: 3_000_000, lower: 700_000 },
-  { period: "4개월",  rate: 1.0, upper: 3_500_000, lower: 700_000 },
-  { period: "5개월",  rate: 1.0, upper: 4_000_000, lower: 700_000 },
-  { period: "6개월",  rate: 1.0, upper: 4_500_000, lower: 700_000 },
-];
-
+// 상·하한과 지급률은 lib/calc-rules.ts 한 곳에서 관리한다
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
 export default function ParentalLeavePage() {
@@ -33,39 +17,15 @@ export default function ParentalLeavePage() {
     const pay = Number((monthly || "0").replace(/,/g, ""));
     if (!pay) return null;
 
-    if (isBoth) {
-      // 6+6 제도: 최대 6개월
-      const m = Math.min(months, 6);
-      const rows = BOTH_PARENTS.slice(0, m).map((seg) => {
-        const raw   = pay * seg.rate;
-        const benefit = Math.min(seg.upper, Math.max(seg.lower, raw));
-        return { ...seg, raw, benefit };
-      });
-      const total = rows.reduce((s, r) => s + r.benefit, 0);
-      return { rows, total, isBoth: true };
-    } else {
-      // 일반 육아휴직 (최대 12개월)
-      const m = Math.min(months, 12);
-      const schedule = [
-        ...Array(Math.min(m, 3)).fill(STANDARD[0]),
-        ...Array(Math.max(0, Math.min(m, 6) - 3)).fill(STANDARD[1]),
-        ...Array(Math.max(0, m - 6)).fill(STANDARD[2]),
-      ];
-      const rows = schedule.map((seg, i) => {
-        const raw     = pay * seg.rate;
-        const benefit = Math.min(seg.upper, Math.max(seg.lower, raw));
-        return { month: i + 1, ...seg, raw, benefit };
-      });
-      const total = rows.reduce((s, r) => s + r.benefit, 0);
-      // 구간별 요약
-      const summary = STANDARD.map((seg, i) => {
-        const cnt = i === 0 ? Math.min(m, 3) : i === 1 ? Math.max(0, Math.min(m, 6) - 3) : Math.max(0, m - 6);
-        const raw     = pay * seg.rate;
-        const benefit = Math.min(seg.upper, Math.max(seg.lower, raw));
-        return { ...seg, cnt, benefit };
-      }).filter((s) => s.cnt > 0);
-      return { rows, summary, total, isBoth: false };
+    const { rows, total } = calcParentalLeave(pay, months, isBoth);
+    // 같은 구간(지급률·상한)이 이어지는 달을 묶어서 보여 준다
+    const summary: { period: string; rate: number; upper: number; lower: number; cnt: number; benefit: number; from: number }[] = [];
+    for (const r of rows) {
+      const last = summary[summary.length - 1];
+      if (last && last.period === r.period && last.benefit === r.benefit) last.cnt += 1;
+      else summary.push({ period: r.period, rate: r.rate, upper: r.upper, lower: r.lower, cnt: 1, benefit: r.benefit, from: r.month });
     }
+    return { rows, summary, total, isBoth };
   }, [monthly, isBoth, months]);
 
   return (
@@ -84,7 +44,7 @@ export default function ParentalLeavePage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="parental-leave" className="h-5 w-5" /></div>
             <div>
               <h1 className="text-xl font-extrabold text-[var(--text)]">육아휴직 급여 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">2025년 고용보험법 기준</p>
+              <p className="text-xs text-[var(--text-subtle)]">{RULES_YEAR}년 고용보험법 기준</p>
             </div>
           </div>
         </div>
@@ -117,12 +77,12 @@ export default function ParentalLeavePage() {
             <label className="block text-xs font-semibold text-[var(--text)] mb-2">휴직 유형</label>
             <div className="grid grid-cols-2 gap-2">
               {([
-                { v: false, label: "일반 육아휴직",    sub: "최대 12개월" },
-                { v: true,  label: "6+6 부모육아휴직", sub: "부모 모두 사용 시" },
+                { v: false, label: "일반 육아휴직",    sub: `최대 ${LEAVE_MAX_MONTHS}개월(조건 충족 시 ${LEAVE_MAX_MONTHS_EXTENDED}개월)` },
+                { v: true,  label: "6+6 부모육아휴직", sub: "생후 18개월 이내 · 부모 모두 사용" },
               ] as const).map(({ v, label, sub }) => (
                 <button
                   key={String(v)}
-                  onClick={() => { setIsBoth(v); setMonths(v ? 6 : 12); }}
+                  onClick={() => setIsBoth(v)}
                   className={`py-3 rounded-[var(--r-md)] text-center text-xs font-semibold border transition-all ${
                     isBoth === v
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
@@ -145,15 +105,20 @@ export default function ParentalLeavePage() {
             <input
               type="range"
               min={1}
-              max={isBoth ? 6 : 12}
+              max={LEAVE_MAX_MONTHS_EXTENDED}
               value={months}
               onChange={(e) => setMonths(Number(e.target.value))}
               className="w-full accent-amber-500"
             />
             <div className="flex justify-between text-[10px] text-[var(--text-subtle)] mt-1">
               <span>1개월</span>
-              <span>{isBoth ? 6 : 12}개월</span>
+              <span>{LEAVE_MAX_MONTHS_EXTENDED}개월</span>
             </div>
+            {months > LEAVE_MAX_MONTHS && (
+              <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">
+                13~18개월은 부모가 각각 3개월 이상 육아휴직을 쓰거나, 한부모·중증 장애아동 부모일 때 쓸 수 있어요.
+              </p>
+            )}
           </div>
         </div>
 
@@ -165,13 +130,13 @@ export default function ParentalLeavePage() {
             <div className="bg-[var(--accent-soft)]0 rounded-[var(--r-lg)] p-6 text-white">
               <p className="text-[var(--accent-soft)] text-xs mb-1">예상 총 수령액 ({months}개월)</p>
               <p className="text-3xl font-extrabold">{fmt(result.total)}원</p>
-              <p className="text-[var(--accent-border)] text-xs mt-1">월 평균 {fmt(result.total / months)}원</p>
+              <p className="text-[var(--accent-border)] text-xs mt-1">월 평균 {fmt(result.total / Math.max(1, result.rows.length))}원</p>
             </div>
 
             {/* 구간별 상세 */}
             <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
               <h2 className="text-sm font-bold text-[var(--text)] mb-3">
-                {isBoth ? "월별 급여 내역 (6+6 제도)" : "구간별 급여"}
+                {isBoth ? "월별 급여 내역 (6+6 제도, 7개월째부터 일반 기준)" : "구간별 급여"}
               </h2>
 
               {isBoth ? (
@@ -179,7 +144,7 @@ export default function ParentalLeavePage() {
                   {result.rows.map((row, i) => (
                     <div key={i} className="flex justify-between items-center py-2 border-b border-[var(--border)] last:border-0">
                       <div>
-                        <span className="text-sm text-[var(--text)] font-medium">{row.period}</span>
+                        <span className="text-sm text-[var(--text)] font-medium">{row.month}개월</span>
                         <span className="text-xs text-[var(--text-subtle)] ml-2">상한 {fmt(row.upper)}원</span>
                       </div>
                       <span className="text-sm font-bold text-[var(--accent-dark)]">{fmt(row.benefit)}원</span>
@@ -192,14 +157,14 @@ export default function ParentalLeavePage() {
                     <div key={seg.period} className="rounded-[var(--r-md)] bg-[var(--bg)] border border-[var(--border)] p-3">
                       <div className="flex justify-between items-start">
                         <div>
-                          <p className="text-xs font-semibold text-[var(--text)]">{seg.period}</p>
+                          <p className="text-xs font-semibold text-[var(--text)]">{seg.cnt > 1 ? `${seg.from}~${seg.from + seg.cnt - 1}개월` : `${seg.from}개월`}</p>
                           <p className="text-[11px] text-[var(--text-subtle)] mt-0.5">
                             통상임금 {Math.round(seg.rate * 100)}% · 상한 {fmt(seg.upper)}원 · 하한 {fmt(seg.lower)}원
                           </p>
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-bold text-[var(--accent-dark)]">{fmt(seg.benefit)}원/월</p>
-                          <p className="text-[11px] text-[var(--text-subtle)]">{seg.cnt}개월 × = {fmt(seg.benefit * seg.cnt)}원</p>
+                          <p className="text-[11px] text-[var(--text-subtle)]">{seg.cnt}개월 × {fmt(seg.benefit)}원 = {fmt(seg.benefit * seg.cnt)}원</p>
                         </div>
                       </div>
                     </div>
@@ -212,9 +177,9 @@ export default function ParentalLeavePage() {
             {!isBoth && (
               <div className="bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-[var(--r-lg)] p-4 text-xs text-[var(--accent-dark)]">
                 <p className="font-semibold mb-1">6+6 부모육아휴직제란?</p>
-                <p>부모 모두 육아휴직 사용 시, 각각의 첫 6개월 동안 최대 <strong>월 450만원</strong>까지 급여를 지원합니다.</p>
+                <p>생후 18개월 이내 자녀를 둔 부모가 모두 육아휴직을 쓰면, 각자의 첫 6개월 상한이 월 {fmt(LEAVE_BOTH[0].upper / 10000)}만 원부터 <strong>{fmt(LEAVE_BOTH[5].upper / 10000)}만 원</strong>까지 한 달에 50만 원씩 올라가요.</p>
                 <button
-                  onClick={() => { setIsBoth(true); setMonths(6); }}
+                  onClick={() => setIsBoth(true)}
                   className="mt-2 text-[var(--accent-dark)] font-semibold underline"
                 >
                   6+6 제도로 계산해보기 →
@@ -226,7 +191,7 @@ export default function ParentalLeavePage() {
               <p className="font-semibold text-[var(--text-muted)]">수급 조건</p>
               <p>• 육아휴직 개시일 전 피보험기간 180일 이상</p>
               <p>• 만 8세 이하 또는 초등학교 2학년 이하 자녀</p>
-              <p>• 회사 규모와 관계없이 신청 가능 (2024년부터)</p>
+              <p>• 휴직 기간 중 매달 전액 지급 (2025년부터 복직 후 25% 사후지급 폐지)</p>
             </div>
           </div>
         )}

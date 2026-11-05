@@ -1,17 +1,17 @@
-import { Metadata } from "next";
+import CalcGuide from "@/components/CalcGuide";
+import { calcMetadata } from "@/lib/calc-meta";
 
-export const metadata: Metadata = {
-  title: "육아휴직 급여 계산기 2025",
-  description:
-    "통상임금을 입력하면 육아휴직 기간별 급여 상·하한과 총 수령액을 자동 계산합니다. 2025년 고용보험법 기준.",
-  keywords: ["육아휴직 급여 계산기", "육아휴직 급여", "육아휴직 상한", "부모육아휴직", "고용보험 육아휴직"],
-  openGraph: {
-    title: "육아휴직 급여 계산기 2025",
-    description: "통상임금만 입력하면 육아휴직 급여를 바로 계산합니다.",
-    type: "website",
-  },
-};
+// 제목·설명은 lib/calc-meta.ts, 아래 해설은 lib/calc-guides.ts
+export const metadata = calcMetadata("parental-leave");
+
+// 관련 지원사업 카드는 5분마다 새로 (DB 조회도 5분 캐시)
+export const revalidate = 300;
 
 export default function ParentalLeaveLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <CalcGuide slug="parental-leave" />
+    </>
+  );
 }

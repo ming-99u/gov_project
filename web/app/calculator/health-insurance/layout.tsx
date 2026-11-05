@@ -1,17 +1,17 @@
-import { Metadata } from "next";
+import CalcGuide from "@/components/CalcGuide";
+import { calcMetadata } from "@/lib/calc-meta";
 
-export const metadata: Metadata = {
-  title: "건강보험료 계산기 2025",
-  description:
-    "월 보수를 입력하면 건강보험료·장기요양보험료·고용보험료 본인 부담분을 자동 계산합니다. 2025년 요율 기준.",
-  keywords: ["건강보험료 계산기", "건강보험료 계산", "장기요양보험료", "고용보험료", "4대보험 계산기"],
-  openGraph: {
-    title: "건강보험료 계산기 2025",
-    description: "월급으로 4대보험 본인 부담분을 바로 계산하세요.",
-    type: "website",
-  },
-};
+// 제목·설명은 lib/calc-meta.ts, 아래 해설은 lib/calc-guides.ts
+export const metadata = calcMetadata("health-insurance");
+
+// 관련 지원사업 카드는 5분마다 새로 (DB 조회도 5분 캐시)
+export const revalidate = 300;
 
 export default function HealthInsuranceLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <CalcGuide slug="health-insurance" />
+    </>
+  );
 }

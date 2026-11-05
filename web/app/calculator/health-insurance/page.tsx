@@ -3,15 +3,9 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { INSURANCE, RULES_YEAR, calcInsurance } from "@/lib/calc-rules";
 
-// ── 2025년 요율 ────────────────────────────────────────────
-const RATES = {
-  health:     0.07090,   // 건강보험료 (노사 합산)
-  longTerm:   0.009182,  // 장기요양보험료 (건강보험료 × 12.95%)
-  employ:     0.018,     // 고용보험 (노사 합산 1.8%, 근로자 0.9%)
-  nationalPension: 0.09, // 국민연금 (노사 합산 9%, 근로자 4.5%)
-};
-
+// 요율·상한은 lib/calc-rules.ts 한 곳에서 관리한다
 const fmt  = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const fmtP = (r: number) => (r * 100).toFixed(3);
 
@@ -22,17 +16,10 @@ export default function HealthInsurancePage() {
     const pay = Number((monthly || "0").replace(/,/g, ""));
     if (!pay) return null;
 
-    const healthTotal    = Math.round(pay * RATES.health);
-    const healthWorker   = Math.round(healthTotal / 2);
-    const longTermTotal  = Math.round(healthTotal * (RATES.longTerm / RATES.health * 0.1295 + 0));
-    // 장기요양: 건강보험료 × 12.95%
-    const ltTotal        = Math.round(healthWorker * 2 * 0.1295);
-    const ltWorker       = Math.round(ltTotal / 2);
-    const employWorker   = Math.round(pay * 0.009); // 근로자 0.9%
-    const pensionWorker  = Math.round(pay * 0.045); // 근로자 4.5%
-
-    const totalWorker    = healthWorker + ltWorker + employWorker + pensionWorker;
-    const totalCompany   = healthWorker + ltWorker + Math.round(pay * 0.009) + pensionWorker;
+    const r = calcInsurance(pay);
+    const { healthWorker, ltWorker, employWorker, pensionWorker, totalWorker } = r;
+    // 사업주도 같은 금액을 낸다 (고용보험은 사업주 고용안정·직업능력개발 부담분 0.25~0.85% 제외)
+    const totalCompany = healthWorker + ltWorker + employWorker + pensionWorker;
 
     return {
       pay,
@@ -41,7 +28,7 @@ export default function HealthInsurancePage() {
       ltWorker,
       ltCompany: ltWorker,
       employWorker,
-      employCompany: Math.round(pay * 0.009),
+      employCompany: employWorker,
       pensionWorker,
       pensionCompany: pensionWorker,
       totalWorker,
@@ -66,7 +53,7 @@ export default function HealthInsurancePage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="health-insurance" className="h-5 w-5" /></div>
             <div>
               <h1 className="text-xl font-extrabold text-[var(--text)]">건강보험료 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">2025년 요율 기준 · 직장가입자</p>
+              <p className="text-xs text-[var(--text-subtle)]">{RULES_YEAR}년 요율 기준 · 직장가입자</p>
             </div>
           </div>
         </div>
@@ -74,10 +61,10 @@ export default function HealthInsurancePage() {
         {/* 요율 안내 뱃지 */}
         <div className="flex gap-2 flex-wrap mb-4">
           {[
-            { label: "건강보험", rate: `${fmtP(RATES.health / 2)}%`, color: "#dc2626" },
-            { label: "장기요양", rate: "12.95% (건보료 기준)", color: "#d97706" },
-            { label: "고용보험", rate: "0.9%",  color: "#0891b2" },
-            { label: "국민연금", rate: "4.5%",  color: "#6366f1" },
+            { label: "건강보험", rate: `${fmtP(INSURANCE.health / 2)}%`, color: "#dc2626" },
+            { label: "장기요양", rate: `${(INSURANCE.longTermOfHealth * 100).toFixed(2)}% (건보료 기준)`, color: "#d97706" },
+            { label: "고용보험", rate: `${(INSURANCE.employWorker * 100).toFixed(1)}%`,  color: "#0891b2" },
+            { label: "국민연금", rate: `${((INSURANCE.pension / 2) * 100).toFixed(2)}%`,  color: "#6366f1" },
           ].map((b) => (
             <span key={b.label} className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-sm">
               <span style={{ color: b.color }}>{b.label}</span>
@@ -170,7 +157,7 @@ export default function HealthInsurancePage() {
             <div className="rounded-[var(--r-md)] bg-[var(--accent-soft)] border border-[var(--accent-border)] p-4 text-xs text-[var(--accent-dark)] space-y-1">
               <p className="font-semibold">참고사항</p>
               <p>• 식대(월 20만원), 차량유지비 등 비과세 항목은 보수월액에서 제외됩니다.</p>
-              <p>• 국민연금 상한 보수월액: 590만원 (2025년 기준)</p>
+              <p>• 국민연금 기준소득월액: {fmt(INSURANCE.pensionFloor / 10000)}만~{fmt(INSURANCE.pensionCap / 10000)}만 원 (2026년 7월~2027년 6월). 이 범위를 벗어나면 상·하한으로 계산해요.</p>
               <p>• 건강보험 상한 보수월액: 별도 고시 기준 적용</p>
             </div>
           </div>
@@ -178,10 +165,10 @@ export default function HealthInsurancePage() {
 
         {/* 요율 출처 */}
         <div className="mt-6 rounded-[var(--r-md)] bg-[var(--surface-subtle)] p-4 text-xs text-[var(--text-muted)] space-y-1">
-          <p className="font-semibold text-[var(--text-muted)]">2025년 적용 요율</p>
-          <p>건강보험: 7.09% (노사 각 3.545%) | 장기요양: 건강보험료 × 12.95%</p>
-          <p>고용보험: 1.8% (근로자 0.9%, 사업주 0.9%~)</p>
-          <p>국민연금: 9% (노사 각 4.5%), 상한 590만원</p>
+          <p className="font-semibold text-[var(--text-muted)]">{RULES_YEAR}년 적용 요율</p>
+          <p>건강보험: {fmtP(INSURANCE.health)}% (노사 각 {fmtP(INSURANCE.health / 2)}%) | 장기요양: 건강보험료 × {(INSURANCE.longTermOfHealth * 100).toFixed(2)}%</p>
+          <p>고용보험: 근로자 0.9% (사업주 0.9% + 고용안정·직업능력개발 0.25~0.85%)</p>
+          <p>국민연금: {(INSURANCE.pension * 100).toFixed(1)}% (노사 각 {((INSURANCE.pension / 2) * 100).toFixed(2)}%), 기준소득월액 상한 {fmt(INSURANCE.pensionCap / 10000)}만 원</p>
         </div>
       </div>
     </div>
