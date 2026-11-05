@@ -1,0 +1,81 @@
+/** 사이트 기본 정보 — URL·이름을 한 곳에서 관리 */
+export const SITE_URL = (process.env.NEXT_PUBLIC_URL || "https://gov.mmiinngg.com").replace(/\/$/, "");
+export const SITE_NAME = "복지알리미";
+export const SITE_DESCRIPTION =
+  "복지로·정부24·K-Startup 등 여러 곳에 흩어진 출산·육아·청년·주거·창업 정부지원사업을 한곳에 모아 쉽게 정리했어요.";
+
+export const SIDO_LIST = [
+  "서울", "경기", "부산", "인천", "대구", "광주", "대전",
+  "울산", "세종", "강원", "충북", "충남", "전북", "전남",
+  "경북", "경남", "제주",
+];
+
+/** 분야별 고정 주소 페이지 (/category/[slug]) — 순서는 메인 아이콘 순서(색) 그대로 */
+export interface CategoryPage {
+  slug: string;
+  /** DB category 값 */
+  category: string;
+  /** 화면에 보이는 이름 */
+  label: string;
+  /** 페이지 소개 (해요체) */
+  intro: string;
+  keywords: string[];
+}
+
+export const CATEGORY_PAGES: CategoryPage[] = [
+  {
+    slug: "youth", category: "청년", label: "청년",
+    intro: "만 19~39세 청년이 받을 수 있는 지원을 모았어요. 자격증 응시료, 월세, 취업 준비, 자산 형성처럼 생활 곳곳에 쓰이는 지원을 볼 수 있어요.",
+    keywords: ["청년 지원사업", "청년 지원금", "청년 월세 지원", "청년 정책", "청년 정부지원"],
+  },
+  {
+    slug: "housing", category: "주거", label: "주거",
+    intro: "집을 구하거나 사는 데 드는 비용을 덜어주는 지원을 모았어요. 월세·전세 지원, 주거급여, 집수리 지원처럼 형편과 지역에 맞는 지원을 볼 수 있어요.",
+    keywords: ["주거 지원", "월세 지원", "전세 지원", "주거급여", "주거 정부지원"],
+  },
+  {
+    slug: "birth", category: "출산", label: "출산",
+    intro: "임신부터 출산 직후까지 받을 수 있는 지원을 모았어요. 출산 축하금, 산후조리 비용, 임산부 교통비처럼 지역마다 다른 지원도 함께 볼 수 있어요.",
+    keywords: ["출산 지원금", "출산 축하금", "임신 지원", "산후조리 지원", "출산 정부지원"],
+  },
+  {
+    slug: "childcare", category: "육아", label: "육아",
+    intro: "아이를 키우는 동안 받을 수 있는 지원을 모았어요. 부모급여, 아동수당, 보육료처럼 나이에 따라 달라지는 지원과 지역 육아 지원을 함께 볼 수 있어요.",
+    keywords: ["육아 지원금", "부모급여", "아동수당", "보육료 지원", "육아 정부지원"],
+  },
+  {
+    slug: "startup", category: "창업", label: "창업",
+    intro: "창업을 준비하거나 막 시작한 분이 받을 수 있는 지원을 모았어요. 사업화 자금, 멘토링, 공간 지원처럼 K-Startup 등 여러 곳에 흩어진 공고를 한곳에서 볼 수 있어요.",
+    keywords: ["창업 지원사업", "창업 지원금", "예비창업", "스타트업 지원", "창업 정부지원"],
+  },
+  {
+    slug: "welfare", category: "기타복지", label: "생활·복지",
+    intro: "생활이 어려울 때 기댈 수 있는 지원을 모았어요. 법률 상담, 의료비, 장애인·어르신 지원처럼 분야를 딱 나누기 어려운 생활 지원을 볼 수 있어요.",
+    keywords: ["복지 지원", "생활 지원금", "장애인 지원", "의료비 지원", "복지 정부지원"],
+  },
+];
+
+export function categoryPageBySlug(slug: string): CategoryPage | undefined {
+  return CATEGORY_PAGES.find((c) => c.slug === slug);
+}
+
+export function categoryPageByCategory(category: string): CategoryPage | undefined {
+  return CATEGORY_PAGES.find((c) => c.category === category);
+}
+
+/** 마크다운 기호(**굵게**, `코드`)를 걷어낸 평문 */
+export function plainText(s: string | null | undefined): string {
+  return (s ?? "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^\s*[-•]\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** 메타 설명용 — 평문화 후 길이 제한 */
+export function metaDescription(s: string | null | undefined, max = 150): string {
+  const t = plainText(s);
+  return t.length > max ? t.slice(0, max - 1) + "…" : t;
+}

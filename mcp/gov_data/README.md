@@ -1,0 +1,58 @@
+# gov-data MCP
+
+복지알리미 정부지원사업 **수집 → 1차 가공 → (Claude 2차 가공) → Supabase 저장** MCP 서버.
+설계: `docs/mcp-design.md` · API 키 현황: `docs/api-key-status.md` · 스킬: `skills/gov-daily`, `skills/gov-refine`
+
+## Claude Desktop 연결
+
+`~/Library/Application Support/Claude/claude_desktop_config.json`
+
+```json
+"mcpServers": {
+  "gov-data": {
+    "command": "/Users/1112699/.local/bin/uv",
+    "args": ["run", "--directory", "/Users/1112699/Desktop/project/gov/gov_project/mcp/gov_data", "gov-data-mcp"],
+    "env": { "GOV_DATA_ENV_FILE": "/Users/1112699/Desktop/project/gov/gov_project/.env" }
+  }
+}
+```
+
+필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API)
+
+DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
+
+## 도구
+
+| 도구 | 설명 |
+|---|---|
+| `list_sources` | 출처 상태 |
+| `collect(source, since, until, recruit, dry_run, max_details)` | 수집 + 1차 가공 → staging |
+| `staging_status` | 단계별 건수 |
+| `staging_next` / `staging_save_refined` | 2차 가공 입출력 (`staging_next` 결과에 규칙 `rules` 포함) |
+| `publish` | staging(refined) → programs |
+| `cleanup_expired` | 마감 정리 |
+| `refine_spec` | 2차 가공 규격 + 규칙 본문 |
+| `update_refine_rules` | 2차 가공 규칙 파일 수정 (자동 백업) |
+
+`recruit`: `open`(모집중+상시+기간불명, 기본) · `dated`(기간 명시 모집중) · `open_upcoming` · `all`
+
+staging 단계: `pending_detail` → `normalized` → `refined` → `published` (모집 조건 미달은 `filtered`)
+
+## 2차 가공 규칙
+
+규칙 본문은 `docs/refine-rules.md` (env `GOV_REFINE_RULES_FILE`로 경로 변경 가능).
+`staging_next`·`refine_spec` 호출마다 새로 읽으므로 **파일을 고치면 바로 반영** — Desktop 재시작·스킬 재업로드 불필요.
+Desktop 채팅에서 "가공 규칙에서 summary 50자로 바꿔줘"처럼 요청하면 `update_refine_rules`로 수정된다 (백업: `docs/.refine-rules-backup/`, 최근 20개).
+필수 필드·허용 카테고리(`pipeline.REFINED_REQUIRED`, `normalize.CATEGORIES`)는 코드 검증이라 변경 시 코드 수정 + Desktop 재시작.
+
+## 새 출처 추가
+
+`src/gov_data/sources/<name>.py` 에 `SourceAdapter` 상속 클래스 + `@register`.
+구현: `fetch_list`, `item_id`, `item_date`, `to_normalized` (+ 상세 API 가 있으면 `fetch_detail`, `merge_detail`).
+예시는 `kstartup.py`(목록만), `bokjiro_local.py`(목록+상세). `youth.py`(목록만, 코드+날짜로 모집상태 판정). 판정 테스트: `uv run pytest -q tests`.
+
+## 로컬 테스트
+
+```bash
+uv run python -c "from gov_data.core import pipeline; print(pipeline.collect('kstartup', since='2026-11-01', dry_run=True))"
+```

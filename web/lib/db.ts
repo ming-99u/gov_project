@@ -5,7 +5,7 @@
  * UI 컴포넌트는 아직 Airtable 시절의 한글 키({ id, fields: { 사업명 ... } })를 기대합니다.
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
-import { db, sanitizeSearchTerm } from "./supabase";
+import { db, publicDb, sanitizeSearchTerm } from "./supabase";
 import { SIDO_ALIASES, regionalScope } from "./regions";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
@@ -28,6 +28,15 @@ export interface ProgramRow {
   district: string | null;
   slug: string | null;
   created_at?: string;
+  // MCP(gov-data) 2차 가공 필드 — 옛 데이터에는 없음
+  summary?: string | null;
+  source?: string | null;
+  provider_name?: string | null;
+  managing_agency?: string | null;
+  contact?: string | null;
+  collected_at?: string | null;
+  source_updated_at?: string | null;
+  application_end?: string | null;
 }
 
 export interface BlogPostRow {
@@ -60,17 +69,6 @@ export interface MemberRow {
   last_login_at: string | null;
 }
 
-export interface AlertSettingRow {
-  id: string;
-  member_id: string;
-  category_filter: string[] | null;
-  keyword_filter: string | null;
-  min_amount: number | null;
-  email_receive: boolean | null;
-  sms_receive: boolean | null;
-  active: boolean | null;
-}
-
 // ── UI 어댑터 (영문 로우 → 한글 fields) ──────────────────────
 
 export interface ProgramRecord {
@@ -80,6 +78,7 @@ export interface ProgramRecord {
     카테고리: string;
     지원대상: string;
     지원금액: string;
+    요약?: string;
     신청방법?: string;
     마감일?: string;
     공식URL?: string;
@@ -99,6 +98,7 @@ export function toProgramRecord(row: ProgramRow): ProgramRecord {
       카테고리: row.category ?? "",
       지원대상: row.target ?? "",
       지원금액: row.amount ?? "",
+      요약: row.summary ?? undefined,
       신청방법: row.apply_method ?? undefined,
       마감일: row.deadline ?? undefined,
       공식URL: row.url ?? undefined,
@@ -129,7 +129,7 @@ function searchTerms(raw: string | null | undefined): string[] {
 }
 
 const PROGRAM_LIST_COLUMNS =
-  "id,name,category,target,amount,apply_method,deadline,url,slug,region,district,status";
+  "id,name,category,target,amount,summary,apply_method,deadline,url,slug,region,district,status";
 
 // ── programs 조회 ───────────────────────────────────────────
 
@@ -152,7 +152,7 @@ export async function listPrograms(
   const pageSize = Math.min(params.pageSize ?? 30, 100);
   const from = Math.max(parseInt(params.offset || "0", 10) || 0, 0);
 
-  let query = db()
+  let query = publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .in("status", VISIBLE_STATUS);
@@ -194,7 +194,7 @@ export async function listPrograms(
 }
 
 export async function findProgramBySlug(slug: string): Promise<ProgramRow | null> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("*")
     .eq("slug", slug)
@@ -210,7 +210,7 @@ export async function listRelatedPrograms(
   excludeSlug: string,
   limit = 4
 ): Promise<ProgramRecord[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .eq("category", category)
@@ -226,11 +226,11 @@ export async function listProgramsByRegion(
   category: string | null,
   limit = 50
 ): Promise<ProgramRecord[]> {
-  let query = db()
+  let query = publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
     .in("region", SIDO_ALIASES[sido] ?? [sido])
-    .eq("status", "published");
+    .in("status", VISIBLE_STATUS);
   if (category) query = query.eq("category", category);
 
   const { data, error } = await query.order("deadline", { ascending: true }).limit(limit);
@@ -238,15 +238,75 @@ export async function listProgramsByRegion(
   return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
 }
 
+/** 분야 페이지 목록 — 마감 임박·최신 순 */
+export async function listProgramsByCategory(category: string, limit = 100): Promise<ProgramRecord[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(PROGRAM_LIST_COLUMNS)
+    .eq("category", category)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`분야별 programs 조회 실패: ${error.message}`);
+  return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
+}
+
+// ── bookmarks (찜) — 개인 데이터라 캐시 없는 db() 만 쓴다 ─────────
+
+export async function listBookmarkIds(memberId: string): Promise<string[]> {
+  const { data, error } = await db().from("bookmarks").select("program_id").eq("member_id", memberId);
+  if (error) throw new Error(`bookmarks 조회 실패: ${error.message}`);
+  return (data ?? []).map((r: { program_id: string }) => r.program_id);
+}
+
+/** 찜 추가 — 없는 사업 id 는 FK 로 걸러지므로, 먼저 공개된 사업만 남긴다 */
+export async function addBookmarks(memberId: string, programIds: string[]): Promise<void> {
+  const ids = Array.from(new Set(programIds)).slice(0, 200);
+  if (ids.length === 0) return;
+  const { data: valid } = await db().from("programs").select("id").in("id", ids).in("status", VISIBLE_STATUS);
+  const rows = (valid ?? []).map((r: { id: string }) => ({ member_id: memberId, program_id: r.id }));
+  if (rows.length === 0) return;
+  const { error } = await db().from("bookmarks").upsert(rows, { onConflict: "member_id,program_id", ignoreDuplicates: true });
+  if (error) throw new Error(`bookmarks 저장 실패: ${error.message}`);
+}
+
+export async function removeBookmark(memberId: string, programId: string): Promise<void> {
+  const { error } = await db().from("bookmarks").delete().eq("member_id", memberId).eq("program_id", programId);
+  if (error) throw new Error(`bookmarks 삭제 실패: ${error.message}`);
+}
+
+export interface BookmarkedProgram extends ProgramRecord {
+  /** 마감 날짜 계산용 */
+  applicationEnd: string | null;
+  bookmarkedAt: string;
+}
+
+export async function listBookmarkedPrograms(memberId: string): Promise<BookmarkedProgram[]> {
+  const { data, error } = await db()
+    .from("bookmarks")
+    .select(`created_at, programs(${PROGRAM_LIST_COLUMNS},application_end)`)
+    .eq("member_id", memberId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`찜 목록 조회 실패: ${error.message}`);
+  type Row = { created_at: string; programs: (ProgramRow & { application_end: string | null }) | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.programs)
+    .map((r) => ({
+      ...toProgramRecord(r.programs!),
+      applicationEnd: r.programs!.application_end,
+      bookmarkedAt: r.created_at,
+    }));
+}
+
 /** 지역 페이지의 카테고리별 건수 */
 export async function countProgramsByCategoryInRegion(
   sido: string
 ): Promise<Record<string, number>> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("programs")
     .select("category")
     .in("region", SIDO_ALIASES[sido] ?? [sido])
-    .eq("status", "published")
+    .in("status", VISIBLE_STATUS)
     .limit(1000);
   if (error) return {};
   return ((data ?? []) as { category: string | null }[]).reduce<Record<string, number>>(
@@ -267,7 +327,7 @@ export interface StatRow {
 }
 
 export async function fetchProgramStats(): Promise<StatRow[]> {
-  const { data, error } = await db().rpc("program_stats");
+  const { data, error } = await publicDb().rpc("program_stats");
   if (error) throw new Error(`program_stats RPC 실패: ${error.message}`);
   return (data ?? []) as StatRow[];
 }
@@ -275,7 +335,7 @@ export async function fetchProgramStats(): Promise<StatRow[]> {
 // ── blog_posts 조회 ─────────────────────────────────────────
 
 export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("blog_posts")
     .select("*")
     .eq("slug", slug)
@@ -285,10 +345,38 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
   return (data as BlogPostRow | null) ?? null;
 }
 
+/** llms.txt 용 — 공개 지원사업 요약 목록 (최근 수집 순) */
+export async function listProgramsForLlms(limit = 300): Promise<
+  { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[]
+> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("name,slug,category,region,district,summary")
+    .in("status", VISIBLE_STATUS)
+    .not("slug", "is", null)
+    .order("collected_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
+  if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
+  return (data ?? []) as { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[];
+}
+
+/** 사이트맵용 — 공개 중인 지원사업 slug·갱신일 */
+export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("slug,collected_at,source_updated_at,created_at")
+    .in("status", VISIBLE_STATUS)
+    .not("slug", "is", null)
+    .limit(5000);
+  if (error) throw new Error(`사이트맵 programs 조회 실패: ${error.message}`);
+  return ((data ?? []) as { slug: string; collected_at: string | null; source_updated_at: string | null; created_at: string | null }[])
+    .map((r) => ({ slug: r.slug, lastmod: r.collected_at || r.source_updated_at || r.created_at || null }));
+}
+
 export async function listPublishedPosts(
   limit = 1000
 ): Promise<{ slug: string | null; published_at: string | null }[]> {
-  const { data, error } = await db()
+  const { data, error } = await publicDb()
     .from("blog_posts")
     .select("slug,published_at")
     .eq("status", "published")
@@ -360,54 +448,6 @@ export async function touchMemberLogin(memberId: string): Promise<void> {
     .update({ last_login_at: new Date().toISOString().split("T")[0] })
     .eq("id", memberId);
 }
-
-// ── alert_settings ─────────────────────────────────────────
-
-export async function getAlertSetting(memberId: string): Promise<AlertSettingRow | null> {
-  const { data, error } = await db()
-    .from("alert_settings")
-    .select("*")
-    .eq("member_id", memberId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`alert_settings 조회 실패: ${error.message}`);
-  return (data as AlertSettingRow | null) ?? null;
-}
-
-export async function upsertAlertSetting(
-  memberId: string,
-  input: {
-    categories: string[];
-    keywords: string;
-    minAmount: number;
-    emailOn: boolean;
-    smsOn: boolean;
-  }
-): Promise<void> {
-  const fields = {
-    member_id: memberId,
-    category_filter: input.categories,
-    keyword_filter: input.keywords,
-    min_amount: input.minAmount,
-    email_receive: input.emailOn,
-    sms_receive: input.smsOn,
-    active: true,
-  };
-
-  const existing = await getAlertSetting(memberId);
-  const query = existing
-    ? db().from("alert_settings").update(fields).eq("id", existing.id)
-    : db().from("alert_settings").insert(fields);
-
-  const { error } = await query;
-  if (error) throw new Error(`알림 설정 저장 실패: ${error.message}`);
-}
-
-export async function deleteAlertSetting(settingId: string): Promise<void> {
-  const { error } = await db().from("alert_settings").delete().eq("id", settingId);
-  if (error) throw new Error(`알림 설정 삭제 실패: ${error.message}`);
-}
-
 
 // ══════════════════════════════════════════════════════════
 // 자격 매칭

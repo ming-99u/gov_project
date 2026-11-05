@@ -33,11 +33,21 @@ export default function PushToggle() {
       setState("denied");
       return;
     }
+    // 새 배포 직후처럼 서비스 워커가 바뀌는 중이면 응답이 늦거나 멈출 때가 있다 → 4초 넘으면 '꺼짐'으로 보여준다
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) setState((s) => (s === "loading" ? "off" : s));
+    }, 4000);
     navigator.serviceWorker
       .register("/sw.js")
       .then((reg) => reg.pushManager.getSubscription())
       .then((sub) => setState(sub ? "on" : "off"))
-      .catch(() => setState("unsupported"));
+      .catch(() => setState("unsupported"))
+      .finally(() => {
+        settled = true;
+        clearTimeout(timer);
+      });
+    return () => clearTimeout(timer);
   }, [publicKey]);
 
   const enable = useCallback(async () => {

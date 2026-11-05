@@ -1,155 +1,62 @@
-"use client";
+/**
+ * 메인 — 서버에서 첫 목록(8건)과 통계를 미리 조회해 HTML 에 카드를 담아 보낸다.
+ * 검색엔진·AI 크롤러가 자바스크립트 없이도 지원사업 목록을 읽을 수 있게 하기 위함.
+ * 필터·검색·페이지 이동은 HomeClient 가 브라우저에서 처리한다.
+ */
+import HomeClient, { type HomeInitial } from "./HomeClient";
+import { listPrograms } from "@/lib/db";
+import { getProgramStats } from "@/lib/stats";
+import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
+import { normalizeSido, VALID_REGIONS } from "@/lib/regions";
+import { CATEGORIES } from "@/lib/constants";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
-import ProgramCard from "@/components/ProgramCard";
-import RegionMap, { REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
-import CategoryIcon from "@/components/CategoryIcon";
-import { ALL_CATEGORIES } from "@/lib/constants";
-import { normalizeSido } from "@/lib/regions";
-import AdGate from "@/components/AdGate";
+// 주소 조건(?cat=, ?q=)을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
+export const dynamic = "force-dynamic";
 
-type Program = React.ComponentProps<typeof ProgramCard>["data"];
-const QUICK = ["청년", "주거", "출산", "육아", "창업", "기타복지"];
-const CALCS = [
-  {title: "내 소득 기준 확인", desc: "가구원 수로 알아보는 복지 기준", href: "welfare", icon: "≋"},
-  {title: "실업급여 계산", desc: "예상 금액과 수급 기간 알아보기", href: "unemployment", icon: "₩"},
-  {title: "육아휴직 급여", desc: "휴직 전, 월별 예상 급여 확인", href: "parental-leave", icon: "♡"},
-];
+type SP = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-export default function HomePage() {
-  const { status } = useSession();
-  const router = useRouter();
-  const params = useSearchParams();
-  const qs = params.toString();
-  const [defaultRegion, setDefaultRegion] = useState({region: "", district: ""});
-  const [ready, setReady] = useState(false);
-  const [mapOpen, setMapOpen] = useState(true);
-  const [records, setRecords] = useState<Program[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const [next, setNext] = useState<string>();
-  const [search, setSearch] = useState(params.get("q") || "");
-  const explicitRegion = params.has("region") || params.get("all") === "1";
-  const region = explicitRegion ? normalizeSido(params.get("region") || "") || "" : defaultRegion.region;
-  const district = explicitRegion ? params.get("sigungu") || "" : defaultRegion.district;
-  const category = params.get("cat") || "전체";
-  const query = params.get("q") || "";
-  const sort = params.get("sort") || "latest";
-  const offset = String(Math.max(0, parseInt(params.get("offset") || "0", 10) || 0));
+async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
+  // HomeClient 와 같은 규칙으로 조건을 만든다. 지역을 직접 고르지 않았으면 전국 목록
+  // (로그인 사용자의 저장 지역은 브라우저에서 읽은 뒤 다시 불러온다).
+  const explicitRegion = !!one(sp.region) || one(sp.all) === "1";
+  const region = explicitRegion ? normalizeSido(one(sp.region)) || "" : "";
+  const district = explicitRegion ? one(sp.sigungu) : "";
+  const category = one(sp.cat) || "전체";
+  const query = one(sp.q);
+  const sort = one(sp.sort) || "latest";
+  const offset = String(Math.max(0, parseInt(one(sp.offset) || "0", 10) || 0));
 
-  useEffect(() => { setSearch(query); }, [query]);
-  useEffect(() => {
-    if (status === "loading") return;
-    let cancelled = false;
-    setReady(false);
-    (async () => {
-      let saved = {region: "", district: ""};
-      try {
-        if (status === "authenticated") {
-          const res = await fetch("/api/profile");
-          if (!res.ok) throw new Error("profile");
-          const { profile } = await res.json();
-          saved = {region: normalizeSido(profile?.region || "") || "", district: profile?.district || ""};
-        } else {
-          const local = JSON.parse(localStorage.getItem("bokji.browse.region") || "null");
-          if (local) saved = {region: normalizeSido(local.region || "") || "", district: local.district || ""};
-        }
-      } catch { /* Browsing remains available when saved preferences cannot load. */ }
-      if (!cancelled) { setDefaultRegion(saved); setReady(true); if (saved.region) setMapOpen(false); }
-    })();
-    return () => { cancelled = true; };
-  }, [status]);
+  const validCat = category !== "전체" && (CATEGORIES as readonly string[]).includes(category) ? category : null;
+  const validRegion = region && VALID_REGIONS.has(region) ? region : null;
 
-  useEffect(() => {
-    if (!ready && !explicitRegion) return;
-    const controller = new AbortController();
-    setLoading(true); setError(""); setRecords([]); setNext(undefined);
-    const filter = new URLSearchParams({cat: category, q: query, sort, pageSize: "8", common: "1"});
-    if (region) filter.set("region", region);
-    if (region && district) filter.set("sigungu", district);
-    if (offset) filter.set("offset", offset);
-    fetch(`/api/programs?${filter}`, {signal: controller.signal})
-      .then(async res => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "load");
-        return data;
-      })
-      .then(data => { setRecords(data.records || []); setNext(data.offset); })
-      .catch(err => { if (err.name !== "AbortError") setError(err.message || "지원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [ready, explicitRegion, region, district, category, query, sort, offset, retry]);
+  const [list, stats] = await Promise.all([
+    listPrograms({
+      includeCommon: true,
+      cat: validCat,
+      q: query,
+      region: validRegion,
+      sigungu: district,
+      sort,
+      pageSize: HOME_PAGE_SIZE,
+      offset,
+    }).catch((err) => {
+      console.error("[home] 첫 목록 조회 실패", err);
+      return null;
+    }),
+    getProgramStats().catch(() => null),
+  ]);
+  if (!list) return undefined; // 실패하면 브라우저가 다시 시도한다
 
-  function update(values: Record<string, string>) {
-    const p = new URLSearchParams(qs);
-    p.delete("offset");
-    Object.entries(values).forEach(([k,v]) => v ? p.set(k,v) : p.delete(k));
-    router.push(`/?${p.toString()}`, {scroll: false});
-  }
-  function selectRegion(value: string, sg = "") {
-    update({region: value, sigungu: sg, all: "1"});
-    if (status === "unauthenticated") {
-      try { localStorage.setItem("bokji.browse.region", JSON.stringify({region: value, district: sg})); } catch { /* optional */ }
-    }
-    setMapOpen(false);
-  }
+  return {
+    key: homeFilterKey({ category, query, sort, region, district, offset }),
+    records: list.records,
+    next: list.offset,
+    stats,
+  };
+}
 
-  return <main className="home-shell">
-    <section className="home-hero">
-      <div className="hero-copy">
-        <span className="hero-kicker"><span /> 나에게 가까운 지원, 더 쉽게</span>
-        <h1>몰라서 놓치는 혜택,<br /><span>이제 없도록.</span></h1>
-        <p>흩어져 있던 정부 지원을 한곳에.<br className="sm:hidden" /> 내 지역부터, 내 상황에 맞게 찾아보세요.</p>
-        <form className="hero-search" onSubmit={e => {e.preventDefault(); update({q: search.trim()});}}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
-          <button type="submit">검색 <span aria-hidden="true">↗</span></button>
-        </form>
-        <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}</div>
-      </div>
-      <Link href="/me" className="hero-personal">
-        <span className="personal-label">나를 위한 지원 찾기 <span>↗</span></span>
-        <div className="personal-art" aria-hidden="true"><div className="art-orbit"/><div className="art-paper"><span className="art-check">✓</span><i/><i/><i/></div><span className="art-spark">✦</span><span className="art-plus">+</span></div>
-        <h2>내 조건에 맞는 혜택은?</h2><p>간단한 조건 입력으로 확인해 보세요.</p><span className="personal-cta">맞춤 혜택 찾기 <span>→</span></span>
-      </Link>
-    </section>
-
-    <section className="quick-categories" aria-label="생활 상황별 지원">
-      {QUICK.map((c,i) => <button key={c} aria-pressed={category === c} onClick={() => update({cat: category === c ? "" : c})} className={category === c ? "active" : ""}>
-        <span className={`category-tile tile-${i}`}><CategoryIcon name={c} className="h-6 w-6" /></span><span>{c === "기타복지" ? "생활·복지" : c}</span><span className="category-arrow">↗</span>
-      </button>)}
-    </section>
-
-    <section className="explore-section" id="explore">
-      <div className="section-heading"><div><span className="section-kicker">우리 동네부터 전국까지</span><h2>어떤 지원을 찾으세요?</h2></div><Link href="/me">내 조건으로 좁혀보기 <span>→</span></Link></div>
-      <div className="explore-grid">
-        <aside className="region-panel">
-          <div className="region-panel-heading"><h3>지역으로 찾기</h3><button onClick={() => selectRegion("")}>전국 보기</button></div>
-          <p>지도를 눌러 우리 지역 혜택을 살펴보세요.</p>
-          <div className="region-selects"><select aria-label="시도 선택" value={region} onChange={e => selectRegion(e.target.value)}><option value="">전국 모든 지역</option>{REGIONS.map(r => <option value={r.filter} key={r.filter}>{r.name}</option>)}</select>
-          {region && <select aria-label="시군구 선택" value={district} onChange={e => selectRegion(region,e.target.value)}><option value="">시·군·구 전체</option>{(SIGUNGU_MAP[region] || []).map(s => <option key={s}>{s}</option>)}</select>}</div>
-          <button className="mobile-map-toggle" aria-expanded={mapOpen} aria-controls="region-map-panel" onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? "지도 접기 −" : "지도에서 변경 +"}</button>
-          <div id="region-map-panel" className={`map-container ${mapOpen ? "map-open" : ""}`}><RegionMap selected={region} onSelect={selectRegion}/></div>
-          <div className="region-note"><span>⌖</span><div><strong>{region ? `${region} ${district}` : "어디에 살든, 놓치지 않게"}</strong><p>{region ? "전국 공통 지원도 함께 보여드려요." : "지역을 선택하면 공통 지원도 함께 찾아요."}</p></div></div>
-          <Link href="/me" className="save-region-link">내 지역·조건 설정 <span>→</span></Link>
-        </aside>
-        <div className="results-panel">
-          <div className="result-tabs" aria-label="지원 분야">{ALL_CATEGORIES.map(c => <button key={c.name} aria-pressed={category === c.name} className={category === c.name ? "active" : ""} onClick={() => update({cat: c.name === "전체" ? "" : c.name})}>{c.name === "기타복지" ? "생활·복지" : c.name}</button>)}</div>
-          <div className="results-toolbar"><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : "지원사업"}</span>{region && <small>공통 지원 포함</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신순</option><option value="name">이름순</option></select></div>
-          <div aria-live="polite" aria-busy={loading}>
-            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map(r => <ProgramCard key={r.id} data={r}/>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
-          </div>
-          {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-8))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/8)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
-          {records.length >= 8 && <AdGate surface="grid" slot="grid" className="mt-6"/>}
-        </div>
-      </div>
-    </section>
-
-    <section className="home-calculators"><div className="section-heading"><div><span className="section-kicker">복잡한 계산도, 여기서 한 번에</span><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
-    <section className="home-alert"><div><span className="section-kicker">찾는 건 한 번, 소식은 꾸준히</span><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></section>
-  </main>;
+export default async function HomePage({ searchParams }: { searchParams: SP }) {
+  const initial = await loadInitial(searchParams);
+  return <HomeClient initial={initial} />;
 }

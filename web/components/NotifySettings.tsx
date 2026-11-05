@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PushToggle from "./PushToggle";
 
+/** 알림 받는 방법 (찜·알림 화면) — 이메일 members.email_notify · 브라우저 알림 push_subscriptions */
 export default function NotifySettings() {
   const [email, setEmail] = useState<string | null>(null);
   const [emailNotify, setEmailNotify] = useState(true);
@@ -38,14 +39,11 @@ export default function NotifySettings() {
   if (!loaded) return <div className="skeleton-shimmer h-24 w-full rounded-[var(--r-lg)]" />;
 
   return (
-    <div className="card p-5 sm:p-6">
-      <div className="section-head">
-        <h2>알림 받기</h2>
-      </div>
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+      <h2 className="mb-1.5 text-sm font-semibold text-[var(--text)]">알림 받는 방법</h2>
 
-      <p className="mb-5 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
-        저장한 조건에 <b className="text-[var(--text)]">확실히 해당하는</b> 새 공고만 알려드립니다.
-        하루 최대 3건까지만 보내며, 같은 사업은 다시 보내지 않습니다.
+      <p className="mb-4 text-xs leading-relaxed text-[var(--text-subtle)]">
+        찜한 지원 마감 알림과 내 조건에 맞는 새 지원 알림을 받을 방법이에요. 새 지원은 하루 최대 3건, 같은 사업은 다시 보내지 않아요.
       </p>
 
       <div className="space-y-5">

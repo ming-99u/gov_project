@@ -35,6 +35,11 @@ pytest-mock   = "^3.14.0"
 ruff          = "^0.4.0"
 mypy          = "^1.10.0"
 
+[tool.pytest.ini_options]
+# 테스트가 lib/ · scripts/ 를 임포트하려면 pipeline/ 이 sys.path 에 있어야 한다.
+pythonpath = ["."]
+testpaths  = ["tests"]
+
 [tool.ruff]
 line-length    = 100
 target-version = "py311"

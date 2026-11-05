@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+!.env.enc
+.env.bak.*
+.env.tmp
+.env.enc.tmp
 .env.local
 .env*.local
 
@@ -25,3 +29,6 @@ __pycache__/
 # 기타
 .DS_Store
 *.log
+
+# 2차 가공 규칙 자동 백업
+docs/.refine-rules-backup/

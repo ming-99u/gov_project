@@ -3,7 +3,7 @@ import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import NavUser from "./NavUser";
-const links = [{href:"/",label:"지원 찾기",icon:"M21 21l-5-5m1-5a6 6 0 11-12 0 6 6 0 0112 0"},{href:"/me",label:"맞춤 혜택",icon:"M20 5a5 5 0 00-8 1 5 5 0 00-8-1c-4 5 4 11 8 14 4-3 12-9 8-14Z"},{href:"/calculator",label:"계산기",icon:"M6 3h12v18H6zM9 7h6M9 11h1m4 0h1m-6 4h1m4 0h1"},{href:"/mypage",label:"내 알림",icon:"M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"}];
+const links = [{href:"/",label:"지원 찾기",icon:"M21 21l-5-5m1-5a6 6 0 11-12 0 6 6 0 0112 0"},{href:"/me",label:"맞춤 혜택",icon:"M20 5a5 5 0 00-8 1 5 5 0 00-8-1c-4 5 4 11 8 14 4-3 12-9 8-14Z"},{href:"/calculator",label:"계산기",icon:"M6 3h12v18H6zM9 7h6M9 11h1m4 0h1m-6 4h1m4 0h1"},{href:"/mypage",label:"찜·알림",icon:"M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"}];
 export default function NavBar() {
   const { data: session, status } = useSession();
   const path = usePathname();

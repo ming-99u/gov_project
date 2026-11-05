@@ -133,6 +133,23 @@ def upsert_embedding(record_id: str, text: str) -> None:
     update("programs", record_id, {"embedding": embed(text)})
 
 
+def set_embeddings(pairs: list[tuple[str, list[float]]], batch: int = 200) -> int:
+    """임베딩 일괄 저장 — 배치당 UPDATE 1회. set_embeddings RPC(004) 필요.
+
+    건별 UPDATE 는 매번 행 재작성 + 인덱스 8개 갱신이라 전체 동기화를
+    돌릴 때마다 데드 튜플과 WAL 이 행 수만큼 쌓인다. 배치로 묶는다.
+    """
+    if not pairs:
+        return 0
+    sb = _client()
+    total = 0
+    for i in range(0, len(pairs), batch):
+        rows = [{"id": rid, "embedding": emb} for rid, emb in pairs[i : i + batch]]
+        res = sb.rpc("set_embeddings", {"p_rows": rows}).execute()
+        total += res.data or 0
+    return total
+
+
 def vector_search(query: str, top_k: int = 10) -> list[dict]:
     """자연어 쿼리로 유사 지원사업 검색.
 

@@ -1,0 +1,48 @@
+[project]
+name = "gov-data-mcp"
+version = "0.1.0"
+description = "복지알리미 정부지원사업 수집·1차 가공·Supabase 저장 MCP 서버"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp>=1.2.0,<2",
+  "httpx>=0.27",
+  "python-dotenv>=1.0",
+]
+
+[project.scripts]
+gov-data-mcp = "gov_data.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gov_data"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=8",
+    "ruff>=0.17.3",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# 줄 길이는 ruff format 이 코드에 적용. 한국어 문자열·docstring 은 길어도 허용
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# httpx 로그 레벨을 import 전에 낮춰야 키가 로그에 안 남는다
+"src/gov_data/server.py" = ["E402"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"

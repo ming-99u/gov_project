@@ -1,0 +1,187 @@
+"""Supabase(PostgREST) 접근. service_role 키로 programs / program_staging / sync_state 만 다룬다."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+import httpx
+
+from . import config
+
+_client: httpx.Client | None = None
+
+
+def _c() -> httpx.Client:
+    global _client
+    if _client is None:
+        url = config.require("SUPABASE_URL").rstrip("/")
+        key = config.require("SUPABASE_SERVICE_KEY")
+        _client = httpx.Client(
+            base_url=f"{url}/rest/v1",
+            timeout=60,
+            headers={"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        )
+    return _client
+
+
+class StoreError(RuntimeError):
+    pass
+
+
+def _check(r: httpx.Response) -> httpx.Response:
+    if r.status_code >= 400:
+        raise StoreError(f"Supabase {r.status_code}: {r.text[:300]}")
+    return r
+
+
+def _in(values) -> str:
+    quoted = ",".join('"' + str(v).replace('"', "") + '"' for v in values)
+    return f"in.({quoted})"
+
+
+def now_iso() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+# ── staging ─────────────────────────────────────
+def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        chunk = ids[i : i + 150]
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={
+                    "select": "source_id,content_hash,stage",
+                    "source": f"eq.{source}",
+                    "source_id": _in(chunk),
+                },
+            )
+        )
+        out.update({row["source_id"]: row for row in r.json()})
+    return out
+
+
+def staging_upsert(rows: list[dict]) -> int:
+    for i in range(0, len(rows), 200):
+        _check(
+            _c().post(
+                "/program_staging",
+                params={"on_conflict": "source,source_id"},
+                headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                json=rows[i : i + 200],
+            )
+        )
+    return len(rows)
+
+
+def staging_select(
+    stage: str,
+    source: str | None = None,
+    limit: int = 10,
+    order: str = "collected_at.asc",
+    select: str = "*",
+    recruit: list[str] | None = None,
+) -> list[dict]:
+    params = {"select": select, "stage": f"eq.{stage}", "order": order, "limit": str(limit)}
+    if source:
+        params["source"] = f"eq.{source}"
+    if recruit:
+        params["recruit_status"] = _in(recruit)
+    return _check(_c().get("/program_staging", params=params)).json()
+
+
+def staging_patch(source: str, source_id: str, fields: dict) -> None:
+    _check(
+        _c().patch(
+            "/program_staging",
+            params={"source": f"eq.{source}", "source_id": f"eq.{source_id}"},
+            headers={"Prefer": "return=minimal"},
+            json=fields,
+        )
+    )
+
+
+def staging_counts() -> list[dict]:
+    rows = []
+    offset = 0
+    while True:
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={"select": "source,stage,recruit_status", "limit": "1000", "offset": str(offset)},
+            )
+        )
+        batch = r.json()
+        rows.extend(batch)
+        if len(batch) < 1000:
+            return rows
+        offset += 1000
+
+
+# ── programs ────────────────────────────────────
+def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        r = _check(
+            _c().get(
+                "/programs",
+                params={
+                    "select": "id,source_id,slug,status",
+                    "source": f"eq.{source}",
+                    "source_id": _in(ids[i : i + 150]),
+                },
+            )
+        )
+        out.update({row["source_id"]: row for row in r.json()})
+    return out
+
+
+def programs_insert(rows: list[dict]) -> None:
+    for i in range(0, len(rows), 200):
+        _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=rows[i : i + 200]))
+
+
+def programs_update(program_id: str, fields: dict) -> None:
+    _check(
+        _c().patch("/programs", params={"id": f"eq.{program_id}"}, headers={"Prefer": "return=minimal"}, json=fields)
+    )
+
+
+def programs_expired(today_iso: str, sources: list[str]) -> list[dict]:
+    r = _check(
+        _c().get(
+            "/programs",
+            params={
+                "select": "id,name,source,application_end",
+                "application_end": f"lt.{today_iso}",
+                "source": _in(sources),
+                "limit": "1000",
+            },
+        )
+    )
+    return r.json()
+
+
+def programs_delete(ids: list[str]) -> None:
+    for i in range(0, len(ids), 100):
+        chunk = _in(ids[i : i + 100])
+        _check(_c().delete("/blog_posts", params={"program_id": chunk}, headers={"Prefer": "return=minimal"}))
+        _check(_c().delete("/programs", params={"id": chunk}, headers={"Prefer": "return=minimal"}))
+
+
+# ── sync_state ──────────────────────────────────
+def sync_get() -> dict[str, dict]:
+    r = _check(_c().get("/sync_state", params={"select": "*"}))
+    return {row["source"]: row for row in r.json()}
+
+
+def sync_set(source: str, fields: dict) -> None:
+    _check(
+        _c().post(
+            "/sync_state",
+            params={"on_conflict": "source"},
+            headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+            json=[{"source": source, "updated_at": now_iso(), **fields}],
+        )
+    )
