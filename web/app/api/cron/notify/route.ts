@@ -44,6 +44,14 @@ interface PlanItem {
   channel: "email" | "push";
   programs: string[];
 }
+/** 새 지원 알림 한 건 — check: 자격 조건을 확인하지 못한 사업 (지역·전국만 맞음) */
+interface NewItem { name: string; amount: string; url: string; check: boolean }
+
+/** 알림 제목 — 전부 조건 충족이면 '조건에 맞는', 아니면 지역 기준이라고 정직하게 */
+function newTitle(count: number, allLikely: boolean, region: string | null) {
+  return allLikely ? `조건에 맞는 새 지원사업 ${count}건` : `${region ? `${region}·` : ""}전국 새 지원사업 ${count}건`;
+}
+
 const maskId = (id: string) => (id.length > 6 ? `${id.slice(0, 3)}…${id.slice(-3)}` : "***");
 
 function deadlineEmailHtml(items: { name: string; days: number; url: string }[], siteUrl: string) {
@@ -71,13 +79,14 @@ function deadlineEmailHtml(items: { name: string; days: number; url: string }[],
 </div>`;
 }
 
-function emailHtml(items: { name: string; amount: string; url: string }[], siteUrl: string) {
+function emailHtml(items: NewItem[], title: string, siteUrl: string) {
   const rows = items
     .map(
       (it) => `
     <tr><td style="padding:14px 0;border-bottom:1px solid #E9E4DB">
       <a href="${it.url}" style="color:#191714;text-decoration:none;font-weight:700;font-size:15px">${it.name}</a>
       ${it.amount ? `<div style="color:#635D54;font-size:13px;margin-top:4px">${it.amount}</div>` : ""}
+      ${it.check ? `<div style="color:#9C958B;font-size:12px;margin-top:4px">자격 조건은 공고에서 확인해 주세요</div>` : ""}
     </td></tr>`
     )
     .join("");
@@ -86,19 +95,19 @@ function emailHtml(items: { name: string; amount: string; url: string }[], siteU
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;background:#FBFAF8">
   <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9C958B;margin:0 0 10px">복지알리미</p>
   <h1 style="font-size:22px;font-weight:800;letter-spacing:-.03em;color:#191714;margin:0 0 8px">
-    조건에 맞는 새 지원사업 ${items.length}건
+    ${title}
   </h1>
   <p style="font-size:14px;line-height:1.6;color:#635D54;margin:0 0 20px">
-    저장하신 조건으로 확인한 결과입니다. 최종 자격은 기관 심사로 결정되니 공고를 꼭 확인해주세요.
+    저장하신 조건(지역·나이·소득 등)으로 고른 최근 3일 새 공고예요. 최종 자격은 기관 심사로 결정되니 공고를 꼭 확인해 주세요.
   </p>
   <table style="width:100%;border-collapse:collapse">${rows}</table>
   <p style="margin:28px 0 0">
-    <a href="${siteUrl}/me" style="display:inline-block;background:#B3541E;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">
+    <a href="${siteUrl}/me" style="display:inline-block;background:#3569E8;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">
       내 조건으로 전체 보기
     </a>
   </p>
   <p style="font-size:11px;color:#9C958B;margin-top:28px;line-height:1.6">
-    알림을 원치 않으시면 <a href="${siteUrl}/mypage" style="color:#8E3F14">마이페이지</a>에서 끄실 수 있습니다.
+    알림을 원치 않으시면 <a href="${siteUrl}/mypage" style="color:#3569E8">찜·알림</a>에서 끄실 수 있어요.
   </p>
 </div>`;
 }
@@ -151,13 +160,20 @@ export async function GET(req: NextRequest) {
         householdSize: profile.householdSize,
         region: profile.region,
         conditions: profile.conditions,
-        limit: 40,
+        limit: 200, // 다른 지역·오래된 사업을 거른 뒤에도 남도록
       });
 
-      // 조건을 확실히 충족하는 것만 알린다. "확인 필요"까지 보내면 신뢰를 잃는다.
+      // 알릴 대상: 조건 충족(likely) + 확인 필요 중 내 시도·전국 사업. 미해당(다른 시도·자격 미달)은 보내지 않는다.
+      // 자격 조건 칸이 아직 대부분 비어 있어 likely 만 보내면 알림이 0건이 된다 → 지역 기준으로 넓히되 메일에 '확인 필요'를 표시.
+      const verdicts = new Map<string, ReturnType<typeof matchEligibility>>();
       const matched = candidates
-        .filter((row) => matchEligibility(profile, toEligibility(row)).verdict === "likely")
-        .filter((row) => !row.created_at || row.created_at >= since);
+        .filter((row) => row.created_at && row.created_at >= since)
+        .filter((row) => {
+          const m = matchEligibility(profile, toEligibility(row), { region: row.region });
+          verdicts.set(row.id, m);
+          return m.verdict === "likely" || (m.verdict === "maybe" && (m.regionFit === "same" || m.regionFit === "national"));
+        })
+        .sort((a, b) => verdicts.get(b.id)!.score - verdicts.get(a.id)!.score);
 
       if (matched.length === 0) {
         stats.skipped++;
@@ -169,19 +185,21 @@ export async function GET(req: NextRequest) {
         const sent = await alreadySent(member.id, "email");
         const fresh = matched.filter((m) => !sent.has(m.id)).slice(0, MAX_PER_MEMBER);
         if (fresh.length > 0) {
-          const items = fresh.map((m) => {
+          const items: NewItem[] = fresh.map((m) => {
             const f = toProgramRecord(m).fields;
             return {
               name: f.사업명,
-              amount: f.지원금액 ?? "",
+              amount: plainText(f.지원금액 ?? "").slice(0, 120),
               url: f.슬러그 ? `${siteUrl}/post/${encodeURIComponent(f.슬러그)}` : (f.공식URL ?? siteUrl),
+              check: verdicts.get(m.id)?.verdict !== "likely",
             };
           });
+          const title = newTitle(items.length, items.every((i) => !i.check), profile.region);
           if (dry) plan.push({ member: maskId(member.id), kind: "new", channel: "email", programs: items.map((i) => i.name) });
           const ok = dry || (await sendEmail(
             member.email,
-            `조건에 맞는 새 지원사업 ${items.length}건`,
-            emailHtml(items, siteUrl)
+            title,
+            emailHtml(items, title, siteUrl)
           ));
           if (ok && !dry) {
             await logSent(member.id, fresh.map((m) => m.id), "email");
@@ -198,7 +216,7 @@ export async function GET(req: NextRequest) {
         if (fresh.length > 0) {
           const first = toProgramRecord(fresh[0]).fields;
           const payload = {
-            title: `조건에 맞는 지원사업 ${fresh.length}건`,
+            title: newTitle(fresh.length, fresh.every((m) => verdicts.get(m.id)?.verdict === "likely"), profile.region),
             body:
               fresh.length === 1
                 ? first.사업명

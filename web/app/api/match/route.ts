@@ -73,13 +73,13 @@ export async function GET(req: NextRequest) {
       householdSize: profile.householdSize,
       region: profile.region,
       conditions: profile.conditions,
-      limit: 60,
+      limit: 200, // 다른 지역 사업을 거른 뒤에도 충분히 남도록
     });
 
     const results = rows
       .map((row) => {
         const eligibility = toEligibility(row);
-        const match = matchEligibility(profile!, eligibility);
+        const match = matchEligibility(profile!, eligibility, { region: row.region });
         return {
           program: toProgramRecord(row),
           match,
@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
           basis: eligibility.basis ?? null,
         };
       })
-      // RPC가 하드 필터를 이미 걸렀으므로 unlikely는 거의 없지만 방어적으로 제외
+      // 자격 미달·다른 시도 지방 사업 제외
       .filter((r) => r.match.verdict !== "unlikely")
       .sort((a, b) => b.match.score - a.match.score);
 

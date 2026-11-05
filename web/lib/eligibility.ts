@@ -9,6 +9,8 @@
  * UI는 "받을 수 있다"가 아니라 "해당할 가능성이 높다"로 말한다.
  */
 
+import { normalizeSido } from "./regions";
+
 // ── 2026년 기준 중위소득 (월, 원) ─────────────────────────
 // 출처: 보건복지부 고시 제2025-135호 (2026년 기준 중위소득)
 // 전년 대비 6.51% 인상 — 역대 최대폭
@@ -184,6 +186,22 @@ export interface MatchResult {
   unknown: string[];
   /** 정렬용 점수 — 높을수록 우선 노출 */
   score: number;
+  /** 사업 지역과 내 지역의 관계 (사업 위치를 넘겼을 때만) */
+  regionFit: RegionFit;
+}
+
+/**
+ * 사업이 열리는 곳(programs.region)과 내 지역의 관계
+ *  national: 전국 사업 / same: 내 시도 사업 / other: 다른 시도 사업 / unknown: 판단 불가(내 지역 미입력·이상한 지역 값)
+ */
+export type RegionFit = "national" | "same" | "other" | "unknown";
+
+export function regionFit(profileRegion: string | null, programRegion: string | null | undefined): RegionFit {
+  const raw = (programRegion ?? "").trim();
+  if (!raw || raw === "전국") return "national";
+  const sido = normalizeSido(raw);
+  if (!sido || !profileRegion) return "unknown";
+  return sido === profileRegion ? "same" : "other";
 }
 
 /**
@@ -196,7 +214,12 @@ export interface MatchResult {
  * 요건이 비어 있는(추출 실패) 사업은 배제하지 않고 maybe로 남긴다.
  * 정보가 없다는 이유로 기회를 가리면 서비스의 목적에 어긋난다.
  */
-export function matchEligibility(profile: Profile, e: Eligibility): MatchResult {
+export function matchEligibility(
+  profile: Profile,
+  e: Eligibility,
+  /** 사업이 열리는 곳 — 주면 다른 시도 지방 사업을 '미해당'으로 거른다 */
+  place?: { region: string | null },
+): MatchResult {
   const passed: string[] = [];
   const failed: string[] = [];
   const unknown: string[] = [];
@@ -278,6 +301,12 @@ export function matchEligibility(profile: Profile, e: Eligibility): MatchResult 
     }
   }
 
+  // 사업 위치 — 자격 조건 칸이 비어 있어도 사업 지역은 확실한 정보다.
+  // 다른 시도 사업은 미해당. 내 시도 사업은 지역만 맞을 뿐 나이·소득은 모르므로 '충족'으로 치지 않고 순서만 올린다.
+  const fit: RegionFit = place ? regionFit(profile.region, place.region) : "unknown";
+  if (fit === "other") failed.push(`${normalizeSido((place?.region ?? "").trim())} 지역 사업`);
+  else if (fit === "unknown" && place && !profile.region && (place.region ?? "").trim()) unknown.push("거주 지역");
+
   let verdict: Verdict;
   if (failed.length > 0) verdict = "unlikely";
   else if (passed.length === 0) verdict = "maybe";
@@ -289,10 +318,10 @@ export function matchEligibility(profile: Profile, e: Eligibility): MatchResult 
     verdict === "likely"
       ? 100 + passed.length * 5 + confidenceBonus - unknown.length * 2
       : verdict === "maybe"
-        ? 50 - unknown.length
+        ? 50 - unknown.length + (fit === "same" ? 10 : fit === "national" ? 5 : 0)
         : 0;
 
-  return { verdict, passed, failed, unknown, score };
+  return { verdict, passed, failed, unknown, score, regionFit: fit };
 }
 
 export const VERDICT_LABELS: Record<Verdict, string> = {
