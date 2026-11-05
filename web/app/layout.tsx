@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 import BookmarkProvider from "@/components/BookmarkProvider";
+import RouteTracker from "@/components/RouteTracker";
 import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
@@ -84,6 +85,7 @@ export default function RootLayout({
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
         <SessionProvider>
+          <RouteTracker />
         <BookmarkProvider>
           {/* 내비게이션 */}
           <NavBar />

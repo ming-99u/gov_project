@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { prevInAppPath } from "@/components/RouteTracker";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Status = { enabled: boolean; loggedIn?: boolean; remaining?: number; limit?: number };
@@ -209,8 +211,15 @@ export default function AskClient() {
 }
 
 function Shell({ children, remaining, limit }: { children: React.ReactNode; remaining?: number; limit?: number }) {
+  const router = useRouter();
+  // 사이트 안에서 왔으면 이전 화면으로(필터·스크롤 유지), 밖에서 바로 왔거나 로그인 직후면 홈으로
+  const goBack = () => (prevInAppPath() ? router.back() : router.push("/"));
   return (
     <main className="ask-shell">
+      <button type="button" className="ask-back" onClick={goBack} aria-label="이전 화면으로">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        뒤로
+      </button>
       <header className="ask-head">
         <div>
           <h1>AI에게 물어보기</h1>
