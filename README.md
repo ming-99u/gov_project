@@ -1,71 +1,335 @@
 # 복지알리미 (bokji-alimi)
 
-정부지원사업을 자동 수집해 블로그로 발행하고, 회원에게 조건별 알림을 보내는 서비스.
+정부지원사업(복지·출산·육아·청년·주거·창업)을 공공 API에서 자동 수집해 **읽기 쉬운 형태로 정리**하고,
+웹 서비스(복지알리미)에 노출하며 회원에게 조건별 알림을 보내는 프로젝트입니다.
+
+- 데이터 저장소: **Supabase** (Postgres + pgvector) — 웹·수집 모두 같은 DB 사용
+- 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
+- 웹: Next.js 14 (Vercel)
+
+---
+
+## 목차
+
+1. [저장소 구조](#1-저장소-구조)
+2. [데이터 수집 흐름](#2-데이터-수집-흐름)
+3. [수집 출처](#3-수집-출처)
+4. [Claude Desktop 설정 (MCP·스킬·예약 작업)](#4-claude-desktop-설정)
+5. [gov-data MCP 도구](#5-gov-data-mcp-도구)
+6. [스킬 사용법 (gov-daily, gov-refine)](#6-스킬-사용법)
+7. [2차 가공 규칙 수정](#7-2차-가공-규칙-수정)
+8. [웹 (web/)](#8-웹-web)
+9. [기존 Python 파이프라인 (pipeline/) — 사용 안 함](#9-기존-python-파이프라인-pipeline--사용-안-함)
+10. [시크릿 관리 — 암호화·복호화](#10-시크릿-관리--암호화복호화)
+11. [새 컴퓨터 세팅 체크리스트](#11-새-컴퓨터-세팅-체크리스트)
+12. [문서](#12-문서)
+
+---
+
+## 1. 저장소 구조
 
 ```
 gov_project/
-├── pipeline/   Python 수집·생성·발행·알림 파이프라인 (Supabase)
-└── web/        Next.js 14 웹 서비스 (Vercel)
+├── mcp/gov_data/          gov-data MCP 서버 (Python · uv) — 수집·1차 가공·staging·저장
+│   └── src/gov_data/
+│       ├── server.py      MCP 도구 정의
+│       ├── core/          pipeline(흐름) · normalize(1차 가공) · store(Supabase) · rules(2차 가공 규칙 로딩)
+│       └── sources/       출처별 어댑터 (bokjiro_local, bokjiro_national, gov24, kstartup, youth)
+├── skills/                Claude Desktop 스킬
+│   ├── gov-daily/         수집→가공→저장 전체 진행 절차 (예약 작업용)   + gov-daily.zip
+│   └── gov-refine/        2차 가공 진행 절차 · 규칙 수정 절차           + gov-refine.zip
+├── docs/
+│   ├── refine-rules.md    ★ 2차 가공 규칙 본문 (수정 즉시 반영)
+│   ├── mcp-design.md      MCP·스킬 설계
+│   └── api-key-status.md  출처별 API 신청·키 현황 (키 값은 없음)
+├── web/                   Next.js 14 웹 서비스
+├── pipeline/              기존 Python 파이프라인 (사용 안 함, 참고용) — sql/migrations 는 DB 스키마로 계속 사용
+│   └── sql/migrations/    DB 마이그레이션 (005_program_sources, 006_staging_sync …)
+├── Makefile               make encrypt / make decrypt (시크릿 암복호화)
+├── .env.enc               암호화된 시크릿 (.env + web/.env.local + web/.env.vercel.production) — git에 커밋됨
+└── .env.example           필요한 환경변수 목록 (플레이스홀더)
 ```
 
-## 구성
+---
 
-| 영역 | 스택 | 데이터 저장소 |
-|------|------|----------------|
-| `pipeline/` | Python 3.11 · Poetry · GitHub Actions | Supabase (Postgres + pgvector) |
-| `web/` | Next.js 14 · TypeScript · Tailwind · NextAuth v5 | Airtable *(Supabase 이전 예정)* |
-
-> ⚠️ 현재 웹과 파이프라인의 데이터 저장소가 분리돼 있습니다. 파이프라인은 Supabase로 이전을
-> 마쳤고 웹은 아직 Airtable을 바라봅니다. 웹 데이터 레이어의 Supabase 이전이 다음 과제입니다.
-
-## 파이프라인 흐름 (매일 KST 09:00)
+## 2. 데이터 수집 흐름
 
 ```
-01_collect  복지로 / Gov24 / 아이사랑 / K-Startup   → programs(draft)
-02_generate Claude API 블로그 HTML 생성             → blog_posts(ready)
-03_publish  Blogger 발행 + AdSense 슬롯 주입        → blog_posts(published)
-04_notify   조건 매칭 회원에게 이메일·SMS 발송
-05_embed    sentence-transformers → pgvector
-06_cleanup  마감된 지원사업·연관 포스트 삭제
+[Claude Desktop 예약 작업 / 채팅 요청]
+        │  스킬 gov-daily 가 진행
+        ▼
+① 수집 + ② 1차 가공   ── gov-data MCP (코드)
+   공공 API 호출 → 공통 스키마로 정규화(날짜·지역·카테고리·중복 제거)
+   → 모집 상태 필터 → Supabase staging 테이블 저장
+        ▼
+③ 2차 가공            ── Claude (규칙: docs/refine-rules.md)
+   staging에서 10건씩 꺼냄 → 원문을 쉬운 말로 요약·구조화 → staging에 저장
+        ▼
+④ 저장(publish)       ── gov-data MCP (코드)
+   정리 끝난 건만 programs 테이블에 upsert (신규는 status=draft) → 웹에 노출
+        ▼
+   마감 정리(cleanup_expired) · 결과 보고
 ```
 
-상세 실행법은 [`pipeline/README.md`](pipeline/README.md) 참고.
+- 대량 원문은 Claude 대화를 거치지 않고 **staging 테이블**에 저장됩니다. 중간에 끊겨도 이어서 진행됩니다.
+- staging 단계: `pending_detail`(상세조회 대기) → `normalized`(2차 가공 대기) → `refined` → `published`
+  · 모집 조건에 안 맞는 건은 `filtered`
+- **증분 수집**: 출처별 마지막 성공 시점(`sync_state`) 이후만 수집. 실패한 출처는 갱신되지 않아 다음 실행 때 자동 재시도.
+- 공공데이터포털 개발계정은 API별 일일 호출 한도가 있어 상세조회는 `max_details`(기본 300)건까지만 하고 나머지는 다음 실행으로 넘깁니다.
 
-## 로컬 개발
+모집 상태 필터 `recruit`:
+
+| 값 | 의미 |
+|---|---|
+| `open` (기본) | 지금 신청 가능 — 모집중 + 상시 + 기간 불명 |
+| `dated` | 신청기간이 명시된 모집중만 |
+| `open_upcoming` | open + 접수 예정 |
+| `all` | 마감 포함 전부 |
+
+---
+
+## 3. 수집 출처
+
+| 출처명 (`source`) | 내용 | API | 키 | 상태 |
+|---|---|---|---|---|
+| `bokjiro_local` | 복지로 지자체복지서비스 | 공공데이터포털 (목록+상세) | `GOV_API_KEY` | 사용 중 |
+| `bokjiro_national` | 복지로 중앙부처복지서비스 | 공공데이터포털 (목록+상세) | `GOV_API_KEY` | 사용 중 |
+| `gov24` | 정부24 공공서비스(혜택) | odcloud | `GOV_API_KEY` | 사용 중 |
+| `kstartup` | K-Startup 사업공고 | 공공데이터포털 (목록만) | `GOV_API_KEY` | 사용 중 |
+| `youth` | 온통청년 청년정책 | 온통청년 OpenAPI | `YOUTH_API_KEY` | 키 승인 대기 (승인 후 `youth.py` TODO 구현) |
+
+4개 공공데이터포털 API는 **같은 인증키 하나**(`GOV_API_KEY`)를 씁니다. 신청 현황은 `docs/api-key-status.md`.
+
+새 출처 추가 방법: `mcp/gov_data/README.md` → "새 출처 추가".
+
+---
+
+## 4. Claude Desktop 설정
+
+### 4-1. MCP 서버 등록
+
+`~/Library/Application Support/Claude/claude_desktop_config.json` 의 `mcpServers`에 추가 (경로는 컴퓨터에 맞게):
+
+```json
+"gov-data": {
+  "command": "/Users/<사용자>/.local/bin/uv",
+  "args": ["run", "--directory", "/<저장소 경로>/gov_project/mcp/gov_data", "gov-data-mcp"],
+  "env": { "GOV_DATA_ENV_FILE": "/<저장소 경로>/gov_project/.env" }
+}
+```
+
+- `uv` 위치: 터미널에서 `which uv`
+- 필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY` (+ 온통청년 승인 후 `YOUTH_API_KEY`)
+- 선택: `GOV_REFINE_RULES_FILE` — 2차 가공 규칙 파일 경로 변경 (기본 `docs/refine-rules.md`)
+- 저장 후 **Claude Desktop 완전 종료(Cmd+Q) 후 재실행**. MCP 코드(`mcp/gov_data/src`)를 고쳤을 때도 재시작 필요.
+- DB 선행 조건: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql` 적용
+
+### 4-2. 스킬 업로드
+
+Claude Desktop → 설정 → 스킬(Capabilities) 에서 아래 zip 업로드:
+
+- `skills/gov-daily.zip`
+- `skills/gov-refine.zip`
+
+업로드한 스킬은 **사본**이라 `SKILL.md`를 고치면 zip을 다시 만들어 재업로드해야 합니다.
+(그래서 자주 바뀌는 2차 가공 규칙은 스킬이 아니라 `docs/refine-rules.md`에 둡니다 → [7장](#7-2차-가공-규칙-수정))
+
+zip 다시 만들기:
 
 ```bash
-# 환경변수 준비
-cp .env.example .env              # 파이프라인용
-cp .env.example web/.env.local    # 웹용
-
-# 파이프라인
-cd pipeline && poetry install && poetry run python scripts/01_collect.py
-
-# 웹 (http://localhost:3001)
-cd web && npm install && npm run dev
+cd skills
+zip -qr -X gov-refine.zip gov-refine -x '*.DS_Store'
+zip -qr -X gov-daily.zip  gov-daily  -x '*.DS_Store'
 ```
 
-## 시크릿 관리
+### 4-3. 예약 작업 (매일 자동 수집)
 
-시크릿은 **절대 리포에 커밋하지 않습니다.** `.env.example`은 플레이스홀더만 담습니다.
+Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프트를 등록합니다.
 
-- 파이프라인 운영값 → GitHub 리포 Settings → Secrets and variables → Actions
-- 웹 운영값 → Vercel 프로젝트 Environment Variables
+> gov-daily 매일 루틴 실행해줘
 
-필요한 키 목록은 `.env.example`을 그대로 따릅니다.
+사람 확인 없이 수집 → 2차 가공 → publish → 마감 정리 → 보고까지 진행합니다.
 
-## 시크릿 관리 (SOPS + age)
+---
 
-`.env`는 git에 커밋하지 않습니다. 대신 SOPS(age 키)로 암호화한 `.env.enc`를 커밋합니다.
+## 5. gov-data MCP 도구
+
+| 도구 | 설명 |
+|---|---|
+| `list_sources()` | 출처별 활성 여부·필요한 키·마지막 성공 시점·최근 오류 |
+| `collect(source, since, until, recruit, dry_run, max_details)` | ① 수집 + ② 1차 가공 → staging. `since` 비우면 증분 모드 |
+| `staging_status()` | staging 출처별·단계별 건수 |
+| `staging_next(limit, source, recruit, include_rules)` | 2차 가공 대기 건 + **`rules`(규칙 본문, 호출마다 파일에서 새로 읽음)** |
+| `staging_save_refined(items)` | 2차 가공 결과 저장 (필수 필드·카테고리 검증) |
+| `publish(source, limit, dry_run)` | refined → programs upsert (신규 draft, 기존은 내용 갱신) |
+| `cleanup_expired(dry_run)` | 신청 마감 지난 programs 정리 (기본 미리보기) |
+| `refine_spec()` | 필수 필드·허용 카테고리 + 규칙 본문 |
+| `update_refine_rules(old_str, new_str \| new_text)` | 규칙 파일 수정 (수정 전 자동 백업) |
+
+터미널에서 직접 테스트:
 
 ```bash
-make encrypt   # .env -> .env.enc (키를 바꾼 뒤 git push 전)
-make decrypt   # .env.enc -> .env (git pull 후. 기존 .env가 다르면 .env.bak.* 로 백업)
+cd mcp/gov_data
+uv run python -c "from gov_data.core import pipeline; print(pipeline.staging_status())"
+uv run python -c "from gov_data.core import pipeline; print(pipeline.collect('kstartup', since='2026-11-01', dry_run=True))"
 ```
 
-새 컴퓨터 준비 (1회):
-1. `brew install sops age`
-2. 기존 컴퓨터의 비밀키 `~/.config/sops/age/keys.txt`를 같은 경로로 복사 (`chmod 600`). **이 파일은 git·메신저에 올리지 말 것** — 비밀번호 관리자 보관 권장
-3. `make decrypt`
+---
 
-비밀키를 잃어버리면 `.env.enc`를 복호화할 수 없으니 반드시 따로 보관하세요.
+## 6. 스킬 사용법
+
+### gov-daily — 수집·저장 전체 진행
+
+Claude Desktop 채팅에서 이렇게 요청합니다.
+
+| 하고 싶은 것 | 채팅 예시 | 실제 동작 |
+|---|---|---|
+| 매일 최신분 | "오늘 데이터 수집해줘" | 증분 수집 → 가공 → publish → 보고 (확인 없이 끝까지) |
+| 기간 지정 대량 적재 | "2026-10-01부터 10월 한 달 넣어줘" | `dry_run` 미리보기 → 건수 보고 → 승인 후 실행 (단계마다 확인) |
+| 모집 상태 | "마감일 있는 것만", "접수 예정도 포함", "마감된 것도 전부" | `recruit` = `dated` / `open_upcoming` / `all` |
+| 출처 지정 | "K-Startup이랑 정부24만" | `source="kstartup,gov24"` |
+| 상태 확인 | "staging 상태 알려줘" | `staging_status()` |
+
+보고 형식: 출처별 신규/갱신, 2차 가공 저장 건수, programs 반영 건수, 남은 작업(상세조회·가공 대기), 확인 필요(`refine_notes`), 오류.
+
+### gov-refine — 2차 가공
+
+- "2차 가공 20건만 해줘", "K-Startup 대기분 정리해서 저장해줘"
+- `staging_next` 결과의 `rules`를 따라 summary·target·amount·apply_method·deadline·category·content_html을 작성해 저장합니다.
+- 원문에 없는 사실은 만들지 않고, 애매한 점은 `refine_notes`에 남깁니다 (보고서 "확인 필요"에 표시).
+
+---
+
+## 7. 2차 가공 규칙 수정
+
+규칙 본문은 **`docs/refine-rules.md`** 하나입니다. MCP가 호출마다 새로 읽으므로 **고치면 바로 반영**됩니다 (Desktop 재시작·스킬 재업로드 불필요).
+
+수정 방법 (둘 중 편한 것):
+
+1. 파일을 직접 편집
+2. Desktop 채팅: "가공 규칙에서 summary 60자를 50자로 바꿔줘"
+   → Claude가 바꿀 부분을 보여주고 확인 후 `update_refine_rules`로 수정
+   → 수정 전 내용은 `docs/.refine-rules-backup/`에 자동 백업 (최근 20개, git 제외)
+
+예외 — 코드 수정 + Desktop 재시작이 필요한 것:
+- 필수 필드 목록: `mcp/gov_data/src/gov_data/core/pipeline.py` 의 `REFINED_REQUIRED`
+- 허용 카테고리(육아/출산/청년/주거/창업/기타복지): `core/normalize.py` 의 `CATEGORIES`
+
+> 여러 컴퓨터에서 쓰는 경우: 규칙을 고친 뒤 커밋·푸시 → 다른 컴퓨터에서 `git pull`.
+
+---
+
+## 8. 웹 (web/)
+
+Next.js 14 · TypeScript · Tailwind · NextAuth v5 · Supabase (`web/lib/supabase.ts`, `web/lib/db.ts`)
+
+```bash
+npm --prefix web install
+npm run dev            # http://localhost:3001
+```
+
+- 로컬 개발 키: `web/.env.local` (localhost 기준)
+- 운영 환경변수: Vercel 프로젝트 `gov-project` (https://gov.mmiinngg.com) → 사본 `web/.env.vercel.production` ([10장](#10-시크릿-관리--암호화복호화))
+- `web/lib/db.ts`는 Airtable 시절 한글 키 형태로 UI에 데이터를 넘기는 매퍼를 포함합니다.
+
+---
+
+## 9. 기존 Python 파이프라인 (pipeline/) — 사용 안 함
+
+데이터 수집은 **Claude Desktop + gov-data MCP + 스킬**로 완전히 대체되어 `pipeline/`은 더 이상 사용하지 않습니다 (참고용으로만 보관).
+GitHub Actions `.github/workflows/pipeline.yml`도 자동 실행이 꺼져 있습니다. 파이프라인 전용 키(Anthropic, Blogger, 알리고 등)는 `.env`에서 제외했습니다.
+
+---
+
+## 10. 시크릿 관리 — 암호화·복호화
+
+실제 키 파일은 **git에 올리지 않습니다.** 대신 아래 파일들을 묶어 **비밀번호로 암호화한 `.env.enc`** 를 커밋해서, 어느 컴퓨터에서든 비밀번호만 알면 복원할 수 있게 합니다.
+
+| 파일 | 용도 |
+|---|---|
+| `.env` | gov-data MCP (Supabase, 공공데이터포털 키) |
+| `web/.env.local` | 웹 로컬 개발 (localhost 기준) |
+| `web/.env.vercel.production` | Vercel 운영 환경변수 사본 (`make vercel-pull`로 갱신) |
+
+- 도구: [age](https://github.com/FiloSottile/age) 비밀번호 모드 (무료·오픈소스, 회사 계정·클라우드 키 불필요)
+- **비밀번호는 본인이 정하고 비밀번호 관리자에 보관합니다.** 잊어버리면 `.env.enc`는 복구할 수 없습니다 (이 경우 각 사이트에서 키를 다시 발급받아야 함).
+- 권장: 16자 이상, 단어 4~5개를 이어 붙인 문구
+
+### 준비 (컴퓨터마다 1회)
+
+```bash
+brew install age
+```
+
+### 키를 바꿨을 때 → 암호화 후 커밋
+
+```bash
+make encrypt        # 비밀번호 2번 입력 → .env.enc 갱신
+git add .env.enc && git commit -m "chore: 시크릿 갱신" && git push
+```
+
+- 내용이 바뀌지 않았으면 `[no-op]`으로 건너뜁니다.
+- 암호화할 때마다 같은 비밀번호를 쓰세요 (다른 비밀번호를 넣으면 그 비밀번호로 바뀝니다).
+
+### Vercel 운영 환경변수 갱신
+
+Vercel 대시보드에서 값을 바꿨다면 사본도 갱신해 둡니다.
+
+```bash
+npm i -g vercel && vercel login   # 처음 1회
+make vercel-pull                  # Vercel Production → web/.env.vercel.production
+make encrypt                      # 그다음 커밋·푸시
+```
+
+- 사본은 **백업·참고용**입니다. 운영 값의 원본은 Vercel이며, 이 파일을 고쳐도 Vercel에 반영되지 않습니다.
+- Vercel 값을 바꾸려면 대시보드 또는 `cd web && vercel env add <이름> production` 사용 후 재배포.
+
+### 다른 컴퓨터에서 → 받아서 복호화
+
+```bash
+git pull
+make decrypt        # 비밀번호 1번 입력 → .env, web/.env.local, web/.env.vercel.production 생성
+```
+
+- 기존 파일과 내용이 다르면 덮어쓰기 전에 `<파일>.bak.<시각>`으로 백업합니다.
+- 비밀번호가 틀리면 `[fail]`만 출력하고 기존 파일은 건드리지 않습니다.
+
+### 주의
+
+- `.env`, `web/.env.local`, `web/.env.vercel.production`, `*.bak.*`, `.env.enc.sha256`, `.vercel/`은 `.gitignore`로 제외되어 있습니다. `git status`에 이 파일들이 보이면 커밋하지 마세요.
+- `.env.enc`는 공개돼도 비밀번호 없이는 열 수 없지만, 비밀번호가 약하면 대입 공격에 취약합니다.
+- 웹 운영 환경 키의 원본은 Vercel Environment Variables 입니다.
+- 필요한 키 목록은 `.env.example` 참고.
+
+---
+
+## 11. 새 컴퓨터 세팅 체크리스트
+
+```bash
+# 1) 도구
+brew install age uv node
+# 2) 코드
+git clone https://github.com/ming-99u/gov_project.git
+cd gov_project && git checkout feature/ui-redesign
+# 3) 시크릿 복원 (비밀번호 입력)
+make decrypt
+# 4) MCP 의존성 확인
+cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeline; print(pipeline.staging_status())"
+```
+
+5. Claude Desktop 설정 파일에 gov-data MCP 등록 ([4-1](#4-1-mcp-서버-등록), 경로를 이 컴퓨터에 맞게) → Desktop 재시작
+6. 스킬 zip 2개 업로드 ([4-2](#4-2-스킬-업로드))
+7. 확인: Desktop 채팅에서 "refine_spec 보여줘" → `rules`가 나오면 정상
+8. (선택) 예약 작업 등록 ([4-3](#4-3-예약-작업-매일-자동-수집)) — **예약 작업은 한 컴퓨터에서만** 켜두세요 (중복 수집 방지)
+
+---
+
+## 12. 문서
+
+| 문서 | 내용 |
+|---|---|
+| [`docs/refine-rules.md`](docs/refine-rules.md) | 2차 가공 규칙 본문 |
+| [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
+| [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
+| [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |
+| [`pipeline/README.md`](pipeline/README.md) | 기존 Python 파이프라인 (사용 안 함) |
