@@ -262,6 +262,53 @@ export async function listProgramsByCategory(category: string, limit = 100): Pro
   return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
 }
 
+// ── bookmarks (찜) — 개인 데이터라 캐시 없는 db() 만 쓴다 ─────────
+
+export async function listBookmarkIds(memberId: string): Promise<string[]> {
+  const { data, error } = await db().from("bookmarks").select("program_id").eq("member_id", memberId);
+  if (error) throw new Error(`bookmarks 조회 실패: ${error.message}`);
+  return (data ?? []).map((r: { program_id: string }) => r.program_id);
+}
+
+/** 찜 추가 — 없는 사업 id 는 FK 로 걸러지므로, 먼저 공개된 사업만 남긴다 */
+export async function addBookmarks(memberId: string, programIds: string[]): Promise<void> {
+  const ids = Array.from(new Set(programIds)).slice(0, 200);
+  if (ids.length === 0) return;
+  const { data: valid } = await db().from("programs").select("id").in("id", ids).in("status", VISIBLE_STATUS);
+  const rows = (valid ?? []).map((r: { id: string }) => ({ member_id: memberId, program_id: r.id }));
+  if (rows.length === 0) return;
+  const { error } = await db().from("bookmarks").upsert(rows, { onConflict: "member_id,program_id", ignoreDuplicates: true });
+  if (error) throw new Error(`bookmarks 저장 실패: ${error.message}`);
+}
+
+export async function removeBookmark(memberId: string, programId: string): Promise<void> {
+  const { error } = await db().from("bookmarks").delete().eq("member_id", memberId).eq("program_id", programId);
+  if (error) throw new Error(`bookmarks 삭제 실패: ${error.message}`);
+}
+
+export interface BookmarkedProgram extends ProgramRecord {
+  /** 마감 날짜 계산용 */
+  applicationEnd: string | null;
+  bookmarkedAt: string;
+}
+
+export async function listBookmarkedPrograms(memberId: string): Promise<BookmarkedProgram[]> {
+  const { data, error } = await db()
+    .from("bookmarks")
+    .select(`created_at, programs(${PROGRAM_LIST_COLUMNS},application_end)`)
+    .eq("member_id", memberId)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`찜 목록 조회 실패: ${error.message}`);
+  type Row = { created_at: string; programs: (ProgramRow & { application_end: string | null }) | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((r) => r.programs)
+    .map((r) => ({
+      ...toProgramRecord(r.programs!),
+      applicationEnd: r.programs!.application_end,
+      bookmarkedAt: r.created_at,
+    }));
+}
+
 /** 지역 페이지의 카테고리별 건수 */
 export async function countProgramsByCategoryInRegion(
   sido: string

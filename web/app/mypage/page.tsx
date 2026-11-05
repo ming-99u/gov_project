@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import BookmarkList from "@/components/BookmarkList";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIES, CATEGORY_COLORS } from "@/lib/constants";
@@ -129,9 +130,12 @@ export default function MyPage() {
 
       <main className="max-w-xl mx-auto px-4 py-8 space-y-4">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-[var(--text)]">알림 설정</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">관심 조건을 설정하면 맞춤 알림을 받을 수 있어요</p>
+          <h1 className="text-xl font-semibold text-[var(--text)]">찜·알림 설정</h1>
+          <p className="text-sm text-[var(--text-muted)] mt-1">찜한 지원의 마감과, 관심 조건에 맞는 새 지원을 알려드려요</p>
         </div>
+
+        {/* 찜한 지원 — 마감 임박 알림 대상 */}
+        <BookmarkList />
 
         {/* 관심 카테고리 */}
         <section className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm">

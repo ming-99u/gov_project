@@ -7,7 +7,8 @@ import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
 import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
 import { CATEGORY_COLORS } from "@/lib/constants";
-import { SITE_NAME, SITE_URL, metaDescription, plainText } from "@/lib/site";
+import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
+import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
 
@@ -54,6 +55,8 @@ function splitRefinedHtml(html: string): [string, string] {
 }
 
 interface PostData {
+  /** programs.id — 찜하기용 (blog_posts 는 없음) */
+  id?: string;
   제목: string;
   슬러그: string;
   카테고리: string;
@@ -109,6 +112,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
     const refined = !!program.summary || /program-summary/.test(program.content_html ?? "");
     return {
       data: {
+        id: program.id,
         제목: program.name ?? "",
         슬러그: program.slug ?? slug,
         카테고리: program.category ?? "",
@@ -361,6 +365,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 >
                   공식 사이트에서 신청하기 →
                 </a>
+                {post.id && (
+                  <div className="mx-auto mt-3 max-w-[280px]">
+                    <BookmarkButton programId={post.id} name={post.제목} size="lg" />
+                  </div>
+                )}
               </div>
             )}
 
@@ -386,7 +395,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 {post.카테고리 && (
                   <div className="mt-4 text-center">
                     <Link
-                      href={`/?cat=${encodeURIComponent(post.카테고리)}&all=1`}
+                      href={categoryPageByCategory(post.카테고리) ? `/category/${categoryPageByCategory(post.카테고리)!.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`}
                       className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border transition-colors"
                       style={{ color, borderColor: `${color}30`, backgroundColor: `${color}08` }}
                     >
@@ -421,6 +430,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 >
                   신청하러 가기 →
                 </a>
+              )}
+              {post.id && (
+                <div className="mt-2">
+                  <BookmarkButton programId={post.id} name={post.제목} size="lg" />
+                </div>
               )}
             </div>
           </aside>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
+import BookmarkButton from "./BookmarkButton";
 import { CATEGORY_COLORS, DATE_FORMAT_REGEX } from "@/lib/constants";
 import { plainText } from "@/lib/site";
 
@@ -111,11 +112,14 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           <span />
         )}
 
+        <span className="flex items-center gap-2">
         <span className="flex items-center gap-0.5 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
           {slug || f.공식URL ? "자세히 보기" : "상세 정보 준비 중"}
           <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
+        </span>
+        <BookmarkButton programId={data.id} name={f.사업명} />
         </span>
       </div>
     </article>

@@ -270,6 +270,24 @@ npm run dev            # http://localhost:3001
 - 운영 환경변수: Vercel 프로젝트 `gov-project` (https://gov.mmiinngg.com) → 사본 `web/.env.vercel.production` ([10장](#10-시크릿-관리--암호화복호화))
 - `web/lib/db.ts`는 Airtable 시절 한글 키 형태로 UI에 데이터를 넘기는 매퍼를 포함합니다.
 
+**캐시** — 공개 데이터(목록·상세·통계)는 `publicDb()`로 5분 캐시, 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다. 새로 저장한 지원사업은 사이트에 최대 5분 늦게 보입니다.
+
+**찜·알림**
+
+| 기능 | 내용 |
+|---|---|
+| 찜하기 | 카드·상세의 ♡. 로그인하면 DB(`bookmarks`), 비로그인이면 브라우저에 저장 → 로그인 시 DB로 옮김. 목록은 마이페이지 |
+| 마감 임박 알림 | 찜한 사업 마감 2~7일 전에 한 번(D-7), 당일~하루 전에 한 번(D-1). 상시 모집은 제외 |
+| 새 지원사업 알림 | 저장한 조건(나이·소득·지역)에 확실히 맞는 최근 3일 신규, 하루 최대 3건 |
+| 실행 | `vercel.json` 크론 — 매일 09:00(한국) `/api/cron/notify` (운영 배포에서만 동작, `CRON_SECRET` 필요) |
+| 채널 | 웹 푸시(VAPID) + 이메일(Resend — `RESEND_API_KEY`·`RESEND_FROM` 있을 때만) |
+
+시험 실행 (실제로 보내지 않고 대상만 확인):
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/notify?dry=1"
+```
+
 ---
 
 ## 9. 기존 Python 파이프라인 (pipeline/) — 사용 안 함

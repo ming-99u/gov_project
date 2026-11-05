@@ -574,3 +574,14 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .map-label.is-empty .map-count { display: none; }
 .map-label.is-empty:hover, .map-label.is-empty.is-selected { color: #fff; }
 .map-count.is-loading { display: none; }
+
+/* ── 찜하기 ─────────────────────────────────────────── */
+.bookmark-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 34px; margin: -6px -6px -6px 0; border-radius: 999px; color: #9aa6b6; transition: color .15s, background-color .15s; flex-shrink: 0; }
+.bookmark-btn svg { width: 19px; height: 19px; }
+.bookmark-btn:hover { color: #e8505b; background: #fff1f2; }
+.bookmark-btn.is-on { color: #e8505b; }
+.bookmark-btn-lg { width: 100%; height: 42px; margin: 0; border: 1px solid #e3e8ef; border-radius: 12px; font-size: 14px; font-weight: 600; color: #5d6a7d; background: #fff; }
+.bookmark-btn-lg.is-on { border-color: #f6c2c6; background: #fff5f6; }
+.bookmark-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 60; display: flex; width: max-content; align-items: center; gap: 14px; max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: 12px; background: #1f2937; color: #fff; font-size: 13.5px; line-height: 1.5; box-shadow: 0 8px 24px #0003; }
+.bookmark-toast a { flex-shrink: 0; font-weight: 700; color: #93b4ff; }
+@media (max-width: 767px) { .bookmark-toast { bottom: 88px; } }

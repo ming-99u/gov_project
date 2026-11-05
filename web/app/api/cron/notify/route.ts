@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, plainText } from "@/lib/site";
+import { daysUntil, deadlineEnd } from "@/lib/deadline";
 import {
   fetchEligibleCandidates,
   toEligibility,
@@ -26,6 +27,49 @@ export const dynamic = "force-dynamic";
 const MAX_PER_MEMBER = 3;
 /** 신규로 볼 기간 */
 const NEW_WITHIN_DAYS = 3;
+
+/**
+ * 마감 알림 단계 — 크론이 하루 빠져도 놓치지 않도록 "정확히 그날"이 아니라 구간으로 본다.
+ *   d7: 마감 2~7일 전에 한 번, d1: 마감 당일~하루 전에 한 번
+ */
+const DEADLINE_STAGES = [
+  { key: "deadline7", min: 2, max: 7 },
+  { key: "deadline1", min: 0, max: 1 },
+] as const;
+
+/** 크론 응답에 넣을 계획 — 이메일 주소는 가린다 */
+interface PlanItem {
+  member: string;
+  kind: "new" | "deadline7" | "deadline1";
+  channel: "email" | "push";
+  programs: string[];
+}
+const maskId = (id: string) => (id.length > 6 ? `${id.slice(0, 3)}…${id.slice(-3)}` : "***");
+
+function deadlineEmailHtml(items: { name: string; days: number; url: string }[], siteUrl: string) {
+  const rows = items
+    .map(
+      (it) => `
+    <tr><td style="padding:14px 0;border-bottom:1px solid #E9E4DB">
+      <span style="display:inline-block;min-width:64px;color:#D6453D;font-weight:800;font-size:13px">${it.days === 0 ? "오늘 마감" : `D-${it.days}`}</span>
+      <a href="${it.url}" style="color:#191714;text-decoration:none;font-weight:700;font-size:15px">${it.name}</a>
+    </td></tr>`
+    )
+    .join("");
+  return `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;background:#FBFAF8">
+  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#9C958B;margin:0 0 10px">복지알리미</p>
+  <h1 style="font-size:22px;font-weight:800;letter-spacing:-.03em;color:#191714;margin:0 0 8px">찜한 지원 마감이 다가와요</h1>
+  <p style="font-size:14px;line-height:1.6;color:#635D54;margin:0 0 20px">마감 전에 신청 서류와 자격을 한 번 더 확인해 보세요.</p>
+  <table style="width:100%;border-collapse:collapse">${rows}</table>
+  <p style="margin:28px 0 0">
+    <a href="${siteUrl}/mypage" style="display:inline-block;background:#3569E8;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px">찜한 지원 보기</a>
+  </p>
+  <p style="font-size:11px;color:#9C958B;margin-top:28px;line-height:1.6">
+    알림을 원치 않으시면 <a href="${siteUrl}/mypage" style="color:#3569E8">마이페이지</a>에서 찜을 해제하거나 알림을 끄실 수 있어요.
+  </p>
+</div>`;
+}
 
 function emailHtml(items: { name: string; amount: string; url: string }[], siteUrl: string) {
   const rows = items
@@ -67,10 +111,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // ?dry=1 — 보내지 않고 "누구에게 무엇을 보낼지"만 돌려준다 (시험용)
+  const dry = req.nextUrl.searchParams.get("dry") === "1";
+  const plan: PlanItem[] = [];
   const siteUrl = SITE_URL;
   const since = new Date(Date.now() - NEW_WITHIN_DAYS * 864e5).toISOString();
 
-  const stats = { members: 0, emails: 0, pushes: 0, skipped: 0 };
+  const stats = { members: 0, emails: 0, pushes: 0, skipped: 0, deadlineEmails: 0, deadlinePushes: 0 };
 
   try {
     // 프로필을 저장한 회원만 대상 — 조건 없이 보내면 그냥 광고다
@@ -130,12 +177,13 @@ export async function GET(req: NextRequest) {
               url: f.슬러그 ? `${siteUrl}/post/${encodeURIComponent(f.슬러그)}` : (f.공식URL ?? siteUrl),
             };
           });
-          const ok = await sendEmail(
+          if (dry) plan.push({ member: maskId(member.id), kind: "new", channel: "email", programs: items.map((i) => i.name) });
+          const ok = dry || (await sendEmail(
             member.email,
             `조건에 맞는 새 지원사업 ${items.length}건`,
             emailHtml(items, siteUrl)
-          );
-          if (ok) {
+          ));
+          if (ok && !dry) {
             await logSent(member.id, fresh.map((m) => m.id), "email");
             stats.emails++;
           }
@@ -158,22 +206,129 @@ export async function GET(req: NextRequest) {
             url: `${siteUrl}/me`,
             tag: "bokji-match",
           };
-          let delivered = false;
-          for (const sub of subs) {
-            const r = await sendPush(sub, payload);
-            if (r === "sent") delivered = true;
-          }
-          if (delivered) {
-            await logSent(member.id, fresh.map((m) => m.id), "push");
-            stats.pushes++;
+          if (dry) {
+            plan.push({ member: maskId(member.id), kind: "new", channel: "push", programs: fresh.map((m) => toProgramRecord(m).fields.사업명) });
+          } else {
+            let delivered = false;
+            for (const sub of subs) {
+              const r = await sendPush(sub, payload);
+              if (r === "sent") delivered = true;
+            }
+            if (delivered) {
+              await logSent(member.id, fresh.map((m) => m.id), "push");
+              stats.pushes++;
+            }
           }
         }
       }
     }
 
-    return NextResponse.json({ ok: true, ...stats });
+    // ── 찜한 지원 마감 알림 (D-7, D-1) ───────────────────────
+    await notifyDeadlines({ dry, plan, stats, siteUrl });
+
+    return NextResponse.json({ ok: true, dry, ...stats, ...(dry ? { plan } : {}) });
   } catch (err) {
     console.error("[cron/notify]", err);
     return NextResponse.json({ error: "알림 발송 실패" }, { status: 500 });
+  }
+}
+
+// ── 마감 임박 알림 ─────────────────────────────────────────
+
+interface BookmarkJoinRow {
+  member_id: string;
+  programs: { id: string; name: string | null; slug: string | null; url: string | null; deadline: string | null; application_end: string | null } | null;
+  members: { id: string; email: string | null; email_notify: boolean | null; active: boolean | null } | null;
+}
+
+async function notifyDeadlines(ctx: {
+  dry: boolean;
+  plan: PlanItem[];
+  stats: { deadlineEmails: number; deadlinePushes: number };
+  siteUrl: string;
+}) {
+  const { dry, plan, stats, siteUrl } = ctx;
+  const { data, error } = await db()
+    .from("bookmarks")
+    .select("member_id, programs(id,name,slug,url,deadline,application_end), members(id,email,email_notify,active)");
+  if (error) throw new Error(`bookmarks 조회 실패: ${error.message}`);
+
+  // 회원별로 묶기
+  const byMember = new Map<string, BookmarkJoinRow[]>();
+  for (const row of (data ?? []) as unknown as BookmarkJoinRow[]) {
+    if (!row.programs || !row.members || row.members.active === false) continue;
+    const list = byMember.get(row.member_id) ?? [];
+    list.push(row);
+    byMember.set(row.member_id, list);
+  }
+
+  for (const [memberId, rows] of Array.from(byMember.entries())) {
+    const member = rows[0].members!;
+    const subs = await listSubscriptions(memberId);
+
+    for (const stage of DEADLINE_STAGES) {
+      const due = rows
+        .map((r) => {
+          const p = r.programs!;
+          const end = deadlineEnd(p.application_end, p.deadline);
+          return end ? { p, days: daysUntil(end) } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => !!x && x.days >= stage.min && x.days <= stage.max)
+        .sort((a, b) => a.days - b.days);
+      if (due.length === 0) continue;
+
+      const items = due.map(({ p, days }) => ({
+        id: p.id,
+        name: plainText(p.name) || "찜한 지원사업",
+        days,
+        url: p.slug ? `${siteUrl}/post/${encodeURIComponent(p.slug)}` : (p.url ?? `${siteUrl}/mypage`),
+      }));
+
+      // 이메일
+      if (member.email && member.email_notify !== false) {
+        const channel = `${stage.key}:email`;
+        const sent = await alreadySent(memberId, channel);
+        const fresh = items.filter((i) => !sent.has(i.id));
+        if (fresh.length > 0) {
+          const subject = fresh[0].days === 0
+            ? `오늘 마감: ${fresh[0].name}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ""}`
+            : `찜한 지원 마감 D-${fresh[0].days}: ${fresh[0].name}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ""}`;
+          if (dry) {
+            plan.push({ member: maskId(memberId), kind: stage.key, channel: "email", programs: fresh.map((i) => `${i.name} (D-${i.days})`) });
+          } else if (await sendEmail(member.email, subject, deadlineEmailHtml(fresh, siteUrl))) {
+            await logSent(memberId, fresh.map((i) => i.id), channel);
+            stats.deadlineEmails++;
+          }
+        }
+      }
+
+      // 웹푸시
+      if (subs.length > 0) {
+        const channel = `${stage.key}:push`;
+        const sent = await alreadySent(memberId, channel);
+        const fresh = items.filter((i) => !sent.has(i.id));
+        if (fresh.length > 0) {
+          if (dry) {
+            plan.push({ member: maskId(memberId), kind: stage.key, channel: "push", programs: fresh.map((i) => `${i.name} (D-${i.days})`) });
+            continue;
+          }
+          const first = fresh[0];
+          const payload = {
+            title: first.days === 0 ? "오늘 마감이에요" : `찜한 지원 마감 D-${first.days}`,
+            body: fresh.length === 1 ? first.name : `${first.name} 외 ${fresh.length - 1}건`,
+            url: fresh.length === 1 ? first.url : `${siteUrl}/mypage`,
+            tag: `bokji-${stage.key}`,
+          };
+          let delivered = false;
+          for (const sub of subs) {
+            if ((await sendPush(sub, payload)) === "sent") delivered = true;
+          }
+          if (delivered) {
+            await logSent(memberId, fresh.map((i) => i.id), channel);
+            stats.deadlinePushes++;
+          }
+        }
+      }
+    }
   }
 }
