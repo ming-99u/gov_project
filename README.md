@@ -5,6 +5,7 @@
 
 - 데이터 저장소: **Supabase** (Postgres + pgvector) — 웹·수집 모두 같은 DB 사용
 - 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
+- 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
 - 웹: Next.js 14 (Vercel)
 
 ---
@@ -39,7 +40,7 @@ gov_project/
 │   ├── gov-daily/         수집→가공→저장 전체 진행 절차 (예약 작업용)   + gov-daily.zip
 │   └── gov-refine/        2차 가공 진행 절차 · 규칙 수정 절차           + gov-refine.zip
 ├── docs/
-│   ├── refine-rules.md    ★ 2차 가공 규칙 본문 (수정 즉시 반영)
+│   ├── refine-rules.md    2차 가공 규칙 **참고 사본** (실제 규칙은 Supabase refine_rules → 7장)
 │   ├── mcp-design.md      MCP·스킬 설계
 │   └── api-key-status.md  출처별 API 신청·키 현황 (키 값은 없음)
 ├── web/                   Next.js 14 웹 서비스
@@ -64,7 +65,7 @@ gov_project/
    공공 API 호출 → 공통 스키마로 정규화(날짜·지역·카테고리·중복 제거)
    → 모집 상태 필터 → Supabase staging 테이블 저장
         ▼
-③ 2차 가공            ── Claude (규칙: docs/refine-rules.md)
+③ 2차 가공            ── Claude (규칙: Supabase refine_rules 현재 행)
    staging에서 10건씩 꺼냄 → 원문을 쉬운 말로 요약·구조화 → staging에 저장
         ▼
 ④ 저장(publish)       ── gov-data MCP (코드)
@@ -115,7 +116,7 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 
 - 설정 파일 `claude_desktop_config.json` 은 **컴퓨터마다 따로** 있고 git 에 올라가지 않습니다.
 - 회사·집 컴퓨터의 저장소 경로가 **달라도 됩니다.** 각 컴퓨터 설정에 그 컴퓨터 경로만 적으면 됩니다.
-- 코드 안에는 고정 경로가 없습니다. MCP 가 자기 위치에서 저장소 루트를 찾아 `.env`·`docs/refine-rules.md` 를 읽습니다.
+- 코드 안에는 고정 경로가 없습니다. MCP 가 자기 위치에서 저장소 루트를 찾아 `.env` 를 읽습니다. 가공 규칙은 DB 에서 읽습니다.
 
 **순서**
 
@@ -145,7 +146,7 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
    ```
 
    - `GOV_DATA_ENV_FILE` 은 생략 가능 — 없으면 저장소 루트의 `.env` 를 씁니다.
-   - 선택: `GOV_REFINE_RULES_FILE` — 2차 가공 규칙 파일 경로 변경 (기본 `docs/refine-rules.md`)
+   - 선택: `GOV_REFINE_RULES_FILE` — 규칙을 DB 대신 파일에서 읽는 비상·테스트 모드 (지정하면 그 파일이 기준)
 5. **Claude Desktop 완전 종료(Cmd+Q) 후 재실행**
 6. 확인 — 새 대화에서 "staging 현황 알려줘" → `staging_status` 도구가 응답하면 성공.
    안 뜨면 Desktop → 설정 → 개발자에서 gov-data 로그 확인 (대부분 경로 오타 또는 `.env` 없음).
@@ -159,7 +160,7 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 | 바뀐 것 | 할 일 |
 |---|---|
 | MCP 코드 (`mcp/gov_data/src`) | `git pull` → Desktop 재시작 (Cmd+Q) |
-| 2차 가공 규칙 (`docs/refine-rules.md`) | `git pull` 만 (호출마다 새로 읽음) |
+| 2차 가공 규칙 | 할 일 없음 — DB(`refine_rules`)에서 호출마다 새로 읽음. `/admin/rules` 또는 `update_refine_rules` 로 수정 |
 | 스킬 (`skills/*/SKILL.md`) | zip 재생성 → 재업로드 ([4-2](#4-2-스킬-업로드)) |
 | 키 (`.env.enc`) | `git pull` → `make decrypt` → Desktop 재시작 |
 
@@ -169,9 +170,10 @@ Claude Desktop → 설정 → 스킬(Capabilities) 에서 아래 zip 업로드:
 
 - `skills/gov-daily.zip`
 - `skills/gov-refine.zip`
+- `skills/gov-refine-cloud.zip` — 클라우드 Claude Code 용 (Desktop 에는 올리지 않아도 됨. 저장소 `.claude/skills/` 에 사본이 있어 Claude Code 세션이 자동으로 읽음)
 
 업로드한 스킬은 **사본**이라 `SKILL.md`를 고치면 zip을 다시 만들어 재업로드해야 합니다.
-(그래서 자주 바뀌는 2차 가공 규칙은 스킬이 아니라 `docs/refine-rules.md`에 둡니다 → [7장](#7-2차-가공-규칙-수정))
+(그래서 자주 바뀌는 2차 가공 규칙은 스킬이 아니라 DB 에 둡니다 → [7장](#7-2차-가공-규칙-수정))
 
 zip 다시 만들기:
 
@@ -179,6 +181,7 @@ zip 다시 만들기:
 cd skills
 zip -qr -X gov-refine.zip gov-refine -x '*.DS_Store'
 zip -qr -X gov-daily.zip  gov-daily  -x '*.DS_Store'
+zip -qr -X gov-refine-cloud.zip gov-refine-cloud -x '*.DS_Store'
 ```
 
 ### 4-3. 예약 작업 (매일 자동 수집)
@@ -207,7 +210,8 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `guide_next(limit, category)` / `guide_save(items)` | 공개된 사업의 상세 해설(`programs.guide`) 채우기 — 조회수 높은 순 |
 | `cleanup_expired(dry_run)` | 신청 마감 지난 programs 정리 (기본 미리보기) |
 | `refine_spec()` | 필수 필드·허용 카테고리 + 규칙 본문 |
-| `update_refine_rules(old_str, new_str \| new_text)` | 규칙 파일 수정 (수정 전 자동 백업) |
+| `update_refine_rules(old_str, new_str \| new_text, note)` | 규칙 수정 → DB 에 새 버전 행 (이전 버전은 이력) |
+| `refine_rules_history(limit)` | 규칙 버전 이력 (버전·메모·시각) |
 
 터미널에서 직접 테스트:
 
@@ -245,20 +249,30 @@ Claude Desktop 채팅에서 이렇게 요청합니다.
 
 ## 7. 2차 가공 규칙 수정
 
-규칙 본문은 **`docs/refine-rules.md`** 하나입니다. MCP가 호출마다 새로 읽으므로 **고치면 바로 반영**됩니다 (Desktop 재시작·스킬 재업로드 불필요).
+규칙 본문은 **Supabase `refine_rules` 테이블의 현재 행(`is_current`)** 입니다 (마이그레이션 `015_refine_rules.sql`).
+MCP·웹·클라우드 세션이 모두 호출마다 DB 에서 새로 읽으므로 **고치면 바로 반영**되고, 어느 컴퓨터에서든 같은 규칙을 봅니다.
+저장할 때마다 새 버전 행이 생기고 이전 행은 이력으로 남아 되돌릴 수 있습니다. `docs/refine-rules.md` 는 참고 사본이라 자동으로 바뀌지 않습니다.
 
-수정 방법 (둘 중 편한 것):
+수정 방법 (셋 중 편한 것):
 
-1. 파일을 직접 편집
-2. Desktop 채팅: "가공 규칙에서 summary 60자를 50자로 바꿔줘"
-   → Claude가 바꿀 부분을 보여주고 확인 후 `update_refine_rules`로 수정
-   → 수정 전 내용은 `docs/.refine-rules-backup/`에 자동 백업 (최근 20개, git 제외)
+1. **사이트 운영자 화면** `https://gov.mmiinngg.com/admin/rules` — 휴대폰에서도 가능. `ADMIN_EMAILS` 에 있는 이메일로 로그인해야 열림
+2. Desktop 채팅: "가공 규칙에서 summary 70자를 60자로 바꿔줘" → `update_refine_rules` (바꿀 부분 확인 후, `note` 에 이유)
+3. 클라우드 Claude Code: `gov-refine-cloud` 스킬의 "규칙 수정" 절차
 
 예외 — 코드 수정 + Desktop 재시작이 필요한 것:
 - 필수 필드 목록: `mcp/gov_data/src/gov_data/core/pipeline.py` 의 `REFINED_REQUIRED`
 - 허용 카테고리(육아/출산/청년/주거/창업/기타복지): `core/normalize.py` 의 `CATEGORIES`
 
-> 여러 컴퓨터에서 쓰는 경우: 규칙을 고친 뒤 커밋·푸시 → 다른 컴퓨터에서 `git pull`.
+### 7-1. PC 없이 리필하기 (클라우드 Claude Code)
+
+Claude Code(웹·휴대폰 앱)에서 이 저장소와 Supabase 커넥터가 붙은 세션을 열고 "출처별 5건씩 리필해줘"라고 하면
+`gov-refine-cloud` 스킬이 DB 규칙을 읽어 staging 원문을 가공하고 검증(`gov-data-validate`)한 뒤 `programs` 까지 저장합니다.
+**수집(collect)은 안 됩니다** — 공공 API 키가 PC 에만 있어서, 원문이 없으면 PC 의 gov-daily 로 먼저 받아야 합니다.
+
+검증만 따로 돌리기 (DB·네트워크 불필요):
+```bash
+echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
+```
 
 ---
 
@@ -432,7 +446,7 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 
 | 문서 | 내용 |
 |---|---|
-| [`docs/refine-rules.md`](docs/refine-rules.md) | 2차 가공 규칙 본문 |
+| [`docs/refine-rules.md`](docs/refine-rules.md) | 2차 가공 규칙 참고 사본 (실제 규칙은 DB `refine_rules`) |
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
 | [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |

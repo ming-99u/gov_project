@@ -752,3 +752,50 @@ export async function listProgramChanges(programId: string, limit = 5): Promise<
   if (error) return [];
   return (data ?? []) as ProgramChange[];
 }
+
+// ── refine_rules (2차 가공 규칙 — 운영자 화면이 읽고 쓴다, 개인 데이터 아님이지만 쓰기라 db()) ──
+
+export interface RefineRuleRow {
+  id: number;
+  body: string;
+  version: string;
+  note: string | null;
+  is_current: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export async function getCurrentRules(): Promise<RefineRuleRow | null> {
+  const { data, error } = await db().from("refine_rules").select("*").eq("is_current", true).limit(1).maybeSingle();
+  if (error) throw new Error(`refine_rules 조회 실패: ${error.message}`);
+  return (data as RefineRuleRow | null) ?? null;
+}
+
+export async function listRulesHistory(limit = 20): Promise<Omit<RefineRuleRow, "body">[]> {
+  const { data, error } = await db()
+    .from("refine_rules")
+    .select("id,version,note,is_current,created_by,created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`refine_rules 이력 조회 실패: ${error.message}`);
+  return (data ?? []) as Omit<RefineRuleRow, "body">[];
+}
+
+export async function getRulesVersion(id: number): Promise<RefineRuleRow | null> {
+  const { data, error } = await db().from("refine_rules").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`refine_rules 버전 조회 실패: ${error.message}`);
+  return (data as RefineRuleRow | null) ?? null;
+}
+
+/** 새 버전을 현재로 — 이전 현재 행은 이력으로 (MCP store.rules_insert 와 같은 순서) */
+export async function saveRules(body: string, version: string, note: string, createdBy: string): Promise<RefineRuleRow> {
+  const { error: demote } = await db().from("refine_rules").update({ is_current: false }).eq("is_current", true);
+  if (demote) throw new Error(`refine_rules 이전 버전 내리기 실패: ${demote.message}`);
+  const { data, error } = await db()
+    .from("refine_rules")
+    .insert({ body, version, note, is_current: true, created_by: createdBy })
+    .select("*")
+    .single();
+  if (error) throw new Error(`refine_rules 저장 실패: ${error.message}`);
+  return data as RefineRuleRow;
+}

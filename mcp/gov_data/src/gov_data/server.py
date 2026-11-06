@@ -19,7 +19,7 @@ mcp = FastMCP(
     instructions=(
         "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
         "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
-        "2차 가공 규칙은 staging_next 결과의 rules(=docs/refine-rules.md, 호출마다 새로 읽음)를 따른다."
+        "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다."
     ),
 )
 
@@ -114,7 +114,7 @@ def cleanup_expired(dry_run: bool = True) -> dict:
 
 @mcp.tool()
 def refine_spec() -> dict:
-    """2차 가공 규격: 규칙 본문(docs/refine-rules.md, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
+    """2차 가공 규격: 규칙 본문(DB refine_rules 현재 행, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
     return {
         "required": list(pipeline.REFINED_REQUIRED),
         "optional": ["category", "refine_notes", "guide"],
@@ -162,13 +162,21 @@ def guide_save(items: list[dict]) -> dict:
 
 
 @mcp.tool()
-def update_refine_rules(new_text: str | None = None, old_str: str | None = None, new_str: str | None = None) -> dict:
-    """2차 가공 규칙 파일(docs/refine-rules.md) 수정 — 다음 staging_next 부터 바로 반영.
-    부분 수정: old_str(파일에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text.
-    수정 전 내용은 docs/.refine-rules-backup/ 에 자동 백업(최근 20개 보관).
+def update_refine_rules(
+    new_text: str | None = None, old_str: str | None = None, new_str: str | None = None, note: str | None = None
+) -> dict:
+    """2차 가공 규칙(DB refine_rules) 수정 — 다음 staging_next 부터 바로 반영.
+    부분 수정: old_str(규칙에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text. note 에 바꾼 이유를 남긴다.
+    이전 버전은 refine_rules 이력 행으로 보존된다 (refine_rules_history 로 확인).
     사용자가 규칙 변경을 요청했을 때만 사용하고, 바꿀 내용을 먼저 보여준 뒤 실행한다.
     필수 필드·카테고리 목록 변경은 코드 수정이 필요하므로 이 도구로 할 수 없다."""
-    return r.update_rules(new_text, old_str, new_str)
+    return r.update_rules(new_text, old_str, new_str, note)
+
+
+@mcp.tool()
+def refine_rules_history(limit: int = 10) -> list[dict]:
+    """2차 가공 규칙의 최근 버전 목록 (버전·메모·시각). 본문은 refine_spec 으로."""
+    return r.rules_history(limit)
 
 
 def main() -> None:

@@ -252,3 +252,49 @@ def sync_set(source: str, fields: dict) -> None:
             json=[{"source": source, "updated_at": now_iso(), **fields}],
         )
     )
+
+
+# ── refine_rules (2차 가공 규칙 — 현재 행 하나 + 이력) ─────────────
+def rules_current() -> dict | None:
+    r = _check(
+        _c().get(
+            "/refine_rules",
+            params={"select": "id,body,version,note,created_at", "is_current": "is.true", "limit": "1"},
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
+
+
+def rules_insert(body: str, version: str, note: str, created_by: str) -> dict:
+    """새 버전을 현재로. 이전 현재 행은 is_current=false 로 (유니크 인덱스 때문에 먼저 내린다)."""
+    _check(
+        _c().patch(
+            "/refine_rules",
+            params={"is_current": "is.true"},
+            headers={"Prefer": "return=minimal"},
+            json={"is_current": False},
+        )
+    )
+    r = _check(
+        _c().post(
+            "/refine_rules",
+            headers={"Prefer": "return=representation"},
+            json={"body": body, "version": version, "note": note, "is_current": True, "created_by": created_by},
+        )
+    )
+    return r.json()[0]
+
+
+def rules_history(limit: int = 10) -> list[dict]:
+    r = _check(
+        _c().get(
+            "/refine_rules",
+            params={
+                "select": "id,version,note,is_current,created_by,created_at",
+                "order": "created_at.desc",
+                "limit": str(limit),
+            },
+        )
+    )
+    return r.json()

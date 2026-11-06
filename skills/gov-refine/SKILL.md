@@ -6,7 +6,8 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
 # gov-refine — 2차 가공
 
 규칙 본문은 이 스킬에 없다. **gov-data MCP가 주는 `rules.text`를 그대로 따른다.**
-(규칙 파일 `docs/refine-rules.md` 는 호출마다 새로 읽히므로, 수정하면 바로 반영된다.)
+(규칙은 Supabase `refine_rules` 현재 행이고 호출마다 새로 읽히므로, 수정하면 바로 반영된다. `docs/refine-rules.md` 는 참고 사본.)
+PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-cloud` 스킬을 쓴다.
 
 ## 진행 방법
 
@@ -36,5 +37,6 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
 
 1. `refine_spec()` 으로 현재 규칙을 읽는다.
 2. 바꿀 부분(전/후)을 사용자에게 보여주고 확인받는다.
-3. `update_refine_rules(old_str=..., new_str=...)` 로 부분 수정한다 (전체를 다시 쓸 때만 `new_text`). 자동 백업된다.
+3. `update_refine_rules(old_str=..., new_str=..., note="왜 바꿨는지")` 로 부분 수정한다 (전체를 다시 쓸 때만 `new_text`). 이전 버전은 DB 이력으로 남는다 (`refine_rules_history`).
+   운영자는 사이트 `/admin/rules` 에서도 같은 규칙을 고칠 수 있다.
 4. 필수 필드·허용 카테고리 변경은 MCP 코드 수정 + Desktop 재시작이 필요하다고 안내한다.

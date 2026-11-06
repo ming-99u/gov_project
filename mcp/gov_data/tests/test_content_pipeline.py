@@ -184,3 +184,24 @@ def test_record_changes_uses_prev_normalized(monkeypatch):
         "after": "월 35만 원",
     }
     assert pipeline._record_changes("p1", None, {"benefit_raw": "x"}) == 0
+
+
+def test_validate_cli_items():
+    from gov_data.validate_cli import validate_items
+
+    good = {
+        "source": "gov24",
+        "source_id": "1",
+        "summary": "18세 이상 중증장애인이라면 매달 장애인연금을 받을 수 있어요.",
+        "target": "- 18세 이상 등록 중증장애인",
+        "amount": "기초급여 월 349,700원",
+        "apply_method": "1. 주민센터에 가서 신청하면 돼요.",
+        "deadline": "상시",
+        "category": "기타복지",
+        "content_html": '<h3>이만큼 받아요</h3><ul><li>월 349,700원</li></ul><p class="source-link"><a href="https://www.gov.kr/x">정부 사이트 원문 보기</a></p>',
+        "guide": {"checklist": ["만 18세 이상인가요?"]},
+    }
+    bad = {**good, "source_id": "2", "summary": "**굵게**"}
+    r = validate_items([good, bad])
+    assert r["ok"] == ["1"] and r["clean"]["1"]["guide"] == {"checklist": ["만 18세 이상인가요?"]}
+    assert r["errors"][0]["source_id"] == "2" and "summary" in r["errors"][0]["error"]

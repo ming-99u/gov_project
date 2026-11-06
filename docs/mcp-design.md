@@ -11,7 +11,7 @@ Claude Desktop에서 **수집 → 1차 가공 → 2차 가공 → Supabase 저�
    ├─ ① 수집 + ② 1차 가공          ← MCP gov-data (코드, 결정적)
    │     출처 API 호출 → 원본 저장 → 공통 스키마로 정규화 → staging 저장
    │
-   ├─ ③ 2차 가공                    ← Claude가 작성 (규칙: docs/refine-rules.md)
+   ├─ ③ 2차 가공                    ← Claude가 작성 (규칙: Supabase refine_rules 현재 행)
    │     staging에서 N건씩 꺼내 읽기 좋은 형식으로 정리 → staging에 저장
    │
    └─ ④ 저장                        ← MCP gov-data
@@ -46,7 +46,8 @@ gov_project/
 │       ├─ kstartup.py        K-Startup 사업공고
 │       └─ youth.py           온통청년 청년정책 (목록만, 등록일 내림차순)
 ├─ skills/
-│   ├─ gov-refine/SKILL.md    2차 가공 진행 절차 (규칙 본문은 docs/refine-rules.md)
+│   ├─ gov-refine/SKILL.md    2차 가공 진행 절차 (규칙 본문은 DB refine_rules)
+│   ├─ gov-refine-cloud/SKILL.md  PC 없이 클라우드 Claude Code 에서 리필 (Supabase MCP + gov-data-validate)
 │   └─ gov-daily/SKILL.md     전체 진행 절차 (예약 작업이 실행)
 └─ pipeline/sql/migrations/006_staging_sync.sql
 ```

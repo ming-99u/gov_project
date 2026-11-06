@@ -1,7 +1,8 @@
 # 2차 가공 규칙 (refine-rules)
 
-> 이 파일은 gov-data MCP가 `staging_next()` / `refine_spec()` 호출 때마다 새로 읽는다.
-> 수정하면 다음 호출부터 바로 반영된다 (Desktop 재시작·스킬 재업로드 불필요).
+> **실제 규칙은 Supabase `refine_rules` 테이블의 현재 행이고, 이 파일은 참고 사본이다.**
+> gov-data MCP 는 `staging_next()` / `refine_spec()` 호출 때마다 DB 에서 새로 읽는다 → 수정하면 다음 호출부터 바로 반영된다.
+> 수정은 `update_refine_rules`(MCP) 또는 운영자 화면 `/admin/rules` 로 한다. 이전 버전은 이력 행으로 남는다.
 > 단, 필수 필드 목록과 허용 카테고리 검증은 MCP 코드(`REFINED_REQUIRED`, `CATEGORIES`)에 있어 코드 수정 + 재시작이 필요하다.
 
 ## 목표

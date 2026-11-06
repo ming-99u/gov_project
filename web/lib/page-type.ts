@@ -25,6 +25,6 @@ export function pageType(pathname: string): PageType {
   if (pathname === "/latest") return "latest";
   if (pathname === "/glossary") return "glossary";
   if (["/about", "/contact", "/terms", "/privacy"].includes(pathname)) return "trust";
-  if (/^\/(me|mypage|auth|ask)(\/|$)/.test(pathname)) return "account";
+  if (/^\/(me|mypage|auth|ask|admin)(\/|$)/.test(pathname)) return "account";
   return "other";
 }
