@@ -290,6 +290,16 @@ npm run dev            # http://localhost:3001
 
 **캐시** — 공개 데이터(목록·상세·통계)는 `publicDb()`로 5분 캐시, 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다. 새로 저장한 지원사업은 사이트에 최대 5분 늦게 보입니다.
 
+**운영자 화면** (`/admin`) — 운영자로 로그인하면 상단 메뉴에 `운영자` 배지가 보입니다. 일반 회원·비로그인은 로그인 화면으로 보내고, 색인·광고 없음.
+
+| 주소 | 내용 |
+|---|---|
+| `/admin` | 공개 사업·가공 완료·해설·7일 내 마감 수, 분야별 건수(5건 미만 경고), staging 출처별 단계, 마지막 수집, 회원 수, 규칙 버전, 최근 원문 변경 |
+| `/admin/rules` | 2차 가공 규칙 편집·버전 이력 ([7장](#7-2차-가공-규칙-수정)) |
+
+운영자 = 기본 계정 `admin@gmail.com`(DB `members` 에 이메일 가입 계정으로 있음, 비밀번호는 운영자가 보관) + `ADMIN_EMAILS` 의 이메일. 판별은 `web/lib/admin-email.ts`, 접근 제어는 서버(`lib/admin.ts` `currentAdmin()`)가 합니다.
+비밀번호를 바꾸려면 `bcrypt.hash(새비밀번호, 12)` 값을 `members.password_hash` 에 넣습니다 (`node -e "console.log(require('bcryptjs').hashSync(process.argv[1],12))" '새비밀번호'` 를 `web/` 에서).
+
 **찜·알림**
 
 | 기능 | 내용 |

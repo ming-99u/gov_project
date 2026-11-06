@@ -1,0 +1,163 @@
+/**
+ * 운영자 홈 (/admin) — 한눈에 보는 운영 상태. 운영자(lib/admin.ts)만.
+ * 숫자는 캐시 없이 매 요청 조회한다. 광고 없음·noindex.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentAdmin } from "@/lib/admin";
+import { getAdminOverview } from "@/lib/db";
+import { CATEGORY_PAGES } from "@/lib/site";
+
+export const metadata: Metadata = { title: "운영자", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+const STAGE_LABEL: Record<string, string> = {
+  pending_detail: "상세 대기",
+  normalized: "가공 대기",
+  filtered: "걸러짐",
+  refined: "가공 완료",
+  published: "공개됨",
+  error: "오류",
+};
+const fmtTs = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "—");
+
+function Stat({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href?: string }) {
+  const body = (
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+      <p className="text-xs text-[var(--text-subtle)]">{label}</p>
+      <p className="mt-1 text-2xl font-bold text-[var(--text)]">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-[var(--text-muted)]">{sub}</p>}
+    </div>
+  );
+  return href ? <Link href={href} className="block hover:opacity-90">{body}</Link> : body;
+}
+
+export default async function AdminHome() {
+  const admin = await currentAdmin();
+  if (!admin) redirect("/auth/login?callbackUrl=/admin");
+  const o = await getAdminOverview().catch(() => null);
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>운영자</h1>
+          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">로그인: {admin} · 숫자는 지금 기준</p>
+        </div>
+        <nav className="flex flex-wrap gap-2 text-[13px]">
+          <Link href="/admin/rules" className="btn btn-primary">2차 가공 규칙 편집 →</Link>
+          <Link href="/latest" className="btn btn-secondary">새 소식 페이지</Link>
+          <Link href="/" className="btn btn-secondary">사이트 홈</Link>
+        </nav>
+      </header>
+
+      {!o ? (
+        <p className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm">집계를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
+      ) : (
+        <>
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="공개 사업">
+            <Stat label="공개 중인 사업" value={o.programs.visible} href="/" />
+            <Stat label="2차 가공 완료" value={o.programs.refined} sub={`${o.programs.visible ? Math.round((o.programs.refined / o.programs.visible) * 100) : 0}%`} />
+            <Stat label="해설 있음" value={o.programs.withGuide} sub="체크리스트·FAQ 등" />
+            <Stat label="7일 내 마감" value={o.programs.closingSoon} href="/latest" />
+          </section>
+
+          <section className="mt-6 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+              <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">분야별 공개 사업</h2>
+              <ul className="space-y-1.5 text-sm">
+                {CATEGORY_PAGES.map((c) => {
+                  const n = o.programs.byCategory[c.category] ?? 0;
+                  return (
+                    <li key={c.slug} className="flex items-center justify-between">
+                      <Link href={`/category/${c.slug}`} className="text-[var(--text-muted)] hover:text-[var(--text)]">{c.label}</Link>
+                      <span className={`font-semibold ${n < 5 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}>{n}{n < 5 && <span className="ml-1 text-[11px] font-normal">(5건 미만 → 색인·광고 제외)</span>}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+              <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">수집 창고(staging) — 출처별 단계 <span className="font-normal text-[var(--text-subtle)]">총 {o.staging.total.toLocaleString()}건</span></h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[13px]">
+                  <thead>
+                    <tr className="text-left text-[var(--text-subtle)]">
+                      <th className="py-1 pr-2 font-semibold">출처</th>
+                      {["normalized", "filtered", "pending_detail", "refined", "published"].map((s) => (
+                        <th key={s} className="py-1 pr-2 text-right font-semibold">{STAGE_LABEL[s]}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(o.staging.bySourceStage).map(([src, stages]) => (
+                      <tr key={src} className="border-t border-[var(--border)]">
+                        <td className="py-1 pr-2 font-mono text-[var(--text)]">{src}</td>
+                        {["normalized", "filtered", "pending_detail", "refined", "published"].map((s) => (
+                          <td key={s} className="py-1 pr-2 text-right text-[var(--text-muted)]">{stages[s] ?? 0}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[11.5px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+              <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">마지막 수집</h2>
+              {o.sync.length ? (
+                <ul className="space-y-1.5 text-[13px]">
+                  {o.sync.map((s) => (
+                    <li key={s.source} className="flex items-start justify-between gap-3">
+                      <span className="font-mono text-[var(--text)]">{s.source}</span>
+                      <span className="text-right text-[var(--text-muted)]">
+                        {fmtTs(s.last_success)}
+                        {s.last_error && <span className="block text-[11px] text-[var(--danger)]">오류: {s.last_error.slice(0, 80)}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[13px] text-[var(--text-subtle)]">증분 수집 기록이 없어요 (기간 지정 수집만 했음).</p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+              <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">회원 · 규칙</h2>
+              <ul className="space-y-1.5 text-[13px] text-[var(--text-muted)]">
+                <li className="flex justify-between"><span>회원</span><span className="font-semibold text-[var(--text)]">{o.members.total}</span></li>
+                <li className="flex justify-between"><span>맞춤 조건 저장</span><span className="font-semibold text-[var(--text)]">{o.members.withProfile}</span></li>
+                <li className="flex justify-between"><span>이메일 알림 켬</span><span className="font-semibold text-[var(--text)]">{o.members.emailNotify}</span></li>
+                <li className="flex justify-between border-t border-[var(--border)] pt-1.5">
+                  <span>2차 가공 규칙</span>
+                  <Link href="/admin/rules" className="font-mono font-semibold text-[var(--accent-dark)] underline underline-offset-2">
+                    {o.rules ? `${o.rules.version} · ${fmtTs(o.rules.created_at)}` : "없음"}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">최근 원문 변경 (publish 때 기록)</h2>
+            {o.recentChanges.length ? (
+              <ul className="divide-y divide-[var(--border)] text-[13px]">
+                {o.recentChanges.map((c, i) => (
+                  <li key={i} className="flex items-center justify-between py-1.5">
+                    <span className="text-[var(--text)]">{c.name ?? c.program_id}</span>
+                    <span className="text-[var(--text-subtle)]">{c.field} · {fmtTs(c.changed_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-[var(--text-subtle)]">아직 기록된 변경이 없어요.</p>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  );
+}

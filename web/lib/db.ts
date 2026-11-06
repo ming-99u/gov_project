@@ -799,3 +799,56 @@ export async function saveRules(body: string, version: string, note: string, cre
   if (error) throw new Error(`refine_rules 저장 실패: ${error.message}`);
   return data as RefineRuleRow;
 }
+
+// ── 운영자 화면용 집계 (쓰기 없음, 캐시 없는 db() — 운영자는 최신 숫자를 봐야 한다) ──
+
+export interface AdminOverview {
+  programs: { visible: number; refined: number; withGuide: number; closingSoon: number; byCategory: Record<string, number> };
+  staging: { bySourceStage: Record<string, Record<string, number>>; total: number };
+  sync: { source: string; last_success: string | null; last_error: string | null }[];
+  members: { total: number; withProfile: number; emailNotify: number };
+  rules: { version: string; created_at: string } | null;
+  recentChanges: { program_id: string; name: string | null; field: string; changed_at: string }[];
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const d = db();
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const weekLater = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
+  const [programs, staging, sync, members, profiles, notify, rules, changes] = await Promise.all([
+    d.from("programs").select("category,summary,guide,application_end,deadline").in("status", VISIBLE_STATUS).limit(5000),
+    d.from("program_staging").select("source,stage").limit(20000),
+    d.from("sync_state").select("source,last_success,last_error"),
+    d.from("members").select("id", { count: "exact", head: true }),
+    d.from("user_profiles").select("member_id", { count: "exact", head: true }),
+    d.from("members").select("id", { count: "exact", head: true }).eq("email_notify", true),
+    d.from("refine_rules").select("version,created_at").eq("is_current", true).maybeSingle(),
+    d.from("program_changes").select("program_id,field,changed_at,programs(name)").order("changed_at", { ascending: false }).limit(8),
+  ]);
+  const rows = (programs.data ?? []) as { category: string | null; summary: string | null; guide: unknown; application_end: string | null; deadline: string | null }[];
+  const byCategory: Record<string, number> = {};
+  let closingSoon = 0;
+  for (const r of rows) {
+    byCategory[r.category ?? "기타복지"] = (byCategory[r.category ?? "기타복지"] ?? 0) + 1;
+    const end = deadlineEnd(r.application_end, r.deadline);
+    if (end && end >= today && end <= weekLater) closingSoon += 1;
+  }
+  const bySourceStage: Record<string, Record<string, number>> = {};
+  for (const s of (staging.data ?? []) as { source: string; stage: string }[]) {
+    (bySourceStage[s.source] ??= {})[s.stage] = (bySourceStage[s.source][s.stage] ?? 0) + 1;
+  }
+  type ChangeRow = { program_id: string; field: string; changed_at: string; programs: { name: string | null } | { name: string | null }[] | null };
+  return {
+    programs: { visible: rows.length, refined: rows.filter((r) => r.summary).length, withGuide: rows.filter((r) => r.guide).length, closingSoon, byCategory },
+    staging: { bySourceStage, total: (staging.data ?? []).length },
+    sync: (sync.data ?? []) as AdminOverview["sync"],
+    members: { total: members.count ?? 0, withProfile: profiles.count ?? 0, emailNotify: notify.count ?? 0 },
+    rules: (rules.data as AdminOverview["rules"]) ?? null,
+    recentChanges: ((changes.data ?? []) as unknown as ChangeRow[]).map((c) => ({
+      program_id: c.program_id,
+      name: Array.isArray(c.programs) ? c.programs[0]?.name ?? null : c.programs?.name ?? null,
+      field: c.field,
+      changed_at: c.changed_at,
+    })),
+  };
+}
