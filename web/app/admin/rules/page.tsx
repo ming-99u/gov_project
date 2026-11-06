@@ -8,6 +8,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import RulesEditor from "./RulesEditor";
+import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = {
   title: "2차 가공 규칙 (운영자)",
@@ -22,10 +23,13 @@ export default async function AdminRulesPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
+      <BackButton fallback="/admin" className="mb-4" />
       <nav aria-label="경로" className="mb-3 text-[13px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">운영자 · 2차 가공 규칙</span>
+        <Link href="/admin" className="hover:text-[var(--text)]">운영자</Link>
+        <span className="mx-1.5">›</span>
+        <span className="text-[var(--text-muted)]">2차 가공 규칙</span>
       </nav>
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>2차 가공 규칙</h1>

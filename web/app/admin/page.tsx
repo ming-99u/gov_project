@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { getAdminOverview } from "@/lib/db";
 import { CATEGORY_PAGES } from "@/lib/site";
+import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = { title: "운영자", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function AdminHome() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
+      <BackButton fallback="/" className="mb-4" />
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>운영자</h1>
