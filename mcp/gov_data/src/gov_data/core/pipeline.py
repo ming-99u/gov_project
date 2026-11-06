@@ -553,8 +553,13 @@ def staging_save_refined(items: list[dict]) -> dict:
     return {"saved": ok, "errors": errors}
 
 
-def _program_row(norm: dict, ref: dict) -> dict:
+def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapter | None = None) -> dict:
     eligibility = "\n".join(filter(None, [norm.get("target_raw"), norm.get("criteria_raw")]))
+    # 출처 조회수 — 1차 가공이 조회수를 담기 전 버전으로 돌았던 행은 normalized 에 없으므로 원문에서 다시 꺼낸다.
+    # (어댑터만 조회수 키를 안다. 이 안전망이 없으면 그런 행은 programs.views 가 조용히 NULL 이 된다)
+    views = (norm.get("extra") or {}).get("views")
+    if views is None and ad is not None:
+        views = ad.views(raw or {})
     return {
         "name": norm["name"],
         "category": ref.get("category") or norm.get("category") or "기타복지",
@@ -580,7 +585,7 @@ def _program_row(norm: dict, ref: dict) -> dict:
         "application_end": norm.get("application_end"),
         "source_updated_at": norm.get("source_updated_at"),
         # 출처 조회수 (정부24) — 리필 우선순위·'많이 찾는 지원' 정렬. 없는 출처는 NULL
-        "views": (norm.get("extra") or {}).get("views"),
+        "views": views,
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
         **({"guide": ref["guide"]} if ref.get("guide") else {}),
     }
@@ -588,18 +593,21 @@ def _program_row(norm: dict, ref: dict) -> dict:
 
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
     rows = store.staging_select(
-        "refined", source, limit=limit, select="source,source_id,normalized,refined,prev_normalized"
+        "refined", source, limit=limit, select="source,source_id,normalized,refined,prev_normalized,raw"
     )
     by_src: dict[str, list[dict]] = {}
     for r in rows:
         by_src.setdefault(r["source"], []).append(r)
+    reg = load_sources()
     result = Counter()
     preview = []
     for src, group in by_src.items():
+        cls = reg.get(src)
+        ad = cls() if cls else None  # 조회수를 원문에서 꺼낼 때만 쓴다 (없는 출처여도 공개는 진행)
         existing = store.programs_existing(src, [g["source_id"] for g in group])
         inserts = []
         for g in group:
-            row = _program_row(g["normalized"], g["refined"])
+            row = _program_row(g["normalized"], g["refined"], g.get("raw"), ad)
             old = existing.get(g["source_id"])
             if len(preview) < 3:
                 preview.append(
@@ -656,7 +664,7 @@ def guide_next(limit: int = 10, category: str | None = None) -> dict:
             originals[(src, sid)] = norm
     items = []
     for r in rows:
-        norm = originals.get((r.get("source"), r.get("source_id"))) or {}
+        norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
         items.append(
             {
                 "id": r["id"],
@@ -696,16 +704,19 @@ PICK_RECRUIT = ["open", "always"]
 PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local"}
 
 
-def _pick_order(source: str, rows: list[dict]) -> list[dict]:
+def _pick_order(ad: SourceAdapter | None, rows: list[dict]) -> list[dict]:
+    """고를 순서. ad 가 None(등록되지 않은 출처)이면 최근 수정·등록 순."""
+
     def norm(r):
         return r.get("normalized") or {}
 
-    if source == "gov24":  # 조회수 높은 순
-        return sorted(rows, key=lambda r: int((r.get("raw") or {}).get("조회수") or 0), reverse=True)
-    if source == "kstartup":  # 마감이 넉넉한 순 (곧 마감되면 바로 내려가므로)
+    name = ad.name if ad else ""
+    if ad and name == "gov24":  # 조회수 높은 순
+        return sorted(rows, key=lambda r: ad.views(r.get("raw") or {}) or 0, reverse=True)
+    if name == "kstartup":  # 마감이 넉넉한 순 (곧 마감되면 바로 내려가므로)
         return sorted(rows, key=lambda r: norm(r).get("application_end") or "", reverse=True)
     ordered = sorted(rows, key=lambda r: r.get("item_date") or "", reverse=True)  # 최근 수정·등록 순
-    if source == "bokjiro_local":  # 서로 다른 시도에서 먼저
+    if name == "bokjiro_local":  # 서로 다른 시도에서 먼저
         seen, first, rest = set(), [], []
         for r in ordered:
             region = norm(r).get("region")
@@ -726,15 +737,16 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
     report, items = [], []
     for ad in adapters("all" if not names else ",".join(names)):
         recruit = PICK_RECRUIT + (["unknown"] if ad.name in PICK_RECRUIT_WITH_UNKNOWN else [])
-        rows = _pick_order(ad.name, store.staging_candidates(ad.name, PICK_STAGES, recruit))
+        rows = _pick_order(ad, store.staging_candidates(ad.name, PICK_STAGES, recruit))
         picked, skipped, errors = [], 0, []
         for r in rows:
             if len(picked) >= per_source:
                 break
             norm = r.get("normalized") or {}
             label = {"source_id": r["source_id"], "name": norm.get("name"), "stage": r["stage"]}
-            if ad.name == "gov24":
-                label["views"] = int((r.get("raw") or {}).get("조회수") or 0)
+            views = ad.views(r.get("raw") or {})
+            if views is not None:  # 조회수를 주는 출처(정부24)만 — 고른 이유를 보여 준다
+                label["views"] = views
             if dry_run:
                 if r.get("recruit_status") != "unknown" or not ad.supports_detail():
                     picked.append(label)
@@ -796,10 +808,12 @@ def staging_requeue(source: str | None = None, recruit: str = "open", limit: int
     allowed = sorted(RECRUIT_MODES[recruit])
     limit = max(1, min(limit, 2000))
     names = [s.strip() for s in source.split(",")] if source else [ad.name for ad in adapters("all")]
+    reg = load_sources()
     report = []
     for name in names:
+        cls = reg.get(name)
         rows = store.staging_candidates(name, ["filtered"], allowed, limit=limit)
-        rows = _pick_order(name, rows)[:limit]
+        rows = _pick_order(cls() if cls else None, rows)[:limit]
         if not dry_run:
             for r in rows:
                 store.staging_patch(name, r["source_id"], {"stage": "normalized"})

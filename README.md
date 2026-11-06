@@ -20,7 +20,7 @@
 6. [스킬 사용법 (gov-daily, gov-refine)](#6-스킬-사용법)
 7. [2차 가공 규칙 수정](#7-2차-가공-규칙-수정)
 8. [웹 (web/)](#8-웹-web)
-9. [기존 Python 파이프라인 (pipeline/) — 사용 안 함](#9-기존-python-파이프라인-pipeline--사용-안-함)
+9. [DB 마이그레이션 (pipeline/sql/)](#9-db-마이그레이션-pipelinesql)
 10. [환경변수 관리 — .env 하나로 동기화·암호화](#10-환경변수-관리--env-하나로-동기화암호화)
 11. [새 컴퓨터 세팅 체크리스트](#11-새-컴퓨터-세팅-체크리스트)
 12. [문서](#12-문서)
@@ -44,8 +44,7 @@ gov_project/
 │   ├── mcp-design.md      MCP·스킬 설계
 │   └── api-key-status.md  출처별 API 신청·키 현황 (키 값은 없음)
 ├── web/                   Next.js 14 웹 서비스
-├── pipeline/              기존 Python 파이프라인 (사용 안 함, 참고용) — sql/migrations 는 DB 스키마로 계속 사용
-│   └── sql/migrations/    DB 마이그레이션 (005_program_sources, 006_staging_sync …)
+├── pipeline/sql/          DB 스키마 — schema.sql + migrations/ (005_program_sources, 006_staging_sync …)
 ├── Makefile               make env-sync / env-check / encrypt / decrypt (환경변수) · check (코드 검사)
 ├── tools/env_sync.py      .env → web/.env.local + Vercel 운영·미리보기 동기화
 ├── .env                   ★ 환경변수 원본 — 이것만 관리 (git 제외)
@@ -326,10 +325,30 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/
 
 ---
 
-## 9. 기존 Python 파이프라인 (pipeline/) — 사용 안 함
+## 9. DB 마이그레이션 (pipeline/sql/)
 
-데이터 수집은 **Claude Desktop + gov-data MCP + 스킬**로 완전히 대체되어 `pipeline/`은 더 이상 사용하지 않습니다 (참고용으로만 보관).
-GitHub Actions `.github/workflows/pipeline.yml`도 자동 실행이 꺼져 있습니다. 파이프라인 전용 키(Anthropic, Blogger, 알리고 등)는 `.env`에서 제외했습니다.
+`pipeline/` 에는 이제 **DB 스키마만** 있습니다.
+
+```
+pipeline/sql/schema.sql       현재 스키마 전체
+pipeline/sql/migrations/      001 … 015, 번호순으로 적용
+```
+
+Supabase 대시보드의 SQL Editor 에 붙여 실행합니다. 새 마이그레이션은 다음 번호로 파일을 추가합니다.
+
+**기존 Python 파이프라인(`pipeline/scripts/`·`lib/`)과 `.github/workflows/pipeline.yml` 은 삭제했습니다.**
+데이터 수집·가공은 **Claude Desktop + gov-data MCP + 스킬**로 완전히 대체되었습니다. 파이프라인 전용 키(Anthropic, Blogger, 알리고 등)는 `.env`에서 이미 제외돼 있습니다.
+
+같이 사라진 것 — 다시 필요하면 삭제 전 커밋에서 꺼내 쓰거나 MCP 도구로 새로 만들어야 합니다:
+
+| 없어진 스크립트 | 하던 일 | 지금 상태 |
+|---|---|---|
+| `05_embed.py` | `programs.embedding` 생성 (pgvector) | 대체 없음 — 새 사업은 임베딩이 비어 있음 |
+| `07_extract_eligibility.py` | `programs.elig_*` 구조화 추출 | 대체 없음 — 웹의 맞춤 추천이 새 사업엔 안 걸림 |
+| `04_notify.py` | 회원 이메일·SMS 알림 | 대체 없음 |
+| `01_collect.py`·`source_ingest.py` | 공공 API 수집 | gov-data MCP `collect` 가 대체 |
+| `06_cleanup.py` | 마감 사업 정리 | gov-data MCP `cleanup_expired` 가 대체 |
+| `02_generate.py`·`03_publish.py` | Blogger 글 생성·발행 | 웹(`web/`)으로 대체 |
 
 ---
 
@@ -460,4 +479,3 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
 | [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |
-| [`pipeline/README.md`](pipeline/README.md) | 기존 Python 파이프라인 (사용 안 함) |

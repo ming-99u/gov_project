@@ -3,6 +3,7 @@
 from gov_data.core import normalize as n
 from gov_data.core.adapter import NormalizedProgram
 from gov_data.core.pipeline import _pick_order, clean_guide, diff_normalized, is_official_url
+from gov_data.sources.bokjiro_local import BokjiroLocal
 from gov_data.sources.gov24 import Gov24
 
 
@@ -43,13 +44,21 @@ def test_official_url():
 
 def test_pick_order_gov24_by_views_and_local_spreads_regions():
     rows = [{"raw": {"조회수": "10"}, "source_id": "a"}, {"raw": {"조회수": "550615"}, "source_id": "b"}]
-    assert [r["source_id"] for r in _pick_order("gov24", rows)] == ["b", "a"]
+    assert [r["source_id"] for r in _pick_order(Gov24(), rows)] == ["b", "a"]
     local = [
         {"source_id": "1", "item_date": "2026-11-05", "normalized": {"region": "경남"}},
         {"source_id": "2", "item_date": "2026-11-04", "normalized": {"region": "경남"}},
         {"source_id": "3", "item_date": "2026-11-03", "normalized": {"region": "부산"}},
     ]
-    assert [r["source_id"] for r in _pick_order("bokjiro_local", local)] == ["1", "3", "2"]
+    assert [r["source_id"] for r in _pick_order(BokjiroLocal(), local)] == ["1", "3", "2"]
+
+
+def test_views_read_only_through_adapter():
+    """조회수 키는 어댑터만 안다 — 주지 않는 출처는 None (programs.views 가 NULL 이 되게)."""
+    assert Gov24().views({"조회수": "550615"}) == 550615
+    assert Gov24().views({"조회수": ""}) is None
+    assert Gov24().views({}) is None
+    assert BokjiroLocal().views({"조회수": "10"}) is None
 
 
 def test_gov24_views_not_part_of_content_hash():
@@ -147,6 +156,24 @@ def test_program_row_carries_views():
         {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"},
     )
     assert row["views"] == 550615
+
+
+def test_program_row_falls_back_to_raw_views():
+    """1차 가공이 조회수를 담기 전 버전으로 돌았던 행 — normalized 에 없으면 원문에서 다시 꺼낸다.
+    (이 안전망이 없으면 그런 행은 공개될 때 programs.views 가 조용히 NULL 이 됐다)"""
+    from gov_data.core.pipeline import _program_row
+
+    ref = {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"}
+    stale = {"name": "n", "source": "gov24", "source_id": "1", "extra": {"user_type": "가구"}}
+
+    assert _program_row(stale, ref, {"조회수": "19650"}, Gov24())["views"] == 19650
+    # extra.views 가 null 로 들어 있어도 원문으로 떨어진다
+    assert _program_row({**stale, "extra": {"views": None}}, ref, {"조회수": "16531"}, Gov24())["views"] == 16531
+    # normalized 가 이미 조회수를 담고 있으면 그 값이 이긴다 (원문 조회수는 매일 바뀌므로 덮지 않는다)
+    assert _program_row({**stale, "extra": {"views": 7}}, ref, {"조회수": "19650"}, Gov24())["views"] == 7
+    # 조회수를 주지 않는 출처·어댑터를 모르는 출처는 NULL 그대로
+    assert _program_row(stale, ref, {"조회수": "19650"}, BokjiroLocal())["views"] is None
+    assert _program_row(stale, ref)["views"] is None
 
 
 def test_refined_rules_validator():
