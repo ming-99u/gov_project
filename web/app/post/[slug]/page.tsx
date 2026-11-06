@@ -15,6 +15,7 @@ import AlertCta from "@/components/AlertCta";
 import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
 import ProgramChanges from "@/components/ProgramChanges";
+import ProgramReviews from "@/components/ProgramReviews";
 import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
@@ -412,6 +413,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
             <GlossaryBox terms={terms} color={color} />
 
             <ProgramChanges changes={changes} />
+
+            {/* 경험 정보 — 공식 사실 칸들 아래에 따로 */}
+            {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
             {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
             <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">

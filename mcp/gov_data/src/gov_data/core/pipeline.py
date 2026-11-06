@@ -128,7 +128,51 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 errs.append("guide.sources 는 최대 6개")
             elif items:
                 out["sources"] = items
+    v = raw.get("reviews")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.reviews 는 객체 배열이어야 함")
+        else:
+            items = []
+            for i, x in enumerate(v):
+                if not isinstance(x, dict):
+                    errs.append(f"reviews[{i}] 는 {{summary, site, url, date, title?}}")
+                    continue
+                summary = text(x.get("summary"), 200, f"reviews[{i}].summary")
+                site = text(x.get("site"), 30, f"reviews[{i}].site")
+                title = text(x.get("title"), 80, f"reviews[{i}].title") if x.get("title") else None
+                url = (x.get("url") or "").strip()
+                date = (x.get("date") or "").strip()
+                if not is_review_url(url):
+                    errs.append(f"reviews[{i}].url 은 https 원문 주소만 (단축·광고 링크 금지): {url[:80]}")
+                    continue
+                if not re.match(r"^20\d{2}-(0[1-9]|1[0-2])", date):
+                    errs.append(f"reviews[{i}].date 는 작성 연월 YYYY-MM")
+                    continue
+                if summary and site:
+                    items.append(
+                        {
+                            "summary": summary,
+                            "site": site,
+                            "url": url,
+                            "date": date[:7],
+                            **({"title": title} if title else {}),
+                        }
+                    )
+            if len(items) > 3:
+                errs.append("guide.reviews 는 최대 3개")
+            elif items:
+                out["reviews"] = items
     return (out or None), errs
+
+
+_BLOCKED_REVIEW_HOST = re.compile(r"(^|\.)(bit\.ly|han\.gl|me2\.kr|url\.kr|t\.co|link\.coupang\.com|coupa\.ng)$")
+
+
+def is_review_url(url: str) -> bool:
+    """후기 원문 주소 — https 만, 주소 단축·광고 추적 링크는 거부 (웹 lib/program-guide.ts 와 같은 기준)."""
+    m = re.match(r"^https://([^/:?#]+)", url or "")
+    return bool(m and not _BLOCKED_REVIEW_HOST.search(m.group(1).lower()))
 
 
 _OFFICIAL_HOST = re.compile(r"(^|\.)(go\.kr|or\.kr)$")

@@ -22,6 +22,35 @@ export interface ProgramGuide {
   examples?: { case: string; eligible: boolean; reason: string }[];
   /** 원문 밖 사실을 보강할 때 단 공식 출처 */
   sources?: { label: string; url: string }[];
+  /**
+   * 직접 신청해 본 사람들의 후기 요약 — 경험 정보(걸린 기간·절차 팁·막힌 점)만.
+   * 금액·자격 같은 사실은 공식 원문 칸에만 둔다. 최대 3개 (docs/refine-rules.md 9항)
+   */
+  reviews?: ProgramReview[];
+}
+
+export interface ProgramReview {
+  /** 우리 말로 쓴 1~2문장 요약 (인용 아님) */
+  summary: string;
+  /** 블로그·사이트 이름 (예: 네이버 블로그) */
+  site: string;
+  /** 원문 글 제목 (선택) */
+  title?: string;
+  url: string;
+  /** 후기 작성 연월 YYYY-MM */
+  date: string;
+}
+
+/** 후기 링크 — https 만, 주소 단축·광고 추적 링크는 받지 않는다 */
+const BLOCKED_REVIEW_HOST = /(^|\.)(bit\.ly|han\.gl|me2\.kr|url\.kr|t\.co|link\.coupang\.com|coupa\.ng)$/;
+
+export function isReviewUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !BLOCKED_REVIEW_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** 공식 출처로 인정하는 도메인 — 블로그·뉴스 요약은 받지 않는다 (docs/content-quality.md 4항) */
@@ -105,6 +134,21 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 6)
     : [];
 
+  const reviews = Array.isArray(g.reviews)
+    ? g.reviews
+        .map((x) => {
+          const o = (x ?? {}) as Record<string, unknown>;
+          const summary = str(o.summary, 200);
+          const site = str(o.site, 30);
+          const title = str(o.title, 80);
+          const url = typeof o.url === "string" ? o.url.trim() : "";
+          const date = typeof o.date === "string" && /^20\d{2}-(0[1-9]|1[0-2])/.test(o.date) ? o.date.slice(0, 7) : "";
+          return summary && site && date && isReviewUrl(url) ? { summary, site, url, date, ...(title ? { title } : {}) } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => !!x)
+        .slice(0, 3)
+    : [];
+
   const guide: ProgramGuide = {
     ...(hasQuick ? { quick } : {}),
     checklist: list(g.checklist, 8, 150),
@@ -114,6 +158,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ...(faq.length ? { faq } : {}),
     ...(examples.length ? { examples } : {}),
     ...(sources.length ? { sources } : {}),
+    ...(reviews.length ? { reviews } : {}),
   };
   const filled = Object.values(guide).some((v) => v !== undefined);
   return filled ? guide : null;

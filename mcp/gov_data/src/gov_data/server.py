@@ -95,7 +95,8 @@ def staging_pick(
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
-    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만)."""
+    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만.
+    reviews 는 실제로 읽은 블로그 후기의 경험 요약, 규칙 9항)."""
     return pipeline.staging_save_refined(items)
 
 
@@ -126,6 +127,7 @@ def refine_spec() -> dict:
             "faq": "[{q ≤120, a ≤600}] 최대 10개",
             "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
             "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
+            "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
         },
         "categories": list(n.CATEGORIES),
         "rules": r.load_rules(),

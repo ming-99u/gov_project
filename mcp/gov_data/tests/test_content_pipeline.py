@@ -16,7 +16,11 @@ def test_examples_and_sources():
     g, errs = clean_guide(
         {
             "examples": [
-                {"case": "만 30세, 중증, 혼자 살고 소득인정액 90만 원", "eligible": True, "reason": "기준 140만 원 안이에요."},
+                {
+                    "case": "만 30세, 중증, 혼자 살고 소득인정액 90만 원",
+                    "eligible": True,
+                    "reason": "기준 140만 원 안이에요.",
+                },
                 {"case": "경증으로 등록", "eligible": "no", "reason": "x"},
             ],
             "sources": [
@@ -85,3 +89,29 @@ def test_bokjiro_extras_collects_laws_forms_homepages():
         extra,
     )
     assert extra == {"laws": ["장애인복지법"], "forms": ["신청서 https://example.go.kr/f.hwp"]}
+
+
+def test_reviews():
+    g, errs = clean_guide(
+        {
+            "reviews": [
+                {
+                    "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+                    "site": "네이버 블로그",
+                    "url": "https://blog.naver.com/a/1",
+                    "date": "2026-09-14",
+                },
+                {"summary": "단축 링크", "site": "x", "url": "https://bit.ly/x", "date": "2026-09"},
+                {"summary": "날짜 없음", "site": "x", "url": "https://a.tistory.com/1"},
+            ]
+        }
+    )
+    assert g["reviews"] == [
+        {
+            "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+            "site": "네이버 블로그",
+            "url": "https://blog.naver.com/a/1",
+            "date": "2026-09",
+        }
+    ]
+    assert any("reviews[1].url" in e for e in errs) and any("reviews[2].date" in e for e in errs)

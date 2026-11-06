@@ -22,3 +22,21 @@ assert.deepEqual(found, ['median-income', 'income-recognition', 'near-poor']);
 assert.equal(g.findTerms('기초연금 수급자').length, 0, "'수급자'만으로는 기초생활수급자로 보지 않음");
 assert.ok(g.GLOSSARY.every((x) => x.source.url.startsWith('https://')));
 console.log('Content helper checks passed');
+
+// 후기(reviews) — https·작성 연월·최대 3개, 단축·광고 링크 거부
+const pg = load('program-guide.ts');
+const parsed = pg.parseGuide({
+  reviews: [
+    { summary: '주민센터 방문 신청 후 약 2주 만에 첫 지급을 받았다는 후기예요.', site: '네이버 블로그', url: 'https://blog.naver.com/a/1', date: '2026-09' },
+    { summary: '단축 링크', site: 'x', url: 'https://bit.ly/abc', date: '2026-09' },
+    { summary: '날짜 없음', site: 'x', url: 'https://blog.example.com/2' },
+    { summary: 'http 링크', site: 'x', url: 'http://blog.example.com/3', date: '2026-01' },
+    { summary: '둘', site: '티스토리', url: 'https://a.tistory.com/1', date: '2025-12-03' },
+    { summary: '셋', site: '티스토리', url: 'https://b.tistory.com/1', date: '2026-02' },
+    { summary: '넷', site: '티스토리', url: 'https://c.tistory.com/1', date: '2026-03' },
+  ],
+});
+assert.equal(parsed.reviews.length, 3);
+assert.deepEqual(parsed.reviews.map((r) => r.site), ['네이버 블로그', '티스토리', '티스토리']);
+assert.equal(parsed.reviews[1].date, '2025-12');
+console.log('Review parsing checks passed');
