@@ -66,3 +66,9 @@ assert.ok(!/요예요|요이에요/.test(sent), sent);
 const bad = seo.programDescription({ name: '이상한 사업', category: '출산', region: '2026년', district: '지자체', deadline: '상시' });
 assert.ok(!bad.includes('2026년 지자체에서'), bad);
 console.log('SEO sentence-amount checks passed');
+
+// 원문 금액이 "요/다"로 끝나는 낱말로 시작해도 문장으로 오인하지 않는다 (E9)
+const notSentence = seo.programDescription({ name: '시설 지원', category: '창업', region: '전국', amount: '필요 경비 지원', deadline: '상시' });
+assert.ok(!notSentence.includes('필요 경비 지원.'), notSentence);
+assert.match(notSentence, /지원 내용은 필요 경비 지원이에요\./);
+console.log('SEO sentence-heuristic checks passed');

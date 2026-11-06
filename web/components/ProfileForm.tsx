@@ -41,13 +41,13 @@ export default function ProfileForm({
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) =>
     onChange({ ...value, [k]: v });
 
-  const toggle = (key: ConditionKey) =>
-    set(
-      "conditions",
-      value.conditions.includes(key)
-        ? value.conditions.filter((c) => c !== key)
-        : [...value.conditions, key]
-    );
+  const toggle = (key: ConditionKey) => {
+    const conditions = value.conditions.includes(key)
+      ? value.conditions.filter((c) => c !== key)
+      : [...value.conditions, key];
+    // 건강 관련 조건을 모두 빼면 동의도 지운다 — 다음에 다시 고를 때 새로 동의받는다
+    onChange({ ...value, conditions, ...(hasSensitive(conditions) ? {} : { sensitiveConsent: false }) });
+  };
 
   const ratio =
     value.monthlyIncome !== null

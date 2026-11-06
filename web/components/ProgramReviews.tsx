@@ -5,13 +5,25 @@
  * 외부 링크는 새 탭 + nofollow ugc (평판을 넘겨주지 않고, 사용자 생성 콘텐츠임을 표시).
  */
 import type { ProgramReview } from "@/lib/program-guide";
+import { josa } from "@/lib/seo";
 
-export default function ProgramReviews({ reviews, name }: { reviews: ProgramReview[]; name: string }) {
+/** 작성 연월이 이보다 오래된 후기는 보여 주지 않는다 (제도가 바뀌었을 수 있다 — 규칙 9항 '최근 2년') */
+const MAX_AGE_MONTHS = 24;
+
+function recent(date: string, now = new Date()): boolean {
+  const [y, m] = date.split("-").map(Number);
+  if (!y || !m) return false;
+  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+  return months <= MAX_AGE_MONTHS;
+}
+
+export default function ProgramReviews({ reviews: all, name }: { reviews: ProgramReview[]; name: string }) {
+  const reviews = all.filter((r) => recent(r.date));
   if (!reviews.length) return null;
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-6" aria-labelledby="reviews">
       <h2 id="reviews" className="text-base font-semibold text-[var(--text)]">직접 신청해 본 사람들 이야기</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{name}을(를) 신청해 본 분들의 후기에서 걸린 기간, 준비 팁, 막혔던 점을 요약했어요.</p>
+      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{josa(name, "을", "를")} 신청해 본 분들의 후기에서 걸린 기간, 준비 팁, 막혔던 점을 요약했어요.</p>
       <ul className="mt-4 space-y-3">
         {reviews.map((r) => (
           <li key={r.url} className="rounded-xl border border-[var(--border)] bg-white px-4 py-3.5">

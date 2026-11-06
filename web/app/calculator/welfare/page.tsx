@@ -12,6 +12,7 @@ import {
   type CalcProgram,
 } from "@/lib/calculator-data";
 import { CATEGORY_COLORS } from "@/lib/constants";
+import { baseIncomeFor } from "@/lib/eligibility";
 
 // ── 타입 ──────────────────────────────────────────────────
 type IncomeMethod = "direct" | "withholding" | "insurance";
@@ -32,7 +33,7 @@ interface IncomeInput {
 
 // ── 중위소득 % 계산 ───────────────────────────────────────
 function calcRatio(monthlyIncome: number, size: number): number {
-  const base = BASE_MONTHLY_INCOME[Math.min(size, 7)];
+  const base = baseIncomeFor(size);
   return Math.round((monthlyIncome / base) * 100 * 10) / 10;
 }
 
@@ -161,7 +162,7 @@ export default function CalculatorPage() {
     setStep(3);
   };
 
-  const base = BASE_MONTHLY_INCOME[Math.min(userInput.householdSize, 7)];
+  const base = baseIncomeFor(userInput.householdSize);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -633,7 +634,7 @@ export default function CalculatorPage() {
                 <div className="mt-1 space-y-0.5">
                   <div className="flex justify-between">
                     <span>기준 중위소득 100%</span>
-                    <span className="font-medium">{fmt(BASE_MONTHLY_INCOME[Math.min(userInput.householdSize, 7)])}원</span>
+                    <span className="font-medium">{fmt(baseIncomeFor(userInput.householdSize))}원</span>
                   </div>
                   <div className="flex justify-between">
                     <span>내 소득</span>

@@ -37,8 +37,10 @@ export const BENEFIT_DAYS: [number, number, number][] = [
   [Infinity, 240, 270],
 ];
 
+/** 하한 = 최저임금 × 80% × 소정근로시간. 시간은 4~8 (4시간 이하는 4시간으로, 8시간 초과도 8시간으로) */
 export function unemploymentLower(dailyHours = 8, minWage = UNEMPLOYMENT.minWageHourly): number {
-  return Math.round(minWage * UNEMPLOYMENT.lowerRate * dailyHours);
+  const h = Math.min(8, Math.max(4, dailyHours));
+  return Math.round(minWage * UNEMPLOYMENT.lowerRate * h);
 }
 
 export function benefitDays(insuredYears: number, over50: boolean): number {

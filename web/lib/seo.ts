@@ -108,7 +108,7 @@ export function programDescription(p: DescInput): string {
 
   const summary = sentences(p.summary).filter((s) => s.length <= DESC_MAX);
   // 2차 가공된 금액은 이미 해요체 문장이다 → 첫 문장을 그대로. 원문 금액은 짧은 명사구일 때만 틀에 넣는다.
-  const amountSentence = /(요|다)\.?(\s|$)/.test(plainText(p.amount))
+  const amountSentence = /(어요|아요|해요|예요|에요|돼요|줘요|니다)\.?(\s|$)/.test(plainText(p.amount))
     ? sentences(p.amount)[0]
     : (() => {
         const a = cleanShort(p.amount, 45);

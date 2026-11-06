@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LatestPage() {
-  const { fresh, closing } = await listLatestAndClosing(7);
+  const { fresh, closing } = await listLatestAndClosing(7).catch(() => ({ fresh: [], closing: [] }));
   const total = fresh.length + closing.length;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 

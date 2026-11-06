@@ -47,3 +47,8 @@ assert.equal(t.tax, 3_875_000 + 387_500);
 assert.equal(r.basicIncomeTax(14_000_000), 840_000);
 assert.equal(r.basicIncomeTax(50_000_000), 6_240_000);
 console.log('Calculator rule checks passed');
+// 소정근로시간 4시간 이하는 4시간, 8시간 초과는 8시간으로 (F2)
+assert.equal(r.unemploymentLower(3), r.unemploymentLower(4));
+assert.equal(r.unemploymentLower(10), r.unemploymentLower(8));
+assert.equal(r.unemploymentLower(6), 49_536); // 10,320 × 0.8 × 6
+console.log('Unemployment hours checks passed');

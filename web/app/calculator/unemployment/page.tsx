@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
-import { UNEMPLOYMENT, RULES_YEAR, calcUnemployment } from "@/lib/calc-rules";
+import { UNEMPLOYMENT, RULES_YEAR, BENEFIT_DAYS, calcUnemployment } from "@/lib/calc-rules";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다
 const MIN_WAGE_HOURLY = UNEMPLOYMENT.minWageHourly;
@@ -16,7 +16,7 @@ export default function UnemploymentPage() {
   const [insuredYears, setInsuredYears] = useState("");
   const [insuredMonths, setInsuredMonths] = useState("");
   const [age, setAge]               = useState<"under50" | "over50">("under50");
-  const [workHours, setWorkHours]   = useState<"full" | "part">("full"); // 전일제/단시간
+  const [dailyHours, setDailyHours] = useState(8); // 1일 소정근로시간 — 하한액 계산에 쓴다
   const [calculated, setCalculated] = useState(false);
 
   const result = useMemo(() => {
@@ -31,7 +31,7 @@ export default function UnemploymentPage() {
       monthlyWage: monthlyNum,
       insuredYears: totalYears,
       over50: age === "over50",
-      dailyHours: workHours === "full" ? 8 : 4,
+      dailyHours,
     });
 
     return {
@@ -46,7 +46,7 @@ export default function UnemploymentPage() {
       isUpper: r.isUpper,
       isLower: r.isLower,
     };
-  }, [monthly, insuredYears, insuredMonths, age, workHours]);
+  }, [monthly, insuredYears, insuredMonths, age, dailyHours]);
 
   const canCalc = monthly && (Number(insuredYears || 0) > 0 || Number(insuredMonths || 0) >= 6);
 
@@ -157,27 +157,25 @@ export default function UnemploymentPage() {
             </div>
           </div>
 
-          {/* 근로 형태 */}
+          {/* 1일 소정근로시간 — 하한액 = 최저시급 × 80% × 이 시간 */}
           <div>
-            <label className="block text-xs font-semibold text-[var(--text)] mb-2">근로 형태</label>
-            <div className="grid grid-cols-2 gap-2">
-              {([
-                { v: "full", label: "전일제 (8시간)" },
-                { v: "part", label: "단시간 (4시간)" },
-              ] as const).map(({ v, label }) => (
+            <label className="block text-xs font-semibold text-[var(--text)] mb-2">하루 소정근로시간</label>
+            <div className="grid grid-cols-4 gap-2">
+              {[8, 7, 6, 5].map((h) => (
                 <button
-                  key={v}
-                  onClick={() => { setWorkHours(v); setCalculated(false); }}
+                  key={h}
+                  onClick={() => { setDailyHours(h); setCalculated(false); }}
                   className={`py-2.5 rounded-[var(--r-md)] text-xs font-semibold border transition-all ${
-                    workHours === v
+                    dailyHours === h
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
                       : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent-border)]"
                   }`}
                 >
-                  {label}
+                  {h}시간{h === 8 ? " (전일제)" : ""}
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-[var(--text-subtle)] mt-1">근로계약서의 하루 근무시간. 하한액은 이 시간에 비례해요 (4시간 이하는 4시간으로 계산)</p>
           </div>
 
           <button
@@ -237,13 +235,10 @@ export default function UnemploymentPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
-                  {[
-                    ["6개월~1년 미만", 120, 120],
-                    ["1년~3년 미만",   150, 180],
-                    ["3년~5년 미만",   180, 210],
-                    ["5년~10년 미만",  210, 240],
-                    ["10년 이상",      240, 270],
-                  ].map(([label, u, o]) => (
+                  {BENEFIT_DAYS.map(([limit, u, o], i) => {
+                    const prev = i === 0 ? "6개월" : `${BENEFIT_DAYS[i - 1][0]}년`;
+                    return [limit === Infinity ? `${prev} 이상` : `${prev}~${limit}년 미만`, u, o] as const;
+                  }).map(([label, u, o]) => (
                     <tr key={String(label)} className={result.benefitDays === (age === "under50" ? u : o) ? "bg-[var(--accent-soft)]" : ""}>
                       <td className="py-1.5 text-[var(--text-muted)]">{label}</td>
                       <td className={`py-1.5 text-center font-medium ${age === "under50" && result.benefitDays === u ? "text-[var(--accent-dark)] font-bold" : "text-[var(--text-muted)]"}`}>{u}일</td>

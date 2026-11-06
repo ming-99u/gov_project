@@ -133,9 +133,9 @@ export default function SeverancePage() {
           {/* 연간 상여금 (선택) */}
           <div>
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">
-              연간 상여금 <span className="text-[var(--text-subtle)] font-normal">(선택)</span>
+              연간 상여금 + 연차수당 <span className="text-[var(--text-subtle)] font-normal">(선택)</span>
             </label>
-            <p className="text-[11px] text-[var(--text-subtle)] mb-2">정기 상여·성과급 등 연 합계 (없으면 비워두세요)</p>
+            <p className="text-[11px] text-[var(--text-subtle)] mb-2">퇴직 전 1년 동안 받은 정기 상여·성과급과 연차수당의 합계 — 3/12 이 평균임금에 들어가요 (없으면 비워두세요)</p>
             <div className="relative">
               <input
                 type="text"
