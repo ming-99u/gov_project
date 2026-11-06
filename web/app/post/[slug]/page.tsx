@@ -403,6 +403,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
 
+            {/* 해설을 다 읽은 지점 — 해설이 있을 때만 (없으면 본문 광고와 너무 가깝다) */}
+            {post.해설 && <AdGate surface="in-article" slot="post-guide" className="ad-banner-wrap" />}
+
             <GlossaryBox terms={terms} color={color} />
 
             <ProgramChanges changes={changes} />
@@ -468,7 +471,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                       {/* 본문을 다 읽고 다음 걸 고르는 지점 */}
                       {i === 1 && relatedPrograms.length > 2 && (
                         <div className="sm:col-span-2">
-                          <AdGate surface="in-article" slot="grid" className="ad-banner-wrap" />
+                          <AdGate surface="in-article" slot="post-related" className="ad-banner-wrap" />
                         </div>
                       )}
                     </Fragment>

@@ -9,6 +9,7 @@ import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
+import { LIST_AD_AFTER } from "@/lib/ad-policy";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
 import { isThinListing } from "@/lib/ad-policy";
@@ -148,9 +149,9 @@ export default async function CategoryPage({ params }: { params: { slug: string 
           {programs.map((rec, i) => (
             <Fragment key={rec.id}>
               <ProgramCard data={rec} />
-              {(i + 1) % 9 === 0 && i + 1 < programs.length && (
+              {LIST_AD_AFTER.has(i) && i + 1 < programs.length && (
                 <div className="col-span-full">
-                  <AdGate surface="grid" slot="grid" />
+                  <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
                 </div>
               )}
             </Fragment>

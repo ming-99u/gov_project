@@ -60,9 +60,6 @@ export default async function CalcGuide({ slug }: { slug: string }) {
     <div className="mx-auto max-w-2xl px-4 pb-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* 계산 결과와 해설 사이 — 계산기 페이지의 본문 광고 자리 (lib/ad-policy.ts) */}
-      <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap mb-8" />
-
       {programs.length > 0 && (
         <section className="mb-8" aria-labelledby="calc-related">
           <h2 id="calc-related" className={h2}>함께 보면 좋은 지원사업</h2>
@@ -73,6 +70,9 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           </div>
         </section>
       )}
+
+      {/* 결과·관련 사업을 본 뒤, 해설 시작 전 — 버튼(계산하기·다시 진단) 바로 아래에 붙지 않게 관련 카드 뒤에 둔다 */}
+      <AdGate surface="in-article" slot="calc-mid" className="ad-banner-wrap mb-8" />
 
       <article className="space-y-5 break-keep text-[14px] leading-[1.8] text-[var(--text-muted)]">
         <section className={card}>
@@ -105,6 +105,9 @@ export default async function CalcGuide({ slug }: { slug: string }) {
             ))}
           </div>
         </section>
+
+        {/* 사례를 읽고 변경점으로 넘어가는 지점 — 해설이 길어(2,500px+) 중간에 1개 */}
+        <AdGate surface="in-article" slot="calc-guide" className="ad-banner-wrap" />
 
         <section className="rounded-[var(--r-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5">
           <h2 className={h2}>{g.changes.title}</h2>

@@ -4,6 +4,8 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
+import AdGate from "@/components/AdGate";
 import { GLOSSARY } from "@/lib/glossary";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -55,8 +57,9 @@ export default function GlossaryPage() {
       </nav>
 
       <div className="space-y-4 break-keep">
-        {GLOSSARY.map((g) => (
-          <section key={g.slug} id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+        {GLOSSARY.map((g, i) => (
+          <Fragment key={g.slug}>
+          <section id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-[var(--text)]">{g.term}</h2>
             <p className="mt-1 text-[14.5px] font-medium leading-relaxed text-[var(--text)]">{g.short}</p>
             <p className="mt-2 text-sm leading-[1.8] text-[var(--text-muted)]">{g.body}</p>
@@ -65,6 +68,8 @@ export default function GlossaryPage() {
               <a href={g.source.url} target="_blank" rel="noopener noreferrer" className="underline">{g.source.label}</a>
             </p>
           </section>
+          {i === 4 && <AdGate surface="in-article" slot="glossary-mid" className="ad-banner-wrap" />}
+          </Fragment>
         ))}
       </div>
     </main>

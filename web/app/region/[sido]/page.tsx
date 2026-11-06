@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
+import { LIST_AD_AFTER } from "@/lib/ad-policy";
 import NoAds from "@/components/NoAds";
 import { isThinListing } from "@/lib/ad-policy";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
@@ -126,9 +127,9 @@ export default async function RegionPage({
               <Fragment key={rec.id}>
                 <ProgramCard data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
                 {/* 모바일: 4번째마다, 데스크탑: 9번째마다 광고 */}
-                {(i + 1) % 9 === 0 && (
+                {LIST_AD_AFTER.has(i) && (
                   <div className="col-span-full">
-                    <AdGate surface="grid" slot="grid" />
+                    <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
                   </div>
                 )}
               </Fragment>

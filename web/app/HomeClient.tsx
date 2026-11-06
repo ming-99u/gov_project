@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Fragment } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ProgramCard from "@/components/ProgramCard";
@@ -187,12 +187,12 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <div className="result-tabs" aria-label="지원 분야">{ALL_CATEGORIES.map(c => <button key={c.name} aria-pressed={category === c.name} className={category === c.name ? "active" : ""} onClick={() => update({cat: c.name === "전체" ? "" : c.name})}>{c.name === "기타복지" ? "생활·복지" : c.name}</button>)}</div>
           <div className="results-toolbar"><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : "지원사업"}</span>{region && <small>공통 지원 포함</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신순</option><option value="name">이름순</option></select></div>
           <div aria-live="polite" aria-busy={loading}>
-            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map(r => <ProgramCard key={r.id} data={r}/>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
+            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
           </div>
           {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
           {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
               페이지 전체 광고(푸터·레일)는 거두지 않는다 — 로딩 중 억제를 풀었다 걸었다 하면 광고를 요청했다 버리게 된다 */}
-          {!loading && !error && records.length >= HOME_PAGE_SIZE && <AdGate surface="grid" slot="grid" className="ad-banner-wrap mt-8"/>}
+
         </div>
       </div>
     </section>

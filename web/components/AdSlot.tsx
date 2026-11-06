@@ -3,32 +3,42 @@
 import { useEffect, useRef } from "react";
 import { adsSuppressed } from "@/lib/ad-suppress";
 
+/**
+ * 지면별 슬롯. 보고서에서 지면을 나눠 보려면 애드센스에서 단위를 따로 만들고 아래 ID 만 바꾸면 된다.
+ * (지금은 기존 단위를 지면끼리 공유 — post-mid·post-guide·calc-mid·calc-guide = 8093012621, 목록·관련 = 5304999507)
+ */
+export type AdSlotName =
+  | "post-mid"        // 상세 본문 중간
+  | "post-guide"      // 상세 해설 아래
+  | "post-related"    // 상세 관련 사업 사이
+  | "calc-mid"        // 계산기 결과 ↔ 해설 사이
+  | "calc-guide"      // 계산기 해설 중간 (사례 ↔ 달라진 점)
+  | "list-feed"       // 홈·분야·지역·latest 목록 안
+  | "glossary-mid"    // 용어 사전 중간
+  | "footer-banner"
+  | "sidebar-sticky";
+
 interface AdSlotProps {
-  slot: "post-top" | "post-mid" | "sidebar" | "grid" | "header-banner" | "footer-banner" | "sidebar-sticky";
+  slot: AdSlotName;
   className?: string;
   /** 고정 크기 광고(예: 왼쪽 사이드바 160×600). 없으면 반응형 */
   size?: { width: number; height: number };
 }
 
-const SLOT_IDS: Record<AdSlotProps["slot"], string> = {
-  "post-top":       "1719175963",
+const SLOT_IDS: Record<AdSlotName, string> = {
   "post-mid":       "8093012621",
-  "sidebar":        "2921678048",
-  "grid":           "5304999507",
-  "header-banner":  "1768378479",
+  "post-guide":     "8093012621",
+  "post-related":   "5304999507",
+  "calc-mid":       "8093012621",
+  "calc-guide":     "8093012621",
+  "list-feed":      "5304999507",
+  "glossary-mid":   "8093012621",
   "footer-banner":  "5696015195",
   "sidebar-sticky": "2921678048",
 };
 
-const SLOT_FORMATS: Record<AdSlotProps["slot"], string> = {
-  "post-top":       "auto",
-  "post-mid":       "auto",
-  "sidebar":        "auto",
-  "grid":           "auto",   // fluid 는 인피드 layout-key 가 있어야 채워진다 — 디스플레이 단위면 auto
-  "header-banner":  "auto",
-  "footer-banner":  "auto",
-  "sidebar-sticky": "auto",
-};
+// 전부 반응형 auto. (목록은 예전에 fluid 였는데 인피드 layout-key 가 없어 자주 unfilled 로 돌아왔다)
+const SLOT_FORMAT = "auto";
 
 export default function AdSlot({ slot, className, size }: AdSlotProps) {
   const pushed = useRef(false);
@@ -68,7 +78,7 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
         data-ad-slot={SLOT_IDS[slot]}
         {...(size
           ? {}
-          : { "data-ad-format": SLOT_FORMATS[slot], "data-full-width-responsive": "true" })}
+          : { "data-ad-format": SLOT_FORMAT, "data-full-width-responsive": "true" })}
       />
     </div>
   );

@@ -17,7 +17,9 @@
  * 지면별 최대 개수
  *  - 상세: 왼쪽 사이드바 + 본문 중간 + 관련 사업 사이 = 3
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
- *  - 계산기: 왼쪽 사이드바 + 계산기와 해설 사이 + 푸터 = 3
+ *  - 상세(해설 있음): 왼쪽 사이드바 + 본문 중간 + 해설 아래 + 관련 사업 사이 = 4 (휴대폰 3)
+ *  - 계산기: 왼쪽 사이드바 + 결과↔해설 사이 + 해설 중간 + 푸터 = 4 (휴대폰 3)
+ *  - 목록: 3번째·12번째 카드 뒤 (LIST_AD_AFTER)
  *
  * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
  *  - 목록(분야·지역) 건수가 MIN_LISTING_ITEMS 미만 → 광고 없음 + noindex
@@ -29,6 +31,9 @@
  *
  * AdSense 대시보드의 자동 광고(인텐트 기반 형식·비네트·앵커)는 끈다 — 이 정책 밖에서 광고가 늘어난다.
  */
+
+/** 목록 그리드에서 광고를 끼우는 위치 — 이 번호(0부터)의 카드 뒤. 3번째·12번째 뒤 = 휴대폰 1열·데스크톱 3열 모두 줄 사이 */
+export const LIST_AD_AFTER = new Set([2, 11]);
 
 /** 목록 페이지가 광고·색인 대상이 되는 최소 건수 */
 export const MIN_LISTING_ITEMS = 5;
@@ -60,9 +65,12 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
   if (pathname.startsWith("/post/")) return ["in-article", "side"];
 
-  // ── 계산기: 입력 칸 사이에는 넣지 않고, 계산기 아래 해설 시작 전에 1개 ──
+  // ── 계산기: 입력 칸 사이에는 넣지 않고, 결과↔해설 사이 1개 + 해설 중간 1개 ──
   if (pathname === "/calculator") return ["side", "footer"];
   if (pathname.startsWith("/calculator/")) return ["in-article", "side", "footer"];
+
+  // ── 용어 사전: 근거 있는 정의 15개 — 중간에 1개 ──
+  if (pathname === "/glossary") return ["in-article", "side", "footer"];
 
   // ── 목록 ──────────────────────────────────────────────
   if (pathname === "/" || pathname === "/latest" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];

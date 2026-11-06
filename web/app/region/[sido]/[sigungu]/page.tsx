@@ -11,7 +11,7 @@ import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
 import { listProgramsBySigungu } from "@/lib/db";
-import { isThinListing } from "@/lib/ad-policy";
+import { isThinListing, LIST_AD_AFTER } from "@/lib/ad-policy";
 import { sigunguListFor } from "@/lib/sigungu";
 import { SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { CALC_BASE_YEAR } from "@/lib/seo";
@@ -99,9 +99,9 @@ export default async function SigunguHub({ params }: { params: { sido: string; s
       {items.map((p, i) => (
         <div key={p.id} className="contents">
           <ProgramCard data={p} />
-          {withAd && (i + 1) % 9 === 0 && i + 1 < items.length && (
+          {withAd && LIST_AD_AFTER.has(i) && i + 1 < items.length && (
             <div className="col-span-full">
-              <AdGate surface="grid" slot="grid" />
+              <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
             </div>
           )}
         </div>
