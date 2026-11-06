@@ -10,7 +10,6 @@ import CategoryIcon from "@/components/CategoryIcon";
 import { ALL_CATEGORIES } from "@/lib/constants";
 import { normalizeSido } from "@/lib/regions";
 import AdGate from "@/components/AdGate";
-import NoAds from "@/components/NoAds";
 import { CATEGORY_PAGES } from "@/lib/site";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
 import type { ProgramStats } from "@/lib/stats";
@@ -191,9 +190,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
             {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map(r => <ProgramCard key={r.id} data={r}/>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
           </div>
           {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
-          {records.length >= HOME_PAGE_SIZE && <AdGate surface="grid" slot="grid" className="mt-6"/>}
-          {/* 결과 없음·불러오기 실패 화면은 광고를 거둔다 (lib/ad-policy.ts) */}
-          {!loading && (error || records.length === 0) && <NoAds/>}
+          {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
+              페이지 전체 광고(푸터·레일)는 거두지 않는다 — 로딩 중 억제를 풀었다 걸었다 하면 광고를 요청했다 버리게 된다 */}
+          {!loading && !error && records.length >= HOME_PAGE_SIZE && <AdGate surface="grid" slot="grid" className="ad-banner-wrap mt-8"/>}
         </div>
       </div>
     </section>

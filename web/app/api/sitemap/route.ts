@@ -21,11 +21,11 @@ export async function GET() {
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
   ]);
 
-  // 시·군·구 허브 — 얇은 페이지(전용 + 시도 전체 < MIN_LISTING_ITEMS)는 noindex 라 넣지 않는다
+  // 시·군·구 허브 — 페이지(hubIsThin)와 같은 기준: 전용 0건이거나 전용+시도 전체 < MIN_LISTING_ITEMS 면 noindex 라 넣지 않는다
   const sigunguHubs: Entry[] = SIDO_LIST.flatMap((sido) => {
     const counts = districts[normalizeSido(sido) ?? sido] ?? {};
     return Object.entries(counts)
-      .filter(([name, n]) => name && !isThinListing(n + (counts[""] ?? 0)))
+      .filter(([name, n]) => name && n > 0 && !isThinListing(n + (counts[""] ?? 0)))
       .map(([name]) => ({
         url: `${SITE_URL}/region/${encodeURIComponent(sido)}/${encodeURIComponent(name)}`,
         priority: "0.6",
@@ -42,13 +42,17 @@ export async function GET() {
     ...CALCULATOR_SLUGS.map((slug) => ({ url: `${SITE_URL}/calculator/${slug}`, priority: "0.8", changefreq: "monthly" })),
     // 소개·문의·약관·개인정보처리방침 — 운영 주체를 확인할 수 있게
     ...TRUST_PAGES.map((p) => ({ url: `${SITE_URL}${p.href}`, priority: "0.3", changefreq: "yearly" })),
-    // 사업이 하나도 없는 분야 페이지는 빈 페이지라 넣지 않는다
-    ...CATEGORY_PAGES.filter((c) => !stats || (stats.byCategory[c.category] ?? 0) > 0).map((c) => ({
+    // 분야·시도 페이지는 건수가 MIN_LISTING_ITEMS 미만이면 noindex 라 사이트맵에도 넣지 않는다 (페이지와 같은 기준)
+    ...CATEGORY_PAGES.filter((c) => !stats || !isThinListing(stats.byCategory[c.category] ?? 0)).map((c) => ({
       url: `${SITE_URL}/category/${c.slug}`,
       priority: "0.8",
       changefreq: "daily",
     })),
-    ...SIDO_LIST.map((sido) => ({
+    ...SIDO_LIST.filter((sido) => {
+      const counts = districts[normalizeSido(sido) ?? sido];
+      if (!counts) return !stats; // 집계 실패 때만 포함
+      return !isThinListing(Object.values(counts).reduce((a, b) => a + b, 0));
+    }).map((sido) => ({
       url: `${SITE_URL}/region/${encodeURIComponent(sido)}`,
       priority: "0.7",
       changefreq: "daily",

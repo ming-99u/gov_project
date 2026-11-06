@@ -115,3 +115,10 @@ def test_reviews():
         }
     ]
     assert any("reviews[1].url" in e for e in errs) and any("reviews[2].date" in e for e in errs)
+
+
+def test_pick_recruit_unknown_only_for_bokjiro_local():
+    from gov_data.core.pipeline import PICK_RECRUIT, PICK_RECRUIT_WITH_UNKNOWN
+
+    assert "unknown" not in PICK_RECRUIT
+    assert PICK_RECRUIT_WITH_UNKNOWN == {"bokjiro_local"}

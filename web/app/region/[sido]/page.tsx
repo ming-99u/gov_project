@@ -34,6 +34,7 @@ export async function generateMetadata({
   const title = `${sido} 정부지원사업 한눈에`;
   const description = `${sido} 지역 출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하세요. 신청 방법과 지원 금액까지 쉽게 정리했어요.`;
   // 지역 전용 사업이 MIN_LISTING_ITEMS 건 미만이면 얇은 페이지라 색인에서 뺀다 (조회 실패 때는 그대로)
+  // ?cat= 과 무관하게 시도 전체 건수로 판정 (쿼리별로 noindex 가 바뀌지 않게). 50건 상한은 기준(5건)보다 충분히 크다
   const count = await listProgramsByRegion(sido, null, 50).then((r) => r.length).catch(() => null);
   const thin = count !== null && isThinListing(count);
   return {

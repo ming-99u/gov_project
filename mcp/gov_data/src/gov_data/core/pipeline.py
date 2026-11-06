@@ -648,7 +648,9 @@ def guide_save(items: list[dict]) -> dict:
 
 # ── 개발·품질 시험용: 출처마다 N건 고르기 (docs/content-quality.md 7항) ─────────
 PICK_STAGES = ["normalized", "filtered", "pending_detail"]
-PICK_RECRUIT = ["open", "always", "unknown"]  # unknown 은 상세조회 뒤 다시 판정 (복지로 지자체)
+PICK_RECRUIT = ["open", "always"]
+# 기간 불명(unknown)은 상세조회가 모집 상태를 판정해 주는 출처에서만 후보로 (복지로 지자체는 상세의 시행기간으로 판정)
+PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local"}
 
 
 def _pick_order(source: str, rows: list[dict]) -> list[dict]:
@@ -680,7 +682,8 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
     names = [s.strip() for s in source.split(",")] if source else None
     report, items = [], []
     for ad in adapters("all" if not names else ",".join(names)):
-        rows = _pick_order(ad.name, store.staging_candidates(ad.name, PICK_STAGES, PICK_RECRUIT))
+        recruit = PICK_RECRUIT + (["unknown"] if ad.name in PICK_RECRUIT_WITH_UNKNOWN else [])
+        rows = _pick_order(ad.name, store.staging_candidates(ad.name, PICK_STAGES, recruit))
         picked, skipped, errors = [], 0, []
         for r in rows:
             if len(picked) >= per_source:
@@ -709,17 +712,13 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                 except Exception as e:  # noqa: BLE001 — 상세가 실패해도 목록 원문으로 진행
                     errors.append({"source_id": r["source_id"], "error": str(e)[:200]})
             if p.recruit_status not in ("open", "always"):
+                # 상세조회 뒤에도 모집중·상시가 아니면 고르지 않는다.
+                # 마감·예정이 확인된 건만 filtered 로, 여전히 불명이면 원래 단계 그대로 둬 다음 수집·가공에서 다시 볼 수 있게 한다.
                 skipped += 1
-                store.staging_patch(
-                    ad.name,
-                    p.source_id,
-                    {
-                        "normalized": p.to_json(),
-                        "raw_detail": raw_detail,
-                        "stage": "filtered",
-                        "recruit_status": p.recruit_status,
-                    },
-                )
+                patch = {"normalized": p.to_json(), "raw_detail": raw_detail, "recruit_status": p.recruit_status}
+                if p.recruit_status in ("closed", "upcoming"):
+                    patch["stage"] = "filtered"
+                store.staging_patch(ad.name, p.source_id, patch)
                 continue
             store.staging_patch(
                 ad.name,

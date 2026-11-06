@@ -24,7 +24,7 @@ const SLOT_FORMATS: Record<AdSlotProps["slot"], string> = {
   "post-top":       "auto",
   "post-mid":       "auto",
   "sidebar":        "auto",
-  "grid":           "fluid",
+  "grid":           "auto",   // fluid 는 인피드 layout-key 가 있어야 채워진다 — 디스플레이 단위면 auto
   "header-banner":  "auto",
   "footer-banner":  "auto",
   "sidebar-sticky": "auto",

@@ -627,17 +627,31 @@ export async function listProgramsBySigungu(
     .select(HUB_COLUMNS)
     .in("region", regions)
     .in("status", VISIBLE_STATUS)
-    .limit(500);
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .limit(2000);
   if (error) throw new Error(`시군구 programs 조회 실패: ${error.message}`);
-  const names = new Set(districtAliases(sigungu));
   const open = byDeadline((data ?? []) as unknown as HubRow[]).filter((r) => {
     const end = deadlineEnd(r.application_end, r.deadline);
     return !end || daysUntil(end) >= 0;
   });
   return {
-    local: open.filter((r) => r.district && names.has(r.district.trim())).map(toProgramRecord),
-    sidoWide: open.filter((r) => !r.district || !r.district.trim()).map(toProgramRecord),
+    local: open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord),
+    sidoWide: open.filter((r) => isSidoWide(r.district)).map(toProgramRecord),
   };
+}
+
+/** 시군구 없이 시도 전체 대상 — 빈 값·null·"전체" (lib/regions.ts regionalScope 와 같은 뜻) */
+function isSidoWide(district: string | null | undefined): boolean {
+  const d = (district ?? "").trim();
+  return !d || d === "전체";
+}
+
+/** DB district 가 이 시군구인가 — "고성"·"고성군"·"창원시 의창구"(앞부분 일치) 모두 */
+function districtMatches(district: string | null | undefined, sigungu: string): boolean {
+  const d = (district ?? "").trim();
+  if (!d || d === "전체") return false;
+  // 정확 일치 또는 "창원시 의창구"처럼 공백 뒤에 하위 구가 붙은 경우만 ("남구" 가 "남동구" 에 걸리지 않게)
+  return districtAliases(sigungu).some((a) => d === a || d.startsWith(`${a} `));
 }
 
 /**
@@ -647,16 +661,17 @@ export async function listProgramsBySigungu(
 export async function countProgramsByDistrict(): Promise<Record<string, Record<string, number>>> {
   const { data, error } = await publicDb()
     .from("programs")
-    .select("region,district")
+    .select("region,district,deadline,application_end")
     .in("status", VISIBLE_STATUS)
     .limit(5000);
   if (error) return {};
   const out: Record<string, Record<string, number>> = {};
-  for (const r of (data ?? []) as { region: string | null; district: string | null }[]) {
+  for (const r of (data ?? []) as { region: string | null; district: string | null; deadline: string | null; application_end: string | null }[]) {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    if (end && daysUntil(end) < 0) continue; // 허브 페이지와 같이 마감 지난 사업은 세지 않는다
     const sido = r.region ? normalizeSido(r.region) : null;
-    const d = (r.district ?? "").trim();
     if (!sido || sido === "전국") continue;
-    const name = d ? sigunguListFor(sido).find((s) => districtAliases(s).includes(d)) : "";
+    const name = isSidoWide(r.district) ? "" : sigunguListFor(sido).find((s) => districtMatches(r.district, s));
     if (name === undefined) continue;
     (out[sido] ??= {})[name] = (out[sido][name] ?? 0) + 1;
   }

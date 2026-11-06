@@ -52,7 +52,7 @@ function extractBodyContent(html: string): string {
  * MCP 2차 가공 content_html 정리
  * - 맨 위 요약 섹션은 페이지 상단 리드 문장으로 따로 보여주므로 제거
  * - h3 → h2 (페이지 h1 아래 위계)
- * - "신청은 이렇게" 앞에서 둘로 나눠 그 사이에 본문 광고를 둔다
+ * - "신청은 이렇게" 앞에서 둘로 나눠 그 사이에 본문 광고를 둔다 (그 섹션이 없으면 본문 끝에)
  */
 function splitRefinedHtml(html: string): [string, string] {
   const cleaned = html
@@ -230,15 +230,9 @@ function jsonLd(post: PostData, source: string) {
     },
   ];
 
-  // 자주 묻는 질문 — 2차 가공 필드에서 자동 생성 (원문에 있는 내용만)
-  // 해설 FAQ 가 있으면 그것을, 없으면 2차 가공 필드로 만든다
-  const auto = [
-    post.지원대상 && { q: `${post.제목}은 누가 받을 수 있나요?`, a: plainText(post.지원대상) },
-    post.지원금액 && { q: `${post.제목}은 얼마나 받나요?`, a: plainText(post.지원금액) },
-    post.신청방법 && { q: `${post.제목}은 어떻게 신청하나요?`, a: plainText(post.신청방법) },
-    post.마감일 && { q: `${post.제목} 신청 기간은 언제인가요?`, a: plainText(post.마감일) },
-  ].filter(Boolean) as { q: string; a: string }[];
-  const faq = post.해설?.faq?.length ? post.해설.faq : auto;
+  // 자주 묻는 질문 — 화면에 실제로 보이는 해설 FAQ(ProgramGuideSections)만 마크업한다.
+  // 원문 필드로 자동 생성하던 FAQ 는 화면에 없어 구글 가이드(보이는 내용과 일치)에 어긋나 뺐다.
+  const faq = post.해설?.faq ?? [];
   if (faq.length >= 2) {
     graph.push({
       "@type": "FAQPage",
@@ -351,11 +345,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {post.가공본문 && post.본문_HTML ? (
               <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
-                {bodyB && (
-                  <div className="not-prose">
-                    <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
-                  </div>
-                )}
+                {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
+                <div className="not-prose">
+                  <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
+                </div>
                 {bodyB && <div dangerouslySetInnerHTML={{ __html: bodyB }} />}
               </div>
             ) : post.본문_HTML ? (
