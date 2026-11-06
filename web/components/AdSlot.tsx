@@ -5,8 +5,9 @@ import { adsSuppressed } from "@/lib/ad-suppress";
 import { track } from "@/lib/track";
 
 /**
- * 지면별 슬롯. 보고서에서 지면을 나눠 보려면 애드센스에서 단위를 따로 만들고 아래 ID 만 바꾸면 된다.
- * (지금은 기존 단위를 지면끼리 공유 — post-mid·post-guide·calc-mid·calc-guide = 8093012621, 목록·관련 = 5304999507)
+ * 지면별 슬롯 — 애드센스 단위와 1:1 (2026-11-06 생성, 전부 반응형 디스플레이).
+ * 지면마다 단위가 달라 '광고 단위별' 보고서만으로 어느 자리가 벌고 어느 자리가 안 채워지는지 보인다.
+ * 옛 단위 gov-post-mid(8093012621)·gov-grid(5304999507)는 더 쓰지 않는다 (대시보드에서 보관 처리해도 됨).
  */
 export type AdSlotName =
   | "post-mid"        // 상세 본문 중간
@@ -27,13 +28,13 @@ interface AdSlotProps {
 }
 
 const SLOT_IDS: Record<AdSlotName, string> = {
-  "post-mid":       "8093012621",
-  "post-guide":     "8093012621",
-  "post-related":   "5304999507",
-  "calc-mid":       "8093012621",
-  "calc-guide":     "8093012621",
-  "list-feed":      "5304999507",
-  "glossary-mid":   "8093012621",
+  "post-mid":       "2313187506",
+  "post-guide":     "1000105833",
+  "post-related":   "9458226537",
+  "calc-mid":       "8280876238",
+  "calc-guide":     "6342922699",
+  "list-feed":      "8440658335",
+  "glossary-mid":   "5518981529",
   "footer-banner":  "5696015195",
   "sidebar-sticky": "2921678048",
 };
