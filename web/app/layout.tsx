@@ -67,7 +67,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  // GA 는 운영 배포에서만 — 미리보기·로컬 방문이 통계에 섞이지 않게 (로컬 확인: web/.env.local 에 GA_DEBUG=1)
+  const gaId = process.env.VERCEL_ENV === "production" || process.env.GA_DEBUG === "1" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
 
   return (
     <html lang="ko" suppressHydrationWarning>
