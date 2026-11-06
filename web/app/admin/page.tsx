@@ -48,6 +48,7 @@ export default async function AdminHome() {
           <p className="mt-1 text-[13px] text-[var(--text-subtle)]">로그인: {admin} · 숫자는 지금 기준</p>
         </div>
         <nav className="flex flex-wrap gap-2 text-[13px]">
+          <Link href="/admin/analytics" className="btn btn-primary">방문 통계 →</Link>
           <Link href="/admin/rules" className="btn btn-primary">2차 가공 규칙 편집 →</Link>
           <Link href="/latest" className="btn btn-secondary">새 소식 페이지</Link>
           <Link href="/" className="btn btn-secondary">사이트 홈</Link>
