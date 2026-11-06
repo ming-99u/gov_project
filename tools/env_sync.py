@@ -10,6 +10,7 @@
   · MCP_ONLY 키는 Vercel 에 올리지 않는다.
   · LOCAL_OVERRIDES 키는 web/.env.local 에서만 로컬 주소로 바꾼다.
   · PREVIEW_EXCLUDE 키는 미리보기에 올리지 않는다 (NEXTAUTH_URL 이 있으면 미리보기 로그인이 운영으로 넘어감).
+  · VERCEL_ONLY 키는 Vercel 에서만 관리한다 (Secret·여러 줄 값). .env 에 없어도 [extra] 로 안 띄우고, 있어도 안 올린다.
   · .env 에서 값이 빈 키는 올리지 않고, Vercel 에만 있는 키도 지우지 않는다 (알려만 줌).
 """
 
@@ -31,6 +32,8 @@ MCP_ONLY = {"GOV_API_KEY", "YOUTH_POLICY_API_KEY", "YOUTH_CONTENT_API_KEY", "GOV
 LOCAL_URL = "http://localhost:3001"
 LOCAL_OVERRIDES = {"NEXTAUTH_URL": LOCAL_URL, "NEXT_PUBLIC_URL": LOCAL_URL}
 PREVIEW_EXCLUDE = {"NEXTAUTH_URL"}
+# Secret 은 pull 로 값을 못 받아 매번 diff 로 보이고, 다시 올리면 일반 변수로 바뀐다 → 싱크 대상에서 뺀다
+VERCEL_ONLY = {"GA_SERVICE_ACCOUNT_JSON"}
 ENVIRONMENTS = ("production", "preview")
 SYSTEM_PREFIXES = ("VERCEL", "TURBO_", "NX_")
 
@@ -63,7 +66,7 @@ def write_local(src: dict[str, str]) -> None:
         "# ══════════════════════════════════════════════════════════",
     ]
     for k, v in src.items():
-        if k in MCP_ONLY:
+        if k in MCP_ONLY or k in VERCEL_ONLY:
             continue
         lines.append(f"{k}={quote(LOCAL_OVERRIDES.get(k, v))}")
     LOCAL.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -85,7 +88,7 @@ def pull(env: str) -> dict[str, str]:
 
 
 def wanted(src: dict[str, str], env: str) -> dict[str, str]:
-    skip = MCP_ONLY | (PREVIEW_EXCLUDE if env == "preview" else set())
+    skip = MCP_ONLY | VERCEL_ONLY | (PREVIEW_EXCLUDE if env == "preview" else set())
     return {k: v for k, v in src.items() if k not in skip}
 
 
@@ -110,7 +113,7 @@ def compare(src: dict[str, str], push: bool) -> int:
                 continue
             r = vercel("env", "add", k, "--environment", env, "--no-sensitive", "--force", "--yes", stdin=v)
             print(f"  [set]   {k}" if r.returncode == 0 else f"  [fail]  {k}")
-        for k in sorted(set(remote) - set(want)):
+        for k in sorted(set(remote) - set(want) - VERCEL_ONLY):
             print(f"  [extra] {k} — Vercel 에만 있음 (지우지 않음. 필요 없으면: cd web && vercel env rm {k} {env})")
     return changed
 

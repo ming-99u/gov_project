@@ -8,7 +8,9 @@ import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES } from "@/lib/site";
+import NotOfficialNotice from "@/components/NotOfficialNotice";
+import Analytics from "@/components/Analytics";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -65,6 +67,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
+  // GA 는 운영 배포에서만 — 미리보기·로컬 방문이 통계에 섞이지 않게 (로컬 확인: web/.env.local 에 GA_DEBUG=1)
+  const gaId = process.env.VERCEL_ENV === "production" || process.env.GA_DEBUG === "1" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
 
   return (
     <html lang="ko" suppressHydrationWarning>
@@ -86,9 +90,14 @@ export default function RootLayout({
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
         <SessionProvider>
           <RouteTracker />
+          {/* 페이지 유형별 측정 (GA4 ID 가 있을 때만) */}
+          {gaId && <Analytics gaId={gaId} />}
         <BookmarkProvider>
           {/* 내비게이션 */}
           <NavBar />
+
+          {/* 광고가 나오는 화면은 본문 위에 '공식 정부 사이트 아님' 고지 */}
+          <NotOfficialNotice />
 
           {/* 왼쪽 고정 사이드바 광고 (데스크탑, 본문과 겹치지 않을 때만) */}
           <LeftRailAd />
@@ -134,6 +143,16 @@ export default function RootLayout({
                 <div>
                   <h3 className="eyebrow mb-3.5">카테고리</h3>
                   <ul className="space-y-2">
+                    <li>
+                      <Link href="/latest" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                        이번 주 새 지원·마감 임박
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/glossary" className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors">
+                        복지 용어 사전
+                      </Link>
+                    </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
                         <Link
@@ -163,7 +182,7 @@ export default function RootLayout({
                     ].map((item) => (
                       <li key={item.filter}>
                         <Link
-                          href={`/?region=${encodeURIComponent(item.filter)}`}
+                          href={`/region/${encodeURIComponent(item.filter)}`}
                           className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
                         >
                           {item.name} 지원사업
@@ -175,6 +194,23 @@ export default function RootLayout({
               </div>
 
               <div className="border-t border-[var(--border)] pt-6 text-center">
+                {/* 신뢰 페이지 — 모든 페이지 푸터에 노출 */}
+                <nav aria-label="사이트 정보" className="mb-3">
+                  <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                    {TRUST_PAGES.map((p) => (
+                      <li key={p.href}>
+                        <Link
+                          href={p.href}
+                          className={`text-xs transition-colors hover:text-[var(--accent-dark)] ${
+                            p.href === "/privacy" ? "font-semibold text-[var(--text-muted)]" : "text-[var(--text-subtle)]"
+                          }`}
+                        >
+                          {p.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
                 <p className="text-xs text-[var(--text-subtle)]">
                   본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
                 </p>

@@ -45,20 +45,31 @@ def now_iso() -> str:
 
 # ── staging ─────────────────────────────────────
 def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
+    """수집 대상의 저장 상태. normalized 는 공개 중(published)인 행에만 붙여 온다 — 변경 이력 비교용이고, 전부 가져오면 응답이 너무 크다."""
     out: dict[str, dict] = {}
     for i in range(0, len(ids), 150):
         chunk = ids[i : i + 150]
         r = _check(
             _c().get(
                 "/program_staging",
-                params={
-                    "select": "source_id,content_hash,stage",
-                    "source": f"eq.{source}",
-                    "source_id": _in(chunk),
-                },
+                params={"select": "source_id,content_hash,stage", "source": f"eq.{source}", "source_id": _in(chunk)},
             )
         )
         out.update({row["source_id"]: row for row in r.json()})
+    published = [sid for sid, row in out.items() if row.get("stage") == "published"]
+    for i in range(0, len(published), 150):
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={
+                    "select": "source_id,normalized",
+                    "source": f"eq.{source}",
+                    "source_id": _in(published[i : i + 150]),
+                },
+            )
+        )
+        for row in r.json():
+            out[row["source_id"]]["normalized"] = row.get("normalized")
     return out
 
 
@@ -89,6 +100,17 @@ def staging_select(
     if recruit:
         params["recruit_status"] = _in(recruit)
     return _check(_c().get("/program_staging", params=params)).json()
+
+
+def staging_get(source: str, source_id: str) -> dict | None:
+    r = _check(
+        _c().get(
+            "/program_staging",
+            params={"source": f"eq.{source}", "source_id": f"eq.{source_id}", "limit": "1"},
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
 
 
 def staging_patch(source: str, source_id: str, fields: dict) -> None:
@@ -135,6 +157,51 @@ def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
         )
         out.update({row["source_id"]: row for row in r.json()})
     return out
+
+
+def programs_without_guide(limit: int, category: str | None = None) -> list[dict]:
+    """해설(guide)이 없는 공개 사업 — 2차 가공된 것(summary 있음) 먼저, 최근 수집 순."""
+    params = {
+        "select": "id,name,category,source,source_id,summary,target,amount,apply_method,deadline",
+        "guide": "is.null",
+        "status": "in.(published,draft)",
+        # 조회수 높은 순, 조회수 없으면 최근 순 (PostgREST 의 summary.nullslast 는 요약 '가나다순'이라 뜻이 달랐다)
+        "order": "views.desc.nullslast,collected_at.desc",
+        "limit": str(limit),
+    }
+    if category:
+        params["category"] = f"eq.{category}"
+    return _check(_c().get("/programs", params=params)).json()
+
+
+def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
+    """staging 의 1차 가공 원문(normalized) — 해설을 쓸 때 사실 확인용."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={"select": "source_id,normalized", "source": f"eq.{source}", "source_id": _in(ids[i : i + 150])},
+            )
+        )
+        out.update({row["source_id"]: row.get("normalized") or {} for row in r.json()})
+    return out
+
+
+def changes_insert(rows: list[dict]) -> None:
+    _check(_c().post("/program_changes", headers={"Prefer": "return=minimal"}, json=rows))
+
+
+def staging_candidates(source: str, stages: list[str], recruit: list[str], limit: int = 3000) -> list[dict]:
+    """staging_pick 후보 — 아직 가공 안 한 단계의 행 (목록 원본·정규화 결과 포함)."""
+    params = {
+        "select": "source,source_id,stage,recruit_status,item_date,normalized,raw",
+        "source": f"eq.{source}",
+        "stage": _in(stages),
+        "recruit_status": _in(recruit),
+        "limit": str(limit),
+    }
+    return _check(_c().get("/program_staging", params=params)).json()
 
 
 def programs_insert(rows: list[dict]) -> None:
@@ -185,3 +252,49 @@ def sync_set(source: str, fields: dict) -> None:
             json=[{"source": source, "updated_at": now_iso(), **fields}],
         )
     )
+
+
+# ── refine_rules (2차 가공 규칙 — 현재 행 하나 + 이력) ─────────────
+def rules_current() -> dict | None:
+    r = _check(
+        _c().get(
+            "/refine_rules",
+            params={"select": "id,body,version,note,created_at", "is_current": "is.true", "limit": "1"},
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
+
+
+def rules_insert(body: str, version: str, note: str, created_by: str) -> dict:
+    """새 버전을 현재로. 이전 현재 행은 is_current=false 로 (유니크 인덱스 때문에 먼저 내린다)."""
+    _check(
+        _c().patch(
+            "/refine_rules",
+            params={"is_current": "is.true"},
+            headers={"Prefer": "return=minimal"},
+            json={"is_current": False},
+        )
+    )
+    r = _check(
+        _c().post(
+            "/refine_rules",
+            headers={"Prefer": "return=representation"},
+            json={"body": body, "version": version, "note": note, "is_current": True, "created_by": created_by},
+        )
+    )
+    return r.json()[0]
+
+
+def rules_history(limit: int = 10) -> list[dict]:
+    r = _check(
+        _c().get(
+            "/refine_rules",
+            params={
+                "select": "id,version,note,is_current,created_by,created_at",
+                "order": "created_at.desc",
+                "limit": str(limit),
+            },
+        )
+    )
+    return r.json()

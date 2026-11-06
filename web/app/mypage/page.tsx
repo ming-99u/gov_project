@@ -12,6 +12,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import BookmarkList from "@/components/BookmarkList";
 import NotifySettings from "@/components/NotifySettings";
+import DeleteAccount from "@/components/DeleteAccount";
 import { safeRedirect } from "@/lib/safe-url";
 
 interface Profile {
@@ -135,6 +136,9 @@ export default function MyPage() {
             )}
           </div>
         </section>
+
+        {/* 회원 탈퇴 — 눌러야 펼쳐진다 */}
+        <DeleteAccount />
       </main>
     </div>
   );

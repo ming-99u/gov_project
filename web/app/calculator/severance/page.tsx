@@ -3,45 +3,12 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { track } from "@/lib/track";
+import { RULES_YEAR, calcSeverancePay, calcSeveranceTax } from "@/lib/calc-rules";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
-// ── 퇴직소득세 간이 계산 (2025년 기준) ──────────────────────
-// 실제 퇴직소득세는 복잡하나, 근사치 계산 (참고용)
-function calcSeveranceTax(severance: number, workYears: number): number {
-  if (workYears < 1) return 0;
-  // 퇴직소득공제: 근속연수공제
-  const yearsDeduction =
-    workYears <= 5  ? workYears * 300_000 :
-    workYears <= 10 ? 1_500_000 + (workYears - 5) * 500_000 :
-    workYears <= 20 ? 4_000_000 + (workYears - 10) * 800_000 :
-                     12_000_000 + (workYears - 20) * 1_200_000;
-
-  const taxBase = Math.max(0, severance - yearsDeduction);
-  // 환산급여: (taxBase / 근속연수) × 12
-  const annualEquiv = (taxBase / workYears) * 12;
-  // 환산급여공제
-  const annualDeduction =
-    annualEquiv <= 8_000_000  ? annualEquiv :
-    annualEquiv <= 20_000_000 ? 8_000_000 + (annualEquiv - 8_000_000)  * 0.6 :
-    annualEquiv <= 40_000_000 ? 15_200_000 + (annualEquiv - 20_000_000) * 0.55 :
-    annualEquiv <= 60_000_000 ? 26_200_000 + (annualEquiv - 40_000_000) * 0.45 :
-    annualEquiv <= 100_000_000? 35_200_000 + (annualEquiv - 60_000_000) * 0.35 :
-                                49_200_000 + (annualEquiv - 100_000_000) * 0.24;
-  const taxableAnnual = Math.max(0, annualEquiv - annualDeduction);
-  // 세율 적용 (기본세율)
-  const incomeTax =
-    taxableAnnual <= 14_000_000  ? taxableAnnual * 0.06 :
-    taxableAnnual <= 50_000_000  ? 840_000 + (taxableAnnual - 14_000_000) * 0.15 :
-    taxableAnnual <= 88_000_000  ? 6_240_000 + (taxableAnnual - 50_000_000) * 0.24 :
-    taxableAnnual <= 150_000_000 ? 15_360_000 + (taxableAnnual - 88_000_000) * 0.35 :
-    taxableAnnual <= 300_000_000 ? 37_060_000 + (taxableAnnual - 150_000_000) * 0.38 :
-    taxableAnnual <= 500_000_000 ? 94_060_000 + (taxableAnnual - 300_000_000) * 0.40 :
-                                   174_060_000 + (taxableAnnual - 500_000_000) * 0.42;
-  // 환산세액 → 퇴직소득 산출세액
-  const retirementTax = (incomeTax / 12) * workYears;
-  return Math.max(0, retirementTax * 1.1); // 지방소득세 10% 포함
-}
+// 퇴직금·퇴직소득세 계산식은 lib/calc-rules.ts 한 곳에서 관리한다 (근속연수공제는 2023년 이후 퇴직분 기준)
 
 export default function SeverancePage() {
   const [joinDate, setJoinDate]   = useState("");
@@ -65,13 +32,9 @@ export default function SeverancePage() {
     const monthlyNum = Number(monthly.replace(/,/g, ""));
     const bonusNum   = Number((bonus || "0").replace(/,/g, ""));
 
-    // 평균임금 = (3개월 급여 + 3개월치 상여금) / 3개월 실제 일수(91일)
-    const threeMonthPay = monthlyNum * 3 + (bonusNum / 12) * 3;
-    const avgDailyPay   = threeMonthPay / 91;
-
-    // 퇴직금 = 평균임금 × 30일 × (근속일수 / 365)
-    const severance    = avgDailyPay * 30 * workYears;
-    const tax          = calcSeveranceTax(severance, workYears);
+    // 평균임금 = (3개월 급여 + 연 상여금의 3/12) ÷ 91일, 퇴직금 = 평균임금 × 30일 × 재직일수/365
+    const { avgDaily: avgDailyPay, severance } = calcSeverancePay(monthlyNum, bonusNum, totalDays);
+    const tax          = calcSeveranceTax(severance, workYears).tax;
     const afterTax     = severance - tax;
 
     // 연수·월수·일 분해
@@ -100,7 +63,7 @@ export default function SeverancePage() {
             <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="severance" className="h-5 w-5" /></div>
             <div>
               <h1 className="text-xl font-extrabold text-[var(--text)]">퇴직금 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">2025년 근로기준법 기준</p>
+              <p className="text-xs text-[var(--text-subtle)]">{RULES_YEAR}년 근로자퇴직급여 보장법·소득세법 기준</p>
             </div>
           </div>
         </div>
@@ -171,9 +134,9 @@ export default function SeverancePage() {
           {/* 연간 상여금 (선택) */}
           <div>
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">
-              연간 상여금 <span className="text-[var(--text-subtle)] font-normal">(선택)</span>
+              연간 상여금 + 연차수당 <span className="text-[var(--text-subtle)] font-normal">(선택)</span>
             </label>
-            <p className="text-[11px] text-[var(--text-subtle)] mb-2">정기 상여·성과급 등 연 합계 (없으면 비워두세요)</p>
+            <p className="text-[11px] text-[var(--text-subtle)] mb-2">퇴직 전 1년 동안 받은 정기 상여·성과급과 연차수당의 합계 — 3/12 이 평균임금에 들어가요 (없으면 비워두세요)</p>
             <div className="relative">
               <input
                 type="text"
@@ -192,7 +155,7 @@ export default function SeverancePage() {
           </div>
 
           <button
-            onClick={() => canCalc && setCalculated(true)}
+            onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "severance" }); }}
             disabled={!canCalc}
             className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
           >

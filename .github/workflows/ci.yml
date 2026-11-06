@@ -25,6 +25,8 @@ jobs:
         run: uv run ruff format --check src
       - name: pyright
         run: uv run pyright
+      - name: pytest
+        run: uv run pytest -q
 
   web-check:
     runs-on: ubuntu-latest
@@ -43,3 +45,5 @@ jobs:
         run: npm run lint
       - name: tsc
         run: npm run typecheck
+      - name: 단위 테스트
+        run: npm test

@@ -19,7 +19,7 @@ SECRET_FILES := .env
 ENC_FILE     := .env.enc
 HASH_FILE    := .env.enc.sha256
 
-.PHONY: help encrypt decrypt secrets-check env-sync env-check env-local \
+.PHONY: help encrypt decrypt secrets-check env-sync env-check env-local test \
         lint typecheck check web-lint web-tsc mcp-lint mcp-format mcp-typecheck install-hooks
 
 NPM ?= npm
@@ -80,8 +80,12 @@ env-local:
 # ── 코드 검사 ────────────────────────────────────────────────────────────────
 lint: web-lint mcp-lint
 typecheck: web-tsc mcp-typecheck
-check: lint typecheck
+check: lint typecheck test
 	@echo "✓ 모든 검사 통과"
+
+test: web/node_modules
+	cd web && $(NPM) test
+	cd mcp/gov_data && uv run --quiet pytest -q
 
 web/node_modules:
 	cd web && $(NPM) install

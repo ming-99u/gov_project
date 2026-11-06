@@ -17,9 +17,31 @@
  * 지면별 최대 개수
  *  - 상세: 왼쪽 사이드바 + 본문 중간 + 관련 사업 사이 = 3
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
+ *  - 상세(해설 있음): 왼쪽 사이드바 + 본문 중간 + 해설 아래 + 관련 사업 사이 = 4 (휴대폰 3)
+ *  - 계산기: 왼쪽 사이드바 + 결과↔해설 사이 + 해설 중간 + 푸터 = 4 (휴대폰 3)
+ *  - 목록: 3번째·12번째 카드 뒤 (LIST_AD_AFTER)
+ *
+ * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
+ *  - 목록(분야·지역) 건수가 MIN_LISTING_ITEMS 미만 → 광고 없음 + noindex
+ *  - 검색·필터 결과 0건, 404 → 광고 없음
+ *  페이지는 isThinListing() 으로 판단하고, 광고를 끌 때는 <NoAds /> 를 그린다.
+ *
+ * '공식 정부 사이트 아님' 고지 — 광고가 나오는 경로는 본문 위에 항상 보인다 (showsNotOfficialNotice).
+ *  서브도메인이 gov. 로 시작해 공공기관으로 오인할 수 있기 때문.
  *
  * AdSense 대시보드의 자동 광고(인텐트 기반 형식·비네트·앵커)는 끈다 — 이 정책 밖에서 광고가 늘어난다.
  */
+
+/** 목록 그리드에서 광고를 끼우는 위치 — 이 번호(0부터)의 카드 뒤. 3번째·12번째 뒤 = 휴대폰 1열·데스크톱 3열 모두 줄 사이 */
+export const LIST_AD_AFTER = new Set([2, 11]);
+
+/** 목록 페이지가 광고·색인 대상이 되는 최소 건수 */
+export const MIN_LISTING_ITEMS = 5;
+
+/** 목록이 얇아서 광고를 거두고 noindex 할지 */
+export function isThinListing(count: number): boolean {
+  return count < MIN_LISTING_ITEMS;
+}
 
 export type AdSurface =
   | "in-article"  // 본문 중간 — 읽기 흐름의 자연스러운 쉼표
@@ -29,26 +51,39 @@ export type AdSurface =
 
 const NONE: AdSurface[] = [];
 
+const TRUST_PATHS = new Set(["/about", "/contact", "/terms", "/privacy"]);
+
 /** 경로에 허용되는 광고 지면 */
 export function allowedSurfaces(pathname: string): AdSurface[] {
   // ── 광고 없음 ──────────────────────────────────────────
   if (pathname.startsWith("/auth")) return NONE;                       // 가입 마찰
   if (pathname === "/me" || pathname.startsWith("/me/")) return NONE;   // 조건 입력·자격 결과
   if (pathname.startsWith("/mypage")) return NONE;                      // 계정 설정
+  if (TRUST_PATHS.has(pathname)) return NONE;                           // 소개·약관·방침 — 운영 주체를 확인하는 화면
+  if (pathname.startsWith("/admin")) return NONE;                       // 운영자 화면
   if (pathname.startsWith("/ask")) return ["side"];                     // AI 상담 — 답을 기다리는 화면이라 본문엔 넣지 않음
 
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
   if (pathname.startsWith("/post/")) return ["in-article", "side"];
 
-  // ── 계산기: 입력 중이라 본문에는 넣지 않음 ─────────────
-  if (pathname.startsWith("/calculator")) return ["side", "footer"];
+  // ── 계산기: 입력 칸 사이에는 넣지 않고, 결과↔해설 사이 1개 + 해설 중간 1개 ──
+  if (pathname === "/calculator") return ["side", "footer"];
+  if (pathname.startsWith("/calculator/")) return ["in-article", "side", "footer"];
+
+  // ── 용어 사전: 근거 있는 정의 15개 — 중간에 1개 ──
+  if (pathname === "/glossary") return ["in-article", "side", "footer"];
 
   // ── 목록 ──────────────────────────────────────────────
-  if (pathname === "/" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];
+  if (pathname === "/" || pathname === "/latest" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side", "footer"];
 
   return ["footer"];
 }
 
 export function isAllowed(pathname: string, surface: AdSurface): boolean {
   return allowedSurfaces(pathname).includes(surface);
+}
+
+/** 본문 위에 '공식 정부 사이트 아님' 고지를 보일지 — 광고 지면이 하나라도 있는 경로 */
+export function showsNotOfficialNotice(pathname: string): boolean {
+  return allowedSurfaces(pathname).length > 0;
 }

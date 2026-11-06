@@ -5,9 +5,22 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
+import { findPostBySlug, findProgramBySlug, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
+import { normalizeSido } from "@/lib/regions";
+import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
+import { programDescription, programTitle } from "@/lib/seo";
+import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
+import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
+import AlertCta from "@/components/AlertCta";
+import TrackedLink from "@/components/TrackedLink";
+import MedianIncomeBox from "@/components/MedianIncomeBox";
+import GlossaryBox from "@/components/GlossaryBox";
+import ProgramChanges from "@/components/ProgramChanges";
+import ProgramReviews from "@/components/ProgramReviews";
+import { extractMedianPercents } from "@/lib/median-threshold";
+import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
@@ -42,7 +55,7 @@ function extractBodyContent(html: string): string {
  * MCP 2차 가공 content_html 정리
  * - 맨 위 요약 섹션은 페이지 상단 리드 문장으로 따로 보여주므로 제거
  * - h3 → h2 (페이지 h1 아래 위계)
- * - "신청은 이렇게" 앞에서 둘로 나눠 그 사이에 본문 광고를 둔다
+ * - "신청은 이렇게" 앞에서 둘로 나눠 그 사이에 본문 광고를 둔다 (그 섹션이 없으면 본문 끝에)
  */
 function splitRefinedHtml(html: string): [string, string] {
   const cleaned = html
@@ -76,6 +89,8 @@ interface PostData {
   출처?: string;
   담당?: string;
   문의?: string;
+  /** 상세 해설 — 체크리스트·서류·실수·비교·FAQ (lib/program-guide.ts) */
+  해설?: ProgramGuide | null;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -124,7 +139,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         공식URL: program.url ?? undefined,
         시도: program.region ?? undefined,
         시군구: program.district ?? undefined,
-        메타설명: program.summary || `${plainText(program.target).slice(0, 80)} 대상 ${program.name} 안내`,
+        메타설명: program.summary ?? undefined,
         본문_HTML: program.content_html
           ? refined ? program.content_html : extractBodyContent(program.content_html)
           : null,
@@ -134,6 +149,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         출처: program.source ? SOURCE_LABEL[program.source] ?? program.source : undefined,
         담당: program.managing_agency || program.provider_name || undefined,
         문의: program.contact ?? undefined,
+        해설: parseGuide(program.guide),
       },
       source: "program",
     };
@@ -146,14 +162,16 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const result = await getPost(params.slug);
   if (!result) return { title: "페이지를 찾을 수 없어요" };
-  const { data } = result;
-  const description = metaDescription(data.요약 || data.메타설명 || data.지원대상);
+  const { data, source } = result;
+  const description = postDescription(data);
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(data.슬러그)}`;
+  // 레이아웃 template 이 "| 복지알리미" 를 붙인다. 규칙은 lib/seo.ts
+  const title = source === "program" ? programTitle(data.제목, data.확인일) : data.제목;
   return {
-    title: data.제목, // 레이아웃 template 이 "| 복지알리미" 를 붙인다
+    title,
     description,
     openGraph: {
-      title: data.제목,
+      title,
       description,
       type: "article",
       url: pageUrl,
@@ -161,21 +179,37 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       locale: "ko_KR",
       images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
     },
-    twitter: { card: "summary_large_image", title: data.제목, description },
+    twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: pageUrl },
   };
+}
+
+/** 검색 결과 설명 — 120~150자 완결 문장 (lib/seo.ts) */
+function postDescription(post: PostData): string {
+  return (
+    programDescription({
+      name: post.제목,
+      summary: post.요약 || post.메타설명,
+      category: post.카테고리,
+      region: post.시도,
+      district: post.시군구,
+      amount: post.지원금액,
+      deadline: post.마감일,
+    }) || metaDescription(post.메타설명 || post.지원대상)
+  );
 }
 
 /** 검색·AI 검색용 구조화 데이터 */
 function jsonLd(post: PostData, source: string) {
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const area = [post.시도, post.시군구].filter((v) => v && v !== "전국").join(" ") || "대한민국";
+  const catPage = categoryPageByCategory(post.카테고리);
   const graph: Record<string, unknown>[] = [
     {
       "@type": source === "post" ? "Article" : "GovernmentService",
       "@id": `${pageUrl}#service`,
       name: post.제목,
-      description: plainText(post.요약 || post.메타설명),
+      description: postDescription(post),
       url: pageUrl,
       ...(post.카테고리 && { serviceType: `${post.카테고리} 지원` }),
       areaServed: { "@type": "AdministrativeArea", name: area },
@@ -191,21 +225,17 @@ function jsonLd(post: PostData, source: string) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "홈", item: SITE_URL },
-        ...(post.카테고리
-          ? [{ "@type": "ListItem", position: 2, name: `${post.카테고리} 지원사업`, item: `${SITE_URL}/?cat=${encodeURIComponent(post.카테고리)}` }]
+        ...(catPage
+          ? [{ "@type": "ListItem", position: 2, name: `${catPage.label} 지원사업`, item: `${SITE_URL}/category/${catPage.slug}` }]
           : []),
-        { "@type": "ListItem", position: post.카테고리 ? 3 : 2, name: post.제목, item: pageUrl },
+        { "@type": "ListItem", position: catPage ? 3 : 2, name: post.제목, item: pageUrl },
       ],
     },
   ];
 
-  // 자주 묻는 질문 — 2차 가공 필드에서 자동 생성 (원문에 있는 내용만)
-  const faq = [
-    post.지원대상 && { q: `${post.제목}은 누가 받을 수 있나요?`, a: plainText(post.지원대상) },
-    post.지원금액 && { q: `${post.제목}은 얼마나 받나요?`, a: plainText(post.지원금액) },
-    post.신청방법 && { q: `${post.제목}은 어떻게 신청하나요?`, a: plainText(post.신청방법) },
-    post.마감일 && { q: `${post.제목} 신청 기간은 언제인가요?`, a: plainText(post.마감일) },
-  ].filter(Boolean) as { q: string; a: string }[];
+  // 자주 묻는 질문 — 화면에 실제로 보이는 해설 FAQ(ProgramGuideSections)만 마크업한다.
+  // 원문 필드로 자동 생성하던 FAQ 는 화면에 없어 구글 가이드(보이는 내용과 일치)에 어긋나 뺐다.
+  const faq = post.해설?.faq ?? [];
   if (faq.length >= 2) {
     graph.push({
       "@type": "FAQPage",
@@ -215,13 +245,37 @@ function jsonLd(post: PostData, source: string) {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
+/** 분야별로 같이 보면 좋은 계산기 */
+const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
+  육아: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  출산: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  청년: [{ href: "/calculator/unemployment", label: "실업급여 계산기" }, { href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  주거: [{ href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  창업: [{ href: "/calculator/health-insurance", label: "4대 보험료 계산기" }, { href: "/calculator/severance", label: "퇴직금 계산기" }],
+  기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
+};
+
 export default async function PostPage({ params }: { params: { slug: string } }) {
   const result = await getPost(params.slug);
   if (!result) notFound();
 
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
-  const relatedPrograms = await listRelatedPrograms(post.카테고리, post.슬러그, 4);
+  const [relatedPrograms, changes, sameRegion] = await Promise.all([
+    listRelatedPrograms(post.카테고리, post.슬러그, 4),
+    post.id ? listProgramChanges(post.id, 5) : Promise.resolve([]),
+    post.시도 ? listSameRegionPrograms(post.시도, post.시군구, post.슬러그, 4) : Promise.resolve([]),
+  ]);
+  // 지역 표기 → 허브 링크 (시군구가 목록에 있으면 시군구 허브, 아니면 시도)
+  const sidoKey = post.시도 ? normalizeSido(post.시도) : null;
+  const sidoForUrl = sidoKey === "제주도" ? "제주" : sidoKey;
+  const sigunguHub = sidoKey && post.시군구 ? sigunguListFor(sidoKey).find((s) => post.시군구 === s || post.시군구?.startsWith(`${s} `) || s.startsWith(post.시군구!)) : null;
+  const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
+  const catPage = categoryPageByCategory(post.카테고리);
+  const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
+  // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
+  const medianPercents = extractMedianPercents(post.지원대상, post.요약, post.본문_HTML);
+  const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
   const region = [post.시도, post.시군구].filter(Boolean).join(" ");
   const deadline = post.마감일 && post.마감일 !== "상시" ? plainText(post.마감일) : "상시 신청 가능";
   const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML) : ["", ""];
@@ -231,6 +285,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
     { label: "신청 기간", value: deadline },
     region && { label: "지역", value: region },
     post.담당 && { label: "담당", value: post.담당 },
+    post.문의 && { label: "문의", value: plainText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
   ].filter(Boolean) as { label: string; value: string; strong?: boolean }[];
 
   return (
@@ -245,7 +300,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           {post.카테고리 && (
             <>
               <span className="mx-1.5">›</span>
-              <Link href={`/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
+              <Link href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
                 {post.카테고리} 지원사업
               </Link>
             </>
@@ -265,7 +320,13 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     {post.카테고리}
                   </span>
                 )}
-                {region && <span className="text-xs text-[var(--text-subtle)]">{region}</span>}
+                {region && (regionHref ? (
+                  <Link href={regionHref} className="text-xs text-[var(--text-subtle)] underline-offset-2 hover:text-[var(--accent-dark)] hover:underline">
+                    {region} 지원사업 보기 →
+                  </Link>
+                ) : (
+                  <span className="text-xs text-[var(--text-subtle)]">{region}</span>
+                ))}
               </div>
               <h1 className="text-2xl sm:text-[28px] font-bold leading-snug text-[var(--text)]" style={{ letterSpacing: "-0.02em" }}>
                 {post.제목}
@@ -295,14 +356,27 @@ export default async function PostPage({ params }: { params: { slug: string } })
               )}
             </header>
 
+            {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
+
+            {!post.가공본문 && !post.요약 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[12.5px] text-[var(--text-muted)]">
+                <span className="font-semibold text-[var(--text)]">정부 원문 그대로 보여 드려요</span>
+                <span>쉬운 말 정리와 해설은 준비 중이에요.</span>
+                {post.공식URL && (
+                  <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="ml-auto underline underline-offset-2 text-[var(--accent-dark)]">
+                    원문 보기 ↗
+                  </a>
+                )}
+              </div>
+            )}
+
             {post.가공본문 && post.본문_HTML ? (
               <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
-                {bodyB && (
-                  <div className="not-prose">
-                    <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
-                  </div>
-                )}
+                {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
+                <div className="not-prose">
+                  <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
+                </div>
                 {bodyB && <div dangerouslySetInnerHTML={{ __html: bodyB }} />}
               </div>
             ) : post.본문_HTML ? (
@@ -353,10 +427,49 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </div>
             )}
 
+            <MedianIncomeBox percents={medianPercents} color={color} />
+
+            {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+
+            {/* 해설을 다 읽은 지점 — 해설이 있을 때만 (없으면 본문 광고와 너무 가깝다) */}
+            {post.해설 && <AdGate surface="in-article" slot="post-guide" className="ad-banner-wrap" />}
+
+            <GlossaryBox terms={terms} color={color} />
+
+            <ProgramChanges changes={changes} />
+
+            {/* 경험 정보 — 공식 사실 칸들 아래에 따로 */}
+            {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
+
+            {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
+            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+              <h2 className="mb-3 text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
+              <div className="flex flex-wrap gap-2">
+                {tools.map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                  >
+                    {t.label} →
+                  </Link>
+                ))}
+                {catPage && (
+                  <Link
+                    href={`/category/${catPage.slug}`}
+                    className="rounded-full border px-3 py-1.5 text-[13px] font-medium"
+                    style={{ color, borderColor: `${color}40`, backgroundColor: `${color}0d` }}
+                  >
+                    {catPage.label} 지원 전체 보기 →
+                  </Link>
+                )}
+              </div>
+            </section>
+
             {post.공식URL && (
               <div className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">신청은 공식 사이트에서 할 수 있어요.</p>
-                <a
+                <TrackedLink event="official_click" params={{ slug: post.슬러그 }}
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -364,13 +477,34 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   style={{ backgroundColor: color }}
                 >
                   공식 사이트에서 신청하기 →
-                </a>
+                </TrackedLink>
                 {post.id && (
                   <div className="mx-auto mt-3 max-w-[280px]">
                     <BookmarkButton programId={post.id} name={post.제목} size="lg" />
                   </div>
                 )}
               </div>
+            )}
+
+            {sameRegion.length > 0 && (
+              <section className="mt-8">
+                <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+                  {region}에서 받을 수 있는 다른 지원
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {sameRegion.map((rec) => (
+                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+                  ))}
+                </div>
+                {regionHref && (
+                  <div className="mt-4 text-center">
+                    <Link href={regionHref} className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]">
+                      {region} 지원사업 전체 보기 →
+                    </Link>
+                  </div>
+                )}
+              </section>
             )}
 
             {relatedPrograms.length > 0 && (
@@ -386,7 +520,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                       {/* 본문을 다 읽고 다음 걸 고르는 지점 */}
                       {i === 1 && relatedPrograms.length > 2 && (
                         <div className="sm:col-span-2">
-                          <AdGate surface="in-article" slot="grid" className="ad-banner-wrap" />
+                          <AdGate surface="in-article" slot="post-related" className="ad-banner-wrap" />
                         </div>
                       )}
                     </Fragment>
@@ -405,6 +539,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 )}
               </section>
             )}
+
+            <AlertCta topic={catPage ? catPage.label : "비슷한"} />
           </article>
 
           {/* ── 오른쪽: 신청 정보 카드 (광고 없음) ── */}
@@ -421,7 +557,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </>
               )}
               {post.공식URL && (
-                <a
+                <TrackedLink event="official_click" params={{ slug: post.슬러그 }}
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -429,7 +565,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   style={{ backgroundColor: color }}
                 >
                   신청하러 가기 →
-                </a>
+                </TrackedLink>
               )}
               {post.id && (
                 <div className="mt-2">

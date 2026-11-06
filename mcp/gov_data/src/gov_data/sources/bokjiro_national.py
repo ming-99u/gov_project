@@ -91,9 +91,7 @@ class BokjiroNational(SourceAdapter):
             if isinstance(x, dict)
         ]
         prog.contact = ", ".join(filter(None, contacts)) or prog.contact
-        homepages = [x.get("servSeDetailLink") for x in d.get("inqplHmpgReldList", []) if isinstance(x, dict)]
-        if homepages:
-            prog.extra["homepages"] = homepages
+        n.bokjiro_extras(d, prog.extra)  # 근거 법령·서식·관련 홈페이지
         if d.get("crtrYr"):
             prog.extra["base_year"] = d["crtrYr"]
         prog.category = n.category(prog.name, prog.extra.get("themes", ""), prog.target_raw, prog.summary_raw)

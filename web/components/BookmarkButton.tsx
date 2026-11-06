@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/track";
 
 import { useBookmarks } from "./BookmarkProvider";
 
@@ -25,6 +26,7 @@ export default function BookmarkButton({
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        track("bookmark", { action: on ? "remove" : "add" });
         toggle(programId);
       }}
       className={`bookmark-btn ${size === "lg" ? "bookmark-btn-lg" : ""} ${on ? "is-on" : ""}`}

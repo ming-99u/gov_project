@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, Fragment } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import ProgramCard from "@/components/ProgramCard";
@@ -165,9 +165,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     </section>
 
     <section className="quick-categories" aria-label="생활 상황별 지원">
-      {CATEGORY_PAGES.map((c,i) => <Link key={c.slug} href={`/category/${c.slug}`}>
-        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}</span><span className="category-arrow">↗</span>
-      </Link>)}
+      {CATEGORY_PAGES.map((c,i) => { const n = stats ? (stats.byCategory[c.category] ?? 0) : null; return <Link key={c.slug} href={`/category/${c.slug}`} className={n === 0 ? "is-empty" : undefined} aria-label={n !== null ? `${c.label} 지원사업 ${n}건` : `${c.label} 지원사업`}>
+        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span><span className="category-arrow">↗</span>
+      </Link>; })}
     </section>
 
     <section className="explore-section" id="explore">
@@ -187,15 +187,17 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <div className="result-tabs" aria-label="지원 분야">{ALL_CATEGORIES.map(c => <button key={c.name} aria-pressed={category === c.name} className={category === c.name ? "active" : ""} onClick={() => update({cat: c.name === "전체" ? "" : c.name})}>{c.name === "기타복지" ? "생활·복지" : c.name}</button>)}</div>
           <div className="results-toolbar"><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : "지원사업"}</span>{region && <small>공통 지원 포함</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신순</option><option value="name">이름순</option></select></div>
           <div aria-live="polite" aria-busy={loading}>
-            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map(r => <ProgramCard key={r.id} data={r}/>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
+            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
           </div>
           {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
-          {records.length >= HOME_PAGE_SIZE && <AdGate surface="grid" slot="grid" className="mt-6"/>}
+          {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
+              페이지 전체 광고(푸터·레일)는 거두지 않는다 — 로딩 중 억제를 풀었다 걸었다 하면 광고를 요청했다 버리게 된다 */}
+
         </div>
       </div>
     </section>
 
     <section className="home-calculators"><div className="section-heading"><div><span className="section-kicker">복잡한 계산도, 여기서 한 번에</span><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
-    <section className="home-alert"><div><span className="section-kicker">찾는 건 한 번, 소식은 꾸준히</span><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></section>
+    <section className="home-alert"><div><span className="section-kicker">찾는 건 한 번, 소식은 꾸준히</span><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Link href="/latest" className="btn btn-secondary">이번 주 새 지원·마감 임박 <span>→</span></Link><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></div></section>
   </main>;
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import date, timedelta
 
@@ -15,8 +16,172 @@ RECRUIT_MODES = {
     "open_upcoming": {"open", "always", "unknown", "upcoming"},
     "all": {"open", "always", "unknown", "upcoming", "closed"},
 }
-TEXT_LIMIT = 3000
+TEXT_LIMIT = 8000  # Claude 에 넘기는 원문 칸 상한 — 정부24 선정기준이 3,000자를 넘는 경우가 있어 올렸다
 REFINED_REQUIRED = ("summary", "target", "amount", "apply_method", "deadline", "content_html")
+
+# ── 상세 해설(programs.guide) — 선택 필드. 규격: docs/refine-rules.md 6항, 웹 lib/program-guide.ts
+GUIDE_QUICK_KEYS = ("who", "amount", "when", "where")
+GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": (5, 250)}
+
+
+def clean_guide(raw) -> tuple[dict | None, list[str]]:
+    """guide 를 규격대로 거른다. (정리된 guide 또는 None, 문제 목록)
+    모르는 키·빈 값은 버리고, 길이 초과는 오류로 돌려 다시 쓰게 한다 (자르면 문장이 깨진다)."""
+    if raw in (None, "", {}):
+        return None, []
+    if not isinstance(raw, dict):
+        return None, ["guide 는 객체여야 함"]
+    errs: list[str] = []
+    out: dict = {}
+
+    def text(v, limit: int, where: str) -> str | None:
+        if not isinstance(v, str) or not v.strip():
+            return None
+        v = v.strip()
+        if len(v) > limit:
+            errs.append(f"{where} 가 {limit}자를 넘음({len(v)}자)")
+            return None
+        if re.search(r"<[a-zA-Z/!]", v) or "**" in v:  # 태그만 거부 ("소득인정액 < 140만 원" 은 허용)
+            errs.append(f"{where} 에 HTML·마크다운 기호 금지")
+            return None
+        return v
+
+    q = raw.get("quick")
+    if q is not None:
+        if not isinstance(q, dict):
+            errs.append("guide.quick 은 객체여야 함")
+        else:
+            quick = {k: t for k in GUIDE_QUICK_KEYS if (t := text(q.get(k), 200, f"quick.{k}"))}
+            if len(quick) >= 3:
+                out["quick"] = quick
+            elif quick:
+                errs.append("guide.quick 은 who·amount·when·where 중 3개 이상")
+    for key, (max_n, each) in GUIDE_LIST_LIMITS.items():
+        v = raw.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            errs.append(f"guide.{key} 는 문자열 배열이어야 함")
+            continue
+        items = [t for i, x in enumerate(v) if (t := text(x, each, f"{key}[{i}]"))]
+        if len(items) > max_n:
+            errs.append(f"guide.{key} 는 최대 {max_n}개")
+        elif items:
+            out[key] = items
+    for key, fields, max_n in (("compare", ("name", "diff"), 4), ("faq", ("q", "a"), 10)):
+        v = raw.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list):
+            errs.append(f"guide.{key} 는 객체 배열이어야 함")
+            continue
+        limits = {"name": 60, "diff": 300, "q": 120, "a": 600}
+        items = []
+        for i, x in enumerate(v):
+            if not isinstance(x, dict):
+                errs.append(f"{key}[{i}] 는 객체여야 함")
+                continue
+            vals = {f: text(x.get(f), limits[f], f"{key}[{i}].{f}") for f in fields}
+            if all(vals.values()):
+                if key == "compare" and isinstance(x.get("slug"), str) and x["slug"].strip():
+                    vals["slug"] = x["slug"].strip()[:200]
+                items.append(vals)
+        if len(items) > max_n:
+            errs.append(f"guide.{key} 는 최대 {max_n}개")
+        elif items:
+            out[key] = items
+    v = raw.get("examples")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.examples 는 객체 배열이어야 함")
+        else:
+            items = []
+            for i, x in enumerate(v):
+                if not isinstance(x, dict) or not isinstance(x.get("eligible"), bool):
+                    errs.append(f"examples[{i}] 는 {{case, eligible(true/false), reason}}")
+                    continue
+                case, reason = (
+                    text(x.get("case"), 150, f"examples[{i}].case"),
+                    text(x.get("reason"), 200, f"examples[{i}].reason"),
+                )
+                if case and reason:
+                    items.append({"case": case, "eligible": x["eligible"], "reason": reason})
+            if len(items) > 4:
+                errs.append("guide.examples 는 최대 4개")
+            elif items:
+                out["examples"] = items
+    v = raw.get("sources")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.sources 는 객체 배열이어야 함")
+        else:
+            items = []
+            for i, x in enumerate(v):
+                label = text((x or {}).get("label") if isinstance(x, dict) else None, 60, f"sources[{i}].label")
+                url = (x.get("url") or "").strip() if isinstance(x, dict) else ""
+                if not is_official_url(url):
+                    errs.append(f"sources[{i}].url 은 https 공공기관 주소만 (go.kr·or.kr 등): {url[:80]}")
+                    continue
+                if label:
+                    items.append({"label": label, "url": url})
+            if len(items) > 6:
+                errs.append("guide.sources 는 최대 6개")
+            elif items:
+                out["sources"] = items
+    v = raw.get("reviews")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.reviews 는 객체 배열이어야 함")
+        else:
+            items = []
+            for i, x in enumerate(v):
+                if not isinstance(x, dict):
+                    errs.append(f"reviews[{i}] 는 {{summary, site, url, date, title?}}")
+                    continue
+                summary = text(x.get("summary"), 200, f"reviews[{i}].summary")
+                site = text(x.get("site"), 30, f"reviews[{i}].site")
+                title = text(x.get("title"), 80, f"reviews[{i}].title") if x.get("title") else None
+                url = (x.get("url") or "").strip()
+                date = (x.get("date") or "").strip()
+                if not is_review_url(url):
+                    errs.append(f"reviews[{i}].url 은 https 원문 주소만 (단축·광고 링크 금지): {url[:80]}")
+                    continue
+                if not re.match(r"^20\d{2}-(0[1-9]|1[0-2])", date):
+                    errs.append(f"reviews[{i}].date 는 작성 연월 YYYY-MM")
+                    continue
+                if summary and site:
+                    items.append(
+                        {
+                            "summary": summary,
+                            "site": site,
+                            "url": url,
+                            "date": date[:7],
+                            **({"title": title} if title else {}),
+                        }
+                    )
+            if len(items) > 3:
+                errs.append("guide.reviews 는 최대 3개")
+            elif items:
+                out["reviews"] = items
+    return (out or None), errs
+
+
+_BLOCKED_REVIEW_HOST = re.compile(r"(^|\.)(bit\.ly|han\.gl|me2\.kr|url\.kr|t\.co|link\.coupang\.com|coupa\.ng)$")
+
+
+def is_review_url(url: str) -> bool:
+    """후기 원문 주소 — https 만, 주소 단축·광고 추적 링크는 거부 (웹 lib/program-guide.ts 와 같은 기준)."""
+    m = re.match(r"^https://([^/:?#]+)", url or "")
+    return bool(m and not _BLOCKED_REVIEW_HOST.search(m.group(1).lower()))
+
+
+_OFFICIAL_HOST = re.compile(r"(^|\.)(go\.kr|or\.kr)$")
+
+
+def is_official_url(url: str) -> bool:
+    """공식 출처로 인정하는 주소 — https + 공공기관 도메인 (웹 lib/program-guide.ts 와 같은 기준)."""
+    m = re.match(r"^https://([^/:?#]+)", url or "")
+    return bool(m and _OFFICIAL_HOST.search(m.group(1).lower()))
 
 
 def adapters(source: str = "all") -> list[SourceAdapter]:
@@ -74,12 +239,15 @@ def _parse_date(v: str | None) -> date | None:
     return d
 
 
-def _staging_row(p: NormalizedProgram, raw: dict, h: str, stage: str, item_date: date | None) -> dict:
+def _staging_row(
+    p: NormalizedProgram, raw: dict, h: str, stage: str, item_date: date | None, raw_detail: dict | None = None
+) -> dict:
     return {
         "source": p.source,
         "source_id": p.source_id,
         "normalized": p.to_json(),
         "raw": raw,
+        "raw_detail": raw_detail,
         "content_hash": h,
         "stage": stage,
         "recruit_status": p.recruit_status,
@@ -88,6 +256,32 @@ def _staging_row(p: NormalizedProgram, raw: dict, h: str, stage: str, item_date:
         "error": None,
         "refined": None,
     }
+
+
+def _with_detail(ad: SourceAdapter, p: NormalizedProgram) -> tuple[NormalizedProgram, dict | None]:
+    """상세 조회 + 병합. 응답 원본도 함께 돌려줘 raw_detail 로 보관한다."""
+    detail = ad.fetch_detail(p.source_id) or {}
+    return ad.merge_detail(p, detail), (detail or None)
+
+
+# 변경 이력으로 남길 원문 칸 → 화면 이름
+CHANGE_FIELDS = {
+    "benefit_raw": "amount",
+    "target_raw": "target",
+    "criteria_raw": "target",
+    "deadline_text": "deadline",
+    "apply_raw": "apply_method",
+}
+
+
+def diff_normalized(old: dict, new: dict) -> list[dict]:
+    """공개된 사업의 원문이 바뀌었을 때 바뀐 칸 전후 (공백만 다른 건 무시, 각 500자)."""
+    out = []
+    for key, field in CHANGE_FIELDS.items():
+        a, b = (old.get(key) or "").strip(), (new.get(key) or "").strip()
+        if " ".join(a.split()) != " ".join(b.split()):
+            out.append({"field": field, "before": a[:500] or None, "after": b[:500] or None})
+    return out
 
 
 def _sample(p: NormalizedProgram) -> dict:
@@ -157,12 +351,17 @@ def collect(
                         }
                     )
                     detail_budget -= 1
-                    p = ad.merge_detail(p, ad.fetch_detail(p.source_id) or {})
+                    p, raw_detail = _with_detail(ad, p)
                     stage = "normalized" if p.recruit_status in allowed else "filtered"
                     store.staging_patch(
                         ad.name,
                         p.source_id,
-                        {"normalized": p.to_json(), "stage": stage, "recruit_status": p.recruit_status},
+                        {
+                            "normalized": p.to_json(),
+                            "raw_detail": raw_detail,
+                            "stage": stage,
+                            "recruit_status": p.recruit_status,
+                        },
                     )
                     res["resumed_detail"] += 1
                     res[f"→{stage}"] += 1
@@ -179,14 +378,16 @@ def collect(
 
             existing = {} if dry_run else store.staging_existing(ad.name, [ad.item_id(i) for i, _ in items])
             rows = []
+            changed_published: list[tuple[str, dict]] = []  # (source_id, 이전 normalized) — 변경 이력용
             for item, d in items:
                 sid = ad.item_id(item)
-                h = n.content_hash(item)
+                h = n.content_hash(ad.content_key(item))  # 조회수 같은 변동 값은 빼고 비교
                 old = existing.get(sid)
                 if old and old["content_hash"] == h and old["stage"] != "pending_detail":
                     res["unchanged"] += 1
                     continue
                 p = ad.to_normalized(item)
+                raw_detail = None
                 # 목록 단계에서 모집상태가 확정된 출처는 바로 거른다
                 if not p.needs_detail and p.recruit_status not in allowed:
                     res["filtered_recruit"] += 1
@@ -196,11 +397,11 @@ def collect(
                 if p.needs_detail:
                     if dry_run:
                         if len(samples) < 3:
-                            p = ad.merge_detail(p, ad.fetch_detail(sid) or {})
+                            p, _ = _with_detail(ad, p)
                         res["would_fetch_detail"] += 1
                     elif detail_budget > 0:
                         detail_budget -= 1
-                        p = ad.merge_detail(p, ad.fetch_detail(sid) or {})
+                        p, raw_detail = _with_detail(ad, p)
                     else:
                         rows.append(_staging_row(p, item, h, "pending_detail", d))
                         res["pending_detail"] += 1
@@ -208,16 +409,24 @@ def collect(
                     if not p.needs_detail and p.recruit_status not in allowed:
                         res["filtered_recruit"] += 1
                         if not dry_run:
-                            rows.append(_staging_row(p, item, h, "filtered", d))
+                            rows.append(_staging_row(p, item, h, "filtered", d, raw_detail))
                         continue
+                if old and old.get("stage") == "published" and old.get("normalized"):
+                    # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
+                    changed_published.append((sid, old["normalized"]))
+                    res["changed_published"] += 1 if diff_normalized(old["normalized"], p.to_json()) else 0
                 res["changed" if old else "new"] += 1
                 res[f"status:{p.recruit_status}"] += 1
                 if len(samples) < 3:
                     samples.append(_sample(p))
                 if not dry_run:
-                    rows.append(_staging_row(p, item, h, "normalized", d))
+                    rows.append(_staging_row(p, item, h, "normalized", d, raw_detail))
             if rows:
                 store.staging_upsert(rows)
+            if changed_published and not dry_run:
+                # 이전 원문을 보관해 두고, publish 때 새 원문과 비교해 이력을 남긴다
+                for sid, prev in changed_published:
+                    store.staging_patch(ad.name, sid, {"prev_normalized": prev})
             if not dry_run and until_d is None:
                 store.sync_set(
                     ad.name, {"last_success": store.now_iso(), "last_since": entry["since"], "last_error": None}
@@ -239,6 +448,16 @@ def collect(
     return report
 
 
+def _record_changes(program_id: str, prev: dict | None, now: dict) -> int:
+    """publish 가 공개 중인 사업의 본문을 갱신할 때, 보관해 둔 이전 원문과 비교해 program_changes 에 남긴다."""
+    if not prev:
+        return 0
+    rows = [{"program_id": program_id, **c} for c in diff_normalized(prev, now)]
+    if rows:
+        store.changes_insert(rows)
+    return len(rows)
+
+
 def staging_status() -> dict:
     rows = store.staging_counts()
     by = Counter((r["source"], r["stage"]) for r in rows)
@@ -254,6 +473,15 @@ def _trim(v):
     return v
 
 
+def _item_for_refine(p: dict) -> dict:
+    """가공용 항목 — 긴 칸은 자르고, 잘린 칸 이름을 truncated 로 알려 준다 (가공자가 refine_notes 에 남기게)."""
+    item = {k: _trim(v) for k, v in p.items() if k != "needs_detail"}
+    cut = [k for k, v in p.items() if isinstance(v, str) and len(v) > TEXT_LIMIT]
+    if cut:
+        item["truncated"] = cut
+    return item
+
+
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
     limit = max(1, min(limit, 30))
     rows = store.staging_select(
@@ -263,12 +491,35 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
         recruit=None if recruit == "all" else sorted(RECRUIT_MODES[recruit]),
         select="source,source_id,normalized",
     )
-    items = []
-    for r in rows:
-        p = r["normalized"]
-        items.append({k: _trim(v) for k, v in p.items() if k not in ("needs_detail",)})
+    items = [_item_for_refine(r["normalized"]) for r in rows]
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
     return {"count": len(items), "remaining_including_these": remaining, "items": items}
+
+
+_ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
+_PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline")
+
+
+def check_refined_rules(it: dict) -> list[str]:
+    """docs/refine-rules.md 2항 중 기계로 볼 수 있는 것 — 요약 70자, 텍스트 칸 마크다운 금지, content_html 허용 태그·원문 링크."""
+    errs = []
+    summary = str(it.get("summary") or "")
+    if len(summary) > 70:
+        errs.append(f"summary 는 70자 이내 ({len(summary)}자)")
+    for k in _PLAIN_FIELDS:
+        v = str(it.get(k) or "")
+        if "**" in v or re.search(r"<[a-zA-Z/!]", v) or re.search(r"(^|\n)#{1,6}\s", v):
+            errs.append(f"{k} 는 평문 (마크다운·HTML 금지)")
+    html = str(it.get("content_html") or "")
+    tags = {t.lower() for t in re.findall(r"</?([a-zA-Z][a-zA-Z0-9]*)", html)}
+    bad = sorted(tags - _ALLOWED_TAGS)
+    if bad:
+        errs.append(f"content_html 허용 태그 밖: {bad} (허용: {sorted(_ALLOWED_TAGS)})")
+    if re.search(r"<script|on[a-z]+\s*=|javascript:", html, re.I):
+        errs.append("content_html 에 스크립트·이벤트 속성 금지")
+    if "<a " not in html:
+        errs.append("content_html 에 원문 링크(<a href=…>정부 사이트 원문 보기</a>)가 없음")
+    return errs
 
 
 def staging_save_refined(items: list[dict]) -> dict:
@@ -286,7 +537,17 @@ def staging_save_refined(items: list[dict]) -> dict:
         if cat and cat not in n.CATEGORIES:
             errors.append({"source_id": sid, "error": f"category 는 {n.CATEGORIES} 중 하나"})
             continue
+        rule_errs = check_refined_rules(it)
+        if rule_errs:
+            errors.append({"source_id": sid, "error": f"규칙 위반: {rule_errs}"})
+            continue
         refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes")}
+        guide, guide_errs = clean_guide(it.get("guide"))
+        if guide_errs:
+            errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
+            continue
+        if guide:
+            refined["guide"] = guide
         store.staging_patch(src, sid, {"refined": refined, "stage": "refined", "refined_at": store.now_iso()})
         ok += 1
     return {"saved": ok, "errors": errors}
@@ -318,11 +579,17 @@ def _program_row(norm: dict, ref: dict) -> dict:
         "application_start": norm.get("application_start"),
         "application_end": norm.get("application_end"),
         "source_updated_at": norm.get("source_updated_at"),
+        # 출처 조회수 (정부24) — 리필 우선순위·'많이 찾는 지원' 정렬. 없는 출처는 NULL
+        "views": (norm.get("extra") or {}).get("views"),
+        # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
+        **({"guide": ref["guide"]} if ref.get("guide") else {}),
     }
 
 
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
-    rows = store.staging_select("refined", source, limit=limit, select="source,source_id,normalized,refined")
+    rows = store.staging_select(
+        "refined", source, limit=limit, select="source,source_id,normalized,refined,prev_normalized"
+    )
     by_src: dict[str, list[dict]] = {}
     for r in rows:
         by_src.setdefault(r["source"], []).append(r)
@@ -344,6 +611,7 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
             if old:
                 store.programs_update(old["id"], row)  # status·slug·elig_* 는 건드리지 않음
                 result["updated"] += 1
+                result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
                 inserts.append({**row, "status": "published", "slug": n.slug(row["name"], src, g["source_id"])})
         if inserts:
@@ -351,7 +619,11 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
             result["inserted"] += len(inserts)
         if not dry_run:
             for g in group:
-                store.staging_patch(src, g["source_id"], {"stage": "published", "published_at": store.now_iso()})
+                store.staging_patch(
+                    src,
+                    g["source_id"],
+                    {"stage": "published", "published_at": store.now_iso(), "prev_normalized": None},
+                )
     return {"dry_run": dry_run, "counts": dict(result), "preview": preview}
 
 
@@ -366,4 +638,207 @@ def cleanup_expired(dry_run: bool = True) -> dict:
         "examples": [
             {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]
         ],
+    }
+
+
+# ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
+def guide_next(limit: int = 10, category: str | None = None) -> dict:
+    """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
+    조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순."""
+    rows = store.programs_without_guide(min(max(limit, 1), 20), category)
+    by_src: dict[str, list[str]] = {}
+    for r in rows:
+        if r.get("source") and r.get("source_id"):
+            by_src.setdefault(r["source"], []).append(r["source_id"])
+    originals: dict[tuple[str, str], dict] = {}
+    for src, ids in by_src.items():
+        for sid, norm in store.staging_normalized(src, ids).items():
+            originals[(src, sid)] = norm
+    items = []
+    for r in rows:
+        norm = originals.get((r.get("source"), r.get("source_id"))) or {}
+        items.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "category": r.get("category"),
+                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                },
+            }
+        )
+    return {"count": len(items), "items": items}
+
+
+def guide_save(items: list[dict]) -> dict:
+    """guide_next 로 받은 사업의 해설 저장. 각 item: {id, guide}. 규격 오류가 있으면 저장하지 않는다."""
+    ok, errors = 0, []
+    for it in items:
+        pid = it.get("id")
+        guide, errs = clean_guide(it.get("guide"))
+        if not pid:
+            errors.append({"item": it.get("name"), "error": "id 필수"})
+        elif errs:
+            errors.append({"id": pid, "error": errs})
+        elif not guide:
+            errors.append({"id": pid, "error": "guide 가 비어 있음"})
+        else:
+            store.programs_update(pid, {"guide": guide})
+            ok += 1
+    return {"saved": ok, "errors": errors}
+
+
+# ── 개발·품질 시험용: 출처마다 N건 고르기 (docs/content-quality.md 7항) ─────────
+PICK_STAGES = ["normalized", "filtered", "pending_detail"]
+PICK_RECRUIT = ["open", "always"]
+# 기간 불명(unknown)은 상세조회가 모집 상태를 판정해 주는 출처에서만 후보로 (복지로 지자체는 상세의 시행기간으로 판정)
+PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local"}
+
+
+def _pick_order(source: str, rows: list[dict]) -> list[dict]:
+    def norm(r):
+        return r.get("normalized") or {}
+
+    if source == "gov24":  # 조회수 높은 순
+        return sorted(rows, key=lambda r: int((r.get("raw") or {}).get("조회수") or 0), reverse=True)
+    if source == "kstartup":  # 마감이 넉넉한 순 (곧 마감되면 바로 내려가므로)
+        return sorted(rows, key=lambda r: norm(r).get("application_end") or "", reverse=True)
+    ordered = sorted(rows, key=lambda r: r.get("item_date") or "", reverse=True)  # 최근 수정·등록 순
+    if source == "bokjiro_local":  # 서로 다른 시도에서 먼저
+        seen, first, rest = set(), [], []
+        for r in ordered:
+            region = norm(r).get("region")
+            (rest if region in seen else first).append(r)
+            seen.add(region)
+        return first + rest
+    return ordered
+
+
+def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool = False) -> dict:
+    """출처마다 per_source 건을 골라 2차 가공 대상으로 만든다.
+    - 모집중·상시만 (기간 불명은 상세조회 뒤 다시 판정)
+    - 고른 건은 상세를 조회해 원문을 보강하고(raw_detail 보관), stage 를 normalized 로 바꾼다
+    - 돌려주는 items 는 staging_next 와 같은 모양 → 바로 규칙대로 가공해 staging_save_refined 로 저장
+    dry_run: API 호출·저장 없이 고를 후보만 보여 준다."""
+    per_source = max(1, min(per_source, 10))
+    names = [s.strip() for s in source.split(",")] if source else None
+    report, items = [], []
+    for ad in adapters("all" if not names else ",".join(names)):
+        recruit = PICK_RECRUIT + (["unknown"] if ad.name in PICK_RECRUIT_WITH_UNKNOWN else [])
+        rows = _pick_order(ad.name, store.staging_candidates(ad.name, PICK_STAGES, recruit))
+        picked, skipped, errors = [], 0, []
+        for r in rows:
+            if len(picked) >= per_source:
+                break
+            norm = r.get("normalized") or {}
+            label = {"source_id": r["source_id"], "name": norm.get("name"), "stage": r["stage"]}
+            if ad.name == "gov24":
+                label["views"] = int((r.get("raw") or {}).get("조회수") or 0)
+            if dry_run:
+                if r.get("recruit_status") != "unknown" or not ad.supports_detail():
+                    picked.append(label)
+                continue
+            p = NormalizedProgram(
+                **{
+                    **{k: v for k, v in norm.items() if k in NormalizedProgram.__dataclass_fields__},
+                    **{
+                        k: n.ymd(norm.get(k))
+                        for k in ("application_start", "application_end", "registered_at", "source_updated_at")
+                    },
+                }
+            )
+            raw_detail = None
+            if ad.supports_detail():
+                try:
+                    p, raw_detail = _with_detail(ad, p)
+                except Exception as e:  # noqa: BLE001 — 상세가 실패해도 목록 원문으로 진행
+                    errors.append({"source_id": r["source_id"], "error": str(e)[:200]})
+            if p.recruit_status not in ("open", "always"):
+                # 상세조회 뒤에도 모집중·상시가 아니면 고르지 않는다.
+                # 마감·예정이 확인된 건만 filtered 로, 여전히 불명이면 원래 단계 그대로 둬 다음 수집·가공에서 다시 볼 수 있게 한다.
+                skipped += 1
+                patch = {"normalized": p.to_json(), "raw_detail": raw_detail, "recruit_status": p.recruit_status}
+                if p.recruit_status in ("closed", "upcoming"):
+                    patch["stage"] = "filtered"
+                store.staging_patch(ad.name, p.source_id, patch)
+                continue
+            store.staging_patch(
+                ad.name,
+                p.source_id,
+                {
+                    "normalized": p.to_json(),
+                    "raw_detail": raw_detail,
+                    "stage": "normalized",
+                    "recruit_status": p.recruit_status,
+                },
+            )
+            picked.append({**label, "detail": bool(raw_detail)})
+            items.append(_item_for_refine(p.to_json()))
+        report.append(
+            {
+                "source": ad.name,
+                "candidates": len(rows),
+                "picked": picked,
+                "skipped_after_detail": skipped,
+                "errors": errors,
+            }
+        )
+    return {"dry_run": dry_run, "sources": report, "count": len(items), "items": items}
+
+
+# ── 걸러진 건 되돌리기 / 원본 응답 들여다보기 ────────────────────────
+def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
+    """filtered 로 걸러진 건 중 recruit 모드에 맞는 것(기본 open = 모집중·상시·기간 불명)을 2차 가공 대기(normalized)로 되돌린다.
+    예: 신청기간 있는 것만 수집했을 때 걸러진 상시 제도 되살리기. 기본은 미리보기(dry_run=True)."""
+    if recruit not in RECRUIT_MODES:
+        raise ValueError(f"recruit 은 {list(RECRUIT_MODES)} 중 하나")
+    allowed = sorted(RECRUIT_MODES[recruit])
+    limit = max(1, min(limit, 2000))
+    names = [s.strip() for s in source.split(",")] if source else [ad.name for ad in adapters("all")]
+    report = []
+    for name in names:
+        rows = store.staging_candidates(name, ["filtered"], allowed, limit=limit)
+        rows = _pick_order(name, rows)[:limit]
+        if not dry_run:
+            for r in rows:
+                store.staging_patch(name, r["source_id"], {"stage": "normalized"})
+        report.append(
+            {
+                "source": name,
+                "count": len(rows),
+                "by_status": dict(Counter(r.get("recruit_status") for r in rows)),
+                "samples": [
+                    {"source_id": r["source_id"], "name": (r.get("normalized") or {}).get("name")} for r in rows[:5]
+                ],
+            }
+        )
+    return {"dry_run": dry_run, "recruit": recruit, "sources": report}
+
+
+def _shape(v, depth: int = 0):
+    """응답 원본의 모양 — 키와 값의 앞부분만 (전체를 토큰으로 쏟지 않게)."""
+    if isinstance(v, dict):
+        return {k: _shape(x, depth + 1) for k, x in list(v.items())[:60]}
+    if isinstance(v, list):
+        return [_shape(x, depth + 1) for x in v[:3]] + (["…"] if len(v) > 3 else [])
+    if isinstance(v, str):
+        return v if len(v) <= 120 else v[:120] + "…"
+    return v
+
+
+def staging_inspect(source: str, source_id: str) -> dict:
+    """한 건의 저장 상태 — 목록 원본(raw)·상세 응답 원본(raw_detail)의 키와 값 앞부분, 1차 가공 결과.
+    정부24 상세·지원조건처럼 필드 이름을 확인하지 못한 응답을 실제로 보고 매핑을 고칠 때 쓴다."""
+    row = store.staging_get(source, source_id)
+    if not row:
+        return {"found": False, "source": source, "source_id": source_id}
+    return {
+        "found": True,
+        "stage": row.get("stage"),
+        "recruit_status": row.get("recruit_status"),
+        "raw_keys": sorted((row.get("raw") or {}).keys()),
+        "raw_detail": _shape(row.get("raw_detail")),
+        "normalized": _shape(row.get("normalized")),
+        "refined_keys": sorted((row.get("refined") or {}).keys()),
     }

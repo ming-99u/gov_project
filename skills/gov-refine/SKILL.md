@@ -1,12 +1,13 @@
 ---
 name: gov-refine
-description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
+description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필"), 출처별 몇 건만 골라 리필("출처별 5건씩")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
 ---
 
 # gov-refine — 2차 가공
 
 규칙 본문은 이 스킬에 없다. **gov-data MCP가 주는 `rules.text`를 그대로 따른다.**
-(규칙 파일 `docs/refine-rules.md` 는 호출마다 새로 읽히므로, 수정하면 바로 반영된다.)
+(규칙은 Supabase `refine_rules` 현재 행이고 호출마다 새로 읽히므로, 수정하면 바로 반영된다. `docs/refine-rules.md` 는 참고 사본.)
+PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-cloud` 스킬을 쓴다.
 
 ## 진행 방법
 
@@ -14,7 +15,20 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
    - 첫 호출 결과의 `rules.text` 를 끝까지 읽고 그 규격·금지사항대로 정리한다.
    - 같은 작업 중 반복 호출은 `include_rules=False` 로 토큰을 아껴도 된다. 단, 응답의 `rules.version` 이 처음과 다르면 `refine_spec()` 으로 규칙을 다시 읽는다.
 2. 각 건을 규칙대로 정리해 `staging_save_refined(items=[...])` 로 저장한다. `errors` 가 있으면 고쳐서 다시 저장.
+   원문 근거가 충분하면 규칙 6항의 `guide`(상세 해설)도 함께 넣는다. 근거 없는 칸은 빼는 게 원칙.
+   이미 공개된 사업의 해설 채우기 요청("해설 채워줘", "guide 백필")은 `guide_next(limit=10)` → 규칙 6항대로 작성 → `guide_save(items=[{id, guide}])`.
 3. `remaining_including_these` 가 0 이 될 때까지, 또는 사용자가 정한 건수만큼 반복한다.
+
+**출처마다 몇 건만 골라 가공** ("출처별 5건씩 리필해줘", "품질 시험용으로 몇 개만"):
+`staging_pick(per_source=5)` 로 고르면(정부24 조회수 순 등) 상세조회로 원문이 보강된 items 와 rules 가 함께 온다.
+먼저 `dry_run=True` 로 후보를 보여 주고, 진행하면 각 건을 규칙대로 정리해 `staging_save_refined` 로 저장한다.
+원문 밖 정보 보강은 사용자가 "보강해서" 라고 요청했을 때만 규칙 7항대로 (공식 출처 URL 필수).
+
+**걸러진 건 되살리기** ("상시 제도 되살려줘", "필터된 거 다시 넣어줘"): `staging_requeue(recruit="open", dry_run=True)` 로 건수를 보여 준 뒤,
+확인받고 `dry_run=False`. **응답 원본 확인** ("정부24 상세 필드 뭐 있어?"): `staging_inspect(source, source_id)`.
+
+**신청 후기는 기본으로 찾는다** (규칙 9항): 건마다 웹 검색으로 "{사업명} 후기"를 찾아, 직접 열어 읽은 최근 2년 이내 개인 후기 최대 3개를
+우리 말 1~2문장으로 요약해 `guide.reviews` 에 넣는다. 협찬·홍보 글 제외, 금액·자격은 후기에서 가져오지 않는다. 검색 도구가 없으면 건너뛰고 refine_notes 에 남긴다.
 4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
 
 `staging_next` 가 규칙 파일 오류(파일 없음 등)를 내면 가공하지 말고 오류 내용을 사용자에게 알린다.
@@ -23,5 +37,6 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
 
 1. `refine_spec()` 으로 현재 규칙을 읽는다.
 2. 바꿀 부분(전/후)을 사용자에게 보여주고 확인받는다.
-3. `update_refine_rules(old_str=..., new_str=...)` 로 부분 수정한다 (전체를 다시 쓸 때만 `new_text`). 자동 백업된다.
+3. `update_refine_rules(old_str=..., new_str=..., note="왜 바꿨는지")` 로 부분 수정한다 (전체를 다시 쓸 때만 `new_text`). 이전 버전은 DB 이력으로 남는다 (`refine_rules_history`).
+   운영자는 사이트 `/admin/rules` 에서도 같은 규칙을 고칠 수 있다.
 4. 필수 필드·허용 카테고리 변경은 MCP 코드 수정 + Desktop 재시작이 필요하다고 안내한다.

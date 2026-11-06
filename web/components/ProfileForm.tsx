@@ -4,10 +4,13 @@ import { useState } from "react";
 import {
   CONDITION_GROUPS,
   CONDITION_LABELS,
+  SENSITIVE_CONDITIONS,
   baseIncomeFor,
+  hasSensitive,
   incomeRatio,
   type ConditionKey,
 } from "@/lib/eligibility";
+import Link from "next/link";
 import { SIDO_ALIASES } from "@/lib/regions";
 
 export interface ProfileDraft {
@@ -17,6 +20,8 @@ export interface ProfileDraft {
   region: string | null;
   district: string | null;
   conditions: ConditionKey[];
+  /** 건강 관련 조건(장애·임신·출산) 저장 별도 동의 — 없으면 그 조건은 빼고 저장·매칭 */
+  sensitiveConsent?: boolean;
 }
 
 const SIDO_LIST = Object.keys(SIDO_ALIASES);
@@ -36,13 +41,13 @@ export default function ProfileForm({
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) =>
     onChange({ ...value, [k]: v });
 
-  const toggle = (key: ConditionKey) =>
-    set(
-      "conditions",
-      value.conditions.includes(key)
-        ? value.conditions.filter((c) => c !== key)
-        : [...value.conditions, key]
-    );
+  const toggle = (key: ConditionKey) => {
+    const conditions = value.conditions.includes(key)
+      ? value.conditions.filter((c) => c !== key)
+      : [...value.conditions, key];
+    // 건강 관련 조건을 모두 빼면 동의도 지운다 — 다음에 다시 고를 때 새로 동의받는다
+    onChange({ ...value, conditions, ...(hasSensitive(conditions) ? {} : { sensitiveConsent: false }) });
+  };
 
   const ratio =
     value.monthlyIncome !== null
@@ -182,6 +187,34 @@ export default function ProfileForm({
             </div>
           </fieldset>
         ))}
+
+        {/* 민감정보 별도 동의 — 건강 관련 조건을 골랐을 때만 */}
+        {hasSensitive(value.conditions) && (
+          <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-3.5">
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={!!value.sensitiveConsent}
+                onChange={(e) => set("sensitiveConsent", e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+              />
+              <span className="text-[12.5px] leading-relaxed text-[var(--text)]">
+                <strong>(선택) 민감정보 처리에 동의해요.</strong>{" "}
+                {value.conditions
+                  .filter((c) => SENSITIVE_CONDITIONS.includes(c))
+                  .map((c) => `'${CONDITION_LABELS[c]}'`)
+                  .join("·")}
+                은(는) 건강 관련 정보예요. 맞는 지원사업을 고르고 알림을 보내는 데만 쓰고, 다른 곳에 주지 않으며, 조건에서 빼거나 탈퇴하면 바로 지워요.{" "}
+                <Link href="/privacy" className="underline">개인정보처리방침</Link>
+              </span>
+            </label>
+            {!value.sensitiveConsent && (
+              <p className="mt-2 pl-6 text-[11.5px] text-[var(--text-muted)]">
+                동의하지 않아도 괜찮아요. 이 조건만 빼고 결과를 보여 드려요.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-3 border-t border-[var(--border)] pt-5">

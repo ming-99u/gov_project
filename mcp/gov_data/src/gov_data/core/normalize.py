@@ -150,3 +150,35 @@ def recruit_status(start: date | None, end: date | None, always: bool = False, t
     if start or end:
         return "open"
     return "unknown"
+
+
+# 복지로 상세 응답의 목록형 항목 키 (중앙부처·지자체 공통으로 쓰이는 이름 후보)
+_PAIR_NAME_KEYS = ("servSeDetailNm", "wlfareInfoReldNm")
+_PAIR_VALUE_KEYS = ("servSeDetailLink", "wlfareInfoReldCn")
+
+
+def detail_pairs(items) -> list[str]:
+    """[{이름, 링크/내용}] → ["이름 링크", ...]. 모양이 다르면 빈 목록."""
+    if isinstance(items, dict):
+        items = [items]
+    if not isinstance(items, list):
+        return []
+    out = []
+    for x in items:
+        if not isinstance(x, dict):
+            continue
+        name = next((clean(x.get(k)) for k in _PAIR_NAME_KEYS if x.get(k)), "")
+        value = next((clean(x.get(k)) for k in _PAIR_VALUE_KEYS if x.get(k)), "")
+        text = " ".join(filter(None, [name, value]))
+        if text:
+            out.append(text)
+    return out
+
+
+def bokjiro_extras(d: dict, extra: dict) -> None:
+    """복지로 상세의 근거 법령(baslawList)·서식(basfrmList)·관련 홈페이지(inqplHmpgReldList)를 extra 에 담는다.
+    응답 원본은 raw_detail 에 따로 남으므로 키 이름이 다르면 비워 두고 넘어간다."""
+    for key, name in (("baslawList", "laws"), ("basfrmList", "forms"), ("inqplHmpgReldList", "homepages")):
+        pairs = detail_pairs(d.get(key))
+        if pairs:
+            extra[name] = pairs

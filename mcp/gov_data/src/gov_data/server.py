@@ -19,7 +19,7 @@ mcp = FastMCP(
     instructions=(
         "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
         "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
-        "2차 가공 규칙은 staging_next 결과의 rules(=docs/refine-rules.md, 호출마다 새로 읽음)를 따른다."
+        "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다."
     ),
 )
 
@@ -77,9 +77,26 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
 
 
 @mcp.tool()
+def staging_pick(
+    per_source: int = 5, source: str | None = None, dry_run: bool = False, include_rules: bool = True
+) -> dict:
+    """품질 시험·개발용: 출처마다 per_source 건(기본 5, 최대 10)을 골라 상세로 원문을 보강하고 2차 가공 대상으로 만든다.
+    고르는 기준 — 정부24: 모집중·상시 중 조회수 순 / 복지로: 최근 수정 순(지자체는 다른 시도 먼저) /
+    K-Startup: 마감이 넉넉한 순 / 온통청년: 최근 순. 결과 items 를 rules 대로 가공해 staging_save_refined 로 저장.
+    dry_run=True 면 API 호출·저장 없이 고를 후보만 보여 준다. source 로 출처를 좁힐 수 있다(쉼표로 여러 개)."""
+    result = pipeline.staging_pick(per_source, source, dry_run)
+    if not dry_run:
+        rules = r.load_rules()
+        result["rules"] = rules if include_rules else {k: v for k, v in rules.items() if k != "text"}
+    return result
+
+
+@mcp.tool()
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
-    선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점)."""
+    선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
+    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만.
+    reviews 는 실제로 읽은 블로그 후기의 경험 요약, 규칙 9항)."""
     return pipeline.staging_save_refined(items)
 
 
@@ -97,23 +114,69 @@ def cleanup_expired(dry_run: bool = True) -> dict:
 
 @mcp.tool()
 def refine_spec() -> dict:
-    """2차 가공 규격: 규칙 본문(docs/refine-rules.md, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
+    """2차 가공 규격: 규칙 본문(DB refine_rules 현재 행, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
     return {
         "required": list(pipeline.REFINED_REQUIRED),
-        "optional": ["category", "refine_notes"],
+        "optional": ["category", "refine_notes", "guide"],
+        "guide": {
+            "quick": "{who, amount, when, where} 중 3개 이상, 각 200자",
+            "checklist": "질문형 문자열 최대 8개, 각 150자",
+            "documents": "문자열 최대 10개, 각 120자",
+            "mistakes": "문자열 최대 5개, 각 250자",
+            "compare": "[{name ≤60, diff ≤300, slug?}] 최대 4개",
+            "faq": "[{q ≤120, a ≤600}] 최대 10개",
+            "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
+            "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
+            "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
+        },
         "categories": list(n.CATEGORIES),
         "rules": r.load_rules(),
     }
 
 
 @mcp.tool()
-def update_refine_rules(new_text: str | None = None, old_str: str | None = None, new_str: str | None = None) -> dict:
-    """2차 가공 규칙 파일(docs/refine-rules.md) 수정 — 다음 staging_next 부터 바로 반영.
-    부분 수정: old_str(파일에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text.
-    수정 전 내용은 docs/.refine-rules-backup/ 에 자동 백업(최근 20개 보관).
+def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
+    """filtered 로 걸러진 건을 2차 가공 대기로 되돌린다 (예: 모집중만 수집했을 때 빠진 상시 제도).
+    recruit: open(모집중·상시·기간불명, 기본) | dated | open_upcoming | all. 기본 미리보기(dry_run=True) → 확인 후 False 로 실행.
+    정부24는 조회수 높은 순으로 limit 만큼."""
+    return pipeline.staging_requeue(source, recruit, limit, dry_run)
+
+
+@mcp.tool()
+def staging_inspect(source: str, source_id: str) -> dict:
+    """한 건의 저장 상태와 출처 응답 원본(raw·raw_detail)의 키·값 앞부분. 상세 API 필드 이름을 실제 응답으로 확인할 때 쓴다."""
+    return pipeline.staging_inspect(source, source_id)
+
+
+@mcp.tool()
+def guide_next(limit: int = 10, category: str | None = None) -> dict:
+    """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
+    규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다."""
+    return pipeline.guide_next(limit, category)
+
+
+@mcp.tool()
+def guide_save(items: list[dict]) -> dict:
+    """guide_next 로 받은 사업의 상세 해설 저장. 각 item: {id, guide}. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다."""
+    return pipeline.guide_save(items)
+
+
+@mcp.tool()
+def update_refine_rules(
+    new_text: str | None = None, old_str: str | None = None, new_str: str | None = None, note: str | None = None
+) -> dict:
+    """2차 가공 규칙(DB refine_rules) 수정 — 다음 staging_next 부터 바로 반영.
+    부분 수정: old_str(규칙에 정확히 1번 나오는 문자열) → new_str. 전체 교체: new_text. note 에 바꾼 이유를 남긴다.
+    이전 버전은 refine_rules 이력 행으로 보존된다 (refine_rules_history 로 확인).
     사용자가 규칙 변경을 요청했을 때만 사용하고, 바꿀 내용을 먼저 보여준 뒤 실행한다.
     필수 필드·카테고리 목록 변경은 코드 수정이 필요하므로 이 도구로 할 수 없다."""
-    return r.update_rules(new_text, old_str, new_str)
+    return r.update_rules(new_text, old_str, new_str, note)
+
+
+@mcp.tool()
+def refine_rules_history(limit: int = 10) -> list[dict]:
+    """2차 가공 규칙의 최근 버전 목록 (버전·메모·시각). 본문은 refine_spec 으로."""
+    return r.rules_history(limit)
 
 
 def main() -> None:

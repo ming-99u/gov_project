@@ -8,6 +8,7 @@ import Google from "next-auth/providers/google";
 import Kakao from "next-auth/providers/kakao";
 import Naver from "next-auth/providers/naver";
 import bcrypt from "bcryptjs";
+import { isAdminEmail } from "./admin-email";
 import {
   findMemberByEmail,
   findMemberBySocial,
@@ -158,6 +159,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (session.user && token.memberId) {
         // @ts-expect-error: NextAuth Session 타입 확장 — memberId 추가
         session.user.memberId = token.memberId;
+      }
+      if (session.user) {
+        // 운영자 여부 — 화면에 '운영자' 링크를 보여 줄지만 결정한다. 실제 접근 제어는 서버(lib/admin.ts)가 한다
+        // @ts-expect-error: NextAuth Session 타입 확장 — isAdmin 추가
+        session.user.isAdmin = isAdminEmail(session.user.email);
       }
       return session;
     },

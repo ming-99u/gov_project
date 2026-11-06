@@ -6,7 +6,9 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, publicDb, sanitizeSearchTerm } from "./supabase";
-import { SIDO_ALIASES, regionalScope } from "./regions";
+import { SIDO_ALIASES, normalizeSido, regionalScope } from "./regions";
+import { districtAliases, sigunguListFor } from "./sigungu";
+import { daysUntil, deadlineEnd } from "./deadline";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 const VISIBLE_STATUS = ["published", "draft"];
@@ -23,6 +25,8 @@ export interface ProgramRow {
   deadline: string | null;
   url: string | null;
   content_html: string | null;
+  /** 상세 해설 (lib/program-guide.ts 로 걸러서 쓴다) */
+  guide?: unknown;
   status: string | null;
   region: string | null;
   district: string | null;
@@ -203,6 +207,48 @@ export async function findProgramBySlug(slug: string): Promise<ProgramRow | null
     .maybeSingle();
   if (error) throw new Error(`programs 조회 실패: ${error.message}`);
   return (data as ProgramRow | null) ?? null;
+}
+
+// ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
+
+const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,created_at`;
+type HubRow = ProgramRow & { application_end?: string | null; created_at?: string | null };
+
+/** 마감이 가까운 순 — 날짜가 있는 사업 먼저, 상시·날짜 없음은 뒤로 */
+function byDeadline(rows: HubRow[]): HubRow[] {
+  const end = (r: HubRow) => deadlineEnd(r.application_end, r.deadline) ?? "9999-12-31";
+  return [...rows].sort((a, b) => end(a).localeCompare(end(b)));
+}
+
+
+/**
+ * 같은 지역의 다른 지원 — 시군구가 있으면 그 시군구(및 시도 전체), 없으면 시도. 마감 가까운 순, 마감 지난 것 제외.
+ * 전국 사업은 호출하지 않는다 (의미 없음).
+ */
+export async function listSameRegionPrograms(
+  region: string,
+  district: string | null | undefined,
+  excludeSlug: string,
+  limit = 4
+): Promise<ProgramRecord[]> {
+  const sido = normalizeSido(region);
+  if (!sido || sido === "전국") return [];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("region", SIDO_ALIASES[sido] ?? [sido])
+    .neq("slug", excludeSlug)
+    .in("status", VISIBLE_STATUS)
+    .limit(500);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as HubRow[];
+  const open = byDeadline(rows).filter((r) => {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    return !end || daysUntil(end) >= 0;
+  });
+  const d = (district ?? "").trim();
+  const same = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
+  return same.slice(0, limit).map(toProgramRecord);
 }
 
 export async function listRelatedPrograms(
@@ -524,6 +570,8 @@ export interface ProfileRow {
   region: string | null;
   district: string | null;
   conditions: string[] | null;
+  /** 민감정보(건강 관련 조건) 별도 동의 시각 — NULL 이면 해당 조건 미저장 */
+  sensitive_consent_at?: string | null;
   updated_at?: string;
 }
 
@@ -565,6 +613,7 @@ export async function upsertProfile(
     region: string | null;
     district: string | null;
     conditions: string[];
+    sensitiveConsentAt: string | null;
   }
 ): Promise<void> {
   const { error } = await db()
@@ -577,7 +626,229 @@ export async function upsertProfile(
       region: input.region,
       district: input.district,
       conditions: input.conditions,
+      sensitive_consent_at: input.sensitiveConsentAt,
       updated_at: new Date().toISOString(),
     });
   if (error) throw new Error(`프로필 저장 실패: ${error.message}`);
+}
+
+/**
+ * 회원 탈퇴 — 회원과 딸린 개인 데이터를 모두 지운다.
+ * user_profiles·bookmarks·notification_log·push_subscriptions·chat_usage 는 ON DELETE CASCADE.
+ * alert_settings 는 CASCADE 가 없어(옛 테이블) 먼저 지운다.
+ */
+export async function deleteMember(memberId: string): Promise<void> {
+  const { error: alertErr } = await db().from("alert_settings").delete().eq("member_id", memberId);
+  if (alertErr) throw new Error(`alert_settings 삭제 실패: ${alertErr.message}`);
+  const { error } = await db().from("members").delete().eq("id", memberId);
+  if (error) throw new Error(`members 삭제 실패: ${error.message}`);
+}
+
+/**
+ * 시·군·구 허브 — 그 시군구 전용 사업(local)과 시도 전체 사업(sidoWide)을 마감 순으로.
+ * 마감이 지난 사업은 뺀다.
+ */
+export async function listProgramsBySigungu(
+  sido: string,
+  sigungu: string
+): Promise<{ local: ProgramRecord[]; sidoWide: ProgramRecord[] }> {
+  const regions = SIDO_ALIASES[normalizeSido(sido) ?? sido] ?? [sido];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("region", regions)
+    .in("status", VISIBLE_STATUS)
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .limit(2000);
+  if (error) throw new Error(`시군구 programs 조회 실패: ${error.message}`);
+  const open = byDeadline((data ?? []) as unknown as HubRow[]).filter((r) => {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    return !end || daysUntil(end) >= 0;
+  });
+  return {
+    local: open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord),
+    sidoWide: open.filter((r) => isSidoWide(r.district)).map(toProgramRecord),
+  };
+}
+
+/** 시군구 없이 시도 전체 대상 — 빈 값·null·"전체" (lib/regions.ts regionalScope 와 같은 뜻) */
+function isSidoWide(district: string | null | undefined): boolean {
+  const d = (district ?? "").trim();
+  return !d || d === "전체";
+}
+
+/** DB district 가 이 시군구인가 — "고성"·"고성군"·"창원시 의창구"(앞부분 일치) 모두 */
+function districtMatches(district: string | null | undefined, sigungu: string): boolean {
+  const d = (district ?? "").trim();
+  if (!d || d === "전체") return false;
+  // 정확 일치 또는 "창원시 의창구"처럼 공백 뒤에 하위 구가 붙은 경우만 ("남구" 가 "남동구" 에 걸리지 않게)
+  return districtAliases(sigungu).some((a) => d === a || d.startsWith(`${a} `));
+}
+
+/**
+ * 시도별 시군구 전용 사업 수 — { 경남: { 의령군: 1, "": 3 } }. 표기("고성")는 목록 이름("고성군")으로 맞춘다.
+ * 빈 키("")는 시군구 없이 시도 전체 대상인 사업 수.
+ */
+export async function countProgramsByDistrict(): Promise<Record<string, Record<string, number>>> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("region,district,deadline,application_end")
+    .in("status", VISIBLE_STATUS)
+    .limit(5000);
+  if (error) return {};
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of (data ?? []) as { region: string | null; district: string | null; deadline: string | null; application_end: string | null }[]) {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    if (end && daysUntil(end) < 0) continue; // 허브 페이지와 같이 마감 지난 사업은 세지 않는다
+    const sido = r.region ? normalizeSido(r.region) : null;
+    if (!sido || sido === "전국") continue;
+    const name = isSidoWide(r.district) ? "" : sigunguListFor(sido).find((s) => districtMatches(r.district, s));
+    if (name === undefined) continue;
+    (out[sido] ??= {})[name] = (out[sido][name] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** 새로 올라온 사업(최근 days 일)과 마감 임박 사업(days 일 이내) */
+export async function listLatestAndClosing(days = 7): Promise<{ fresh: ProgramRecord[]; closing: (ProgramRecord & { dday: number })[] }> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
+  const rows = (data ?? []) as unknown as HubRow[];
+  const cutoff = Date.now() - days * 864e5;
+  const fresh = rows.filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff).slice(0, 30).map(toProgramRecord);
+  const closing = byDeadline(rows)
+    .map((r) => {
+      const end = deadlineEnd(r.application_end, r.deadline);
+      return { r, dday: end ? daysUntil(end) : null };
+    })
+    .filter((x): x is { r: HubRow; dday: number } => x.dday !== null && x.dday >= 0 && x.dday <= days)
+    .slice(0, 30)
+    .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
+  return { fresh, closing };
+}
+
+// ── 변경 이력 (gov-data publish/collect 가 기록) ─────────────────
+
+export interface ProgramChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+  changed_at: string;
+}
+
+/** 공개 중인 사업의 원문 변경 이력 — 최근 순 */
+export async function listProgramChanges(programId: string, limit = 5): Promise<ProgramChange[]> {
+  const { data, error } = await publicDb()
+    .from("program_changes")
+    .select("field,before,after,changed_at")
+    .eq("program_id", programId)
+    .order("changed_at", { ascending: false })
+    .limit(limit);
+  if (error) return [];
+  return (data ?? []) as ProgramChange[];
+}
+
+// ── refine_rules (2차 가공 규칙 — 운영자 화면이 읽고 쓴다, 개인 데이터 아님이지만 쓰기라 db()) ──
+
+export interface RefineRuleRow {
+  id: number;
+  body: string;
+  version: string;
+  note: string | null;
+  is_current: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export async function getCurrentRules(): Promise<RefineRuleRow | null> {
+  const { data, error } = await db().from("refine_rules").select("*").eq("is_current", true).limit(1).maybeSingle();
+  if (error) throw new Error(`refine_rules 조회 실패: ${error.message}`);
+  return (data as RefineRuleRow | null) ?? null;
+}
+
+export async function listRulesHistory(limit = 20): Promise<Omit<RefineRuleRow, "body">[]> {
+  const { data, error } = await db()
+    .from("refine_rules")
+    .select("id,version,note,is_current,created_by,created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`refine_rules 이력 조회 실패: ${error.message}`);
+  return (data ?? []) as Omit<RefineRuleRow, "body">[];
+}
+
+export async function getRulesVersion(id: number): Promise<RefineRuleRow | null> {
+  const { data, error } = await db().from("refine_rules").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`refine_rules 버전 조회 실패: ${error.message}`);
+  return (data as RefineRuleRow | null) ?? null;
+}
+
+/** 새 버전을 현재로 — 이전 현재 행은 이력으로 (MCP store.rules_insert 와 같은 순서) */
+export async function saveRules(body: string, version: string, note: string, createdBy: string): Promise<RefineRuleRow> {
+  const { error: demote } = await db().from("refine_rules").update({ is_current: false }).eq("is_current", true);
+  if (demote) throw new Error(`refine_rules 이전 버전 내리기 실패: ${demote.message}`);
+  const { data, error } = await db()
+    .from("refine_rules")
+    .insert({ body, version, note, is_current: true, created_by: createdBy })
+    .select("*")
+    .single();
+  if (error) throw new Error(`refine_rules 저장 실패: ${error.message}`);
+  return data as RefineRuleRow;
+}
+
+// ── 운영자 화면용 집계 (쓰기 없음, 캐시 없는 db() — 운영자는 최신 숫자를 봐야 한다) ──
+
+export interface AdminOverview {
+  programs: { visible: number; refined: number; withGuide: number; closingSoon: number; byCategory: Record<string, number> };
+  staging: { bySourceStage: Record<string, Record<string, number>>; total: number };
+  sync: { source: string; last_success: string | null; last_error: string | null }[];
+  members: { total: number; withProfile: number; emailNotify: number };
+  rules: { version: string; created_at: string } | null;
+  recentChanges: { program_id: string; name: string | null; field: string; changed_at: string }[];
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const d = db();
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const weekLater = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
+  const [programs, staging, sync, members, profiles, notify, rules, changes] = await Promise.all([
+    d.from("programs").select("category,summary,guide,application_end,deadline").in("status", VISIBLE_STATUS).limit(5000),
+    d.from("program_staging").select("source,stage").limit(20000),
+    d.from("sync_state").select("source,last_success,last_error"),
+    d.from("members").select("id", { count: "exact", head: true }),
+    d.from("user_profiles").select("member_id", { count: "exact", head: true }),
+    d.from("members").select("id", { count: "exact", head: true }).eq("email_notify", true),
+    d.from("refine_rules").select("version,created_at").eq("is_current", true).maybeSingle(),
+    d.from("program_changes").select("program_id,field,changed_at,programs(name)").order("changed_at", { ascending: false }).limit(8),
+  ]);
+  const rows = (programs.data ?? []) as { category: string | null; summary: string | null; guide: unknown; application_end: string | null; deadline: string | null }[];
+  const byCategory: Record<string, number> = {};
+  let closingSoon = 0;
+  for (const r of rows) {
+    byCategory[r.category ?? "기타복지"] = (byCategory[r.category ?? "기타복지"] ?? 0) + 1;
+    const end = deadlineEnd(r.application_end, r.deadline);
+    if (end && end >= today && end <= weekLater) closingSoon += 1;
+  }
+  const bySourceStage: Record<string, Record<string, number>> = {};
+  for (const s of (staging.data ?? []) as { source: string; stage: string }[]) {
+    (bySourceStage[s.source] ??= {})[s.stage] = (bySourceStage[s.source][s.stage] ?? 0) + 1;
+  }
+  type ChangeRow = { program_id: string; field: string; changed_at: string; programs: { name: string | null } | { name: string | null }[] | null };
+  return {
+    programs: { visible: rows.length, refined: rows.filter((r) => r.summary).length, withGuide: rows.filter((r) => r.guide).length, closingSoon, byCategory },
+    staging: { bySourceStage, total: (staging.data ?? []).length },
+    sync: (sync.data ?? []) as AdminOverview["sync"],
+    members: { total: members.count ?? 0, withProfile: profiles.count ?? 0, emailNotify: notify.count ?? 0 },
+    rules: (rules.data as AdminOverview["rules"]) ?? null,
+    recentChanges: ((changes.data ?? []) as unknown as ChangeRow[]).map((c) => ({
+      program_id: c.program_id,
+      name: Array.isArray(c.programs) ? c.programs[0]?.name ?? null : c.programs?.name ?? null,
+      field: c.field,
+      changed_at: c.changed_at,
+    })),
+  };
 }

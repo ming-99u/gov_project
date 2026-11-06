@@ -91,6 +91,7 @@ class BokjiroLocal(SourceAdapter):
             if isinstance(c, dict)
         ]
         prog.contact = ", ".join(filter(None, contacts))
+        n.bokjiro_extras(d, prog.extra)  # 근거 법령·서식·관련 홈페이지
         prog.category = n.category(prog.name, prog.extra.get("themes", ""), prog.target_raw, prog.summary_raw)
         prog.needs_detail = False
         return prog

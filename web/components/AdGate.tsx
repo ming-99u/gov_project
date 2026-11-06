@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import AdSlot from "./AdSlot";
 import { isAllowed, type AdSurface } from "@/lib/ad-policy";
+import { useAdsSuppressed } from "@/lib/ad-suppress";
 
 type SlotName = React.ComponentProps<typeof AdSlot>["slot"];
 
@@ -21,6 +22,7 @@ export default function AdGate({
   className?: string;
 }) {
   const pathname = usePathname() || "/";
-  if (!isAllowed(pathname, surface)) return null;
+  const suppressed = useAdsSuppressed();
+  if (suppressed || !isAllowed(pathname, surface)) return null;
   return <AdSlot slot={slot} className={className} />;
 }

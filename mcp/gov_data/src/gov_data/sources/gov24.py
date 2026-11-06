@@ -9,13 +9,27 @@ from ..core import normalize as n
 from ..core.adapter import ListPage, NormalizedProgram, SourceAdapter, register
 
 URL = "https://api.odcloud.kr/api/gov24/v3/serviceList"
+DETAIL_URL = "https://api.odcloud.kr/api/gov24/v3/serviceDetail"
+CONDITIONS_URL = "https://api.odcloud.kr/api/gov24/v3/supportConditions"
+
+# 상세 응답에서 쓸 칸 — 공개 명세를 확인하지 못해 이름 후보를 둔다. 실제 응답은 raw_detail 에 그대로 남는다.
+_DOC_KEYS = ("구비서류", "본인확인필요구비서류", "공무원확인구비서류")
+_LAW_KEYS = ("법령", "행정규칙", "자치법규")
 PAGE_SIZE = 1000
+
+
+def _int(v) -> int:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return 0
 
 
 @register
 class Gov24(SourceAdapter):
     name = "gov24"
     label = "정부24 공공서비스(혜택)"
+    volatile_keys = ("조회수",)  # 매일 바뀌어 내용 변경으로 오판하던 키
     notes = (
         "목록에 대상·기준·내용·신청방법이 모두 있어 상세조회 불필요. 수정일 정렬이 아니어서 전체 페이지(약 11회)를 훑는다. "
         "신청기한유형: 상시신청→always, 기간설정/직접입력은 본문 날짜로 판단, 날짜 없으면 unknown."
@@ -94,5 +108,77 @@ class Gov24(SourceAdapter):
             recruit_status=n.recruit_status(start, end, always=always),
             registered_at=n.ymd(item.get("등록일시")),
             source_updated_at=n.ymd(item.get("수정일시")),
-            extra={"user_type": item.get("사용자구분", ""), "deadline_type": deadline_type},
+            extra={
+                "user_type": item.get("사용자구분", ""),
+                "deadline_type": deadline_type,
+                "views": _int(item.get("조회수")),
+            },
         )
+
+    def _one(self, url: str, source_id: str) -> dict | None:
+        r = http.get(
+            self.name,
+            url,
+            {
+                "serviceKey": config.require("GOV_API_KEY"),
+                "page": 1,
+                "perPage": 1,
+                "returnType": "JSON",
+                "cond[서비스ID::EQ]": source_id,
+            },
+        )
+        try:
+            rows = (r.json() or {}).get("data") or []
+        except ValueError as e:
+            raise http.ApiError(f"JSON 파싱 실패: {r.text[:200]}") from e
+        return rows[0] if rows else None
+
+    def fetch_detail(self, source_id):
+        """서비스 상세 + 지원조건. collect 는 부르지 않고(has_detail=False) staging_pick 이 고른 건만 보강한다."""
+        detail = self._one(DETAIL_URL, source_id)
+        try:
+            conditions = self._one(CONDITIONS_URL, source_id)
+        except http.ApiError:
+            conditions = None
+        if not detail and not conditions:
+            return None
+        return {"detail": detail or {}, "conditions": conditions or {}}
+
+    def merge_detail(self, prog: NormalizedProgram, d: dict) -> NormalizedProgram:
+        det = d.get("detail") or {}
+        docs = [f"{k}: {n.clean(det[k])}" for k in _DOC_KEYS if n.clean(det.get(k))]
+        if docs:
+            prog.documents_raw = "\n".join(docs)
+        apply = n.clean(det.get("신청방법"))
+        if len(apply) > len(prog.apply_raw):
+            prog.apply_raw = apply
+        office = n.clean(det.get("접수기관명") or det.get("접수기관"))
+        if office and office not in prog.apply_raw:
+            prog.apply_raw = "\n".join(filter(None, [prog.apply_raw, f"접수기관: {office}"]))
+        contact = n.clean(det.get("문의처"))
+        if contact:
+            prog.contact = contact
+        if n.clean(det.get("온라인신청사이트URL")):
+            prog.extra["apply_url"] = n.clean(det["온라인신청사이트URL"])
+        laws = [n.clean(det[k]) for k in _LAW_KEYS if n.clean(det.get(k))]
+        if laws:
+            prog.extra["laws"] = laws
+        for k, field in (("지원대상", "target_raw"), ("선정기준", "criteria_raw"), ("지원내용", "benefit_raw")):
+            v = n.clean(det.get(k))
+            if len(v) > len(getattr(prog, field)):
+                setattr(prog, field, v)
+        # 지원조건 응답: 필드 이름을 확인하지 못해 '값이 있는 칸'만 "이름: 값" 으로 선정기준 뒤에 붙인다
+        # (서비스ID·코드 같은 식별 칸 제외). 원본은 raw_detail 에 그대로 있으니 staging_inspect 로 보고 매핑을 다듬는다.
+        cond = d.get("conditions") or {}
+        pairs = [
+            f"{k}: {n.clean(v)}"
+            for k, v in cond.items()
+            if isinstance(v, (str, int, float))
+            and n.clean(v) not in ("", "N", "0")
+            and not re.search(r"ID|코드|일시", str(k))
+        ]
+        if pairs:
+            prog.extra["conditions"] = pairs
+            prog.criteria_raw = "\n".join(filter(None, [prog.criteria_raw, "지원조건: " + ", ".join(pairs[:40])]))
+        prog.needs_detail = False
+        return prog

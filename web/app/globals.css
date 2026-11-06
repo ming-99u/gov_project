@@ -322,6 +322,8 @@ select { color-scheme: light; }
 /* 광고가 채워지지 않으면 자리를 접는다 — 빈칸이 남으면 사이트가 깨져 보인다 */
 ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .ad-slot:has(ins[data-ad-status="unfilled"]),
+/* 휴대폰 반응형 광고는 보통 250~300px 로 채워진다 — 읽는 중 밀리지 않게 미리 비워 둔다 (데스크톱은 90~100px 가로형) */
+@media (max-width: 767px) { .ad-banner-wrap { min-height: 250px; } }
 .ad-banner-wrap:has(ins[data-ad-status="unfilled"]),
 .left-rail-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
 
@@ -633,3 +635,13 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .hero-search button:disabled { opacity: .5; }
 .search-suggestions em { margin-left: auto; font-style: normal; color: #9aa6b8; }
 @media (max-width: 767px) { .search-mode { margin-top: 18px; } .search-mode button { padding: 6px 11px; font-size: 12px; } .search-suggestions { flex-wrap: wrap; row-gap: 0; } .search-suggestions em { display: none; } }
+
+/* 공식 정부 사이트 아님 — 광고 노출 화면 상단 한 줄 고지 */
+.not-official-notice { background: var(--surface-subtle); border-bottom: 1px solid var(--border); }
+.not-official-notice p { max-width: 1120px; margin: 0 auto; padding: 7px 16px; font-size: 12px; line-height: 1.5; color: var(--text-muted); word-break: keep-all; }
+.not-official-notice strong { color: var(--text); font-weight: 600; }
+.not-official-notice a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* 홈 분야 타일 — 건수 배지, 0건은 흐리게 (링크는 유지해 "아직 없어요" 안내로 이어진다) */
+.quick-categories .category-count { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--text-subtle); }
+.quick-categories a.is-empty { opacity: .45; }

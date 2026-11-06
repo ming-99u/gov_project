@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import ProfileForm, { type ProfileDraft } from "@/components/ProfileForm";
 import MatchCard, { type MatchItem } from "@/components/MatchCard";
-import { CONDITION_LABELS, type ConditionKey } from "@/lib/eligibility";
+import { CONDITION_LABELS, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
 
 const EMPTY: ProfileDraft = {
   householdSize: 1,
@@ -116,14 +116,19 @@ export default function MyConditionsPage() {
   }, [editing]);
 
   const handleSubmit = async () => {
-    saveLocal(draft);
+    // 건강 관련 조건은 별도 동의가 있을 때만 저장·매칭에 쓴다 (서버도 같은 규칙으로 한 번 더 거른다)
+    const toSave: ProfileDraft = draft.sensitiveConsent
+      ? draft
+      : { ...draft, conditions: withoutSensitive(draft.conditions) };
+    if (toSave !== draft) setDraft(toSave);
+    saveLocal(toSave);
     setSaving(true);
     if (isAuthed) {
       try {
         await fetch("/api/profile", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(draft),
+          body: JSON.stringify(toSave),
         });
       } catch (e) {
         console.error("프로필 저장 실패:", e);
@@ -131,7 +136,7 @@ export default function MyConditionsPage() {
     }
     setSaving(false);
     setEditing(false);
-    runMatch(draft);
+    runMatch(toSave);
   };
 
   const likely = items?.filter((i) => i.match.verdict === "likely") ?? [];

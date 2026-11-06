@@ -1,0 +1,207 @@
+"""콘텐츠 보강 파이프라인 (네트워크 없이): 변경 이력, 해설 사례·출처, 고르기 순서, 상세 병합."""
+
+from gov_data.core import normalize as n
+from gov_data.core.adapter import NormalizedProgram
+from gov_data.core.pipeline import _pick_order, clean_guide, diff_normalized, is_official_url
+from gov_data.sources.gov24 import Gov24
+
+
+def test_diff_ignores_whitespace_and_reports_changed_fields():
+    old = {"benefit_raw": "월 30만 원", "target_raw": "만 19세  이상", "deadline_text": "상시"}
+    new = {"benefit_raw": "월 35만 원", "target_raw": "만 19세 이상", "deadline_text": "상시"}
+    assert diff_normalized(old, new) == [{"field": "amount", "before": "월 30만 원", "after": "월 35만 원"}]
+
+
+def test_examples_and_sources():
+    g, errs = clean_guide(
+        {
+            "examples": [
+                {
+                    "case": "만 30세, 중증, 혼자 살고 소득인정액 90만 원",
+                    "eligible": True,
+                    "reason": "기준 140만 원 안이에요.",
+                },
+                {"case": "경증으로 등록", "eligible": "no", "reason": "x"},
+            ],
+            "sources": [
+                {"label": "장애인연금법", "url": "https://www.law.go.kr/법령/장애인연금법"},
+                {"label": "블로그", "url": "https://blog.example.com/a"},
+            ],
+        }
+    )
+    assert g["examples"][0]["eligible"] is True and len(g["examples"]) == 1
+    assert g["sources"] == [{"label": "장애인연금법", "url": "https://www.law.go.kr/법령/장애인연금법"}]
+    assert any("examples[1]" in e for e in errs) and any("sources[1]" in e for e in errs)
+
+
+def test_official_url():
+    assert is_official_url("https://www.bokjiro.go.kr/x")
+    assert is_official_url("https://www.nhis.or.kr")
+    assert not is_official_url("http://www.law.go.kr")
+    assert not is_official_url("https://go.kr.evil.com/")
+
+
+def test_pick_order_gov24_by_views_and_local_spreads_regions():
+    rows = [{"raw": {"조회수": "10"}, "source_id": "a"}, {"raw": {"조회수": "550615"}, "source_id": "b"}]
+    assert [r["source_id"] for r in _pick_order("gov24", rows)] == ["b", "a"]
+    local = [
+        {"source_id": "1", "item_date": "2026-11-05", "normalized": {"region": "경남"}},
+        {"source_id": "2", "item_date": "2026-11-04", "normalized": {"region": "경남"}},
+        {"source_id": "3", "item_date": "2026-11-03", "normalized": {"region": "부산"}},
+    ]
+    assert [r["source_id"] for r in _pick_order("bokjiro_local", local)] == ["1", "3", "2"]
+
+
+def test_gov24_views_not_part_of_content_hash():
+    ad = Gov24()
+    a = {"서비스ID": "1", "서비스명": "장애인연금", "조회수": "100"}
+    b = {**a, "조회수": "200"}
+    assert n.content_hash(ad.content_key(a)) == n.content_hash(ad.content_key(b))
+    assert ad.supports_detail()
+
+
+def test_gov24_merge_detail_fills_documents_and_apply():
+    p = NormalizedProgram(source="gov24", source_id="1", name="장애인연금", url="", apply_raw="방문신청")
+    d = {
+        "detail": {
+            "구비서류": "신분증, 통장 사본",
+            "신청방법": "주민센터 방문 또는 복지로 온라인 신청",
+            "접수기관명": "주민센터",
+            "온라인신청사이트URL": "https://www.bokjiro.go.kr",
+            "법령": "장애인연금법",
+        },
+        "conditions": {},
+    }
+    p = Gov24().merge_detail(p, d)
+    assert p.documents_raw == "구비서류: 신분증, 통장 사본"
+    assert p.apply_raw.startswith("주민센터 방문 또는") and p.extra["apply_url"] == "https://www.bokjiro.go.kr"
+    assert p.extra["laws"] == ["장애인연금법"]
+
+
+def test_bokjiro_extras_collects_laws_forms_homepages():
+    extra: dict = {}
+    n.bokjiro_extras(
+        {
+            "baslawList": [{"servSeDetailNm": "장애인복지법", "servSeDetailLink": ""}],
+            "basfrmList": {"wlfareInfoReldNm": "신청서", "wlfareInfoReldCn": "https://example.go.kr/f.hwp"},
+            "inqplHmpgReldList": "모양이 다름",
+        },
+        extra,
+    )
+    assert extra == {"laws": ["장애인복지법"], "forms": ["신청서 https://example.go.kr/f.hwp"]}
+
+
+def test_reviews():
+    g, errs = clean_guide(
+        {
+            "reviews": [
+                {
+                    "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+                    "site": "네이버 블로그",
+                    "url": "https://blog.naver.com/a/1",
+                    "date": "2026-09-14",
+                },
+                {"summary": "단축 링크", "site": "x", "url": "https://bit.ly/x", "date": "2026-09"},
+                {"summary": "날짜 없음", "site": "x", "url": "https://a.tistory.com/1"},
+            ]
+        }
+    )
+    assert g["reviews"] == [
+        {
+            "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+            "site": "네이버 블로그",
+            "url": "https://blog.naver.com/a/1",
+            "date": "2026-09",
+        }
+    ]
+    assert any("reviews[1].url" in e for e in errs) and any("reviews[2].date" in e for e in errs)
+
+
+def test_pick_recruit_unknown_only_for_bokjiro_local():
+    from gov_data.core.pipeline import PICK_RECRUIT, PICK_RECRUIT_WITH_UNKNOWN
+
+    assert "unknown" not in PICK_RECRUIT
+    assert PICK_RECRUIT_WITH_UNKNOWN == {"bokjiro_local"}
+
+
+def test_angle_bracket_in_text_is_allowed_but_tags_are_not():
+    g, errs = clean_guide({"mistakes": ["소득인정액 < 140만 원이어야 해요.", "<b>굵게</b>"]})
+    assert g["mistakes"] == ["소득인정액 < 140만 원이어야 해요."]
+    assert any("HTML" in e for e in errs)
+
+
+def test_gov24_conditions_appended_to_criteria():
+    p = NormalizedProgram(source="gov24", source_id="1", name="x", url="", criteria_raw="기준 A")
+    p = Gov24().merge_detail(
+        p, {"detail": {}, "conditions": {"서비스ID": "1", "연령시작": "18", "장애여부": "Y", "소득구간": ""}}
+    )
+    assert p.extra["conditions"] == ["연령시작: 18", "장애여부: Y"]
+    assert p.criteria_raw.startswith("기준 A\n지원조건: 연령시작: 18")
+
+
+def test_program_row_carries_views():
+    from gov_data.core.pipeline import _program_row
+
+    row = _program_row(
+        {"name": "n", "source": "gov24", "source_id": "1", "extra": {"views": 550615}},
+        {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"},
+    )
+    assert row["views"] == 550615
+
+
+def test_refined_rules_validator():
+    from gov_data.core.pipeline import check_refined_rules
+
+    ok = {
+        "summary": "0~1세 아이를 키우면 매달 부모급여를 받아요.",
+        "target": "- 0~1세",
+        "amount": "월 100만 원",
+        "apply_method": "1. 복지로",
+        "deadline": "상시",
+        "content_html": '<h3>이만큼 받아요</h3><ul><li>월 100만 원</li></ul><p class="source-link"><a href="https://x.go.kr">원문</a></p>',
+    }
+    assert check_refined_rules(ok) == []
+    bad = {**ok, "summary": "가" * 71, "amount": "**월 100만 원**", "content_html": "<div onclick=x>월</div>"}
+    errs = check_refined_rules(bad)
+    assert any("70자" in e for e in errs) and any("amount" in e for e in errs)
+    assert (
+        any("허용 태그 밖" in e for e in errs)
+        and any("원문 링크" in e for e in errs)
+        and any("스크립트" in e for e in errs)
+    )
+
+
+def test_record_changes_uses_prev_normalized(monkeypatch):
+    from gov_data.core import pipeline, store
+
+    captured = []
+    monkeypatch.setattr(store, "changes_insert", lambda rows: captured.extend(rows))
+    n_rows = pipeline._record_changes("p1", {"benefit_raw": "월 30만 원"}, {"benefit_raw": "월 35만 원"})
+    assert n_rows == 1 and captured[0] == {
+        "program_id": "p1",
+        "field": "amount",
+        "before": "월 30만 원",
+        "after": "월 35만 원",
+    }
+    assert pipeline._record_changes("p1", None, {"benefit_raw": "x"}) == 0
+
+
+def test_validate_cli_items():
+    from gov_data.validate_cli import validate_items
+
+    good = {
+        "source": "gov24",
+        "source_id": "1",
+        "summary": "18세 이상 중증장애인이라면 매달 장애인연금을 받을 수 있어요.",
+        "target": "- 18세 이상 등록 중증장애인",
+        "amount": "기초급여 월 349,700원",
+        "apply_method": "1. 주민센터에 가서 신청하면 돼요.",
+        "deadline": "상시",
+        "category": "기타복지",
+        "content_html": '<h3>이만큼 받아요</h3><ul><li>월 349,700원</li></ul><p class="source-link"><a href="https://www.gov.kr/x">정부 사이트 원문 보기</a></p>',
+        "guide": {"checklist": ["만 18세 이상인가요?"]},
+    }
+    bad = {**good, "source_id": "2", "summary": "**굵게**"}
+    r = validate_items([good, bad])
+    assert r["ok"] == ["1"] and r["clean"]["1"]["guide"] == {"checklist": ["만 18세 이상인가요?"]}
+    assert r["errors"][0]["source_id"] == "2" and "summary" in r["errors"][0]["error"]
