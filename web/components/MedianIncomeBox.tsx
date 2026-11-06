@@ -19,7 +19,8 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
         공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {MEDIAN_YEAR}년 고시 금액으로 바꾼 월 소득 기준이에요.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[320px] text-right text-[13px]">
+        {/* 비율이 하나면 휴대폰 폭에 맞추고, 여러 개일 때만 가로 스크롤 */}
+        <table className="w-full whitespace-nowrap text-right text-[13px]" style={{ minWidth: 60 + 110 * percents.length }}>
           <thead>
             <tr className="text-[var(--text-subtle)]">
               <th className="py-1.5 text-left font-semibold">가구원</th>

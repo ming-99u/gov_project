@@ -77,10 +77,25 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
 
 
 @mcp.tool()
+def staging_pick(
+    per_source: int = 5, source: str | None = None, dry_run: bool = False, include_rules: bool = True
+) -> dict:
+    """품질 시험·개발용: 출처마다 per_source 건(기본 5, 최대 10)을 골라 상세로 원문을 보강하고 2차 가공 대상으로 만든다.
+    고르는 기준 — 정부24: 모집중·상시 중 조회수 순 / 복지로: 최근 수정 순(지자체는 다른 시도 먼저) /
+    K-Startup: 마감이 넉넉한 순 / 온통청년: 최근 순. 결과 items 를 rules 대로 가공해 staging_save_refined 로 저장.
+    dry_run=True 면 API 호출·저장 없이 고를 후보만 보여 준다. source 로 출처를 좁힐 수 있다(쉼표로 여러 개)."""
+    result = pipeline.staging_pick(per_source, source, dry_run)
+    if not dry_run:
+        rules = r.load_rules()
+        result["rules"] = rules if include_rules else {k: v for k, v in rules.items() if k != "text"}
+    return result
+
+
+@mcp.tool()
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
-    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq, 규칙 6항. 원문에 근거가 있는 칸만)."""
+    guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만)."""
     return pipeline.staging_save_refined(items)
 
 
@@ -109,6 +124,8 @@ def refine_spec() -> dict:
             "mistakes": "문자열 최대 5개, 각 250자",
             "compare": "[{name ≤60, diff ≤300, slug?}] 최대 4개",
             "faq": "[{q ≤120, a ≤600}] 최대 10개",
+            "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
+            "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
         },
         "categories": list(n.CATEGORIES),
         "rules": r.load_rules(),

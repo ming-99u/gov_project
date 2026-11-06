@@ -1,0 +1,87 @@
+"""콘텐츠 보강 파이프라인 (네트워크 없이): 변경 이력, 해설 사례·출처, 고르기 순서, 상세 병합."""
+
+from gov_data.core import normalize as n
+from gov_data.core.adapter import NormalizedProgram
+from gov_data.core.pipeline import _pick_order, clean_guide, diff_normalized, is_official_url
+from gov_data.sources.gov24 import Gov24
+
+
+def test_diff_ignores_whitespace_and_reports_changed_fields():
+    old = {"benefit_raw": "월 30만 원", "target_raw": "만 19세  이상", "deadline_text": "상시"}
+    new = {"benefit_raw": "월 35만 원", "target_raw": "만 19세 이상", "deadline_text": "상시"}
+    assert diff_normalized(old, new) == [{"field": "amount", "before": "월 30만 원", "after": "월 35만 원"}]
+
+
+def test_examples_and_sources():
+    g, errs = clean_guide(
+        {
+            "examples": [
+                {"case": "만 30세, 중증, 혼자 살고 소득인정액 90만 원", "eligible": True, "reason": "기준 140만 원 안이에요."},
+                {"case": "경증으로 등록", "eligible": "no", "reason": "x"},
+            ],
+            "sources": [
+                {"label": "장애인연금법", "url": "https://www.law.go.kr/법령/장애인연금법"},
+                {"label": "블로그", "url": "https://blog.example.com/a"},
+            ],
+        }
+    )
+    assert g["examples"][0]["eligible"] is True and len(g["examples"]) == 1
+    assert g["sources"] == [{"label": "장애인연금법", "url": "https://www.law.go.kr/법령/장애인연금법"}]
+    assert any("examples[1]" in e for e in errs) and any("sources[1]" in e for e in errs)
+
+
+def test_official_url():
+    assert is_official_url("https://www.bokjiro.go.kr/x")
+    assert is_official_url("https://www.nhis.or.kr")
+    assert not is_official_url("http://www.law.go.kr")
+    assert not is_official_url("https://go.kr.evil.com/")
+
+
+def test_pick_order_gov24_by_views_and_local_spreads_regions():
+    rows = [{"raw": {"조회수": "10"}, "source_id": "a"}, {"raw": {"조회수": "550615"}, "source_id": "b"}]
+    assert [r["source_id"] for r in _pick_order("gov24", rows)] == ["b", "a"]
+    local = [
+        {"source_id": "1", "item_date": "2026-11-05", "normalized": {"region": "경남"}},
+        {"source_id": "2", "item_date": "2026-11-04", "normalized": {"region": "경남"}},
+        {"source_id": "3", "item_date": "2026-11-03", "normalized": {"region": "부산"}},
+    ]
+    assert [r["source_id"] for r in _pick_order("bokjiro_local", local)] == ["1", "3", "2"]
+
+
+def test_gov24_views_not_part_of_content_hash():
+    ad = Gov24()
+    a = {"서비스ID": "1", "서비스명": "장애인연금", "조회수": "100"}
+    b = {**a, "조회수": "200"}
+    assert n.content_hash(ad.content_key(a)) == n.content_hash(ad.content_key(b))
+    assert ad.supports_detail()
+
+
+def test_gov24_merge_detail_fills_documents_and_apply():
+    p = NormalizedProgram(source="gov24", source_id="1", name="장애인연금", url="", apply_raw="방문신청")
+    d = {
+        "detail": {
+            "구비서류": "신분증, 통장 사본",
+            "신청방법": "주민센터 방문 또는 복지로 온라인 신청",
+            "접수기관명": "주민센터",
+            "온라인신청사이트URL": "https://www.bokjiro.go.kr",
+            "법령": "장애인연금법",
+        },
+        "conditions": {},
+    }
+    p = Gov24().merge_detail(p, d)
+    assert p.documents_raw == "구비서류: 신분증, 통장 사본"
+    assert p.apply_raw.startswith("주민센터 방문 또는") and p.extra["apply_url"] == "https://www.bokjiro.go.kr"
+    assert p.extra["laws"] == ["장애인연금법"]
+
+
+def test_bokjiro_extras_collects_laws_forms_homepages():
+    extra: dict = {}
+    n.bokjiro_extras(
+        {
+            "baslawList": [{"servSeDetailNm": "장애인복지법", "servSeDetailLink": ""}],
+            "basfrmList": {"wlfareInfoReldNm": "신청서", "wlfareInfoReldCn": "https://example.go.kr/f.hwp"},
+            "inqplHmpgReldList": "모양이 다름",
+        },
+        extra,
+    )
+    assert extra == {"laws": ["장애인복지법"], "forms": ["신청서 https://example.go.kr/f.hwp"]}

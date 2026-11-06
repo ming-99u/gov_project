@@ -1,0 +1,41 @@
+/**
+ * 바뀐 내용 — 공고 원문이 바뀐 날짜와 칸. 정보가 언제 기준인지 보여 줘 신뢰를 높인다.
+ */
+import type { ProgramChange } from "@/lib/db";
+import { plainText } from "@/lib/site";
+
+const LABEL: Record<string, string> = {
+  amount: "지원 내용",
+  target: "지원 대상·기준",
+  deadline: "신청 기간",
+  apply_method: "신청 방법",
+};
+
+const clip = (s: string | null) => {
+  const t = plainText(s);
+  return t.length > 180 ? `${t.slice(0, 180)}…` : t || "(없음)";
+};
+
+export default function ProgramChanges({ changes }: { changes: ProgramChange[] }) {
+  if (!changes.length) return null;
+  return (
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm" aria-labelledby="changes">
+      <h2 id="changes" className="mb-3 text-base font-semibold text-[var(--text)]">공고에서 바뀐 내용</h2>
+      <ul className="space-y-2.5">
+        {changes.map((c, i) => (
+          <li key={i} className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3 text-sm">
+            <p className="font-medium text-[var(--text)]">
+              {c.changed_at.slice(0, 10)} · {LABEL[c.field] ?? c.field}
+            </p>
+            <details className="mt-1">
+              <summary className="cursor-pointer text-[13px] text-[var(--text-muted)]">바뀐 내용 보기</summary>
+              <p className="mt-1.5 text-[13px] text-[var(--text-subtle)] line-through">{clip(c.before)}</p>
+              <p className="mt-1 text-[13px] text-[var(--text)]">{clip(c.after)}</p>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-[var(--text-subtle)]">정부 원문이 바뀌면 자동으로 기록해요. 아래 설명은 바뀐 원문 기준으로 다시 정리해요.</p>
+    </section>
+  );
+}

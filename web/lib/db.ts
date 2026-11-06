@@ -685,3 +685,24 @@ export async function listLatestAndClosing(days = 7): Promise<{ fresh: ProgramRe
     .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
   return { fresh, closing };
 }
+
+// ── 변경 이력 (gov-data publish/collect 가 기록) ─────────────────
+
+export interface ProgramChange {
+  field: string;
+  before: string | null;
+  after: string | null;
+  changed_at: string;
+}
+
+/** 공개 중인 사업의 원문 변경 이력 — 최근 순 */
+export async function listProgramChanges(programId: string, limit = 5): Promise<ProgramChange[]> {
+  const { data, error } = await publicDb()
+    .from("program_changes")
+    .select("field,before,after,changed_at")
+    .eq("program_id", programId)
+    .order("changed_at", { ascending: false })
+    .limit(limit);
+  if (error) return [];
+  return (data ?? []) as ProgramChange[];
+}

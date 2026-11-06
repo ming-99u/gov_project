@@ -37,6 +37,7 @@ class NormalizedProgram:
     benefit_raw: str = ""  # 지원내용·금액
     apply_raw: str = ""  # 신청방법
     deadline_text: str = ""  # 신청기간 원문
+    documents_raw: str = ""  # 구비서류 원문 (정부24 상세 등)
     application_start: date | None = None
     application_end: date | None = None
     recruit_status: str = "unknown"  # open | always | upcoming | closed | unknown
@@ -68,6 +69,8 @@ class SourceAdapter:
     # 목록이 '수정일/등록일 내림차순'이면 True → since 보다 오래된 항목이 나오면 페이지 넘김 중단
     sorted_desc: ClassVar[bool] = False
     has_detail: ClassVar[bool] = False
+    # 내용 변경 판단(content_hash)에서 뺄 목록 키 — 조회수처럼 매일 바뀌는 값
+    volatile_keys: ClassVar[tuple[str, ...]] = ()
     notes: ClassVar[str] = ""
 
     # ── 출처별 구현 ──────────────────────────────
@@ -86,6 +89,14 @@ class SourceAdapter:
 
     def fetch_detail(self, source_id: str) -> dict | None:
         return None
+
+    def supports_detail(self) -> bool:
+        """상세 조회를 구현한 출처인지 (collect 가 자동으로 부르는 has_detail 과 별개 — staging_pick 이 보강할 때 쓴다)."""
+        return type(self).fetch_detail is not SourceAdapter.fetch_detail
+
+    def content_key(self, item: dict) -> dict:
+        """내용 변경 판단용 — 매일 바뀌는 키는 뺀다."""
+        return {k: v for k, v in item.items() if k not in self.volatile_keys}
 
     def merge_detail(self, prog: NormalizedProgram, detail: dict) -> NormalizedProgram:
         return prog

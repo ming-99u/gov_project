@@ -1,6 +1,6 @@
 ---
 name: gov-refine
-description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
+description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필"), 출처별 몇 건만 골라 리필("출처별 5건씩")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
 ---
 
 # gov-refine — 2차 가공
@@ -17,6 +17,11 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
    원문 근거가 충분하면 규칙 6항의 `guide`(상세 해설)도 함께 넣는다. 근거 없는 칸은 빼는 게 원칙.
    이미 공개된 사업의 해설 채우기 요청("해설 채워줘", "guide 백필")은 `guide_next(limit=10)` → 규칙 6항대로 작성 → `guide_save(items=[{id, guide}])`.
 3. `remaining_including_these` 가 0 이 될 때까지, 또는 사용자가 정한 건수만큼 반복한다.
+
+**출처마다 몇 건만 골라 가공** ("출처별 5건씩 리필해줘", "품질 시험용으로 몇 개만"):
+`staging_pick(per_source=5)` 로 고르면(정부24 조회수 순 등) 상세조회로 원문이 보강된 items 와 rules 가 함께 온다.
+먼저 `dry_run=True` 로 후보를 보여 주고, 진행하면 각 건을 규칙대로 정리해 `staging_save_refined` 로 저장한다.
+원문 밖 정보 보강은 사용자가 "보강해서" 라고 요청했을 때만 규칙 7항대로 (공식 출처 URL 필수).
 4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
 
 `staging_next` 가 규칙 파일 오류(파일 없음 등)를 내면 가공하지 말고 오류 내용을 사용자에게 알린다.

@@ -5,7 +5,7 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramBySlug, listRelatedPrograms } from "@/lib/db";
+import { findPostBySlug, findProgramBySlug, listRelatedPrograms, listProgramChanges } from "@/lib/db";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { programDescription, programTitle } from "@/lib/seo";
@@ -14,6 +14,7 @@ import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSecti
 import AlertCta from "@/components/AlertCta";
 import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
+import ProgramChanges from "@/components/ProgramChanges";
 import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
@@ -262,7 +263,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
-  const relatedPrograms = await listRelatedPrograms(post.카테고리, post.슬러그, 4);
+  const [relatedPrograms, changes] = await Promise.all([
+    listRelatedPrograms(post.카테고리, post.슬러그, 4),
+    post.id ? listProgramChanges(post.id, 5) : Promise.resolve([]),
+  ]);
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
   // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
@@ -406,6 +410,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
 
             <GlossaryBox terms={terms} color={color} />
+
+            <ProgramChanges changes={changes} />
 
             {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
             <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">

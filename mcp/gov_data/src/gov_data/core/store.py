@@ -52,7 +52,7 @@ def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
             _c().get(
                 "/program_staging",
                 params={
-                    "select": "source_id,content_hash,stage",
+                    "select": "source_id,content_hash,stage,normalized",
                     "source": f"eq.{source}",
                     "source_id": _in(chunk),
                 },
@@ -163,6 +163,22 @@ def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
         )
         out.update({row["source_id"]: row.get("normalized") or {} for row in r.json()})
     return out
+
+
+def changes_insert(rows: list[dict]) -> None:
+    _check(_c().post("/program_changes", headers={"Prefer": "return=minimal"}, json=rows))
+
+
+def staging_candidates(source: str, stages: list[str], recruit: list[str], limit: int = 3000) -> list[dict]:
+    """staging_pick 후보 — 아직 가공 안 한 단계의 행 (목록 원본·정규화 결과 포함)."""
+    params = {
+        "select": "source,source_id,stage,recruit_status,item_date,normalized,raw",
+        "source": f"eq.{source}",
+        "stage": _in(stages),
+        "recruit_status": _in(recruit),
+        "limit": str(limit),
+    }
+    return _check(_c().get("/program_staging", params=params)).json()
 
 
 def programs_insert(rows: list[dict]) -> None:
