@@ -147,6 +147,11 @@ export default function RootLayout({
                         이번 주 새 지원·마감 임박
                       </Link>
                     </li>
+                    <li>
+                      <Link href="/glossary" className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors">
+                        복지 용어 사전
+                      </Link>
+                    </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
                         <Link

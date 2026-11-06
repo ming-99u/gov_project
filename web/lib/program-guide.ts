@@ -18,6 +18,22 @@ export interface ProgramGuide {
   /** 유사 제도 비교 */
   compare?: { name: string; diff: string; slug?: string }[];
   faq?: { q: string; a: string }[];
+  /** 사례 — 원문 조건을 가상의 사람에게 적용한 결과 (대상 2 + 비대상 1 권장) */
+  examples?: { case: string; eligible: boolean; reason: string }[];
+  /** 원문 밖 사실을 보강할 때 단 공식 출처 */
+  sources?: { label: string; url: string }[];
+}
+
+/** 공식 출처로 인정하는 도메인 — 블로그·뉴스 요약은 받지 않는다 (docs/content-quality.md 4항) */
+const OFFICIAL_HOST = /(^|\.)(go\.kr|or\.kr|law\.go\.kr|bokjiro\.go\.kr|gov\.kr|work24\.go\.kr|k-startup\.go\.kr|youthcenter\.go\.kr|nhis\.or\.kr|nps\.or\.kr|kosaf\.go\.kr)$/;
+
+export function isOfficialUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && OFFICIAL_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 const str = (v: unknown, max: number): string | undefined => {
@@ -65,6 +81,30 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 10)
     : [];
 
+  const examples = Array.isArray(g.examples)
+    ? g.examples
+        .map((e) => {
+          const o = (e ?? {}) as Record<string, unknown>;
+          const c = str(o.case, 150);
+          const reason = str(o.reason, 200);
+          return c && reason && typeof o.eligible === "boolean" ? { case: c, eligible: o.eligible, reason } : null;
+        })
+        .filter((e): e is NonNullable<typeof e> => !!e)
+        .slice(0, 4)
+    : [];
+
+  const sources = Array.isArray(g.sources)
+    ? g.sources
+        .map((x) => {
+          const o = (x ?? {}) as Record<string, unknown>;
+          const label = str(o.label, 60);
+          const url = typeof o.url === "string" ? o.url.trim() : "";
+          return label && isOfficialUrl(url) ? { label, url } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => !!x)
+        .slice(0, 6)
+    : [];
+
   const guide: ProgramGuide = {
     ...(hasQuick ? { quick } : {}),
     checklist: list(g.checklist, 8, 150),
@@ -72,6 +112,8 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     mistakes: list(g.mistakes, 5, 250),
     ...(compare.length ? { compare } : {}),
     ...(faq.length ? { faq } : {}),
+    ...(examples.length ? { examples } : {}),
+    ...(sources.length ? { sources } : {}),
   };
   const filled = Object.values(guide).some((v) => v !== undefined);
   return filled ? guide : null;

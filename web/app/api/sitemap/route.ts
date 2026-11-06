@@ -37,6 +37,7 @@ export async function GET() {
     { url: SITE_URL, priority: "1.0", changefreq: "daily" },
     { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly" },
     { url: `${SITE_URL}/latest`, priority: "0.7", changefreq: "daily" },
+    { url: `${SITE_URL}/glossary`, priority: "0.5", changefreq: "monthly" },
     // 계산기 각각 — "실업급여 계산기 2026" 같은 검색어의 입구
     ...CALCULATOR_SLUGS.map((slug) => ({ url: `${SITE_URL}/calculator/${slug}`, priority: "0.8", changefreq: "monthly" })),
     // 소개·문의·약관·개인정보처리방침 — 운영 주체를 확인할 수 있게

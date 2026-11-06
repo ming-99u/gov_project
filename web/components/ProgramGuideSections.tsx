@@ -58,6 +58,30 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
         </section>
       )}
 
+      {guide.examples && (
+        <section className={card}>
+          <Heading color={color}>이런 분은 받을 수 있어요 · 없어요</Heading>
+          <ul className="space-y-2.5">
+            {guide.examples.map((e) => (
+              <li key={e.case} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3">
+                <span
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    e.eligible ? "bg-[var(--accent-soft)] text-[var(--accent-dark)]" : "bg-[var(--danger-soft)] text-[var(--danger)]"
+                  }`}
+                >
+                  {e.eligible ? "대상" : "대상 아님"}
+                </span>
+                <div className="text-sm leading-relaxed">
+                  <p className="font-medium text-[var(--text)]">{e.case}</p>
+                  <p className="mt-0.5 text-[var(--text-muted)]">{e.reason}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-[var(--text-subtle)]">공고의 조건을 예시에 적용해 본 결과예요. 실제 판단은 담당 기관 심사로 정해져요.</p>
+        </section>
+      )}
+
       {guide.documents && (
         <section className={card}>
           <Heading color={color}>준비할 서류</Heading>
@@ -114,6 +138,21 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
               </details>
             ))}
           </div>
+        </section>
+      )}
+      {guide.sources && (
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5">
+          <h2 className="mb-2 text-sm font-semibold text-[var(--text)]">참고한 공식 자료</h2>
+          <ul className="space-y-1 text-[13px]">
+            {guide.sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-dark)] underline underline-offset-2">
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11.5px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
         </section>
       )}
     </>

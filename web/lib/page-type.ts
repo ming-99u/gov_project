@@ -10,6 +10,7 @@ export type PageType =
   | "region"
   | "sigungu"
   | "latest"
+  | "glossary"
   | "trust"
   | "account"
   | "other";
@@ -22,6 +23,7 @@ export function pageType(pathname: string): PageType {
   if (/^\/region\/[^/]+\/[^/]+/.test(pathname)) return "sigungu";
   if (pathname.startsWith("/region/")) return "region";
   if (pathname === "/latest") return "latest";
+  if (pathname === "/glossary") return "glossary";
   if (["/about", "/contact", "/terms", "/privacy"].includes(pathname)) return "trust";
   if (/^\/(me|mypage|auth|ask)(\/|$)/.test(pathname)) return "account";
   return "other";

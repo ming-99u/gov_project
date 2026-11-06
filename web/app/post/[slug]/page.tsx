@@ -12,6 +12,10 @@ import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
 import AlertCta from "@/components/AlertCta";
+import MedianIncomeBox from "@/components/MedianIncomeBox";
+import GlossaryBox from "@/components/GlossaryBox";
+import { extractMedianPercents } from "@/lib/median-threshold";
+import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
@@ -261,6 +265,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const relatedPrograms = await listRelatedPrograms(post.카테고리, post.슬러그, 4);
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
+  // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
+  const medianPercents = extractMedianPercents(post.지원대상, post.요약, post.본문_HTML);
+  const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
   const region = [post.시도, post.시군구].filter(Boolean).join(" ");
   const deadline = post.마감일 && post.마감일 !== "상시" ? plainText(post.마감일) : "상시 신청 가능";
   const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML) : ["", ""];
@@ -394,7 +401,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </div>
             )}
 
+            <MedianIncomeBox percents={medianPercents} color={color} />
+
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+
+            <GlossaryBox terms={terms} color={color} />
 
             {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
             <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
