@@ -122,3 +122,28 @@ def test_pick_recruit_unknown_only_for_bokjiro_local():
 
     assert "unknown" not in PICK_RECRUIT
     assert PICK_RECRUIT_WITH_UNKNOWN == {"bokjiro_local"}
+
+
+def test_angle_bracket_in_text_is_allowed_but_tags_are_not():
+    g, errs = clean_guide({"mistakes": ["소득인정액 < 140만 원이어야 해요.", "<b>굵게</b>"]})
+    assert g["mistakes"] == ["소득인정액 < 140만 원이어야 해요."]
+    assert any("HTML" in e for e in errs)
+
+
+def test_gov24_conditions_appended_to_criteria():
+    p = NormalizedProgram(source="gov24", source_id="1", name="x", url="", criteria_raw="기준 A")
+    p = Gov24().merge_detail(
+        p, {"detail": {}, "conditions": {"서비스ID": "1", "연령시작": "18", "장애여부": "Y", "소득구간": ""}}
+    )
+    assert p.extra["conditions"] == ["연령시작: 18", "장애여부: Y"]
+    assert p.criteria_raw.startswith("기준 A\n지원조건: 연령시작: 18")
+
+
+def test_program_row_carries_views():
+    from gov_data.core.pipeline import _program_row
+
+    row = _program_row(
+        {"name": "n", "source": "gov24", "source_id": "1", "extra": {"views": 550615}},
+        {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"},
+    )
+    assert row["views"] == 550615

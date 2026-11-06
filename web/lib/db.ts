@@ -209,6 +209,48 @@ export async function findProgramBySlug(slug: string): Promise<ProgramRow | null
   return (data as ProgramRow | null) ?? null;
 }
 
+// ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
+
+const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,created_at`;
+type HubRow = ProgramRow & { application_end?: string | null; created_at?: string | null };
+
+/** 마감이 가까운 순 — 날짜가 있는 사업 먼저, 상시·날짜 없음은 뒤로 */
+function byDeadline(rows: HubRow[]): HubRow[] {
+  const end = (r: HubRow) => deadlineEnd(r.application_end, r.deadline) ?? "9999-12-31";
+  return [...rows].sort((a, b) => end(a).localeCompare(end(b)));
+}
+
+
+/**
+ * 같은 지역의 다른 지원 — 시군구가 있으면 그 시군구(및 시도 전체), 없으면 시도. 마감 가까운 순, 마감 지난 것 제외.
+ * 전국 사업은 호출하지 않는다 (의미 없음).
+ */
+export async function listSameRegionPrograms(
+  region: string,
+  district: string | null | undefined,
+  excludeSlug: string,
+  limit = 4
+): Promise<ProgramRecord[]> {
+  const sido = normalizeSido(region);
+  if (!sido || sido === "전국") return [];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("region", SIDO_ALIASES[sido] ?? [sido])
+    .neq("slug", excludeSlug)
+    .in("status", VISIBLE_STATUS)
+    .limit(500);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as HubRow[];
+  const open = byDeadline(rows).filter((r) => {
+    const end = deadlineEnd(r.application_end, r.deadline);
+    return !end || daysUntil(end) >= 0;
+  });
+  const d = (district ?? "").trim();
+  const same = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
+  return same.slice(0, limit).map(toProgramRecord);
+}
+
 export async function listRelatedPrograms(
   category: string,
   excludeSlug: string,
@@ -600,17 +642,6 @@ export async function deleteMember(memberId: string): Promise<void> {
   if (alertErr) throw new Error(`alert_settings 삭제 실패: ${alertErr.message}`);
   const { error } = await db().from("members").delete().eq("id", memberId);
   if (error) throw new Error(`members 삭제 실패: ${error.message}`);
-}
-
-// ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
-
-const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,created_at`;
-type HubRow = ProgramRow & { application_end?: string | null; created_at?: string | null };
-
-/** 마감이 가까운 순 — 날짜가 있는 사업 먼저, 상시·날짜 없음은 뒤로 */
-function byDeadline(rows: HubRow[]): HubRow[] {
-  const end = (r: HubRow) => deadlineEnd(r.application_end, r.deadline) ?? "9999-12-31";
-  return [...rows].sort((a, b) => end(a).localeCompare(end(b)));
 }
 
 /**

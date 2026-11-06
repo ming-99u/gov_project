@@ -167,5 +167,18 @@ class Gov24(SourceAdapter):
             v = n.clean(det.get(k))
             if len(v) > len(getattr(prog, field)):
                 setattr(prog, field, v)
+        # 지원조건 응답: 필드 이름을 확인하지 못해 '값이 있는 칸'만 "이름: 값" 으로 선정기준 뒤에 붙인다
+        # (서비스ID·코드 같은 식별 칸 제외). 원본은 raw_detail 에 그대로 있으니 staging_inspect 로 보고 매핑을 다듬는다.
+        cond = d.get("conditions") or {}
+        pairs = [
+            f"{k}: {n.clean(v)}"
+            for k, v in cond.items()
+            if isinstance(v, (str, int, float))
+            and n.clean(v) not in ("", "N", "0")
+            and not re.search(r"ID|코드|일시", str(k))
+        ]
+        if pairs:
+            prog.extra["conditions"] = pairs
+            prog.criteria_raw = "\n".join(filter(None, [prog.criteria_raw, "지원조건: " + ", ".join(pairs[:40])]))
         prog.needs_detail = False
         return prog

@@ -135,6 +135,20 @@ def refine_spec() -> dict:
 
 
 @mcp.tool()
+def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
+    """filtered 로 걸러진 건을 2차 가공 대기로 되돌린다 (예: 모집중만 수집했을 때 빠진 상시 제도).
+    recruit: open(모집중·상시·기간불명, 기본) | dated | open_upcoming | all. 기본 미리보기(dry_run=True) → 확인 후 False 로 실행.
+    정부24는 조회수 높은 순으로 limit 만큼."""
+    return pipeline.staging_requeue(source, recruit, limit, dry_run)
+
+
+@mcp.tool()
+def staging_inspect(source: str, source_id: str) -> dict:
+    """한 건의 저장 상태와 출처 응답 원본(raw·raw_detail)의 키·값 앞부분. 상세 API 필드 이름을 실제 응답으로 확인할 때 쓴다."""
+    return pipeline.staging_inspect(source, source_id)
+
+
+@mcp.tool()
 def guide_next(limit: int = 10, category: str | None = None) -> dict:
     """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
     규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다."""

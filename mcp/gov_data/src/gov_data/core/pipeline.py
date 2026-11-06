@@ -41,7 +41,7 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
         if len(v) > limit:
             errs.append(f"{where} 가 {limit}자를 넘음({len(v)}자)")
             return None
-        if "<" in v or "**" in v:
+        if re.search(r"<[a-zA-Z/!]", v) or "**" in v:  # 태그만 거부 ("소득인정액 < 140만 원" 은 허용)
             errs.append(f"{where} 에 HTML·마크다운 기호 금지")
             return None
         return v
@@ -545,6 +545,8 @@ def _program_row(norm: dict, ref: dict) -> dict:
         "application_start": norm.get("application_start"),
         "application_end": norm.get("application_end"),
         "source_updated_at": norm.get("source_updated_at"),
+        # 출처 조회수 (정부24) — 리필 우선순위·'많이 찾는 지원' 정렬. 없는 출처는 NULL
+        "views": (norm.get("extra") or {}).get("views"),
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
         **({"guide": ref["guide"]} if ref.get("guide") else {}),
     }
@@ -601,7 +603,7 @@ def cleanup_expired(dry_run: bool = True) -> dict:
 # ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
 def guide_next(limit: int = 10, category: str | None = None) -> dict:
     """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
-    2차 가공이 끝난(summary 있는) 사업부터, 같은 조건이면 최근 수집 순."""
+    조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순."""
     rows = store.programs_without_guide(min(max(limit, 1), 20), category)
     by_src: dict[str, list[str]] = {}
     for r in rows:
@@ -742,3 +744,60 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
             }
         )
     return {"dry_run": dry_run, "sources": report, "count": len(items), "items": items}
+
+
+# ── 걸러진 건 되돌리기 / 원본 응답 들여다보기 ────────────────────────
+def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
+    """filtered 로 걸러진 건 중 recruit 모드에 맞는 것(기본 open = 모집중·상시·기간 불명)을 2차 가공 대기(normalized)로 되돌린다.
+    예: 신청기간 있는 것만 수집했을 때 걸러진 상시 제도 되살리기. 기본은 미리보기(dry_run=True)."""
+    if recruit not in RECRUIT_MODES:
+        raise ValueError(f"recruit 은 {list(RECRUIT_MODES)} 중 하나")
+    allowed = sorted(RECRUIT_MODES[recruit])
+    limit = max(1, min(limit, 2000))
+    names = [s.strip() for s in source.split(",")] if source else [ad.name for ad in adapters("all")]
+    report = []
+    for name in names:
+        rows = store.staging_candidates(name, ["filtered"], allowed, limit=limit)
+        rows = _pick_order(name, rows)[:limit]
+        if not dry_run:
+            for r in rows:
+                store.staging_patch(name, r["source_id"], {"stage": "normalized"})
+        report.append(
+            {
+                "source": name,
+                "count": len(rows),
+                "by_status": dict(Counter(r.get("recruit_status") for r in rows)),
+                "samples": [
+                    {"source_id": r["source_id"], "name": (r.get("normalized") or {}).get("name")} for r in rows[:5]
+                ],
+            }
+        )
+    return {"dry_run": dry_run, "recruit": recruit, "sources": report}
+
+
+def _shape(v, depth: int = 0):
+    """응답 원본의 모양 — 키와 값의 앞부분만 (전체를 토큰으로 쏟지 않게)."""
+    if isinstance(v, dict):
+        return {k: _shape(x, depth + 1) for k, x in list(v.items())[:60]}
+    if isinstance(v, list):
+        return [_shape(x, depth + 1) for x in v[:3]] + (["…"] if len(v) > 3 else [])
+    if isinstance(v, str):
+        return v if len(v) <= 120 else v[:120] + "…"
+    return v
+
+
+def staging_inspect(source: str, source_id: str) -> dict:
+    """한 건의 저장 상태 — 목록 원본(raw)·상세 응답 원본(raw_detail)의 키와 값 앞부분, 1차 가공 결과.
+    정부24 상세·지원조건처럼 필드 이름을 확인하지 못한 응답을 실제로 보고 매핑을 고칠 때 쓴다."""
+    row = store.staging_get(source, source_id)
+    if not row:
+        return {"found": False, "source": source, "source_id": source_id}
+    return {
+        "found": True,
+        "stage": row.get("stage"),
+        "recruit_status": row.get("recruit_status"),
+        "raw_keys": sorted((row.get("raw") or {}).keys()),
+        "raw_detail": _shape(row.get("raw_detail")),
+        "normalized": _shape(row.get("normalized")),
+        "refined_keys": sorted((row.get("refined") or {}).keys()),
+    }

@@ -165,9 +165,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     </section>
 
     <section className="quick-categories" aria-label="생활 상황별 지원">
-      {CATEGORY_PAGES.map((c,i) => <Link key={c.slug} href={`/category/${c.slug}`}>
-        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}</span><span className="category-arrow">↗</span>
-      </Link>)}
+      {CATEGORY_PAGES.map((c,i) => { const n = stats ? (stats.byCategory[c.category] ?? 0) : null; return <Link key={c.slug} href={`/category/${c.slug}`} className={n === 0 ? "is-empty" : undefined} aria-label={n !== null ? `${c.label} 지원사업 ${n}건` : `${c.label} 지원사업`}>
+        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span><span className="category-arrow">↗</span>
+      </Link>; })}
     </section>
 
     <section className="explore-section" id="explore">

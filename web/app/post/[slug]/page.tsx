@@ -5,7 +5,9 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramBySlug, listRelatedPrograms, listProgramChanges } from "@/lib/db";
+import { findPostBySlug, findProgramBySlug, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
+import { normalizeSido } from "@/lib/regions";
+import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { programDescription, programTitle } from "@/lib/seo";
@@ -258,10 +260,16 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
-  const [relatedPrograms, changes] = await Promise.all([
+  const [relatedPrograms, changes, sameRegion] = await Promise.all([
     listRelatedPrograms(post.카테고리, post.슬러그, 4),
     post.id ? listProgramChanges(post.id, 5) : Promise.resolve([]),
+    post.시도 ? listSameRegionPrograms(post.시도, post.시군구, post.슬러그, 4) : Promise.resolve([]),
   ]);
+  // 지역 표기 → 허브 링크 (시군구가 목록에 있으면 시군구 허브, 아니면 시도)
+  const sidoKey = post.시도 ? normalizeSido(post.시도) : null;
+  const sidoForUrl = sidoKey === "제주도" ? "제주" : sidoKey;
+  const sigunguHub = sidoKey && post.시군구 ? sigunguListFor(sidoKey).find((s) => post.시군구 === s || post.시군구?.startsWith(`${s} `) || s.startsWith(post.시군구!)) : null;
+  const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
   // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
@@ -276,6 +284,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
     { label: "신청 기간", value: deadline },
     region && { label: "지역", value: region },
     post.담당 && { label: "담당", value: post.담당 },
+    post.문의 && { label: "문의", value: plainText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
   ].filter(Boolean) as { label: string; value: string; strong?: boolean }[];
 
   return (
@@ -310,7 +319,13 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     {post.카테고리}
                   </span>
                 )}
-                {region && <span className="text-xs text-[var(--text-subtle)]">{region}</span>}
+                {region && (regionHref ? (
+                  <Link href={regionHref} className="text-xs text-[var(--text-subtle)] underline-offset-2 hover:text-[var(--accent-dark)] hover:underline">
+                    {region} 지원사업 보기 →
+                  </Link>
+                ) : (
+                  <span className="text-xs text-[var(--text-subtle)]">{region}</span>
+                ))}
               </div>
               <h1 className="text-2xl sm:text-[28px] font-bold leading-snug text-[var(--text)]" style={{ letterSpacing: "-0.02em" }}>
                 {post.제목}
@@ -456,6 +471,27 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   </div>
                 )}
               </div>
+            )}
+
+            {sameRegion.length > 0 && (
+              <section className="mt-8">
+                <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+                  {region}에서 받을 수 있는 다른 지원
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {sameRegion.map((rec) => (
+                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
+                  ))}
+                </div>
+                {regionHref && (
+                  <div className="mt-4 text-center">
+                    <Link href={regionHref} className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]">
+                      {region} 지원사업 전체 보기 →
+                    </Link>
+                  </div>
+                )}
+              </section>
             )}
 
             {relatedPrograms.length > 0 && (

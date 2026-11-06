@@ -23,6 +23,9 @@ description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓�
 먼저 `dry_run=True` 로 후보를 보여 주고, 진행하면 각 건을 규칙대로 정리해 `staging_save_refined` 로 저장한다.
 원문 밖 정보 보강은 사용자가 "보강해서" 라고 요청했을 때만 규칙 7항대로 (공식 출처 URL 필수).
 
+**걸러진 건 되살리기** ("상시 제도 되살려줘", "필터된 거 다시 넣어줘"): `staging_requeue(recruit="open", dry_run=True)` 로 건수를 보여 준 뒤,
+확인받고 `dry_run=False`. **응답 원본 확인** ("정부24 상세 필드 뭐 있어?"): `staging_inspect(source, source_id)`.
+
 **신청 후기는 기본으로 찾는다** (규칙 9항): 건마다 웹 검색으로 "{사업명} 후기"를 찾아, 직접 열어 읽은 최근 2년 이내 개인 후기 최대 3개를
 우리 말 1~2문장으로 요약해 `guide.reviews` 에 넣는다. 협찬·홍보 글 제외, 금액·자격은 후기에서 가져오지 않는다. 검색 도구가 없으면 건너뛰고 refine_notes 에 남긴다.
 4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.

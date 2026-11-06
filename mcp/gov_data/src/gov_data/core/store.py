@@ -91,6 +91,17 @@ def staging_select(
     return _check(_c().get("/program_staging", params=params)).json()
 
 
+def staging_get(source: str, source_id: str) -> dict | None:
+    r = _check(
+        _c().get(
+            "/program_staging",
+            params={"source": f"eq.{source}", "source_id": f"eq.{source_id}", "limit": "1"},
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
+
+
 def staging_patch(source: str, source_id: str, fields: dict) -> None:
     _check(
         _c().patch(
@@ -143,7 +154,8 @@ def programs_without_guide(limit: int, category: str | None = None) -> list[dict
         "select": "id,name,category,source,source_id,summary,target,amount,apply_method,deadline",
         "guide": "is.null",
         "status": "in.(published,draft)",
-        "order": "summary.nullslast,collected_at.desc",
+        # 조회수 높은 순, 조회수 없으면 최근 순 (PostgREST 의 summary.nullslast 는 요약 '가나다순'이라 뜻이 달랐다)
+        "order": "views.desc.nullslast,collected_at.desc",
         "limit": str(limit),
     }
     if category:
