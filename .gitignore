@@ -32,3 +32,6 @@ __pycache__/
 
 # 2차 가공 규칙 자동 백업
 docs/.refine-rules-backup/
+
+# 테스트 중 생긴 스크린샷 (사이트 이미지는 web/public 에 둔다)
+/web/*.png
