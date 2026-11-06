@@ -14,6 +14,7 @@ import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
 import AlertCta from "@/components/AlertCta";
+import TrackedLink from "@/components/TrackedLink";
 import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
 import ProgramChanges from "@/components/ProgramChanges";
@@ -357,6 +358,18 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
 
+            {!post.가공본문 && !post.요약 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[12.5px] text-[var(--text-muted)]">
+                <span className="font-semibold text-[var(--text)]">정부 원문 그대로 보여 드려요</span>
+                <span>쉬운 말 정리와 해설은 준비 중이에요.</span>
+                {post.공식URL && (
+                  <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="ml-auto underline underline-offset-2 text-[var(--accent-dark)]">
+                    원문 보기 ↗
+                  </a>
+                )}
+              </div>
+            )}
+
             {post.가공본문 && post.본문_HTML ? (
               <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
@@ -456,7 +469,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {post.공식URL && (
               <div className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">신청은 공식 사이트에서 할 수 있어요.</p>
-                <a
+                <TrackedLink event="official_click" params={{ slug: post.슬러그 }}
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -464,7 +477,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   style={{ backgroundColor: color }}
                 >
                   공식 사이트에서 신청하기 →
-                </a>
+                </TrackedLink>
                 {post.id && (
                   <div className="mx-auto mt-3 max-w-[280px]">
                     <BookmarkButton programId={post.id} name={post.제목} size="lg" />
@@ -544,7 +557,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </>
               )}
               {post.공식URL && (
-                <a
+                <TrackedLink event="official_click" params={{ slug: post.슬러그 }}
                   href={post.공식URL}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -552,7 +565,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   style={{ backgroundColor: color }}
                 >
                   신청하러 가기 →
-                </a>
+                </TrackedLink>
               )}
               {post.id && (
                 <div className="mt-2">

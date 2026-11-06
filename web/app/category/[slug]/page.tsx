@@ -13,6 +13,7 @@ import { LIST_AD_AFTER } from "@/lib/ad-policy";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
 import { isThinListing } from "@/lib/ad-policy";
+import { hubDescription, hubTitle } from "@/lib/seo";
 import { listProgramsByCategory } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { normalizeSido } from "@/lib/regions";
@@ -29,19 +30,20 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const page = categoryPageBySlug(params.slug);
   if (!page) return { title: "페이지를 찾을 수 없어요" };
   const url = `${SITE_URL}/category/${page.slug}`;
-  const title = `${page.label} 정부지원사업 모음`;
   // 사업이 MIN_LISTING_ITEMS 건 미만인 분야는 얇은 페이지라 검색 색인에서 뺀다 (채워지면 자동으로 다시 색인)
   // 조회 실패 때는 색인을 그대로 둔다. 본문과 같은 조회라 캐시를 같이 쓴다.
   const count = await listProgramsByCategory(page.category, 100).then((r) => r.length).catch(() => null);
   const thin = count !== null && isThinListing(count);
+  const title = hubTitle(page.label, count);
+  const description = hubDescription({ name: page.label, count, intro: page.intro });
   return {
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
-    description: page.intro,
+    description,
     keywords: page.keywords,
     openGraph: {
       title,
-      description: page.intro,
+      description,
       url,
       siteName: SITE_NAME,
       images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }],

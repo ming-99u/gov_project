@@ -147,3 +147,40 @@ def test_program_row_carries_views():
         {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"},
     )
     assert row["views"] == 550615
+
+
+def test_refined_rules_validator():
+    from gov_data.core.pipeline import check_refined_rules
+
+    ok = {
+        "summary": "0~1세 아이를 키우면 매달 부모급여를 받아요.",
+        "target": "- 0~1세",
+        "amount": "월 100만 원",
+        "apply_method": "1. 복지로",
+        "deadline": "상시",
+        "content_html": '<h3>이만큼 받아요</h3><ul><li>월 100만 원</li></ul><p class="source-link"><a href="https://x.go.kr">원문</a></p>',
+    }
+    assert check_refined_rules(ok) == []
+    bad = {**ok, "summary": "가" * 71, "amount": "**월 100만 원**", "content_html": "<div onclick=x>월</div>"}
+    errs = check_refined_rules(bad)
+    assert any("70자" in e for e in errs) and any("amount" in e for e in errs)
+    assert (
+        any("허용 태그 밖" in e for e in errs)
+        and any("원문 링크" in e for e in errs)
+        and any("스크립트" in e for e in errs)
+    )
+
+
+def test_record_changes_uses_prev_normalized(monkeypatch):
+    from gov_data.core import pipeline, store
+
+    captured = []
+    monkeypatch.setattr(store, "changes_insert", lambda rows: captured.extend(rows))
+    n_rows = pipeline._record_changes("p1", {"benefit_raw": "월 30만 원"}, {"benefit_raw": "월 35만 원"})
+    assert n_rows == 1 and captured[0] == {
+        "program_id": "p1",
+        "field": "amount",
+        "before": "월 30만 원",
+        "after": "월 35만 원",
+    }
+    assert pipeline._record_changes("p1", None, {"benefit_raw": "x"}) == 0

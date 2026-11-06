@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { adsSuppressed } from "@/lib/ad-suppress";
+import { track } from "@/lib/track";
 
 /**
  * 지면별 슬롯. 보고서에서 지면을 나눠 보려면 애드센스에서 단위를 따로 만들고 아래 ID 만 바꾸면 된다.
@@ -42,7 +43,26 @@ const SLOT_FORMAT = "auto";
 
 export default function AdSlot({ slot, className, size }: AdSlotProps) {
   const pushed = useRef(false);
+  const insRef = useRef<HTMLModElement>(null);
   const adClientId = process.env.NEXT_PUBLIC_ADSENSE_ID;
+
+  // 애드센스가 data-ad-status 를 붙이면 지면별 채움률 이벤트를 보낸다 (클릭은 iframe 밖에서 볼 수 없다)
+  useEffect(() => {
+    const el = insRef.current;
+    if (!el || !adClientId) return;
+    const report = () => {
+      const status = el.getAttribute("data-ad-status");
+      if (status === "filled" || status === "unfilled") {
+        track("ad_status", { slot, status });
+        return true;
+      }
+      return false;
+    };
+    if (report()) return;
+    const mo = new MutationObserver(() => { if (report()) mo.disconnect(); });
+    mo.observe(el, { attributes: true, attributeFilter: ["data-ad-status"] });
+    return () => mo.disconnect();
+  }, [adClientId, slot]);
 
   useEffect(() => {
     if (pushed.current || !adClientId) return;
@@ -72,6 +92,7 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
   return (
     <div className={`ad-slot overflow-hidden ${className || ""}`}>
       <ins
+        ref={insRef}
         className="adsbygoogle"
         style={style}
         data-ad-client={adClientId}

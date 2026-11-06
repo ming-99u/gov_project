@@ -45,20 +45,31 @@ def now_iso() -> str:
 
 # ── staging ─────────────────────────────────────
 def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
+    """수집 대상의 저장 상태. normalized 는 공개 중(published)인 행에만 붙여 온다 — 변경 이력 비교용이고, 전부 가져오면 응답이 너무 크다."""
     out: dict[str, dict] = {}
     for i in range(0, len(ids), 150):
         chunk = ids[i : i + 150]
         r = _check(
             _c().get(
                 "/program_staging",
-                params={
-                    "select": "source_id,content_hash,stage,normalized",
-                    "source": f"eq.{source}",
-                    "source_id": _in(chunk),
-                },
+                params={"select": "source_id,content_hash,stage", "source": f"eq.{source}", "source_id": _in(chunk)},
             )
         )
         out.update({row["source_id"]: row for row in r.json()})
+    published = [sid for sid, row in out.items() if row.get("stage") == "published"]
+    for i in range(0, len(published), 150):
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={
+                    "select": "source_id,normalized",
+                    "source": f"eq.{source}",
+                    "source_id": _in(published[i : i + 150]),
+                },
+            )
+        )
+        for row in r.json():
+            out[row["source_id"]]["normalized"] = row.get("normalized")
     return out
 
 

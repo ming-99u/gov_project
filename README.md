@@ -200,7 +200,11 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `staging_status()` | staging 출처별·단계별 건수 |
 | `staging_next(limit, source, recruit, include_rules)` | 2차 가공 대기 건 + **`rules`(규칙 본문, 호출마다 파일에서 새로 읽음)** |
 | `staging_save_refined(items)` | 2차 가공 결과 저장 (필수 필드·카테고리 검증) |
-| `publish(source, limit, dry_run)` | refined → programs upsert (신규 draft, 기존은 내용 갱신) |
+| `staging_pick(per_source, source, dry_run)` | 품질 시험용 — 출처마다 N건 골라 상세로 보강 후 가공 대상으로 (정부24 조회수 순 등) |
+| `staging_requeue(source, recruit, limit, dry_run)` | filtered 로 걸러진 건을 가공 대기로 되돌림 (예: 상시 제도) |
+| `staging_inspect(source, source_id)` | 한 건의 raw·raw_detail 키와 값 — 상세 API 필드 확인 |
+| `publish(source, limit, dry_run)` | refined → programs upsert (신규 `published`, 기존은 내용 갱신 + 변경 이력 `program_changes`) |
+| `guide_next(limit, category)` / `guide_save(items)` | 공개된 사업의 상세 해설(`programs.guide`) 채우기 — 조회수 높은 순 |
 | `cleanup_expired(dry_run)` | 신청 마감 지난 programs 정리 (기본 미리보기) |
 | `refine_spec()` | 필수 필드·허용 카테고리 + 규칙 본문 |
 | `update_refine_rules(old_str, new_str \| new_text)` | 규칙 파일 수정 (수정 전 자동 백업) |

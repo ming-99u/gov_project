@@ -72,3 +72,13 @@ const notSentence = seo.programDescription({ name: '시설 지원', category: '�
 assert.ok(!notSentence.includes('필요 경비 지원.'), notSentence);
 assert.match(notSentence, /지원 내용은 필요 경비 지원이에요\./);
 console.log('SEO sentence-heuristic checks passed');
+
+// 허브 title/description (D6) — 숫자가 들어가고 완결 문장, 길이 제한
+assert.equal(seo.hubTitle('경남', 17, 2026), '경남 지원금·지원사업 2026 — 모집 중 17건');
+assert.equal(seo.hubTitle('출산', 0, 2026), '출산 지원금·지원사업 2026');
+const hd = seo.hubDescription({ name: '경남', count: 17, byCategory: { 출산: 12, 창업: 3, 청년: 2 }, districts: 9 });
+assert.ok(hd.length >= seo.DESC_MIN && hd.length <= seo.DESC_MAX && endsSentence(hd), hd);
+assert.match(hd, /17건.*출산 12건·창업 3건·청년 2건/);
+const hd0 = seo.hubDescription({ name: '출산', count: 0, intro: '임신부터 출산 직후까지 받을 수 있는 지원을 모았어요.' });
+assert.ok(hd0.startsWith('임신부터') && hd0.length <= seo.DESC_MAX, hd0);
+console.log('Hub SEO checks passed');

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { track } from "@/lib/track";
 import { UNEMPLOYMENT, RULES_YEAR, BENEFIT_DAYS, calcUnemployment } from "@/lib/calc-rules";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다
@@ -179,7 +180,7 @@ export default function UnemploymentPage() {
           </div>
 
           <button
-            onClick={() => canCalc && setCalculated(true)}
+            onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "unemployment" }); }}
             disabled={!canCalc}
             className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
           >

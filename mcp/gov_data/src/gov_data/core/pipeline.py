@@ -16,7 +16,7 @@ RECRUIT_MODES = {
     "open_upcoming": {"open", "always", "unknown", "upcoming"},
     "all": {"open", "always", "unknown", "upcoming", "closed"},
 }
-TEXT_LIMIT = 3000
+TEXT_LIMIT = 8000  # Claude 에 넘기는 원문 칸 상한 — 정부24 선정기준이 3,000자를 넘는 경우가 있어 올렸다
 REFINED_REQUIRED = ("summary", "target", "amount", "apply_method", "deadline", "content_html")
 
 # ── 상세 해설(programs.guide) — 선택 필드. 규격: docs/refine-rules.md 6항, 웹 lib/program-guide.ts
@@ -412,9 +412,9 @@ def collect(
                             rows.append(_staging_row(p, item, h, "filtered", d, raw_detail))
                         continue
                 if old and old.get("stage") == "published" and old.get("normalized"):
+                    # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
                     changed_published.append((sid, old["normalized"]))
-                    p_json = p.to_json()
-                    res["changed_published"] += 1 if diff_normalized(old["normalized"], p_json) else 0
+                    res["changed_published"] += 1 if diff_normalized(old["normalized"], p.to_json()) else 0
                 res["changed" if old else "new"] += 1
                 res[f"status:{p.recruit_status}"] += 1
                 if len(samples) < 3:
@@ -424,7 +424,9 @@ def collect(
             if rows:
                 store.staging_upsert(rows)
             if changed_published and not dry_run:
-                _record_changes(ad.name, changed_published, {r["source_id"]: r["normalized"] for r in rows})
+                # 이전 원문을 보관해 두고, publish 때 새 원문과 비교해 이력을 남긴다
+                for sid, prev in changed_published:
+                    store.staging_patch(ad.name, sid, {"prev_normalized": prev})
             if not dry_run and until_d is None:
                 store.sync_set(
                     ad.name, {"last_success": store.now_iso(), "last_since": entry["since"], "last_error": None}
@@ -446,18 +448,14 @@ def collect(
     return report
 
 
-def _record_changes(source: str, olds: list[tuple[str, dict]], news: dict[str, dict]) -> None:
-    """공개 중인 사업의 원문이 바뀌면 program_changes 에 남긴다 (상세 페이지 '바뀐 내용')."""
-    programs = store.programs_existing(source, [sid for sid, _ in olds])
-    rows = []
-    for sid, old in olds:
-        prog = programs.get(sid)
-        new = news.get(sid)
-        if not prog or not new:
-            continue
-        rows += [{"program_id": prog["id"], **c} for c in diff_normalized(old, new)]
+def _record_changes(program_id: str, prev: dict | None, now: dict) -> int:
+    """publish 가 공개 중인 사업의 본문을 갱신할 때, 보관해 둔 이전 원문과 비교해 program_changes 에 남긴다."""
+    if not prev:
+        return 0
+    rows = [{"program_id": program_id, **c} for c in diff_normalized(prev, now)]
     if rows:
         store.changes_insert(rows)
+    return len(rows)
 
 
 def staging_status() -> dict:
@@ -475,6 +473,15 @@ def _trim(v):
     return v
 
 
+def _item_for_refine(p: dict) -> dict:
+    """가공용 항목 — 긴 칸은 자르고, 잘린 칸 이름을 truncated 로 알려 준다 (가공자가 refine_notes 에 남기게)."""
+    item = {k: _trim(v) for k, v in p.items() if k != "needs_detail"}
+    cut = [k for k, v in p.items() if isinstance(v, str) and len(v) > TEXT_LIMIT]
+    if cut:
+        item["truncated"] = cut
+    return item
+
+
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
     limit = max(1, min(limit, 30))
     rows = store.staging_select(
@@ -484,12 +491,35 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
         recruit=None if recruit == "all" else sorted(RECRUIT_MODES[recruit]),
         select="source,source_id,normalized",
     )
-    items = []
-    for r in rows:
-        p = r["normalized"]
-        items.append({k: _trim(v) for k, v in p.items() if k not in ("needs_detail",)})
+    items = [_item_for_refine(r["normalized"]) for r in rows]
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
     return {"count": len(items), "remaining_including_these": remaining, "items": items}
+
+
+_ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
+_PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline")
+
+
+def check_refined_rules(it: dict) -> list[str]:
+    """docs/refine-rules.md 2항 중 기계로 볼 수 있는 것 — 요약 70자, 텍스트 칸 마크다운 금지, content_html 허용 태그·원문 링크."""
+    errs = []
+    summary = str(it.get("summary") or "")
+    if len(summary) > 70:
+        errs.append(f"summary 는 70자 이내 ({len(summary)}자)")
+    for k in _PLAIN_FIELDS:
+        v = str(it.get(k) or "")
+        if "**" in v or re.search(r"<[a-zA-Z/!]", v) or re.search(r"(^|\n)#{1,6}\s", v):
+            errs.append(f"{k} 는 평문 (마크다운·HTML 금지)")
+    html = str(it.get("content_html") or "")
+    tags = {t.lower() for t in re.findall(r"</?([a-zA-Z][a-zA-Z0-9]*)", html)}
+    bad = sorted(tags - _ALLOWED_TAGS)
+    if bad:
+        errs.append(f"content_html 허용 태그 밖: {bad} (허용: {sorted(_ALLOWED_TAGS)})")
+    if re.search(r"<script|on[a-z]+\s*=|javascript:", html, re.I):
+        errs.append("content_html 에 스크립트·이벤트 속성 금지")
+    if "<a " not in html:
+        errs.append("content_html 에 원문 링크(<a href=…>정부 사이트 원문 보기</a>)가 없음")
+    return errs
 
 
 def staging_save_refined(items: list[dict]) -> dict:
@@ -506,6 +536,10 @@ def staging_save_refined(items: list[dict]) -> dict:
         cat = it.get("category")
         if cat and cat not in n.CATEGORIES:
             errors.append({"source_id": sid, "error": f"category 는 {n.CATEGORIES} 중 하나"})
+            continue
+        rule_errs = check_refined_rules(it)
+        if rule_errs:
+            errors.append({"source_id": sid, "error": f"규칙 위반: {rule_errs}"})
             continue
         refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes")}
         guide, guide_errs = clean_guide(it.get("guide"))
@@ -553,7 +587,9 @@ def _program_row(norm: dict, ref: dict) -> dict:
 
 
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
-    rows = store.staging_select("refined", source, limit=limit, select="source,source_id,normalized,refined")
+    rows = store.staging_select(
+        "refined", source, limit=limit, select="source,source_id,normalized,refined,prev_normalized"
+    )
     by_src: dict[str, list[dict]] = {}
     for r in rows:
         by_src.setdefault(r["source"], []).append(r)
@@ -575,6 +611,7 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
             if old:
                 store.programs_update(old["id"], row)  # status·slug·elig_* 는 건드리지 않음
                 result["updated"] += 1
+                result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
                 inserts.append({**row, "status": "published", "slug": n.slug(row["name"], src, g["source_id"])})
         if inserts:
@@ -582,7 +619,11 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
             result["inserted"] += len(inserts)
         if not dry_run:
             for g in group:
-                store.staging_patch(src, g["source_id"], {"stage": "published", "published_at": store.now_iso()})
+                store.staging_patch(
+                    src,
+                    g["source_id"],
+                    {"stage": "published", "published_at": store.now_iso(), "prev_normalized": None},
+                )
     return {"dry_run": dry_run, "counts": dict(result), "preview": preview}
 
 
@@ -733,7 +774,7 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                 },
             )
             picked.append({**label, "detail": bool(raw_detail)})
-            items.append({k: _trim(v) for k, v in p.to_json().items() if k != "needs_detail"})
+            items.append(_item_for_refine(p.to_json()))
         report.append(
             {
                 "source": ad.name,

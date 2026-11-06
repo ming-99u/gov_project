@@ -9,6 +9,7 @@
 |---|---|---|
 | `home` | `/` | 홈·목록 |
 | `latest` | `/latest` | 홈·목록 |
+| `glossary` | `/glossary` | 홈·목록 (용어 사전) |
 | `category` | `/category/*` | 카테고리·지역 허브 |
 | `region` | `/region/{시도}` | 카테고리·지역 허브 |
 | `sigungu` | `/region/{시도}/{시군구}` | 카테고리·지역 허브 |
@@ -28,8 +29,14 @@
 | 계산기 | `gov.mmiinngg.com/calculator/` |
 | 분야 허브 | `gov.mmiinngg.com/category/` |
 | 지역 허브 | `gov.mmiinngg.com/region/` |
+| 새 소식 | `gov.mmiinngg.com/latest` |
+| 용어 사전 | `gov.mmiinngg.com/glossary` |
 
-- 홈·`/latest` 는 위 채널에 안 걸리는 나머지(전체 − 4채널)로 계산한다.
+- 홈은 위 채널에 안 걸리는 나머지(전체 − 6채널)다.
+- **광고 단위를 지면별로 나누면** 단위 보고서로도 지면을 가를 수 있다. 코드의 슬롯 이름(`web/components/AdSlot.tsx`)마다 단위를 만들고 ID 만 바꾼다:
+  `post-mid`(상세 본문)·`post-guide`(상세 해설 아래)·`post-related`(관련 사업 사이)·`calc-mid`·`calc-guide`·`list-feed`·`glossary-mid`·`footer-banner`·`sidebar-sticky`.
+  지금은 기존 단위 3개를 지면끼리 공유한다.
+- **애드센스 ↔ GA4 연결**(애드센스 → 계정 → 액세스 및 승인 → Google 애널리틱스 통합): 페이지 경로별 노출·클릭·수익이 GA4 에 들어와 `page_type` 과 함께 볼 수 있다. 광고 클릭은 코드에서 잡을 수 없어 이 연결이 유일한 방법이다.
 - 보고서에서 측정기준을 **URL 채널**로 바꿔 채널별 **페이지 RPM** 을 본다. 최소 2주 이상 데이터가 쌓인 뒤 시트에 넣는다.
 - 같은 화면에서 **자동 광고는 끈다** (광고 → 사이트 → 자동 광고: 인텐트 기반 형식·전면·앵커 끄기). 광고 위치는 `web/lib/ad-policy.ts` 가 정한다.
 
@@ -42,6 +49,19 @@
 3. 보고서
    - **세션당 페이지뷰**: 보고서 → 참여도 → 개요의 "세션당 조회수".
    - **유형별 트래픽 비중**: 탐색 → 자유 형식, 측정기준 `페이지 유형`, 측정항목 `조회수`.
+
+### GA4 이벤트 (코드가 보내는 것 — `web/lib/track.ts`)
+
+| 이벤트 | 매개변수 | 뜻 |
+|---|---|---|
+| `page_view` | `page_type` | 화면 이동마다 (향상된 측정의 기록 변경 page_view 는 끈다) |
+| `calc_submit` | `calc` | 계산기에서 결과를 본 횟수 — 시트의 계산기 KPI |
+| `official_click` | `slug` | 상세에서 공식 신청 링크 클릭 (세션이 끝나는 지점) |
+| `bookmark` | `action` add/remove | 찜 |
+| `alert_cta_click` | `topic` | 알림 가입 안내 클릭 |
+| `ad_status` | `slot`, `status` filled/unfilled | 지면별 광고 채움률 — unfilled 가 높은 지면은 단위 형식·크기 점검 |
+
+모든 이벤트에 `page_type` 이 붙는다. GA4 관리 → 맞춤 정의에서 `page_type`·`calc`·`slot`·`status` 를 이벤트 범위 측정기준으로 등록한다.
 
 ## 3. 시트 갱신 (월 1회)
 

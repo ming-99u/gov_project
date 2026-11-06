@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { track } from "@/lib/track";
 import { LEAVE_BOTH, LEAVE_MAX_MONTHS, LEAVE_MAX_MONTHS_EXTENDED, RULES_YEAR, calcParentalLeave } from "@/lib/calc-rules";
 
 // 상·하한과 지급률은 lib/calc-rules.ts 한 곳에서 관리한다
@@ -13,6 +14,7 @@ export default function ParentalLeavePage() {
   const [isBoth,  setIsBoth]    = useState(false);  // 6+6 부모육아휴직제
   const [months,  setMonths]    = useState(12);
 
+  const tracked = useRef(false);
   const result = useMemo(() => {
     const pay = Number((monthly || "0").replace(/,/g, ""));
     if (!pay) return null;
@@ -27,6 +29,10 @@ export default function ParentalLeavePage() {
     }
     return { rows, summary, total, isBoth };
   }, [monthly, isBoth, months]);
+
+  useEffect(() => {
+    if (result && !tracked.current) { tracked.current = true; track("calc_submit", { calc: "parental-leave" }); }
+  }, [result]);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">

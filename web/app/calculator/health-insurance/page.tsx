@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { track } from "@/lib/track";
 import { INSURANCE, RULES_YEAR, calcInsurance } from "@/lib/calc-rules";
 
 // 요율·상한은 lib/calc-rules.ts 한 곳에서 관리한다
@@ -12,6 +13,7 @@ const fmtP = (r: number) => (r * 100).toFixed(3);
 export default function HealthInsurancePage() {
   const [monthly, setMonthly] = useState("");
 
+  const tracked = useRef(false);
   const result = useMemo(() => {
     const pay = Number((monthly || "0").replace(/,/g, ""));
     if (!pay) return null;
@@ -36,6 +38,10 @@ export default function HealthInsurancePage() {
       grandTotal: totalWorker + totalCompany,
     };
   }, [monthly]);
+
+  useEffect(() => {
+    if (result && !tracked.current) { tracked.current = true; track("calc_submit", { calc: "health-insurance" }); }
+  }, [result]);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">

@@ -134,6 +134,50 @@ export function programDescription(p: DescInput): string {
   return out;
 }
 
+/**
+ * 분야·시도 허브 title/description — 페이지마다 다른 숫자(건수·분야 구성·마감 임박)로 채워 중복 설명을 피한다.
+ * title: "{이름} 지원금·지원사업 {연도} — 모집 중 N건"
+ */
+export function hubTitle(name: string, count: number | null, year = currentYearKst()): string {
+  return count && count > 0 ? `${name} 지원금·지원사업 ${year} — 모집 중 ${count}건` : `${name} 지원금·지원사업 ${year}`;
+}
+
+export function hubDescription(opts: {
+  name: string;
+  count: number | null;
+  /** 분야별 건수 — 많은 순으로 2~3개를 문장에 넣는다 */
+  byCategory?: Record<string, number>;
+  /** 7일 안에 마감하는 건수 */
+  closingSoon?: number;
+  /** 시도 허브면 전용 시군구 수 */
+  districts?: number;
+  intro?: string;
+}): string {
+  const { name, count, byCategory = {}, closingSoon, districts, intro } = opts;
+  const top = Object.entries(byCategory)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([c, n]) => `${CATEGORY_LABEL[c] ?? c} ${n}건`);
+  const candidates = [
+    count && count > 0
+      ? `${name}에서 지금 신청할 수 있는 정부·지자체 지원사업 ${count}건을 마감이 가까운 순으로 모았어요.`
+      : intro ?? `${name} 정부·지자체 지원사업을 한곳에 모았어요.`,
+    top.length ? `분야별로는 ${top.join("·")}이에요.` : null,
+    closingSoon ? `${closingSoon}건은 7일 안에 신청이 끝나요.` : null,
+    districts ? `시·군·구 ${districts}곳의 전용 지원도 따로 볼 수 있어요.` : null,
+    "대상·금액·신청 방법을 쉬운 말로 정리하고 매일 새로 확인해요.",
+  ].filter((s): s is string => !!s);
+  let out = "";
+  for (const s of candidates) {
+    const next = out ? `${out} ${s}` : s;
+    if (next.length > DESC_MAX) continue;
+    out = next;
+    if (out.length >= DESC_MIN) break;
+  }
+  return out;
+}
+
 /** 상세 title — 레이아웃이 " | 복지알리미" 를 붙인다 */
 export function programTitle(name: string, checkedAt?: string | null): string {
   const n = plainText(name);

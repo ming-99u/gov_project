@@ -3,6 +3,7 @@
  * 맞춤 조건(/me)을 저장하면 새 지원·마감 임박 알림을 받을 수 있다.
  */
 import Link from "next/link";
+import TrackedLink from "./TrackedLink";
 
 export default function AlertCta({ topic }: { topic: string }) {
   return (
@@ -12,9 +13,9 @@ export default function AlertCta({ topic }: { topic: string }) {
         내 지역과 조건을 저장해 두면, 맞는 새 공고와 찜한 지원의 마감 7일 전·하루 전에 이메일이나 브라우저 알림으로 알려 드려요.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link href="/me" className="btn btn-primary text-[13px]">
+        <TrackedLink internal href="/me" event="alert_cta_click" params={{ topic }} className="btn btn-primary text-[13px]">
           내 조건 저장하고 알림 받기 →
-        </Link>
+        </TrackedLink>
         <Link href="/latest" className="btn btn-secondary text-[13px]">
           이번 주 새 지원 보기
         </Link>

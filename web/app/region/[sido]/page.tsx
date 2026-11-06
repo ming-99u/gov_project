@@ -12,6 +12,7 @@ import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByD
 import { sigunguListFor } from "@/lib/sigungu";
 import { normalizeSido } from "@/lib/regions";
 import AlertCta from "@/components/AlertCta";
+import { hubDescription, hubTitle } from "@/lib/seo";
 import { CATEGORIES } from "@/lib/constants";
 import { SITE_URL } from "@/lib/site";
 
@@ -32,12 +33,20 @@ export async function generateMetadata({
   const sido = decodeURIComponent(params.sido);
   if (!SIDO_LIST.includes(sido)) return { title: "페이지를 찾을 수 없어요" };
   const siteUrl = SITE_URL;
-  const title = `${sido} 정부지원사업 한눈에`;
-  const description = `${sido} 지역 출산·육아·청년·주거·창업 정부지원사업을 한눈에 확인하세요. 신청 방법과 지원 금액까지 쉽게 정리했어요.`;
-  // 지역 전용 사업이 MIN_LISTING_ITEMS 건 미만이면 얇은 페이지라 색인에서 뺀다 (조회 실패 때는 그대로)
-  // ?cat= 과 무관하게 시도 전체 건수로 판정 (쿼리별로 noindex 가 바뀌지 않게). 50건 상한은 기준(5건)보다 충분히 크다
-  const count = await listProgramsByRegion(sido, null, 50).then((r) => r.length).catch(() => null);
+  // ?cat= 과 무관하게 시도 전체로 판정·설명 (쿼리별로 noindex·설명이 바뀌지 않게). 5건 미만이면 얇은 페이지라 색인에서 뺀다
+  const [count, byCategory, districtCounts] = await Promise.all([
+    listProgramsByRegion(sido, null, 500).then((r) => r.length).catch(() => null),
+    countProgramsByCategoryInRegion(sido).catch(() => ({} as Record<string, number>)),
+    countProgramsByDistrict().then((d) => d[normalizeSido(sido) ?? sido] ?? {}).catch(() => ({} as Record<string, number>)),
+  ]);
   const thin = count !== null && isThinListing(count);
+  const title = hubTitle(sido, count);
+  const description = hubDescription({
+    name: sido,
+    count,
+    byCategory,
+    districts: Object.keys(districtCounts).filter((k) => k && districtCounts[k] > 0).length,
+  });
   return {
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,

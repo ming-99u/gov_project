@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import { track } from "@/lib/track";
 import { RULES_YEAR, calcSeverancePay, calcSeveranceTax } from "@/lib/calc-rules";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
@@ -154,7 +155,7 @@ export default function SeverancePage() {
           </div>
 
           <button
-            onClick={() => canCalc && setCalculated(true)}
+            onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "severance" }); }}
             disabled={!canCalc}
             className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
           >

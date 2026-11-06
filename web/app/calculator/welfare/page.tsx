@@ -12,6 +12,7 @@ import {
   type CalcProgram,
 } from "@/lib/calculator-data";
 import { CATEGORY_COLORS } from "@/lib/constants";
+import { track } from "@/lib/track";
 import { baseIncomeFor } from "@/lib/eligibility";
 
 // ── 타입 ──────────────────────────────────────────────────
@@ -160,6 +161,7 @@ export default function CalculatorPage() {
     setRatio(r);
     setMatched(programs);
     setStep(3);
+    track("calc_submit", { calc: "welfare" });
   };
 
   const base = baseIncomeFor(userInput.householdSize);
