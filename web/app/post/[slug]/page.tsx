@@ -8,7 +8,7 @@ import ProgramCard from "@/components/ProgramCard";
 import { findPostBySlug, findProgramBySlug, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
-import { CATEGORY_COLORS } from "@/lib/constants";
+import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
@@ -267,8 +267,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
     post.시도 ? listSameRegionPrograms(post.시도, post.시군구, post.슬러그, 4) : Promise.resolve([]),
   ]);
   // 지역 표기 → 허브 링크 (시군구가 목록에 있으면 시군구 허브, 아니면 시도)
-  const sidoKey = post.시도 ? normalizeSido(post.시도) : null;
-  const sidoForUrl = sidoKey === "제주도" ? "제주" : sidoKey;
+  const sidoKey = post.시도 ? normalizeSido(post.시도) : null; // 약칭 = URL 키 (lib/regions.ts)
+  const sidoForUrl = sidoKey;
   const sigunguHub = sidoKey && post.시군구 ? sigunguListFor(sidoKey).find((s) => post.시군구 === s || post.시군구?.startsWith(`${s} `) || s.startsWith(post.시군구!)) : null;
   const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
   const catPage = categoryPageByCategory(post.카테고리);
@@ -301,7 +301,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             <>
               <span className="mx-1.5">›</span>
               <Link href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
-                {post.카테고리} 지원사업
+                {categoryLabel(post.카테고리)} 지원사업
               </Link>
             </>
           )}
@@ -317,7 +317,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                     className="text-xs font-semibold px-2.5 py-1 rounded-full"
                     style={{ backgroundColor: `${color}15`, color, border: `1px solid ${color}30` }}
                   >
-                    {post.카테고리}
+                    {categoryLabel(post.카테고리)}
                   </span>
                 )}
                 {region && (regionHref ? (
@@ -533,7 +533,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                       className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border transition-colors"
                       style={{ color, borderColor: `${color}30`, backgroundColor: `${color}08` }}
                     >
-                      {post.카테고리} 지원사업 전체 보기 →
+                      {categoryLabel(post.카테고리)} 지원사업 전체 보기 →
                     </Link>
                   </div>
                 )}

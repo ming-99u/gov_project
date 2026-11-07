@@ -11,7 +11,7 @@ import {
   type ConditionKey,
 } from "@/lib/eligibility";
 import Link from "next/link";
-import { SIDO_ALIASES } from "@/lib/regions";
+import { SIDO_LIST } from "@/lib/regions";
 
 export interface ProfileDraft {
   householdSize: number;
@@ -24,7 +24,6 @@ export interface ProfileDraft {
   sensitiveConsent?: boolean;
 }
 
-const SIDO_LIST = Object.keys(SIDO_ALIASES);
 
 export default function ProfileForm({
   value,

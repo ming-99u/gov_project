@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listPrograms } from "@/lib/db";
-import { VALID_REGIONS } from "@/lib/regions";
+import { normalizeSido } from "@/lib/regions";
 import { CATEGORIES } from "@/lib/constants";
 
 export const runtime = "edge";
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   // 허용 목록 검증
   const validCat =
     cat !== "전체" && (CATEGORIES as readonly string[]).includes(cat) ? cat : null;
-  const validRegion = region && VALID_REGIONS.has(region) ? region : null;
+  const validRegion = normalizeSido(region);
 
   try {
     const data = await listPrograms({

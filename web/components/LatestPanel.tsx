@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
-import { CATEGORY_COLORS, DATE_FORMAT_REGEX } from "@/lib/constants";
+import { CATEGORY_COLORS, DATE_FORMAT_REGEX, categoryLabel } from "@/lib/constants";
 
 interface Program {
   id: string;
@@ -71,7 +71,7 @@ export default function LatestPanel() {
                       style={{ color }}
                     >
                       <CategoryIcon name={f.카테고리} className="h-3 w-3" />
-                      {f.카테고리}
+                      {categoryLabel(f.카테고리)}
                     </span>
                     {soon && (
                       <span className="badge badge-danger !px-1.5 !py-0 !text-[10px]">

@@ -3,13 +3,14 @@ import bcrypt from "bcryptjs";
 import { findMemberByEmail, createMember } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
-  const { email, name, password, phone } = await req.json();
+  const { email, name, password, phone, agreeTerms, agreePrivacy, agreeMarketing } = await req.json();
 
-  if (!email || !name || !password) {
-    return NextResponse.json(
-      { error: "이메일, 이름, 비밀번호는 필수입니다" },
-      { status: 400 }
-    );
+  if (!email || !password) {
+    return NextResponse.json({ error: "이메일과 비밀번호는 필수입니다" }, { status: 400 });
+  }
+  // 개인정보를 받는 시점의 동의 — 화면 체크박스를 우회해 바로 호출해도 서버가 막는다
+  if (agreeTerms !== true || agreePrivacy !== true) {
+    return NextResponse.json({ error: "이용약관과 개인정보 수집·이용에 동의해야 가입할 수 있어요" }, { status: 400 });
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,12 +33,15 @@ export async function POST(req: NextRequest) {
 
     const hash = await bcrypt.hash(password, 12);
 
+    const now = new Date().toISOString();
     await createMember({
       email,
-      name,
+      name: typeof name === "string" ? name.trim().slice(0, 50) : "",
       phone: phone || null,
       passwordHash: hash,
       socialProvider: "email",
+      agreedAt: now,
+      marketingAgreedAt: agreeMarketing === true ? now : null,
     });
 
     return NextResponse.json({ ok: true }, { status: 201 });

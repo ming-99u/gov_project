@@ -6,6 +6,14 @@ export const CATEGORIES = ["출산", "육아", "청년", "주거", "창업", "�
 
 export type Category = (typeof CATEGORIES)[number];
 
+/** DB 값과 화면 이름이 다른 분류 — 표시명은 여기서만 바꾼다 (탭·카드·상세·분류 페이지가 모두 이걸 쓴다) */
+export const CATEGORY_LABELS: Record<string, string> = { 기타복지: "생활·복지" };
+
+/** 분류의 화면 표시명. 모르는 값은 그대로 */
+export function categoryLabel(category: string | null | undefined): string {
+  return category ? (CATEGORY_LABELS[category] ?? category) : "";
+}
+
 /** 웜 뉴트럴 배경 위에서 명도가 고르게 읽히도록 맞춘 카테고리 색 */
 export const CATEGORY_COLORS: Record<string, string> = {
   출산:     "#B84A63",

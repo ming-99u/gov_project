@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { ALL_CATEGORIES } from "@/lib/constants";
+import { ALL_CATEGORIES, categoryLabel } from "@/lib/constants";
 
 interface RegionCategoryTabsProps {
   activeCat: string;
@@ -40,7 +40,7 @@ export default function RegionCategoryTabs({ activeCat, counts }: RegionCategory
             {isActive && (
               <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
             )}
-            {name}
+            {categoryLabel(name)}
             {count !== undefined && count > 0 && (
               <span
                 className="text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"

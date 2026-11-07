@@ -20,6 +20,10 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   // 가입 전에 있던 화면 (예: AI 상담에서 가입하러 옴) — 환영 창 "나중에 하기"가 여기로 돌려보낸다
   const next = safeRedirect(useSearchParams().get("callbackUrl"));
   const [form, setForm] = useState({ email: "", name: "", password: "", passwordConfirm: "", phone: "" });
+  // 개인정보를 받는 시점의 동의 — 약관·개인정보 수집은 필수, 알림 수신은 선택 (서버도 같은 조건으로 검사한다)
+  const [agree, setAgree] = useState({ terms: false, privacy: false, marketing: false });
+  const allRequired = agree.terms && agree.privacy;
+  const toggleAll = (on: boolean) => setAgree({ terms: on, privacy: on, marketing: on });
   const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -31,12 +35,16 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
     setError("");
     if (form.password !== form.passwordConfirm) { setError("비밀번호가 일치하지 않습니다"); return; }
     if (form.password.length < 8) { setError("비밀번호는 8자 이상이어야 합니다"); return; }
+    if (!allRequired) { setError("이용약관과 개인정보 수집·이용에 동의해 주세요"); return; }
 
     setLoading(true);
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: form.email, name: form.name, password: form.password, phone: form.phone || undefined }),
+      body: JSON.stringify({
+        email: form.email, name: form.name || undefined, password: form.password, phone: form.phone || undefined,
+        agreeTerms: agree.terms, agreePrivacy: agree.privacy, agreeMarketing: agree.marketing,
+      }),
     });
 
     if (!res.ok) {
@@ -64,6 +72,12 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
         <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
 
           <SocialButtons enabled={enabled} callbackUrl="/me" />
+          {enabled.length > 0 && (
+            <p className="text-[12px] leading-relaxed text-[var(--text-subtle)] -mt-2">
+              소셜 계정으로 시작하면 <Link href="/terms" className="underline underline-offset-2">이용약관</Link>과{" "}
+              <Link href="/privacy" className="underline underline-offset-2">개인정보처리방침</Link>에 동의한 것으로 봐요.
+            </p>
+          )}
 
           {enabled.length > 0 && (
             <div className="flex items-center gap-3">
@@ -75,13 +89,13 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
 
           <form onSubmit={handleSubmit} className="space-y-3">
             {[
-              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com" },
-              { label: "이름 *",   name: "name",  type: "text",  placeholder: "홍길동" },
+              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com", required: true },
+              { label: "이름",     name: "name",  type: "text",  placeholder: "알림에서 부를 이름 (선택)", required: false },
             ].map((f) => (
               <div key={f.name}>
                 <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">{f.label}</label>
                 <input type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
-                  onChange={handleChange} required placeholder={f.placeholder}
+                  onChange={handleChange} required={f.required} placeholder={f.placeholder} maxLength={50}
                   className={inputClass} />
               </div>
             ))}
@@ -104,13 +118,39 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
                 placeholder="01012345678" className={inputClass} />
             </div>
 
+            <fieldset className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-[13px]">
+              <legend className="sr-only">약관 동의</legend>
+              <label className="flex items-center gap-2 font-semibold text-[var(--text)] cursor-pointer">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]"
+                  checked={agree.terms && agree.privacy && agree.marketing}
+                  onChange={(e) => toggleAll(e.target.checked)} />
+                모두 동의해요
+              </label>
+              <div className="h-px bg-[var(--border)]" />
+              <label className="flex items-center gap-2 text-[var(--text-muted)] cursor-pointer">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={agree.terms}
+                  onChange={(e) => setAgree((a) => ({ ...a, terms: e.target.checked }))} />
+                <span>[필수] <Link href="/terms" target="_blank" className="underline underline-offset-2">이용약관</Link>에 동의해요</span>
+              </label>
+              <label className="flex items-center gap-2 text-[var(--text-muted)] cursor-pointer">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={agree.privacy}
+                  onChange={(e) => setAgree((a) => ({ ...a, privacy: e.target.checked }))} />
+                <span>[필수] <Link href="/privacy" target="_blank" className="underline underline-offset-2">개인정보 수집·이용</Link>에 동의해요 (만 14세 이상)</span>
+              </label>
+              <label className="flex items-center gap-2 text-[var(--text-muted)] cursor-pointer">
+                <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={agree.marketing}
+                  onChange={(e) => setAgree((a) => ({ ...a, marketing: e.target.checked }))} />
+                <span>[선택] 새 지원·마감 알림을 이메일·문자로 받을게요</span>
+              </label>
+            </fieldset>
+
             {error && (
               <p className="text-xs text-[var(--danger)] px-3 py-2.5 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger-border)]">
                 {error}
               </p>
             )}
 
-            <button type="submit" disabled={loading}
+            <button type="submit" disabled={loading || !allRequired}
               className="w-full py-3 bg-[var(--text)] hover:bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
               {loading ? "가입 중..." : "무료 회원가입"}
             </button>

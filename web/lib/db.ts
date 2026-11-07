@@ -6,7 +6,7 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, publicDb, sanitizeSearchTerm } from "./supabase";
-import { SIDO_ALIASES, normalizeSido, regionalScope } from "./regions";
+import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtAliases, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd } from "./deadline";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
@@ -165,7 +165,7 @@ export async function listPrograms(
   const scope = params.includeCommon && params.region ? regionalScope(params.region, params.sigungu || "") : null;
   if (scope) query = query.or(scope);
   else {
-    if (params.region) query = query.in("region", SIDO_ALIASES[params.region] ?? [params.region]);
+    if (params.region) query = query.in("region", sidoAliases(params.region));
     if (params.sigungu) query = query.eq("district", params.sigungu);
   }
 
@@ -236,7 +236,7 @@ export async function listSameRegionPrograms(
   const { data, error } = await publicDb()
     .from("programs")
     .select(HUB_COLUMNS)
-    .in("region", SIDO_ALIASES[sido] ?? [sido])
+    .in("region", sidoAliases(sido))
     .neq("slug", excludeSlug)
     .in("status", VISIBLE_STATUS)
     .limit(500);
@@ -275,7 +275,7 @@ export async function listProgramsByRegion(
   let query = publicDb()
     .from("programs")
     .select(PROGRAM_LIST_COLUMNS)
-    .in("region", SIDO_ALIASES[sido] ?? [sido])
+    .in("region", sidoAliases(sido))
     .in("status", VISIBLE_STATUS);
   if (category) query = query.eq("category", category);
 
@@ -351,7 +351,7 @@ export async function countProgramsByCategoryInRegion(
   const { data, error } = await publicDb()
     .from("programs")
     .select("category")
-    .in("region", SIDO_ALIASES[sido] ?? [sido])
+    .in("region", sidoAliases(sido))
     .in("status", VISIBLE_STATUS)
     .limit(1000);
   if (error) return {};
@@ -468,7 +468,12 @@ export async function createMember(input: {
   passwordHash?: string | null;
   socialProvider?: string;
   socialId?: string | null;
+  /** 이용약관·개인정보 수집 동의 시각 (가입 화면에서 체크한 때, 소셜은 버튼을 누른 때) */
+  agreedAt?: string | null;
+  /** 알림(이메일·SMS) 수신 — 선택 동의. 없으면 알림을 켜지 않는다 */
+  marketingAgreedAt?: string | null;
 }): Promise<MemberRow> {
+  const notify = !!input.marketingAgreedAt;
   const { data, error } = await db()
     .from("members")
     .insert({
@@ -478,9 +483,11 @@ export async function createMember(input: {
       password_hash: input.passwordHash ?? null,
       social_provider: input.socialProvider ?? "email",
       social_id: input.socialId ?? null,
-      email_notify: true,
-      sms_notify: !!input.phone,
+      email_notify: notify,
+      sms_notify: notify && !!input.phone,
       active: true,
+      agreed_at: input.agreedAt ?? null,
+      marketing_agreed_at: input.marketingAgreedAt ?? null,
     })
     .select()
     .single();
@@ -652,7 +659,7 @@ export async function listProgramsBySigungu(
   sido: string,
   sigungu: string
 ): Promise<{ local: ProgramRecord[]; sidoWide: ProgramRecord[] }> {
-  const regions = SIDO_ALIASES[normalizeSido(sido) ?? sido] ?? [sido];
+  const regions = sidoAliases(sido);
   const { data, error } = await publicDb()
     .from("programs")
     .select(HUB_COLUMNS)

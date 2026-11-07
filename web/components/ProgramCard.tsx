@@ -3,7 +3,7 @@
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import BookmarkButton from "./BookmarkButton";
-import { CATEGORY_COLORS, DATE_FORMAT_REGEX } from "@/lib/constants";
+import { CATEGORY_COLORS, DATE_FORMAT_REGEX, categoryLabel } from "@/lib/constants";
 import { plainText } from "@/lib/site";
 
 interface ProgramCardProps {
@@ -59,7 +59,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
-          {f.카테고리}
+          {categoryLabel(f.카테고리)}
         </span>
         {deadline}
       </div>

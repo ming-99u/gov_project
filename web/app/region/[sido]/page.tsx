@@ -10,7 +10,7 @@ import { isThinListing } from "@/lib/ad-policy";
 import RegionCategoryTabs from "@/components/RegionCategoryTabs";
 import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByDistrict } from "@/lib/db";
 import { sigunguListFor } from "@/lib/sigungu";
-import { normalizeSido } from "@/lib/regions";
+import { normalizeSido, SIDO_LIST } from "@/lib/regions";
 import AlertCta from "@/components/AlertCta";
 import { hubDescription, hubTitle } from "@/lib/seo";
 import { CATEGORIES } from "@/lib/constants";
@@ -19,11 +19,6 @@ import { SITE_URL } from "@/lib/site";
 // ?cat= 을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
 export const revalidate = 300;
 
-const SIDO_LIST = [
-  "서울", "경기", "부산", "인천", "대구", "광주", "대전",
-  "울산", "세종", "강원", "충북", "충남", "전북", "전남",
-  "경북", "경남", "제주",
-];
 
 export async function generateMetadata({
   params,

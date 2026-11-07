@@ -1,14 +1,13 @@
+import { categoryLabel } from "./constants";
+
 /** 사이트 기본 정보 — URL·이름을 한 곳에서 관리 */
 export const SITE_URL = (process.env.NEXT_PUBLIC_URL || "https://gov.mmiinngg.com").replace(/\/$/, "");
 export const SITE_NAME = "복지알리미";
 export const SITE_DESCRIPTION =
   "복지로·정부24·K-Startup 등 여러 곳에 흩어진 출산·육아·청년·주거·창업 정부지원사업을 한곳에 모아 쉽게 정리했어요.";
 
-export const SIDO_LIST = [
-  "서울", "경기", "부산", "인천", "대구", "광주", "대전",
-  "울산", "세종", "강원", "충북", "충남", "전북", "전남",
-  "경북", "경남", "제주",
-];
+// 시도 목록은 lib/regions.ts 가 소유한다 (URL 키·DB 표기·순서를 한 곳에서). 기존 import 경로를 위해 재수출
+export { SIDO_LIST } from "./regions";
 
 /** 분야별 고정 주소 페이지 (/category/[slug]) — 순서는 메인 아이콘 순서(색) 그대로 */
 export interface CategoryPage {
@@ -49,7 +48,7 @@ export const CATEGORY_PAGES: CategoryPage[] = [
     keywords: ["창업 지원사업", "창업 지원금", "예비창업", "스타트업 지원", "창업 정부지원"],
   },
   {
-    slug: "welfare", category: "기타복지", label: "생활·복지",
+    slug: "welfare", category: "기타복지", label: categoryLabel("기타복지"),
     intro: "생활이 어려울 때 기댈 수 있는 지원을 모았어요. 법률 상담, 의료비, 장애인·어르신 지원처럼 분야를 딱 나누기 어려운 생활 지원을 볼 수 있어요.",
     keywords: ["복지 지원", "생활 지원금", "장애인 지원", "의료비 지원", "복지 정부지원"],
   },

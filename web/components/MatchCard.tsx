@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
-import { CATEGORY_COLORS } from "@/lib/constants";
+import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import type { MatchResult, Confidence } from "@/lib/eligibility";
 
 export interface MatchItem {
@@ -48,7 +48,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
-          {f.카테고리}
+          {categoryLabel(f.카테고리)}
         </span>
         <span
           className={

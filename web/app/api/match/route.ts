@@ -15,7 +15,7 @@ import {
   type ConditionKey,
   type Profile,
 } from "@/lib/eligibility";
-import { VALID_REGIONS } from "@/lib/regions";
+import { normalizeSido } from "@/lib/regions";
 
 /** 쿼리스트링으로 넘어온 비로그인 사용자의 임시 프로필 */
 function profileFromQuery(sp: URLSearchParams): Profile | null {
@@ -34,7 +34,7 @@ function profileFromQuery(sp: URLSearchParams): Profile | null {
     householdSize: household,
     age: Number.isFinite(ageRaw) && ageRaw >= 0 && ageRaw <= 120 ? ageRaw : null,
     monthlyIncome: Number.isFinite(incomeRaw) && incomeRaw >= 0 ? incomeRaw : null,
-    region: region && VALID_REGIONS.has(region) ? region : null,
+    region: region ? normalizeSido(region) : null,
     conditions,
   };
 }
