@@ -1,4 +1,0 @@
-interface:
-  display_name: "정부 지원사업 수집"
-  short_description: "공식 5개 출처를 정규화해 Supabase에 수집"
-  default_prompt: "Use $gov-support-ingest to preview new official support programs and save approved records to Supabase."
