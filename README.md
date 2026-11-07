@@ -475,6 +475,7 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 
 | 문서 | 내용 |
 |---|---|
+| [`docs/todo-2026-11-07.md`](docs/todo-2026-11-07.md) | **남은 일** — 환경변수·애드센스·검색엔진 등록·자격 추출 복원·규칙 수정 후 리필 (점검 반영 후) |
 | [`docs/refine-rules.md`](docs/refine-rules.md) | 2차 가공 규칙 참고 사본 (실제 규칙은 DB `refine_rules`) |
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
