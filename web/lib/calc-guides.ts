@@ -111,7 +111,7 @@ const unemployment: CalcGuide = {
     { q: "65세가 넘어도 받을 수 있나요?", a: "65세 전부터 같은 곳에서 계속 일하다 그만뒀다면 받을 수 있어요. 65세 이후 새로 고용된 경우는 실업급여(구직급여) 적용 대상이 아니에요." },
     { q: "계산기 결과와 실제 금액이 다를 수 있나요?", a: "네. 이 계산기는 월급을 3개월 같은 금액으로 보고 약 91일로 나눠 계산해요. 실제로는 퇴직 전 3개월의 정확한 임금과 날짜 수, 상여금·연차수당 포함 여부로 하루 금액이 조금 달라질 수 있어요." },
   ],
-  relatedCategories: ["청년", "기타복지"],
+  relatedCategories: [], // 실업급여와 맞는 분류(취업·일자리)가 아직 없다 — 억지로 청년·생활복지를 붙이지 않는다
   links: [
     { href: "/calculator/severance", label: "퇴직금 계산기" },
     { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
@@ -240,7 +240,7 @@ const healthInsurance: CalcGuide = {
     { q: "고용보험료 회사 부담은 왜 더 많나요?", a: "실업급여 몫(0.9%)은 회사와 근로자가 똑같이 내고, 고용안정·직업능력개발 몫(0.25~0.85%)은 회사만 내요. 회사 규모에 따라 이 부분이 달라요." },
     { q: "실수령 월급은 이것만 빼면 되나요?", a: "여기에 근로소득세와 지방소득세가 더 빠져요. 소득세는 부양가족 수와 공제에 따라 달라 이 계산기에는 넣지 않았어요." },
   ],
-  relatedCategories: ["기타복지"],
+  relatedCategories: [], // 건강보험료 — 맞는 분류 없음
   links: [
     { href: "/calculator/welfare", label: "복지 자격 진단 (건보료로 소득 추정)" },
     { href: "/calculator/unemployment", label: "실업급여 계산기" },
@@ -301,7 +301,7 @@ const severance: CalcGuide = {
     { q: "평균임금이 통상임금보다 적으면요?", a: "휴직이나 결근으로 퇴직 전 3개월 임금이 줄어 평균임금이 통상임금보다 적어지면, 통상임금을 평균임금으로 보고 계산해요." },
     { q: "계산기 결과와 실제 금액이 다를 수 있나요?", a: "이 계산기는 3개월을 91일로 보고 월급을 같은 금액으로 계산해요. 실제 날짜 수, 연차수당, 중간정산 여부, 비과세 퇴직소득에 따라 금액이 달라질 수 있어요. 정확한 세금은 홈택스 퇴직소득세 모의계산으로 확인해 주세요." },
   ],
-  relatedCategories: ["기타복지"],
+  relatedCategories: [], // 퇴직금 — 맞는 분류 없음
   links: [
     { href: "/calculator/unemployment", label: "실업급여 계산기" },
     { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },

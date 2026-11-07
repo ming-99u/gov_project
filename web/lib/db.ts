@@ -38,6 +38,8 @@ export interface ProgramRow {
   provider_name?: string | null;
   managing_agency?: string | null;
   contact?: string | null;
+  /** 지원 유형 — "현금지급 / 년", "프로그램/서비스(서비스) / 년", "시설ㆍ공간ㆍ보육" 등 출처 표기 */
+  benefit_type?: string | null;
   collected_at?: string | null;
   source_updated_at?: string | null;
   application_start?: string | null;
@@ -777,6 +779,18 @@ export async function countProgramsByDistrict(): Promise<Record<string, Record<s
     (out[sido] ??= {})[name] = (out[sido][name] ?? 0) + 1;
   }
   return out;
+}
+
+/** RSS·새 소식용 — 최근 등록 순 (name·summary·slug·created_at) */
+export async function listRecentPrograms(limit = 30): Promise<(ProgramRecord & { createdAt: string | null })[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`최근 programs 조회 실패: ${error.message}`);
+  return ((data ?? []) as unknown as HubRow[]).map((r) => ({ ...toProgramRecord(r), createdAt: r.created_at ?? null }));
 }
 
 export type FreshKind = "new" | "refreshed";

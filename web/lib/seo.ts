@@ -4,6 +4,7 @@
  * title
  *  - 상세: "{사업명} 신청방법·대상·금액 (2026)"  (레이아웃 template 이 " | 복지알리미" 를 붙인다)
  *    사업명에 이미 연도가 있으면 "(2026)" 은 붙이지 않는다.
+ *    교육·서비스·공간처럼 돈을 주는 사업이 아니면 "금액" 대신 "내용" (benefit_type 으로 판단).
  *  - 계산기: "{이름} {CALC_BASE_YEAR}" — 연도는 아래 상수 하나로 관리
  *
  * description
@@ -179,11 +180,21 @@ export function hubDescription(opts: {
 }
 
 /** 상세 title — 레이아웃이 " | 복지알리미" 를 붙인다 */
-export function programTitle(name: string, checkedAt?: string | null): string {
+/** 현금성 지원인지 — 출처의 지원 유형 표기로 본다. 모르면 현금성으로 (기존 제목 유지) */
+export function isCashBenefit(benefitType?: string | null): boolean {
+  const t = (benefitType ?? "").trim();
+  if (!t) return true;
+  if (/현금|지급|바우처|이용권|카드|상품권|대출|이자|융자|보조금|지원금|장려금|수당|급여/.test(t)) return true;
+  if (/프로그램|서비스|교육|상담|시설|공간|보육|입주|컨설팅|멘토링|문화|체험|돌봄|의료|검진|사업화/.test(t)) return false;
+  return true;
+}
+
+export function programTitle(name: string, checkedAt?: string | null, benefitType?: string | null): string {
   const n = plainText(name);
-  if (/20\d{2}/.test(n)) return `${n} 신청방법·대상·금액`;
+  const tail = isCashBenefit(benefitType) ? "신청방법·대상·금액" : "신청방법·대상·내용";
+  if (/20\d{2}/.test(n)) return `${n} ${tail}`;
   const y = checkedAt?.match(/^(20\d{2})/)?.[1] ?? String(currentYearKst());
-  return `${n} 신청방법·대상·금액 (${y})`;
+  return `${n} ${tail} (${y})`;
 }
 
 /** 한국 시간 기준 올해 */

@@ -109,6 +109,8 @@ interface PostData {
   문의?: string;
   /** 상세 해설 — 체크리스트·서류·실수·비교·FAQ (lib/program-guide.ts) */
   해설?: ProgramGuide | null;
+  /** 출처의 지원 유형 — 제목 꼬리말(금액/내용) 판단 */
+  지원유형?: string;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -173,6 +175,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         담당: agencyLabel(program.provider_name, program.managing_agency),
         문의: program.contact ?? undefined,
         해설: parseGuide(program.guide),
+        지원유형: program.benefit_type ?? undefined,
       },
       source: "program",
     };
@@ -189,7 +192,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const description = postDescription(data);
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(data.슬러그)}`;
   // 레이아웃 template 이 "| 복지알리미" 를 붙인다. 규칙은 lib/seo.ts
-  const title = source === "program" ? programTitle(data.제목, data.확인일) : data.제목;
+  const title = source === "program" ? programTitle(data.제목, data.확인일, data.지원유형) : data.제목;
   return {
     title,
     description,

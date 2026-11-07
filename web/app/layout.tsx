@@ -3,13 +3,13 @@ import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 import BookmarkProvider from "@/components/BookmarkProvider";
 import RouteTracker from "@/components/RouteTracker";
-import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
 import NotOfficialNotice from "@/components/NotOfficialNotice";
 import Analytics from "@/components/Analytics";
+import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: ["정부지원사업", "복지", "지원금", "보조금", "청년지원", "출산지원금", "육아지원", "주거지원", "창업지원"],
   applicationName: SITE_NAME,
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지알리미 새 지원사업" }] } },
   openGraph: {
     type: "website",
     locale: "ko_KR",
@@ -31,6 +31,11 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "32x32 16x16" }], shortcut: "/favicon.ico", apple: "/apple-icon.png" },
+  // 검색엔진 소유 확인 — 값은 배포 환경변수 (네이버 서치어드바이저 / 구글 서치콘솔). DNS 로 인증했다면 비워 둬도 된다
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }),
+    ...(process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION && { other: { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } }),
+  },
 };
 
 /** 사이트 전체 구조화 데이터 — 검색·AI 검색이 사이트 정체를 파악하도록 */
@@ -76,19 +81,12 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
         {/* Pretendard 폰트 프리커넥트 */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        {/* Google AdSense */}
-        {adsenseId && (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
-        )}
       </head>
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
         <SessionProvider>
+          {/* Google AdSense — 광고 지면이 있는 경로에서만 (로그인·가입·/me·/mypage·소개·404 는 싣지 않는다) */}
+          <AdSenseScript clientId={adsenseId} />
           <RouteTracker />
           {/* 페이지 유형별 측정 (GA4 ID 가 있을 때만) */}
           {gaId && <Analytics gaId={gaId} />}
@@ -110,7 +108,7 @@ export default function RootLayout({
             {/* 푸터 배너 광고 */}
             {/* 광고가 허용되지 않는 페이지에서는 감싸는 칸도 남기지 않는다 */}
             <div className="max-w-[1120px] mx-auto px-4">
-              <AdGate surface="footer" slot="footer-banner" className="ad-banner-wrap mt-8" />
+              <AdGate surface="footer" slot="footer-banner" byPath="footer" className="ad-banner-wrap mt-8" />
             </div>
 
             {/* 푸터 링크 그리드 */}

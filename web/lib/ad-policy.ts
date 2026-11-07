@@ -88,3 +88,16 @@ export function isAllowed(pathname: string, surface: AdSurface): boolean {
 export function showsNotOfficialNotice(pathname: string): boolean {
   return allowedSurfaces(pathname).length > 0;
 }
+
+/**
+ * 애드센스 스크립트 자체를 넣을지 — 광고 지면이 없는 경로(로그인·가입·조건 입력·마이페이지·소개·404)에는
+ * 스크립트도 싣지 않는다. 대시보드에서 자동 광고(앵커·전면)를 켜더라도 그 화면엔 나올 수 없게.
+ */
+export function loadsAdSense(pathname: string): boolean {
+  return allowedSurfaces(pathname).length > 0;
+}
+
+/** 푸터 배너 단위 — 계산기는 홈과 단위를 나눠 위치별 성과를 본다 (단위 ID 가 환경변수에 있을 때만) */
+export function footerSlotFor(pathname: string): "footer-banner" | "calc-footer" {
+  return pathname.startsWith("/calculator") && process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_FOOTER ? "calc-footer" : "footer-banner";
+}
