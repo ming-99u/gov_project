@@ -645,3 +645,8 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 /* 홈 분야 타일 — 건수 배지, 0건은 흐리게 (링크는 유지해 "아직 없어요" 안내로 이어진다) */
 .quick-categories .category-count { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--text-subtle); }
 .quick-categories a.is-empty { opacity: .45; }
+
+/* ── 상세: 휴대폰 하단 고정 신청 바 (하단 메뉴 위에 얹힘) ── */
+.mobile-cta { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 39; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fffffff5; border-top: 1px solid #e8edf3; box-shadow: 0 -4px 16px #24446d10; }
+.mobile-cta-dday { font-weight: 800; font-size: 13px; white-space: nowrap; padding: 0 2px; }
+.mobile-cta-apply { flex: 1; display: block; text-align: center; color: #fff; font-weight: 700; font-size: 14px; padding: 11px 12px; border-radius: 12px; min-height: 44px; }

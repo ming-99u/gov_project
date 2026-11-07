@@ -33,3 +33,26 @@ export function dDayLabel(days: number | null): string {
   if (days === 0) return "오늘 마감";
   return `D-${days}`;
 }
+
+/**
+ * 화면용 신청 기간 — "2026-10-02 ~ 2026-11-20" 같은 원문 문자열을
+ * "10월 2일 ~ 11월 20일" 로 바꾸고 남은 날(D-13)을 함께 준다.
+ * 날짜를 못 읽으면 원문 문자열을 그대로 돌려준다 ("연초 공고" 같은 문장).
+ */
+export function deadlineDisplay(
+  deadlineText?: string | null,
+  applicationEnd?: string | null,
+  now: Date = new Date()
+): { text: string; days: number | null; dday: string; closed: boolean } {
+  const end = deadlineEnd(applicationEnd, deadlineText);
+  if (!end) {
+    const raw = (deadlineText ?? "").trim();
+    const text = !raw || raw.includes("상시") ? "상시 신청 가능" : raw;
+    return { text, days: null, dday: "상시", closed: false };
+  }
+  const days = daysUntil(end, now);
+  const dates = Array.from((deadlineText ?? "").matchAll(DATE_RE)).map((m) => `${+m[2]}월 ${+m[3]}일`);
+  const endLabel = `${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
+  const text = dates.length >= 2 ? `${dates[0]} ~ ${endLabel}` : `${endLabel}까지`;
+  return { text, days, dday: dDayLabel(days), closed: days < 0 };
+}

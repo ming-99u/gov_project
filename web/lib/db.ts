@@ -251,6 +251,23 @@ export async function listSameRegionPrograms(
   return same.slice(0, limit).map(toProgramRecord);
 }
 
+/**
+ * 상세 하단 폴백 — 같은 분야·같은 지역 사업이 모자랄 때 마감 임박 순으로 채운다.
+ * (분야가 적은 초기에는 '이런 지원사업도 있어요' 가 아예 비어 한 페이지만 보고 나가게 된다)
+ */
+export async function listFallbackPrograms(excludeSlugs: string[], limit = 4): Promise<ProgramRecord[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(HUB_COLUMNS)
+    .in("status", VISIBLE_STATUS)
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit + excludeSlugs.length);
+  if (error) throw new Error(`programs 폴백 조회 실패: ${error.message}`);
+  const skip = new Set(excludeSlugs);
+  return ((data ?? []) as ProgramRow[]).filter((r) => r.slug && !skip.has(r.slug)).slice(0, limit).map(toProgramRecord);
+}
+
 export async function listRelatedPrograms(
   category: string,
   excludeSlug: string,
