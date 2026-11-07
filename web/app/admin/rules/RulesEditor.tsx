@@ -119,7 +119,7 @@ export default function RulesEditor() {
               <div className="flex items-center justify-between">
                 <span className="font-mono font-semibold text-[var(--text)]">
                   {v.version}
-                  {v.is_current && <span className="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] text-[var(--accent-dark)]">현재</span>}
+                  {v.is_current && <span className="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] text-[var(--accent-dark)]">현재</span>}
                 </span>
                 {!v.is_current && (
                   <button type="button" onClick={() => loadVersion(v.id)} className="text-[var(--accent-dark)] underline underline-offset-2">

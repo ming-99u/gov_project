@@ -40,7 +40,7 @@ export default function SigunguMap({
         <div className="flex items-center justify-between px-3 pt-3 pb-2">
           <button
             onClick={onBack}
-            className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
+            className="flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
             style={{
               backgroundColor: "rgba(255,255,255,0.65)",
               color: "rgba(80,50,24,0.8)",
@@ -56,7 +56,7 @@ export default function SigunguMap({
             ← 전체 지도
           </button>
           <div
-            className="text-[11px] font-bold px-2.5 py-1 rounded-full"
+            className="text-[12px] font-bold px-2.5 py-1 rounded-full"
             style={{ backgroundColor: color, color: "#fff" }}
           >
             {regionDisplayName}
@@ -102,7 +102,7 @@ export default function SigunguMap({
                 }}
               >
                 <span
-                  className="text-[11px] font-semibold leading-tight block"
+                  className="text-[12px] font-semibold leading-tight block"
                   style={{
                     color: isSelected ? "#fff" : "rgba(56,34,14,0.82)",
                     wordBreak: "keep-all",

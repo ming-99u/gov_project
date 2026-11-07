@@ -43,7 +43,7 @@ export default function RegionCategoryTabs({ activeCat, counts }: RegionCategory
             {categoryLabel(name)}
             {count !== undefined && count > 0 && (
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
+                className="text-[12px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
                 style={
                   isActive
                     ? { backgroundColor: `${color}20`, color }

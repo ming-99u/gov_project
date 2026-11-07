@@ -321,7 +321,7 @@ export default function MyConditionsPage() {
 function Summary({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex items-baseline gap-1.5">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+      <span className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
         {label}
       </span>
       <span className="text-[13px] font-bold text-[var(--text)]">{value}</span>

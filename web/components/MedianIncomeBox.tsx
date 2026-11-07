@@ -41,7 +41,7 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11.5px] leading-relaxed text-[var(--text-subtle)]">
+      <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-subtle)]">
         출처: 보건복지부 {MEDIAN_YEAR}년 기준 중위소득 고시. 실제 심사는 소득에 재산 환산액을 더한 &lsquo;소득인정액&rsquo;으로 하는 경우가 많아요.{" "}
         <Link href="/calculator/welfare" className="underline">내 소득은 몇 %인지 계산하기 →</Link>
       </p>

@@ -40,7 +40,7 @@ export default function ProgramReviews({ reviews: all, name }: { reviews: Progra
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--text-subtle)]">
+      <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-subtle)]">
         개인 경험이라 지역·시기·상황에 따라 다를 수 있어요. 금액과 자격은 위의 공식 정보를 따르고, 링크한 글의 내용은 작성자에게 책임이 있어요.
       </p>
     </section>

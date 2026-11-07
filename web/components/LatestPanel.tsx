@@ -67,14 +67,14 @@ export default function LatestPanel() {
                 >
                   <div className="mb-1 flex items-center gap-1.5">
                     <span
-                      className="inline-flex items-center gap-1 text-[10.5px] font-bold"
+                      className="inline-flex items-center gap-1 text-[12px] font-bold"
                       style={{ color }}
                     >
                       <CategoryIcon name={f.카테고리} className="h-3 w-3" />
                       {categoryLabel(f.카테고리)}
                     </span>
                     {soon && (
-                      <span className="badge badge-danger !px-1.5 !py-0 !text-[10px]">
+                      <span className="badge badge-danger !px-1.5 !py-0 !text-[12px]">
                         D-{days}
                       </span>
                     )}
@@ -83,7 +83,7 @@ export default function LatestPanel() {
                     {f.사업명}
                   </p>
                   {f.지원금액 && (
-                    <p className="mt-0.5 line-clamp-1 text-[11.5px] text-[var(--text-muted)]">
+                    <p className="mt-0.5 line-clamp-1 text-[12px] text-[var(--text-muted)]">
                       {f.지원금액}
                     </p>
                   )}
@@ -102,7 +102,7 @@ export default function LatestPanel() {
 
       <Link
         href="/?all=1"
-        className="mt-3 flex items-center justify-center gap-0.5 border-t border-[var(--border)] pt-3 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors hover:text-[var(--accent-dark)]"
+        className="mt-3 flex items-center justify-center gap-0.5 border-t border-[var(--border)] pt-3 text-[12px] font-bold text-[var(--text-subtle)] transition-colors hover:text-[var(--accent-dark)]"
       >
         전체 목록 보기
         <svg className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">

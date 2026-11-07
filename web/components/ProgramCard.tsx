@@ -43,19 +43,19 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const deadline = isDeadlineSoon ? (
     <span className="badge badge-danger">D-{daysLeft}</span>
   ) : isAlwaysOpen ? (
-    <span className="text-[11px] font-semibold text-[var(--text-subtle)]">상시모집</span>
+    <span className="text-[12px] font-semibold text-[var(--text-subtle)]">상시모집</span>
   ) : f.마감일 ? (
-    <span className="text-[11px] tabular-nums text-[var(--text-subtle)]">
+    <span className="text-[12px] tabular-nums text-[var(--text-subtle)]">
       {isDateFormat ? `~${f.마감일}` : f.마감일}
     </span>
-  ) : <span className="text-[11px] text-[var(--text-subtle)]">일정 확인 필요</span>;
+  ) : <span className="text-[12px] text-[var(--text-subtle)]">일정 확인 필요</span>;
 
   const card = (
     <article className="card card-hover program-card group flex h-full flex-col p-5">
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
-          className="inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-tight"
+          className="inline-flex items-center gap-1.5 text-[12px] font-bold tracking-tight"
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
@@ -77,7 +77,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
       {/* 금액 — 사용자가 가장 먼저 찾는 값이라 라벨을 붙여 크게 */}
       {f.지원금액 && (
         <div className="program-amount mb-3">
-          <span className="block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+          <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
             지원 내용
           </span>
           <span className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
@@ -101,7 +101,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
       <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
         {region ? (
-          <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-subtle)]">
+          <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--text-subtle)]">
             <svg className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -113,7 +113,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         )}
 
         <span className="flex items-center gap-2">
-        <span className="flex items-center gap-0.5 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+        <span className="flex items-center gap-0.5 text-[12px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
           {slug || f.공식URL ? "자세히 보기" : "상세 정보 준비 중"}
           <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

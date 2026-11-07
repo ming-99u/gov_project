@@ -69,7 +69,7 @@ export default function BookmarkList() {
             return (
               <li key={it.id} className={`flex items-center gap-3 py-3 ${closed ? "opacity-50" : ""}`}>
                 <span
-                  className={`w-[62px] shrink-0 text-center text-[11.5px] font-bold ${
+                  className={`w-[62px] shrink-0 text-center text-[12px] font-bold ${
                     days !== null && days >= 0 && days <= 7 ? "text-[var(--danger)]" : "text-[var(--text-subtle)]"
                   }`}
                 >

@@ -44,7 +44,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
     <article className="card card-hover group flex h-full flex-col p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
-          className="inline-flex items-center gap-1.5 text-[11.5px] font-bold"
+          className="inline-flex items-center gap-1.5 text-[12px] font-bold"
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
@@ -67,7 +67,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
 
       {f.지원금액 && (
         <div className="mb-3">
-          <span className="block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+          <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
             지원금액
           </span>
           <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
@@ -108,15 +108,15 @@ export default function MatchCard({ item }: { item: MatchItem }) {
 
       <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
         {item.basis && (
-          <p className="line-clamp-1 text-[11px] text-[var(--text-subtle)]">
+          <p className="line-clamp-1 text-[12px] text-[var(--text-subtle)]">
             근거: {item.basis}
           </p>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-[var(--text-subtle)]">
+          <span className="text-[12px] text-[var(--text-subtle)]">
             {region || CONFIDENCE_NOTE[item.confidence]}
           </span>
-          <span className="flex items-center gap-0.5 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+          <span className="flex items-center gap-0.5 text-[12px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
             {external ? "공고 보기" : "자세히"}
             <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

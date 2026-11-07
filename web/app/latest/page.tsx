@@ -59,7 +59,7 @@ export default async function LatestPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {closing.map((p) => (
               <div key={p.id} className="relative">
-                <span className="absolute -top-2 right-3 z-10 rounded-full bg-[var(--danger)] px-2 py-0.5 text-[11px] font-bold text-white">
+                <span className="absolute -top-2 right-3 z-10 rounded-full bg-[var(--danger)] px-2 py-0.5 text-[12px] font-bold text-white">
                   {dDayLabel(p.dday)}
                 </span>
                 <ProgramCard data={p} />
@@ -85,7 +85,7 @@ export default async function LatestPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {fresh.map((p) => (
               <div key={p.id} className="relative">
-                <span className={`absolute -top-2 right-3 z-10 rounded-full px-2 py-0.5 text-[11px] font-bold ${p.kind === "new" ? "bg-[var(--accent)] text-white" : "bg-white text-[var(--text-muted)] border border-[var(--border)]"}`}>
+                <span className={`absolute -top-2 right-3 z-10 rounded-full px-2 py-0.5 text-[12px] font-bold ${p.kind === "new" ? "bg-[var(--accent)] text-white" : "bg-white text-[var(--text-muted)] border border-[var(--border)]"}`}>
                   {p.kind === "new" ? "새 공고" : "새로 정리"}
                 </span>
                 <ProgramCard data={p} />

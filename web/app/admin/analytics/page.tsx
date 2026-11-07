@@ -48,7 +48,7 @@ function Card({ title, children, note }: { title: string; children: React.ReactN
     <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{title}</h2>
       {children}
-      {note && <p className="mt-2 text-[11.5px] text-[var(--text-subtle)]">{note}</p>}
+      {note && <p className="mt-2 text-[12px] text-[var(--text-subtle)]">{note}</p>}
     </div>
   );
 }
@@ -148,7 +148,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   <p className="text-[13px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
                 )}
                 {r.daily.length > 0 && (
-                  <div className="mt-1 flex justify-between text-[11px] text-[var(--text-subtle)]">
+                  <div className="mt-1 flex justify-between text-[12px] text-[var(--text-subtle)]">
                     <span>{r.daily[0].date.slice(4, 6)}/{r.daily[0].date.slice(6)}</span>
                     <span>오늘</span>
                   </div>
