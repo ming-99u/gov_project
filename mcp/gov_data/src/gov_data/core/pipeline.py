@@ -68,6 +68,14 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
             errs.append(f"guide.{key} 는 최대 {max_n}개")
         elif items:
             out[key] = items
+    # 체크리스트 관계 — all(모두 해당, 기본) / any(이 중 하나). 서로 다른 대상을 나열한 사업은 any 로 적어야
+    # 화면이 "이 중 하나에 해당하면" 이라고 안내한다 (docs/refine-rules.md 6항)
+    mode = raw.get("checklist_mode")
+    if mode is not None:
+        if mode not in ("all", "any"):
+            errs.append('guide.checklist_mode 는 "all" 또는 "any"')
+        elif out.get("checklist"):
+            out["checklist_mode"] = mode
     for key, fields, max_n in (("compare", ("name", "diff"), 4), ("faq", ("q", "a"), 10)):
         v = raw.get(key)
         if v is None:

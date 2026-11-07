@@ -31,6 +31,15 @@ def test_too_long_and_markup_are_errors():
     assert any("HTML" in e for e in errs)
 
 
+def test_checklist_mode():
+    g, errs = clean_guide({"checklist": ["외국인등록증이 있나요?", "귀화했나요?"], "checklist_mode": "any"})
+    assert errs == [] and g["checklist_mode"] == "any"
+    _, errs = clean_guide({"checklist": ["a"], "checklist_mode": "some"})
+    assert any("checklist_mode" in e for e in errs)
+    g, _ = clean_guide({"checklist_mode": "any"})  # 체크리스트가 없으면 mode 도 남기지 않는다
+    assert g is None
+
+
 def test_quick_needs_three():
     _, errs = clean_guide({"quick": {"who": "청년"}})
     assert errs

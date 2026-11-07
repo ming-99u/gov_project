@@ -43,9 +43,13 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
 export default function ProgramGuideSections({ guide, color, name }: { guide: ProgramGuide; color: string; name: string }) {
   return (
     <>
-      {guide.checklist && (
+      {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
+      {guide.checklist && guide.checklist.length >= 2 && (
         <section className={card}>
           <Heading color={color}>나도 받을 수 있을까? 체크해 보세요</Heading>
+          {guide.checklistMode === "any" && (
+            <p className="mb-2 text-xs font-semibold text-[var(--accent-dark)]">이 중 하나에 해당하면 돼요</p>
+          )}
           <ul className="space-y-2">
             {guide.checklist.map((c) => (
               <li key={c} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
@@ -54,7 +58,9 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-[var(--text-subtle)]">모두 해당하면 신청해 볼 만해요. 최종 자격은 담당 기관 심사로 정해져요.</p>
+          <p className="mt-3 text-xs text-[var(--text-subtle)]">
+            {guide.checklistMode === "any" ? "하나라도 해당하면 신청해 볼 만해요." : "모두 해당하면 신청해 볼 만해요."} 최종 자격은 담당 기관 심사로 정해져요.
+          </p>
         </section>
       )}
 

@@ -86,6 +86,15 @@ export default function MatchCard({ item }: { item: MatchItem }) {
             {p}
           </p>
         ))}
+        {item.confidence === "low" && match.unknown.length === 0 && match.passed.length === 0 && (
+          <p className="flex items-start gap-1.5 text-[12px] text-[var(--text-subtle)]">
+            <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path strokeLinecap="round" d="M12 8v5M12 16.5v.01" />
+            </svg>
+            자격 조건을 아직 읽어내지 못했어요 — 상세에서 확인하세요
+          </p>
+        )}
         {match.unknown.slice(0, 2).map((u) => (
           <p key={u} className="flex items-start gap-1.5 text-[12px] text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
