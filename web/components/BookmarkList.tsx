@@ -1,6 +1,7 @@
 "use client";
 
-/** 마이페이지 "찜한 지원" — 마감 임박 순, 마감 지난 건 흐리게 */
+/** 마이페이지 "찜한 지원" — 마감 임박 순, 마감 지난 건 흐리게.
+ *  로그인: DB(/api/bookmarks) / 비로그인: 브라우저에 저장된 id 로 공개 정보만 조회(/api/programs/by-ids) */
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useBookmarks } from "./BookmarkProvider";
@@ -14,17 +15,20 @@ interface Item {
 }
 
 export default function BookmarkList() {
-  const { has, toggle, count } = useBookmarks();
+  const { has, toggle, count, ids, loggedIn } = useBookmarks();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState(false);
 
   // 찜 개수가 바뀌면(다른 화면에서 추가·해제) 목록을 다시 받는다
   useEffect(() => {
-    fetch("/api/bookmarks?full=1")
+    const url = loggedIn ? "/api/bookmarks?full=1" : `/api/programs/by-ids?ids=${encodeURIComponent([...ids].reverse().join(","))}`;
+    if (!loggedIn && ids.length === 0) { setItems([]); return; }
+    fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setItems(d.programs ?? []))
       .catch(() => setError(true));
-  }, [count]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- ids 는 count 가 바뀔 때만 바뀐다
+  }, [count, loggedIn]);
 
   const rows = (items ?? [])
     .map((it) => {
@@ -40,7 +44,11 @@ export default function BookmarkList() {
         <h2 className="text-sm font-semibold text-[var(--text)]">찜한 지원</h2>
         {items && <span className="text-xs text-[var(--text-subtle)]">{items.length}건</span>}
       </div>
-      <p className="mb-4 text-xs text-[var(--text-subtle)]">마감 7일 전과 하루 전에 알림을 보내드려요. (상시 모집은 알림이 없어요)</p>
+      <p className="mb-4 text-xs text-[var(--text-subtle)]">
+        {loggedIn
+          ? "마감 7일 전과 하루 전에 알림을 보내드려요. (상시 모집은 알림이 없어요)"
+          : "이 브라우저에 저장된 찜이에요. 로그인하면 다른 기기에서도 보이고 마감 전에 알려드려요."}
+      </p>
 
       {error ? (
         <p className="py-6 text-center text-sm text-[var(--text-muted)]">찜 목록을 불러오지 못했어요.</p>

@@ -40,7 +40,10 @@ export interface ProgramRow {
   contact?: string | null;
   collected_at?: string | null;
   source_updated_at?: string | null;
+  application_start?: string | null;
   application_end?: string | null;
+  /** 출처 포털 등록일 (YYYY-MM-DD 문자열) */
+  registered_at?: string | null;
 }
 
 export interface BlogPostRow {
@@ -156,38 +159,63 @@ export async function listPrograms(
   const pageSize = Math.min(params.pageSize ?? 30, 100);
   const from = Math.max(parseInt(params.offset || "0", 10) || 0, 0);
 
-  let query = publicDb()
-    .from("programs")
-    .select(PROGRAM_LIST_COLUMNS)
-    .in("status", VISIBLE_STATUS);
+  // 공통 조건 — 분야·검색어. (검색: 공백으로 나눈 낱말을 모두 만족(AND), 낱말 하나는 아래 필드 중 어디에 있어도 됨(OR).
+  //   "서울 청년" → (서울이 어딘가에) AND (청년이 어딘가에). supabase-js 의 .or() 를 여러 번 부르면 서로 AND 로 묶인다.)
+  const base = () => {
+    let q = publicDb().from("programs").select(PROGRAM_LIST_COLUMNS).in("status", VISIBLE_STATUS);
+    if (params.cat) q = q.eq("category", params.cat);
+    for (const term of searchTerms(params.q)) {
+      q = q.or(SEARCH_FIELDS.map((f) => `${f}.ilike.%${term}%`).join(","));
+    }
+    return q;
+  };
+  // 정렬 — 마감 임박순은 마감 없는(상시) 건을 뒤로. 그 밖에는 최신 등록순
+  const ordered = <Q extends { order: (c: string, o: { ascending: boolean; nullsFirst?: boolean }) => Q }>(q: Q): Q => {
+    if (params.sort === "name") return q.order("name", { ascending: true });
+    if (params.sort === "deadline") return q.order("application_end", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false });
+    return q.order("created_at", { ascending: false });
+  };
 
-  if (params.cat) query = query.eq("category", params.cat);
-  const scope = params.includeCommon && params.region ? regionalScope(params.region, params.sigungu || "") : null;
-  if (scope) query = query.or(scope);
-  else {
+  let rows: ProgramRow[];
+  const scopeDistrict = params.includeCommon && params.region ? (params.sigungu || "") : "";
+  if (params.includeCommon && params.region) {
+    // 지역을 고른 목적은 "우리 동네 것부터" — 지역 전용을 먼저, 전국 공통을 그 뒤에 묶어서 한 목록으로 페이지를 넘긴다.
+    // (한 쿼리의 .or() 로는 그룹 순서를 보장할 수 없어 두 번 조회해 이어 붙인다)
+    const safeDistrict = /^[가-힣a-zA-Z0-9\s]{1,40}$/.test(scopeDistrict) ? scopeDistrict : "";
+    const localOf = <Q extends { in: (c: string, v: string[]) => Q; or: (f: string) => Q }>(q: Q): Q => {
+      q = q.in("region", sidoAliases(params.region!));
+      return safeDistrict ? q.or(`district.eq.${safeDistrict},district.is.null,district.eq.,district.eq.전체`) : q;
+    };
+    // 지역 전용 건수 — 전국 공통 쿼리의 시작 위치(offset)를 맞추는 데 쓴다 (같은 분야·검색 조건)
+    let countQ = publicDb().from("programs").select("id", { count: "exact", head: true }).in("status", VISIBLE_STATUS);
+    if (params.cat) countQ = countQ.eq("category", params.cat);
+    for (const term of searchTerms(params.q)) countQ = countQ.or(SEARCH_FIELDS.map((f) => `${f}.ilike.%${term}%`).join(","));
+    const { count, error: countError } = await localOf(countQ);
+    if (countError) throw new Error(`programs 건수 조회 실패: ${countError.message}`);
+    const localTotal = count ?? 0;
+
+    const want = pageSize + 1; // 다음 페이지 존재 여부용 1건 더
+    const local: ProgramRow[] = from < localTotal
+      ? (((await ordered(localOf(base())).range(from, from + want - 1)).data ?? []) as unknown as ProgramRow[])
+      : [];
+    const remaining = want - local.length;
+    let common: ProgramRow[] = [];
+    if (remaining > 0) {
+      const cFrom = Math.max(0, from - localTotal);
+      const { data, error } = await ordered(base().eq("region", "전국")).range(cFrom, cFrom + remaining - 1);
+      if (error) throw new Error(`programs 조회 실패: ${error.message}`);
+      common = (data ?? []) as unknown as ProgramRow[];
+    }
+    rows = [...local, ...common];
+  } else {
+    let query = base();
     if (params.region) query = query.in("region", sidoAliases(params.region));
     if (params.sigungu) query = query.eq("district", params.sigungu);
+    const { data, error } = await ordered(query).range(from, from + pageSize);
+    if (error) throw new Error(`programs 조회 실패: ${error.message}`);
+    rows = (data ?? []) as unknown as ProgramRow[];
   }
 
-  // 검색 — 공백으로 나눈 낱말을 모두 만족해야 하고(AND),
-  // 낱말 하나는 아래 필드 중 어디에 있어도 된다(OR).
-  //   "서울 청년" → (서울이 어딘가에) AND (청년이 어딘가에)
-  // supabase-js 의 .or() 를 여러 번 부르면 서로 AND 로 묶인다.
-  for (const term of searchTerms(params.q)) {
-    query = query.or(
-      SEARCH_FIELDS.map((f) => `${f}.ilike.%${term}%`).join(",")
-    );
-  }
-
-  // 마감일은 TEXT라 정렬이 무의미하므로 최신순으로 처리합니다.
-  if (params.sort === "name") query = query.order("name", { ascending: true });
-  else query = query.order("created_at", { ascending: false });
-
-  // 다음 페이지 존재 여부를 알기 위해 1건 더 가져옵니다.
-  const { data, error } = await query.range(from, from + pageSize);
-  if (error) throw new Error(`programs 조회 실패: ${error.message}`);
-
-  const rows = (data ?? []) as unknown as ProgramRow[];
   const hasNext = rows.length > pageSize;
   const page = hasNext ? rows.slice(0, pageSize) : rows;
 
@@ -211,7 +239,7 @@ export async function findProgramBySlug(slug: string): Promise<ProgramRow | null
 
 // ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
 
-const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,created_at`;
+const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,application_start,registered_at,created_at`;
 type HubRow = ProgramRow & { application_end?: string | null; created_at?: string | null };
 
 /** 마감이 가까운 순 — 날짜가 있는 사업 먼저, 상시·날짜 없음은 뒤로 */
@@ -359,6 +387,24 @@ export async function listBookmarkedPrograms(memberId: string): Promise<Bookmark
       applicationEnd: r.programs!.application_end,
       bookmarkedAt: r.created_at,
     }));
+}
+
+/** 비회원 찜 — 브라우저에 저장된 id 로 카드 정보를 가져온다 (공개 컬럼만, 공개 상태만) */
+export async function listProgramsByIds(ids: string[]): Promise<BookmarkedProgram[]> {
+  const clean = Array.from(new Set(ids.filter((v) => /^[0-9a-f-]{8,64}$/i.test(v)))).slice(0, 50);
+  if (clean.length === 0) return [];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(`${PROGRAM_LIST_COLUMNS},application_end`)
+    .in("id", clean)
+    .in("status", VISIBLE_STATUS);
+  if (error) throw new Error(`programs id 조회 실패: ${error.message}`);
+  const rows = (data ?? []) as unknown as (ProgramRow & { application_end: string | null })[];
+  // 저장한 순서(최근 찜이 앞)를 지킨다
+  const order = new Map(clean.map((id, i) => [id, i]));
+  return rows
+    .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+    .map((r) => ({ ...toProgramRecord(r), applicationEnd: r.application_end, bookmarkedAt: "" }));
 }
 
 /** 지역 페이지의 카테고리별 건수 */
@@ -733,8 +779,16 @@ export async function countProgramsByDistrict(): Promise<Record<string, Record<s
   return out;
 }
 
-/** 새로 올라온 사업(최근 days 일)과 마감 임박 사업(days 일 이내) */
-export async function listLatestAndClosing(days = 7): Promise<{ fresh: ProgramRecord[]; closing: (ProgramRecord & { dday: number })[] }> {
+export type FreshKind = "new" | "refreshed";
+
+/**
+ * 새 소식 — '새 공고'(최근 days 일 안에 공고·접수가 시작된 사업)와 '새로 정리'(공고는 오래됐지만 사이트에 최근 올린 사업)를 나눈다.
+ * 예전에는 사이트 등록일만 봐서 2025년 시작 사업·상시 제도가 '이번 주 새 지원' 으로 보였다.
+ */
+export async function listLatestAndClosing(days = 7): Promise<{
+  fresh: (ProgramRecord & { kind: FreshKind })[];
+  closing: (ProgramRecord & { dday: number })[];
+}> {
   const { data, error } = await publicDb()
     .from("programs")
     .select(HUB_COLUMNS)
@@ -744,7 +798,13 @@ export async function listLatestAndClosing(days = 7): Promise<{ fresh: ProgramRe
   if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
   const rows = (data ?? []) as unknown as HubRow[];
   const cutoff = Date.now() - days * 864e5;
-  const fresh = rows.filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff).slice(0, 30).map(toProgramRecord);
+  const recentDate = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoff;
+  const isNew = (r: HubRow) => recentDate(r.application_start) || recentDate(r.registered_at);
+  const fresh = rows
+    .filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff)
+    .map((r) => ({ ...toProgramRecord(r), kind: (isNew(r) ? "new" : "refreshed") as FreshKind }))
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "new" ? -1 : 1))
+    .slice(0, 30);
   const closing = byDeadline(rows)
     .map((r) => {
       const end = deadlineEnd(r.application_end, r.deadline);

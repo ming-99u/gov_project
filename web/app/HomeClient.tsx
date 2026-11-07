@@ -27,6 +27,8 @@ export interface HomeInitial {
   records: Program[];
   next?: string;
   stats: ProgramStats | null;
+  /** 검색창 아래 추천 — 결과가 있는 분류·지역 (서버가 통계로 만든다) */
+  suggestions?: { label: string; params: Record<string, string> }[];
 }
 
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
@@ -48,6 +50,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const [searchMode, setSearchMode] = useState<"search" | "ai">("search");
   const [aiQuestion, setAiQuestion] = useState("");
   const [stats, setStats] = useState<ProgramStats | null>(initial?.stats ?? null);
+  // 검색을 실행하면 결과 영역으로 내려간다 (주소만 바뀌고 첫 화면 그대로라 "검색이 안 된 것처럼" 보이던 문제)
+  const scrollToResults = useRef(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const explicitRegion = params.has("region") || params.get("all") === "1";
   const region = explicitRegion ? normalizeSido(params.get("region") || "") || "" : defaultRegion.region;
   const district = explicitRegion ? params.get("sigungu") || "" : defaultRegion.district;
@@ -104,14 +109,18 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
         if (!res.ok) throw new Error(data.error || "load");
         return data;
       })
-      .then(data => { setRecords(data.records || []); setNext(data.offset); })
+      .then(data => {
+        setRecords(data.records || []); setNext(data.offset);
+        if (scrollToResults.current) { scrollToResults.current = false; requestAnimationFrame(() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})); }
+      })
       .catch(err => { if (err.name !== "AbortError") setError(err.message || "지원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- initial 은 처음 한 번만 쓴다
   }, [ready, explicitRegion, region, district, category, query, sort, offset, retry]);
 
-  function update(values: Record<string, string>) {
+  function update(values: Record<string, string>, opts?: {scroll?: boolean}) {
+    if (opts?.scroll) scrollToResults.current = true;
     const p = new URLSearchParams(qs);
     p.delete("offset");
     Object.entries(values).forEach(([k,v]) => v ? p.set(k,v) : p.delete(k));
@@ -139,15 +148,30 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
         <p>흩어져 있던 정부 지원을 한곳에.<br className="sm:hidden" /> 내 지역부터, 내 상황에 맞게 찾아보세요.</p>
         <div className="search-mode" role="tablist" aria-label="검색 방식">
           <button type="button" role="tab" aria-selected={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
-          <button type="button" role="tab" aria-selected={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기</button>
+          <button type="button" role="tab" aria-selected={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기 <small className="tab-badge">회원</small></button>
         </div>
         {searchMode === "search" ? <>
-          <form className="hero-search" onSubmit={e => {e.preventDefault(); update({q: search.trim()});}}>
+          <form className="hero-search" onSubmit={e => {
+            e.preventDefault();
+            const q = search.trim();
+            if (q === query) { resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); return; } // 주소가 안 바뀌면 바로 내려간다
+            update({q}, {scroll: true});
+          }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
             <button type="submit">검색 <span aria-hidden="true">↗</span></button>
           </form>
-          <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{["월세", "출산", "청년"].map(q => <button key={q} onClick={() => update({q})}>{q} ↗</button>)}</div>
+          {query && !loading && !error && (
+            <p className="search-result-hint" aria-live="polite">
+              ‘{query}’ 검색 결과 <strong>{records.length}{next ? "+" : ""}건</strong>
+              {records.length > 0
+                ? <button type="button" onClick={() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})}>결과 보기 ↓</button>
+                : <button type="button" onClick={() => update({q: ""})}>검색어 지우기</button>}
+            </p>
+          )}
+          {(initial?.suggestions?.length ?? 0) > 0 && (
+            <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{initial!.suggestions!.map(sg => <button key={sg.label} onClick={() => update({...sg.params, q: ""}, {scroll: true})}>{sg.label} ↗</button>)}</div>
+          )}
         </> : <>
           <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
             <span className="ai-spark" aria-hidden="true">✦</span>
@@ -185,11 +209,11 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
         </aside>
         <div className="results-panel">
           <div className="result-tabs" aria-label="지원 분야">{ALL_CATEGORIES.map(c => <button key={c.name} aria-pressed={category === c.name} className={category === c.name ? "active" : ""} onClick={() => update({cat: c.name === "전체" ? "" : c.name})}>{categoryLabel(c.name)}</button>)}</div>
-          <div className="results-toolbar"><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : "지원사업"}</span>{region && <small>공통 지원 포함</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신순</option><option value="name">이름순</option></select></div>
+          <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : "지원사업"}</span>{region && <small>지역 전용 먼저 · 공통 지원 포함</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신 등록순</option><option value="deadline">마감 임박순</option><option value="name">이름순</option></select></div>
           <div aria-live="polite" aria-busy={loading}>
             {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
           </div>
-          {!loading && !error && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
+          {!loading && !error && (offset !== "0" || next) && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
           {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
               페이지 전체 광고(푸터·레일)는 거두지 않는다 — 로딩 중 억제를 풀었다 걸었다 하면 광고를 요청했다 버리게 된다 */}
 

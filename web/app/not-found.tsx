@@ -1,6 +1,8 @@
 import Link from "next/link";
 import NoAds from "@/components/NoAds";
 
+export const metadata = { title: "페이지를 찾을 수 없어요", robots: { index: false, follow: false } };
+
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-[var(--surface-subtle)] flex items-center justify-center p-4">

@@ -8,7 +8,7 @@ import { listPrograms } from "@/lib/db";
 import { getProgramStats } from "@/lib/stats";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
 import { normalizeSido, VALID_REGIONS } from "@/lib/regions";
-import { CATEGORIES } from "@/lib/constants";
+import { CATEGORIES, categoryLabel } from "@/lib/constants";
 
 // 주소 조건(?cat=, ?q=)을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
 export const dynamic = "force-dynamic";
@@ -48,11 +48,21 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
   ]);
   if (!list) return undefined; // 실패하면 브라우저가 다시 시도한다
 
+  // 검색창 아래 추천 — 실제로 결과가 있는 분류·지역만 (고정 추천어 '월세' 가 0건으로 이어지던 문제)
+  const suggestions: HomeInitial["suggestions"] = [];
+  if (stats) {
+    const cats = Object.entries(stats.byCategory).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    for (const [cat] of cats) suggestions.push({ label: categoryLabel(cat), params: { cat } });
+    const regions = Object.entries(stats.byRegion).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    for (const [r] of regions) suggestions.push({ label: r, params: { region: r, all: "1" } });
+  }
+
   return {
     key: homeFilterKey({ category, query, sort, region, district, offset }),
     records: list.records,
     next: list.offset,
     stats,
+    suggestions,
   };
 }
 

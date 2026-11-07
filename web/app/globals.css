@@ -650,3 +650,9 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .mobile-cta { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 39; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fffffff5; border-top: 1px solid #e8edf3; box-shadow: 0 -4px 16px #24446d10; }
 .mobile-cta-dday { font-weight: 800; font-size: 13px; white-space: nowrap; padding: 0 2px; }
 .mobile-cta-apply { flex: 1; display: block; text-align: center; color: #fff; font-weight: 700; font-size: 14px; padding: 11px 12px; border-radius: 12px; min-height: 44px; }
+
+/* ── 홈: AI 탭 회원 표시 · 검색 결과 안내 ── */
+.search-mode .tab-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #e3ebfb; color: #3569e8; vertical-align: 1px; }
+.search-result-hint { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: #556982; }
+.search-result-hint strong { color: #1f2a3c; }
+.search-result-hint button { color: #3569e8; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 30px; }

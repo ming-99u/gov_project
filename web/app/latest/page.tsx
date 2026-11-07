@@ -74,13 +74,22 @@ export default async function LatestPage() {
       {closing.length > 0 && fresh.length > 0 && <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap mb-10" />}
 
       <section className="mb-10" aria-labelledby="fresh">
-        <h2 id="fresh" className="mb-3 text-lg font-bold text-[var(--text)]">
-          이번 주 새로 올라온 지원 <span className="text-[var(--accent)]">{fresh.length}</span>
+        <h2 id="fresh" className="mb-1 text-lg font-bold text-[var(--text)]">
+          이번 주 새 소식 <span className="text-[var(--accent)]">{fresh.length}</span>
         </h2>
+        <p className="mb-3 text-[12.5px] text-[var(--text-subtle)]">
+          <strong className="text-[var(--accent)]">새 공고</strong>는 최근 7일 안에 공고·접수가 시작된 지원,{" "}
+          <strong>새로 정리</strong>는 공고는 전부터 있었지만 이번 주에 쉬운 말로 정리해 올린 지원이에요.
+        </p>
         {fresh.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {fresh.map((p) => (
-              <ProgramCard key={p.id} data={p} />
+              <div key={p.id} className="relative">
+                <span className={`absolute -top-2 right-3 z-10 rounded-full px-2 py-0.5 text-[11px] font-bold ${p.kind === "new" ? "bg-[var(--accent)] text-white" : "bg-white text-[var(--text-muted)] border border-[var(--border)]"}`}>
+                  {p.kind === "new" ? "새 공고" : "새로 정리"}
+                </span>
+                <ProgramCard data={p} />
+              </div>
             ))}
           </div>
         ) : (

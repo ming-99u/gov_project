@@ -41,7 +41,6 @@ export default function MyPage() {
   }, []);
 
   useEffect(() => {
-    if (status === "unauthenticated") router.push("/auth/login?callbackUrl=/mypage");
     if (status !== "authenticated") return;
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
@@ -49,10 +48,35 @@ export default function MyPage() {
       .catch(() => setProfile(null));
   }, [status, router]);
 
-  if (status !== "authenticated") {
+  if (status === "loading") {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
         <div className="text-[var(--text-subtle)] text-sm">로딩 중...</div>
+      </div>
+    );
+  }
+
+  // 비회원 — 브라우저에 찜해 둔 목록은 보여 주고, 알림은 로그인으로 안내한다 ("저장했다" 고 해 놓고 볼 곳이 없던 문제)
+  if (status === "unauthenticated") {
+    return (
+      <div className="min-h-screen bg-[var(--bg)]">
+        <main className="max-w-xl mx-auto px-4 py-8 space-y-4">
+          <div className="mb-6">
+            <h1 className="text-xl font-semibold text-[var(--text)]">찜한 지원</h1>
+            <p className="text-sm text-[var(--text-muted)] mt-1">이 브라우저에 찜해 둔 지원이에요.</p>
+          </div>
+          <BookmarkList />
+          <section className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-5">
+            <h2 className="text-sm font-semibold text-[var(--text)]">로그인하면 마감 전에 알려드려요</h2>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+              찜한 지원의 마감 7일 전·하루 전 알림, 내 조건에 맞는 새 지원 알림을 이메일·브라우저로 받을 수 있어요. 지금 찜한 목록은 로그인하면 계정으로 옮겨져요.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Link href="/auth/login?callbackUrl=/mypage" className="btn btn-primary">로그인</Link>
+              <Link href="/auth/signup?callbackUrl=/mypage" className="btn btn-secondary">회원가입</Link>
+            </div>
+          </section>
+        </main>
       </div>
     );
   }
