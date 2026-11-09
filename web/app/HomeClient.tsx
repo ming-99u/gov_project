@@ -173,6 +173,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
             <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{initial!.suggestions!.map(sg => <button key={sg.label} onClick={() => update({...sg.params, q: ""}, {scroll: true})}>{sg.label} ↗</button>)}</div>
           )}
         </> : <>
+          {status === "unauthenticated" && (
+            <p className="search-result-hint" role="note">AI 답변은 회원만 쓸 수 있어요 (하루 20회). 질문을 보내면 로그인 뒤 이어서 답해 드려요. <Link href="/auth/login?callbackUrl=/">로그인</Link></p>
+          )}
           <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
             <span className="ai-spark" aria-hidden="true">✦</span>
             <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 경남 30대 부부, 출산 지원 있어요?" autoFocus />

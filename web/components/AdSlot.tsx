@@ -10,9 +10,9 @@ import { track } from "@/lib/track";
  * 옛 단위 gov-post-mid(8093012621)·gov-grid(5304999507)는 더 쓰지 않는다 (대시보드에서 보관 처리해도 됨).
  */
 export type AdSlotName =
-  | "post-top"        // 상세 '한눈에 보기' 아래 (단위 ID: NEXT_PUBLIC_ADSENSE_SLOT_POST_TOP)
-  | "post-bottom"     // 상세 본문 끝, 신청 버튼 아래 — 멀티플렉스 (NEXT_PUBLIC_ADSENSE_SLOT_POST_BOTTOM)
-  | "calc-footer"     // 계산기 하단 — 홈 푸터와 단위를 나눠 위치별 성과를 본다 (NEXT_PUBLIC_ADSENSE_SLOT_CALC_FOOTER)
+  | "post-top"        // 상세 '한눈에 보기' 아래 (gov-post-top, 2026-11-08 생성)
+  | "post-bottom"     // 상세 본문 끝, 신청 버튼 아래 — 멀티플렉스 (gov-post-bottom)
+  | "calc-footer"     // 계산기 하단 — 홈 푸터와 단위를 나눠 위치별 성과를 본다 (gov-calc-footer)
   | "post-mid"        // 상세 본문 중간
   | "post-guide"      // 상세 해설 아래
   | "post-related"    // 상세 관련 사업 사이
@@ -30,12 +30,11 @@ interface AdSlotProps {
   size?: { width: number; height: number };
 }
 
-// 새 지면은 애드센스에서 단위를 만든 뒤 ID 를 환경변수로 넣는다. 비어 있으면 그 자리는 아무것도 그리지 않는다
-// (가짜 ID 로 요청을 보내 unfilled 를 만들지 않기 위해).
+// ID 가 비어 있으면 그 자리는 아무것도 그리지 않는다 (가짜 ID 로 요청을 보내 unfilled 를 만들지 않기 위해).
 const SLOT_IDS: Record<AdSlotName, string> = {
-  "post-top":       process.env.NEXT_PUBLIC_ADSENSE_SLOT_POST_TOP || "",
-  "post-bottom":    process.env.NEXT_PUBLIC_ADSENSE_SLOT_POST_BOTTOM || "",
-  "calc-footer":    process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_FOOTER || "",
+  "post-top":       "1719175963",
+  "post-bottom":    "7806392613",
+  "calc-footer":    "1779865302",
   "post-mid":       "2313187506",
   "post-guide":     "1000105833",
   "post-related":   "9458226537",

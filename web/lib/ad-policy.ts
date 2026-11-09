@@ -16,7 +16,7 @@
  *
  * 지면별 최대 개수
  *  - 상세(약 5,700px): '한눈에 보기' 아래(post-top) + 본문 중간 + 해설 아래 + 관련 사업 사이 + 본문 끝 멀티플렉스(post-bottom)
- *    + 왼쪽 사이드바. post-top·post-bottom 은 애드센스 단위 ID 가 환경변수에 있을 때만 그린다 (components/AdSlot.tsx).
+ *    + 왼쪽 사이드바. post-top·post-bottom 단위는 2026-11-08 생성 (components/AdSlot.tsx).
  *    첫 광고는 제목·요약·한눈에 보기를 읽은 뒤에 나온다 — 첫 화면은 여전히 콘텐츠.
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
  *  - 계산기: 왼쪽 사이드바 + 결과↔해설 사이 + 해설 중간 + 푸터 = 4 (휴대폰 3)
@@ -97,7 +97,7 @@ export function loadsAdSense(pathname: string): boolean {
   return allowedSurfaces(pathname).length > 0;
 }
 
-/** 푸터 배너 단위 — 계산기는 홈과 단위를 나눠 위치별 성과를 본다 (단위 ID 가 환경변수에 있을 때만) */
+/** 푸터 배너 단위 — 계산기는 홈과 단위를 나눠 위치별 성과를 본다 */
 export function footerSlotFor(pathname: string): "footer-banner" | "calc-footer" {
-  return pathname.startsWith("/calculator") && process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_FOOTER ? "calc-footer" : "footer-banner";
+  return pathname.startsWith("/calculator") ? "calc-footer" : "footer-banner";
 }

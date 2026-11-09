@@ -86,14 +86,8 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         </div>
       )}
 
-      {/* 대상 — 요약이 있으면 한 줄로 줄이고, 없으면 지금처럼 두 줄 */}
-      {summary ? (
-        target && (
-          <p className="mt-auto line-clamp-1 text-[12.5px] leading-[1.5] text-[var(--text-subtle)]">
-            <span className="font-semibold">대상</span> · {target}
-          </p>
-        )
-      ) : (
+      {/* 대상 — 요약(2차 가공)이 있으면 카드에서는 뺀다. 카드에서 다 읽으면 상세로 들어갈 이유가 없고 휴대폰 카드가 300px 를 넘는다 */}
+      {!summary && target && (
         <div className="flex-1">
           <p className="line-clamp-2 text-[14px] leading-[1.6] text-[var(--text-muted)]">{target}</p>
         </div>
