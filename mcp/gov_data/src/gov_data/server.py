@@ -96,7 +96,8 @@ def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
     guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만.
-    reviews 는 실제로 읽은 블로그 후기의 경험 요약, 규칙 9항)."""
+    reviews 는 실제로 읽은 블로그 후기의 경험 요약, 규칙 9항),
+    eligibility(자격 요건 — 맞춤 혜택(/me) 판정에 쓰는 구조화 값, 규칙 10항. 원문에 근거가 있는 칸만)."""
     return pipeline.staging_save_refined(items)
 
 
@@ -117,7 +118,7 @@ def refine_spec() -> dict:
     """2차 가공 규격: 규칙 본문(DB refine_rules 현재 행, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
     return {
         "required": list(pipeline.REFINED_REQUIRED),
-        "optional": ["category", "refine_notes", "guide"],
+        "optional": ["category", "refine_notes", "guide", "eligibility"],
         "guide": {
             "quick": "{who, amount, when, where} 중 3개 이상, 각 200자",
             "checklist": "질문형 문자열 최대 8개, 각 150자",
@@ -128,6 +129,16 @@ def refine_spec() -> dict:
             "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
             "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
             "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
+        },
+        "eligibility": {
+            "income_max / income_min": "기준 중위소득 대비 % (예: 140). 소득 무관이면 비운다",
+            "age_min / age_max": "만 나이 0~120",
+            "household_min / household_max": "가구원 수 1~15",
+            "regions": f"거주 시도 약칭 배열 — {list(pipeline.ELIG_SIDO)}. 전국이면 비운다",
+            "requires": f"모두 충족해야 하는 조건 — {list(pipeline.ELIG_CONDITIONS)}",
+            "excludes": "하나라도 해당하면 대상 제외 — requires 와 같은 키",
+            "confidence": "high/medium/low — 칸을 하나라도 채웠으면 필수",
+            "basis": "판단 근거가 된 원문 조각 ≤300자, 사용자에게 그대로 보인다 — 칸을 채웠으면 필수",
         },
         "categories": list(n.CATEGORIES),
         "rules": r.load_rules(),

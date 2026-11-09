@@ -326,7 +326,8 @@ export function matchEligibility(
   // 다른 시도 사업은 미해당. 내 시도 사업은 지역만 맞을 뿐 나이·소득은 모르므로 '충족'으로 치지 않고 순서만 올린다.
   const fit: RegionFit = place ? regionFit(profile.region, place.region) : "unknown";
   if (fit === "other") failed.push(`${normalizeSido((place?.region ?? "").trim())} 지역 사업`);
-  else if (fit === "unknown" && place && !profile.region && (place.region ?? "").trim()) unknown.push("거주 지역");
+  else if (fit === "unknown" && place && !profile.region && (place.region ?? "").trim() && !unknown.includes("거주 지역"))
+    unknown.push("거주 지역"); // 지역 요건에서 이미 넣었으면 두 번 세지 않는다 (점수·화면 중복)
 
   let verdict: Verdict;
   if (failed.length > 0) verdict = "unlikely";

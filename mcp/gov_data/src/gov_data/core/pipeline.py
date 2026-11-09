@@ -24,6 +24,90 @@ GUIDE_QUICK_KEYS = ("who", "amount", "when", "where")
 GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": (5, 250)}
 
 
+# ── 자격 요건(programs.elig_*) — 선택 필드. 규격: web/lib/eligibility.ts
+# 조건 키·시도 약칭은 웹과 글자까지 같아야 한다. 다르면 /me 진단이 조용히 어긋난다
+# (지역은 regions.ts SIDO_ALIASES 의 키 — 제주는 "제주", normalize 의 "제주도" 가 아니다).
+ELIG_CONDITIONS = tuple(
+    "noHome pregnant singleParent multiChild disabled newlywed student worker jobSeeker"
+    " startup senior veteran multicultural basicRecipient nearPoor foreigner business".split()
+)
+ELIG_SIDO = tuple("서울 인천 경기 강원 충북 충남 세종 대전 경북 대구 울산 부산 경남 전북 광주 전남 제주".split())
+ELIG_NUM_RANGES = {
+    "income_max": (0, 500),
+    "income_min": (0, 500),
+    "age_min": (0, 120),
+    "age_max": (0, 120),
+    "household_min": (1, 15),
+    "household_max": (1, 15),
+}
+ELIG_LIST_FIELDS = (("requires", ELIG_CONDITIONS), ("excludes", ELIG_CONDITIONS), ("regions", ELIG_SIDO))
+
+
+def clean_eligibility(raw) -> tuple[dict | None, list[str]]:
+    """자격 요건을 규격대로 거른다. (정리된 dict 또는 None, 문제 목록)
+
+    원문에 근거가 있는 칸만 채운다 — 빈 칸은 /me 가 '확인 필요' 로 남긴다. 추측해 채우면
+    받을 수 있는 사람을 '대상 아님' 으로 가린다. 그래서 값이 하나라도 있으면
+    confidence 와 basis(판단 근거 원문 조각, 사용자에게 그대로 보인다)를 반드시 받는다."""
+    if raw in (None, "", {}):
+        return None, []
+    if not isinstance(raw, dict):
+        return None, ["eligibility 는 객체여야 함"]
+    errs: list[str] = []
+    out: dict = {}
+
+    for k, (lo, hi) in ELIG_NUM_RANGES.items():
+        v = raw.get(k)
+        if v is None:
+            continue
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            errs.append(f"eligibility.{k} 는 숫자")
+        elif not lo <= v <= hi:
+            errs.append(f"eligibility.{k} 는 {lo}~{hi} 범위 ({v})")
+        else:
+            out[k] = int(v) if k.startswith(("age", "household")) else float(v)
+
+    for k, allowed in ELIG_LIST_FIELDS:
+        v = raw.get(k)
+        if v is None:
+            continue
+        if not isinstance(v, list) or any(not isinstance(x, str) for x in v):
+            errs.append(f"eligibility.{k} 는 문자열 배열")
+            continue
+        bad = [x for x in v if x not in allowed]
+        if bad:
+            errs.append(f"eligibility.{k} 에 모르는 값 {bad} (허용: {list(allowed)})")
+        elif v:
+            out[k] = list(dict.fromkeys(v))
+
+    for a, b in (("age_min", "age_max"), ("household_min", "household_max"), ("income_min", "income_max")):
+        if out.get(a) is not None and out.get(b) is not None and out[a] > out[b]:
+            errs.append(f"eligibility.{a} 이 {b} 보다 큼")
+
+    basis = raw.get("basis")
+    if isinstance(basis, str) and basis.strip():
+        b = basis.strip()
+        if len(b) > 300:
+            errs.append(f"eligibility.basis 는 300자 이내 ({len(b)}자)")
+        elif re.search(r"<[a-zA-Z/!]", b) or "**" in b:
+            errs.append("eligibility.basis 에 HTML·마크다운 기호 금지")
+        else:
+            out["basis"] = b
+
+    conf = raw.get("confidence")
+    if conf is not None and conf not in ("high", "medium", "low"):
+        errs.append("eligibility.confidence 는 high/medium/low")
+    elif conf:
+        out["confidence"] = conf
+
+    if not out and not errs:
+        return None, []
+    for k in ("confidence", "basis"):
+        if k not in out:
+            errs.append(f"eligibility 에 {k} 필수 (칸을 하나라도 채웠으면 근거와 신뢰도를 같이 적는다)")
+    return (None, errs) if errs else (out, [])
+
+
 def clean_guide(raw) -> tuple[dict | None, list[str]]:
     """guide 를 규격대로 거른다. (정리된 guide 또는 None, 문제 목록)
     모르는 키·빈 값은 버리고, 길이 초과는 오류로 돌려 다시 쓰게 한다 (자르면 문장이 깨진다)."""
@@ -558,6 +642,12 @@ def staging_save_refined(items: list[dict]) -> dict:
             continue
         if guide:
             refined["guide"] = guide
+        elig, elig_errs = clean_eligibility(it.get("eligibility"))
+        if elig_errs:
+            errors.append({"source_id": sid, "error": f"eligibility 규격 오류: {elig_errs}"})
+            continue
+        if elig:
+            refined["eligibility"] = elig
         store.staging_patch(src, sid, {"refined": refined, "stage": "refined", "refined_at": store.now_iso()})
         ok += 1
     return {"saved": ok, "errors": errors}
@@ -570,6 +660,21 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
     views = (norm.get("extra") or {}).get("views")
     if views is None and ad is not None:
         views = ad.views(raw or {})
+    # 자격 요건 — 2차 가공이 뽑았을 때만. 없으면 키를 빼서 이미 채운 요건을 지우지 않는다
+    elig = ref.get("eligibility") or {}
+    elig_cols = (
+        {
+            **{f"elig_{k}": elig.get(k) for k in ELIG_NUM_RANGES},
+            "elig_regions": elig.get("regions"),
+            "elig_requires": elig.get("requires") or [],
+            "elig_excludes": elig.get("excludes") or [],
+            "elig_confidence": elig.get("confidence"),
+            "elig_basis": elig.get("basis"),
+            "elig_extracted_at": store.now_iso(),
+        }
+        if elig
+        else {}
+    )
     return {
         # 2차 가공이 제목을 다듬었으면(지자체 사업 앞에 지역명 등) 그걸 쓴다. slug 는 처음 공개 때 원문 이름으로 만들어 그대로다
         "name": (ref.get("title") or "").strip() or norm["name"],
@@ -599,6 +704,7 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         "views": views,
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
         **({"guide": ref["guide"]} if ref.get("guide") else {}),
+        **elig_cols,
     }
 
 
@@ -628,7 +734,7 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
                 result["would_update" if old else "would_insert"] += 1
                 continue
             if old:
-                store.programs_update(old["id"], row)  # status·slug·elig_* 는 건드리지 않음
+                store.programs_update(old["id"], row)  # status·slug 는 건드리지 않음 (elig_* 는 가공이 뽑았을 때만)
                 result["updated"] += 1
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
