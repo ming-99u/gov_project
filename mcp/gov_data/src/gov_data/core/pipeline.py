@@ -505,7 +505,7 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
 
 
 _ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
-_PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline")
+_PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline", "title")
 
 
 def check_refined_rules(it: dict) -> list[str]:
@@ -549,7 +549,9 @@ def staging_save_refined(items: list[dict]) -> dict:
         if rule_errs:
             errors.append({"source_id": sid, "error": f"규칙 위반: {rule_errs}"})
             continue
-        refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes")}
+        refined = {
+            k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None
+        }
         guide, guide_errs = clean_guide(it.get("guide"))
         if guide_errs:
             errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
@@ -569,7 +571,8 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
     if views is None and ad is not None:
         views = ad.views(raw or {})
     return {
-        "name": norm["name"],
+        # 2차 가공이 제목을 다듬었으면(지자체 사업 앞에 지역명 등) 그걸 쓴다. slug 는 처음 공개 때 원문 이름으로 만들어 그대로다
+        "name": (ref.get("title") or "").strip() or norm["name"],
         "category": ref.get("category") or norm.get("category") or "기타복지",
         "target": ref["target"],
         "amount": ref["amount"],

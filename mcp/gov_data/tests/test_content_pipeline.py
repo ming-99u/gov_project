@@ -158,6 +158,17 @@ def test_program_row_carries_views():
     assert row["views"] == 550615
 
 
+def test_program_row_title_override():
+    """2차 가공의 title(지자체 사업 앞 지역명)이 있으면 programs.name 이 되고, 없거나 비면 원문 이름."""
+    from gov_data.core.pipeline import _program_row
+
+    ref = {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"}
+    norm = {"name": "신혼부부 주택자금 대출이자 지원사업", "source": "bokjiro_local", "source_id": "1"}
+    assert _program_row(norm, {**ref, "title": "음성군 신혼부부 주택자금 대출이자 지원"})["name"] == "음성군 신혼부부 주택자금 대출이자 지원"
+    assert _program_row(norm, {**ref, "title": "  "})["name"] == norm["name"]
+    assert _program_row(norm, ref)["name"] == norm["name"]
+
+
 def test_program_row_falls_back_to_raw_views():
     """1차 가공이 조회수를 담기 전 버전으로 돌았던 행 — normalized 에 없으면 원문에서 다시 꺼낸다.
     (이 안전망이 없으면 그런 행은 공개될 때 programs.views 가 조용히 NULL 이 됐다)"""
