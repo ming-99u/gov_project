@@ -143,6 +143,20 @@ def staging_requeue(source: str | None = None, recruit: str = "open", limit: int
 
 
 @mcp.tool()
+def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict:
+    """신청 후기 후보 (규칙 9항) — 네이버 블로그 검색으로 "{사업명} 후기" 글을 찾아 **실제로 열어 본문을 가져온다.**
+
+    name: 사업명 (2차 가공 중인 건의 이름). region: 지자체 사업이면 시·군·구 이름 (검색어에 붙인다).
+    돌려주는 candidates[].text 를 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
+    우리 말 1~2문장으로 요약해 guide.reviews 에 넣는다. 협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다.
+    키: .env 의 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET (없으면 NAVER_CLIENT_ID / _SECRET).
+    """
+    from .core import reviews
+
+    return reviews.reviews_search(name, region, limit)
+
+
+@mcp.tool()
 def staging_inspect(source: str, source_id: str) -> dict:
     """한 건의 저장 상태와 출처 응답 원본(raw·raw_detail)의 키·값 앞부분. 상세 API 필드 이름을 실제 응답으로 확인할 때 쓴다."""
     return pipeline.staging_inspect(source, source_id)

@@ -17,7 +17,8 @@
 }
 ```
 
-필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API)
+필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API),
+`NAVER_SEARCH_CLIENT_ID` / `NAVER_SEARCH_CLIENT_SECRET` (후기 후보 `reviews_search` — 없으면 `NAVER_CLIENT_ID/_SECRET` 사용)
 
 DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
 
@@ -37,6 +38,11 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 `recruit`: `open`(모집중+상시+기간불명, 기본) · `dated`(기간 명시 모집중) · `open_upcoming` · `all`
 
 staging 단계: `pending_detail` → `normalized` → `refined` → `published` (모집 조건 미달은 `filtered`)
+
+### 후기 후보 `reviews_search(name, region?, limit=5)`
+네이버 검색 API(블로그)로 `"{사업명} 후기"` 등 3개 검색어를 돌리고, 글을 **실제로 열어 본문을 받아** 후보로 돌려준다 (`candidates[].text`).
+협찬·홍보·대행 표현, 2년 넘은 글, 공식·언론 사이트, 같은 작성자의 두 번째 글은 `excluded` 로 뺀다. 요약은 하지 않는다 — Claude 가 본문을 읽고
+규칙 9항대로 `guide.reviews` 를 쓴다. 클라우드 세션에서는 네이버 호스트가 막혀 있어 PC 에서만 동작한다. (`core/reviews.py`)
 
 ## 2차 가공 규칙
 
