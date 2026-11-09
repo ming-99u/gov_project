@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { ContactEmail } from "@/components/LegalPage";
 import { OPERATOR, POLICY_EFFECTIVE_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { PROVIDER_META, enabledProviderNames, enabledProviders } from "@/lib/oauth-providers";
 
 const TITLE = "개인정보처리방침";
 const DESCRIPTION =
@@ -17,6 +18,10 @@ export const metadata: Metadata = {
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 export default function PrivacyPage() {
+  // 소셜 로그인은 키가 들어온 것만 켜진다 — 방침에 적는 수집 항목·수탁자도 켜진 것만 (lib/oauth-providers)
+  const social = enabledProviders();
+  const socialNames = enabledProviderNames();
+  const kakaoNaver = social.filter((id) => id !== "google").map((id) => PROVIDER_META[id].short);
   return (
     <LegalPage
       path="/privacy"
@@ -41,11 +46,13 @@ export default function PrivacyPage() {
               <td>(필수) 이메일, 비밀번호(복원할 수 없게 암호화해 저장), 이름</td>
               <td>회원 식별, 로그인</td>
             </tr>
-            <tr>
-              <td>카카오·네이버·구글로 가입</td>
-              <td>(필수) 각 서비스가 주는 회원 식별값, 이메일, 이름(닉네임)</td>
-              <td>회원 식별, 로그인</td>
-            </tr>
+            {socialNames && (
+              <tr>
+                <td>{socialNames}로 가입</td>
+                <td>(필수) 각 서비스가 주는 회원 식별값, 이메일, 이름(닉네임)</td>
+                <td>회원 식별, 로그인</td>
+              </tr>
+            )}
             <tr>
               <td>맞춤 조건 저장</td>
               <td>
@@ -129,14 +136,19 @@ export default function PrivacyPage() {
             </tr>
             <tr>
               <td>Google LLC (미국)</td>
-              <td>광고 제공(애드센스), 구글 로그인{process.env.NEXT_PUBLIC_GA_ID ? ", 방문 통계(애널리틱스)" : ""}</td>
-              <td>쿠키·광고 식별자, 구글 계정 식별값</td>
+              <td>
+                광고 제공(애드센스){social.includes("google") ? ", 구글 로그인" : ""}
+                {process.env.NEXT_PUBLIC_GA_ID ? ", 방문 통계(애널리틱스)" : ""}
+              </td>
+              <td>쿠키·광고 식별자{social.includes("google") ? ", 구글 계정 식별값" : ""}</td>
             </tr>
-            <tr>
-              <td>카카오, 네이버</td>
-              <td>소셜 로그인</td>
-              <td>각 서비스 회원 식별값</td>
-            </tr>
+            {kakaoNaver.length > 0 && (
+              <tr>
+                <td>{kakaoNaver.join(", ")}</td>
+                <td>소셜 로그인</td>
+                <td>각 서비스 회원 식별값</td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

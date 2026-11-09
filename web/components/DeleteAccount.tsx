@@ -61,7 +61,7 @@ export default function DeleteAccount() {
         <li>브라우저 알림 구독, AI 이용 기록</li>
       </ul>
       <p className="mt-3 text-xs text-[var(--text-subtle)]">
-        카카오·네이버·구글로 가입했다면 그 서비스의 &lsquo;연결된 앱&rsquo;에서도 연결을 끊을 수 있어요. 자세한 내용은{" "}
+        소셜 계정으로 가입했다면 그 서비스의 &lsquo;연결된 앱&rsquo;에서도 연결을 끊을 수 있어요. 자세한 내용은{" "}
         <Link href="/privacy" className="underline">개인정보처리방침</Link>을 확인해 주세요.
       </p>
 

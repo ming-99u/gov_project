@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { ContactEmail } from "@/components/LegalPage";
 import { OPERATOR, POLICY_EFFECTIVE_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { enabledProviderNames } from "@/lib/oauth-providers";
 
 const TITLE = "이용약관";
 const DESCRIPTION =
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  // 소셜 로그인은 키가 들어온 것만 켜진다 — 약관도 켜진 것만 적는다 (lib/oauth-providers)
+  const social = enabledProviderNames();
   return (
     <LegalPage path="/terms" title={TITLE} updated={POLICY_EFFECTIVE_DATE}>
       <h2>제1조 (목적)</h2>
@@ -48,7 +51,10 @@ export default function TermsPage() {
 
       <h2>제4조 (회원가입과 계정)</h2>
       <ol>
-        <li>이메일 또는 카카오·네이버·구글 계정으로 가입할 수 있고, 회원이 아니어도 정보 보기와 계산기는 쓸 수 있어요.</li>
+        <li>
+          {social ? `이메일 또는 ${social} 계정으로 가입할 수 있고, ` : "이메일로 가입할 수 있고, "}
+          회원이 아니어도 정보 보기와 계산기는 쓸 수 있어요.
+        </li>
         <li>회원은 본인 정보로 가입해야 하고, 계정을 다른 사람에게 넘기거나 빌려주면 안 돼요.</li>
         <li>
           회원은 언제든 <Link href="/mypage">찜·알림</Link> 화면의 &lsquo;회원 탈퇴&rsquo;에서 탈퇴할 수 있어요. 자세한 내용은{" "}

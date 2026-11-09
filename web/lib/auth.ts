@@ -15,20 +15,12 @@ import {
   createMember,
   touchMemberLogin,
 } from "./db";
-import type { ProviderId } from "./oauth-providers";
 
-/** 키가 둘 다 있어야 그 provider 를 켠다 */
+/** 어떤 소셜이 켜져 있는지는 oauth-providers 가 정한다 (약관·방침 문구도 같은 값을 쓴다) */
+export { enabledProviders } from "./oauth-providers";
+
 function configured(idKey: string, secretKey: string): boolean {
   return !!process.env[idKey] && !!process.env[secretKey];
-}
-
-/** 서버·클라이언트가 같은 판단을 하도록 노출 */
-export function enabledProviders(): ProviderId[] {
-  const list: ProviderId[] = [];
-  if (configured("KAKAO_CLIENT_ID", "KAKAO_CLIENT_SECRET")) list.push("kakao");
-  if (configured("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET")) list.push("naver");
-  if (configured("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")) list.push("google");
-  return list;
 }
 
 const providers = [

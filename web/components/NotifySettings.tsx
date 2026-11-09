@@ -64,8 +64,8 @@ export default function NotifySettings() {
             </label>
           ) : (
             <p className="text-[12px] leading-relaxed text-[var(--text-subtle)]">
-              등록된 이메일이 없습니다. 카카오로 가입하면서 이메일 제공에 동의하지
-              않으신 경우입니다. 브라우저 알림으로 받아보세요.
+              등록된 이메일이 없습니다. 소셜 가입에서 이메일 제공에 동의하지 않은
+              경우에 이렇게 보여요. 브라우저 알림으로 받아보세요.
             </p>
           )}
         </div>
