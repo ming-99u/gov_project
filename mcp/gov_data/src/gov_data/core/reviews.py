@@ -4,8 +4,10 @@
 협찬·오래된 글·공식 재게시를 걸러 후보로 돌려준다. **요약은 하지 않는다** — 규칙 9항은 "글을 열어 읽은 것만",
 "우리 말 1~2문장" 이라 읽고 쓰는 일은 Claude(gov-refine 스킬)가 한다. 이 모듈은 읽을 글을 가져다 놓는 역할.
 
-키: NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET (없으면 네이버 로그인용 NAVER_CLIENT_ID / _SECRET 을 쓴다 —
-developers.naver.com 에서 같은 앱에 '검색' API 를 추가하면 된다). 일 25,000회 무료.
+키: NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — **NAVER API HUB**(네이버클라우드 콘솔 → Application Services →
+NAVER API HUB → Application 등록 → 인증 정보) 의 Client ID / Secret. 2026-07-31 부터 developers.naver.com 에서는 검색 API 를
+새로 못 받고, 네이버 로그인 앱의 NAVER_CLIENT_ID/_SECRET 으로는 호출되지 않는다 (도메인·헤더가 다르다).
+한시 무료, 일 25,000회. 429 는 하루 허용량 초과.
 PC 의 gov-data MCP 에서 돌아간다 — 클라우드 Claude Code 세션은 네이버 호스트가 네트워크에서 막혀 있다.
 """
 
@@ -21,7 +23,10 @@ import httpx
 
 from . import config
 
-BLOG_API = "https://openapi.naver.com/v1/search/blog.json"
+# NAVER API HUB (구 openapi.naver.com/v1/search/blog.json — 2027-06-30 지원 종료)
+BLOG_API = "https://naverapihub.apigw.ntruss.com/search/v1/blog"
+AUTH_ID_HEADER = "X-NCP-APIGW-API-KEY-ID"
+AUTH_SECRET_HEADER = "X-NCP-APIGW-API-KEY"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 MAX_AGE_DAYS = 730  # 규칙 9항: 최근 2년
 
@@ -46,13 +51,16 @@ TAG_RE = re.compile(r"<[^>]+>")
 
 
 def _credentials() -> tuple[str, str]:
-    cid = config.env("NAVER_SEARCH_CLIENT_ID") or config.env("NAVER_CLIENT_ID")
-    secret = config.env("NAVER_SEARCH_CLIENT_SECRET") or config.env("NAVER_CLIENT_SECRET")
+    cid = config.env("NAVER_SEARCH_CLIENT_ID")
+    secret = config.env("NAVER_SEARCH_CLIENT_SECRET")
     if not cid or not secret:
         raise RuntimeError(
             "네이버 검색 API 키가 없습니다 — .env 에 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET "
-            "(developers.naver.com → 애플리케이션 → '검색' API)"
+            "(네이버클라우드 콘솔 → NAVER API HUB → Application 등록 → 인증 정보의 Client ID / Secret. "
+            "developers.naver.com 의 네이버 로그인 키로는 호출되지 않는다)"
         )
+    if cid.startswith("ncp_iam_"):
+        raise RuntimeError("NAVER_SEARCH_CLIENT_ID 가 네이버클라우드 계정 IAM 키(ncp_iam_…)다 — API HUB Application 의 Client ID 를 넣어야 한다")
     return cid, secret
 
 
@@ -67,9 +75,13 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
     c = client or httpx.Client(timeout=20)
     r = c.get(
         BLOG_API,
-        params={"query": query, "display": max(1, min(display, 100)), "sort": sort},
-        headers={"X-Naver-Client-Id": cid, "X-Naver-Client-Secret": secret},
+        params={"query": query, "display": max(1, min(display, 100)), "sort": sort, "format": "json"},
+        headers={AUTH_ID_HEADER: cid, AUTH_SECRET_HEADER: secret},
     )
+    if r.status_code == 401:
+        raise RuntimeError("네이버 검색 API 401 — API HUB Application 의 Client ID / Secret 인지 확인 (구 개발자센터 키·IAM 키는 안 된다)")
+    if r.status_code == 429:
+        raise RuntimeError("네이버 검색 API 429 — 하루 허용량(25,000회) 초과")
     if r.status_code >= 400:
         raise RuntimeError(f"네이버 검색 API HTTP {r.status_code}: {r.text[:120]}")
     items = r.json().get("items") or []

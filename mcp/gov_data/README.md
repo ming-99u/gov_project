@@ -18,7 +18,7 @@
 ```
 
 필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API),
-`NAVER_SEARCH_CLIENT_ID` / `NAVER_SEARCH_CLIENT_SECRET` (후기 후보 `reviews_search` — 없으면 `NAVER_CLIENT_ID/_SECRET` 사용)
+`NAVER_SEARCH_CLIENT_ID` / `NAVER_SEARCH_CLIENT_SECRET` (후기 후보 `reviews_search` — 네이버클라우드 **NAVER API HUB** Application 의 Client ID/Secret. 네이버 로그인 키와 별개)
 
 DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
 

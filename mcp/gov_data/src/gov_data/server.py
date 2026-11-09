@@ -149,7 +149,7 @@ def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict
     name: 사업명 (2차 가공 중인 건의 이름). region: 지자체 사업이면 시·군·구 이름 (검색어에 붙인다).
     돌려주는 candidates[].text 를 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
     우리 말 1~2문장으로 요약해 guide.reviews 에 넣는다. 협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다.
-    키: .env 의 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET (없으면 NAVER_CLIENT_ID / _SECRET).
+    키: .env 의 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — NAVER API HUB(네이버클라우드 콘솔) Application 의 Client ID / Secret.
     """
     from .core import reviews
 

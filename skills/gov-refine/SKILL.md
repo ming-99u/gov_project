@@ -31,7 +31,7 @@ PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-c
 **본문(`candidates[].text`)까지 가져오므로** 그걸 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
 우리 말 1~2문장으로 요약해 `guide.reviews` 에 넣는다 (`site`·`title`·`url`·`date` 는 후보 값 그대로). 협찬·2년 넘은 글·공식 재게시는
 도구가 `excluded` 로 미리 빼 둔다. 금액·자격은 후기에서 가져오지 않는다. 키(.env `NAVER_SEARCH_CLIENT_ID/_SECRET`)가 없어 도구가
-실패하면 건너뛰고 refine_notes 에 "후기 검색 못함: 네이버 검색 API 키 없음" 으로 남긴다.
+실패하면 건너뛰고 refine_notes 에 "후기 검색 못함: 네이버 검색 API 키 없음" 으로 남긴다 (키는 네이버클라우드 NAVER API HUB 에서 받는다).
 4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
 
 `staging_next` 가 규칙 파일 오류(파일 없음 등)를 내면 가공하지 말고 오류 내용을 사용자에게 알린다.
