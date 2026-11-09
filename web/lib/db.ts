@@ -560,6 +560,26 @@ export async function createMember(input: {
   return data as MemberRow;
 }
 
+export async function findMemberById(memberId: string): Promise<MemberRow | null> {
+  const { data, error } = await db()
+    .from("members")
+    .select("*")
+    .eq("id", memberId)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`members id 조회 실패: ${error.message}`);
+  return (data as MemberRow | null) ?? null;
+}
+
+/** 비밀번호 재설정 — 새 bcrypt 해시로 바꾼다. 해시가 바뀌면 지난 재설정 링크는 모두 무효가 된다 */
+export async function setMemberPassword(memberId: string, passwordHash: string): Promise<void> {
+  const { error } = await db()
+    .from("members")
+    .update({ password_hash: passwordHash })
+    .eq("id", memberId);
+  if (error) throw new Error(`비밀번호 변경 실패: ${error.message}`);
+}
+
 export async function touchMemberLogin(memberId: string): Promise<void> {
   await db()
     .from("members")

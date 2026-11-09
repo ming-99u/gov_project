@@ -78,7 +78,12 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
                 required placeholder="your@email.com" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호</label>
+              <div className="flex items-baseline justify-between mb-1.5">
+                <label className="block text-xs font-medium text-[var(--text-muted)]">비밀번호</label>
+                <Link href="/auth/forgot" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                  비밀번호를 잊으셨나요?
+                </Link>
+              </div>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 required placeholder="••••••••" className={inputClass} />
             </div>
