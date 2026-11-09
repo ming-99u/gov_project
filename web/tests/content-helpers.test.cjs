@@ -37,6 +37,12 @@ const parsed = pg.parseGuide({
   ],
 });
 assert.equal(parsed.reviews.length, 3);
+
+// 체크리스트 관계 — any 는 "이 중 하나", 모르면 all. 항목 없으면 mode 도 없다
+assert.equal(pg.parseGuide({ checklist: ['외국인등록증이 있나요?', '귀화했나요?'], checklist_mode: 'any' }).checklistMode, 'any');
+assert.equal(pg.parseGuide({ checklist: ['만 19~34세인가요?'] }).checklistMode, 'all');
+assert.equal(pg.parseGuide({ checklist: ['a'], checklist_mode: 'weird' }).checklistMode, 'all');
+assert.equal(pg.parseGuide({ faq: [{ q: 'q', a: 'a' }] }).checklistMode, undefined);
 assert.deepEqual(parsed.reviews.map((r) => r.site), ['네이버 블로그', '티스토리', '티스토리']);
 assert.equal(parsed.reviews[1].date, '2025-12');
 console.log('Review parsing checks passed');

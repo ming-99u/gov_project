@@ -10,7 +10,8 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
 
 ## 못 하는 것
 - `collect`(공공 API 수집)·정부24 상세조회 — API 키가 PC 에만 있다. 원문이 없으면 "PC 에서 collect 먼저"라고 안내.
-- 후기 검색은 세션에 웹 검색 도구가 있을 때만 (없으면 `refine_notes` 에 "후기 검색 못함").
+- **후기(9항)는 못 한다** — 클라우드 환경은 네이버 호스트가 네트워크에서 막혀 있고, 웹 검색 도구도 blog.naver.com 의 크롤러 차단을 따른다.
+  `refine_notes` 에 "후기 검색 못함(클라우드)" 로 남기고, PC 의 gov-data MCP `reviews_search` 로 나중에 채운다 (`guide_next`/`guide_save`).
 
 ## 진행 순서
 

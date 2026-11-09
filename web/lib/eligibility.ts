@@ -79,6 +79,8 @@ export const CONDITION_KEYS = [
   "multicultural",  // 다문화·북한이탈주민
   "basicRecipient", // 기초생활수급자
   "nearPoor",       // 차상위계층
+  "foreigner",      // 외국인·귀화자 (사회통합프로그램처럼 외국인만 대상인 사업을 내국인에게 보이지 않게)
+  "business",       // 기업·사업자 (벤처확인·입주기업 모집처럼 개인이 아닌 기업 대상 사업)
 ] as const;
 
 export type ConditionKey = (typeof CONDITION_KEYS)[number];
@@ -99,6 +101,8 @@ export const CONDITION_LABELS: Record<ConditionKey, string> = {
   multicultural: "다문화·북한이탈주민",
   basicRecipient: "기초생활수급자",
   nearPoor: "차상위계층",
+  foreigner: "외국인·귀화자",
+  business: "기업·사업자",
 };
 
 /**
@@ -121,6 +125,7 @@ export const CONDITION_GROUPS: { title: string; keys: ConditionKey[] }[] = [
   { title: "가구", keys: ["noHome", "newlywed", "singleParent", "multiChild"] },
   { title: "상황", keys: ["pregnant", "student", "worker", "jobSeeker", "startup"] },
   { title: "해당 시", keys: ["disabled", "senior", "veteran", "multicultural", "basicRecipient", "nearPoor"] },
+  { title: "대상 유형", keys: ["foreigner", "business"] },
 ];
 
 // ── 자격 요건 ─────────────────────────────────────────────

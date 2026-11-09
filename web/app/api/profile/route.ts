@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { findMemberByEmail, getProfile, upsertProfile } from "@/lib/db";
 import { CONDITION_KEYS, hasSensitive, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
-import { VALID_REGIONS } from "@/lib/regions";
+import { normalizeSido } from "@/lib/regions";
 
 async function memberId(email: string) {
   const m = await findMemberByEmail(email);
@@ -58,7 +58,7 @@ export async function PUT(req: NextRequest) {
   const monthlyIncome =
     rawIncome !== null && rawIncome >= 0 && rawIncome < 100_000_000 ? Math.round(rawIncome) : null;
 
-  const region = body.region && VALID_REGIONS.has(body.region) ? body.region : null;
+  const region = typeof body.region === "string" ? normalizeSido(body.region) : null;
   const district = region && typeof body.district === "string" ? body.district.slice(0, 40) : null;
 
   const requested: ConditionKey[] = Array.isArray(body.conditions)

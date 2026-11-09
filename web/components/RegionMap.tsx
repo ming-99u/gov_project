@@ -50,7 +50,7 @@ export const REGIONS: RegionItem[] = [
   { name: "광주",   filter: "광주",   x: 37, y: 67, group: "전라"   },
   { name: "전남",   filter: "전남",   x: 29, y: 74, group: "전라"   },
   // 제주
-  { name: "제주도", filter: "제주도", x: 26, y: 92, group: "제주"   },
+  { name: "제주",   filter: "제주",   x: 26, y: 92, group: "제주"   },
 ];
 
 // 시군구 목록은 서버 페이지(지역 허브)도 쓰므로 lib/sigungu.ts 로 옮겼다
@@ -111,7 +111,7 @@ export default function RegionMap({ selected, onSelect, counts, countsLoading }:
     서울: [40, 24], 인천: [22, 29], 경기: [49, 34], 강원: [70, 21],
     충북: [62, 44], 충남: [16, 48], 세종: [36, 48], 대전: [50, 58],
     경북: [81, 40], 대구: [69, 54], 울산: [88, 62], 부산: [77, 72],
-    경남: [57, 69], 전북: [29, 60], 광주: [27, 71], 전남: [36, 81], 제주도: [22, 94],
+    경남: [57, 69], 전북: [29, 60], 광주: [27, 71], 전남: [36, 81], 제주: [22, 94],
   };
   return <div className="region-map" aria-label="지도에서 지역 선택">
     <svg viewBox="-20 0 170 204" aria-hidden="true">
@@ -120,7 +120,7 @@ export default function RegionMap({ selected, onSelect, counts, countsLoading }:
     </svg>
     <span className="map-sea">동해</span>
     {REGIONS.map(r => {
-      const label = r.name === "제주도" ? "제주" : r.name;
+      const label = r.name;
       const n = counts ? counts[r.filter] ?? 0 : null;
       return <button key={r.filter} type="button"
         className={`map-label ${selected === r.filter ? "is-selected" : ""} ${n === 0 ? "is-empty" : ""}`}

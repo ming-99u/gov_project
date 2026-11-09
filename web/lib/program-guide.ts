@@ -11,6 +11,12 @@ export interface ProgramGuide {
   quick?: { who?: string; amount?: string; when?: string; where?: string };
   /** 자격 체크리스트 (질문형) */
   checklist?: string[];
+  /**
+   * 체크리스트 항목의 관계 — all: 모두 해당해야 함(기본) / any: 이 중 하나에 해당하면 됨.
+   * 사회통합프로그램(외국인등록증 보유 / 귀화자 / 국적취득 3년 이내)처럼 서로 다른 대상을 나열한 사업에
+   * "모두 해당하면" 이라고 쓰면 대상인 사람이 자기는 아니라고 오해한다.
+   */
+  checklistMode?: "all" | "any";
   /** 필요 서류 */
   documents?: string[];
   /** 자주 하는 실수 */
@@ -149,9 +155,14 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 3)
     : [];
 
+  const checklist = list(g.checklist, 8, 150);
+  const modeRaw = g.checklist_mode ?? g.checklistMode;
+  const checklistMode: "all" | "any" = modeRaw === "any" ? "any" : "all";
+
   const guide: ProgramGuide = {
     ...(hasQuick ? { quick } : {}),
-    checklist: list(g.checklist, 8, 150),
+    checklist,
+    ...(checklist ? { checklistMode } : {}),
     documents: list(g.documents, 10, 120),
     mistakes: list(g.mistakes, 5, 250),
     ...(compare.length ? { compare } : {}),

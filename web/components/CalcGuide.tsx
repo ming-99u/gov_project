@@ -1,7 +1,9 @@
 /**
  * 계산기 아래 해설 — 서버에서 그려 검색엔진·AI 크롤러가 본문을 읽을 수 있게 한다.
  *
- * 순서: (광고 1) → 이어서 볼 지원사업 → 계산식 → 사례 3개 → 달라진 점 → (표) → 자주 묻는 질문 → 관련 링크·공식 사이트
+ * 순서: 광고 1 → 계산식 → 사례 3개 → (광고) → 달라진 점 → (표) → 자주 묻는 질문 → 함께 보면 좋은 지원사업 → 관련 링크·공식 사이트
+ * (관련 사업 카드가 결과와 해설 사이에 800px 가까이 끼어 읽기 흐름을 끊던 것을 해설 뒤로 옮겼다.
+ *  분류는 계산기 주제와 맞는 것만 — 맞는 게 없으면 섹션을 내지 않는다)
  * 내용은 lib/calc-guides.ts, 수치는 lib/calc-rules.ts.
  */
 import Link from "next/link";
@@ -60,18 +62,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
     <div className="mx-auto max-w-2xl px-4 pb-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {programs.length > 0 && (
-        <section className="mb-8" aria-labelledby="calc-related">
-          <h2 id="calc-related" className={h2}>함께 보면 좋은 지원사업</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {programs.map((p) => (
-              <ProgramCard key={p.id} data={p} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 결과·관련 사업을 본 뒤, 해설 시작 전 — 버튼(계산하기·다시 진단) 바로 아래에 붙지 않게 관련 카드 뒤에 둔다 */}
+      {/* 계산 직후 — 결과·상세 내역 표를 본 뒤 해설이 시작되기 전. 계산 버튼과는 결과 카드로 떨어져 있다 */}
       <AdGate surface="in-article" slot="calc-mid" className="ad-banner-wrap mb-8" />
 
       <article className="space-y-5 break-keep text-[14px] leading-[1.8] text-[var(--text-muted)]">
@@ -175,6 +166,17 @@ export default async function CalcGuide({ slug }: { slug: string }) {
             ))}
           </div>
         </section>
+
+        {programs.length > 0 && (
+          <section className={card} aria-labelledby="calc-related">
+            <h2 id="calc-related" className={h2}>함께 보면 좋은 지원사업</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {programs.map((p) => (
+                <ProgramCard key={p.id} data={p} />
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={card}>
           <h2 className={h2}>이어서 보기</h2>

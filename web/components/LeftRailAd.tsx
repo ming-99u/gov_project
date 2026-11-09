@@ -20,8 +20,9 @@ const CONTENT_WIDTH: { test: (p: string) => boolean; width: number }[] = [
   { test: () => true, width: 1024 }, // max-w-5xl 페이지들
 ];
 const GAP = 20;
-/** 거터 폭에 따라 고를 레일 폭 — 넓은 순. 300×600 은 단가가 높고, 120×600 은 채움이 약해 뺐다 */
-const RAIL_WIDTHS = [300, 160];
+/** 거터 폭에 따라 고를 레일 폭 — 넓은 순. 160 은 반응형이 채울 규격이 거의 없어 300 만 쓴다
+ *  (300×600 고정 요청은 2026-11 한 주 66회 중 0회 채워졌다 → 크기를 애드센스에 맡기는 반응형으로) */
+const RAIL_WIDTHS = [300];
 
 export default function LeftRailAd() {
   const pathname = usePathname() || "/";
@@ -46,8 +47,8 @@ export default function LeftRailAd() {
   return (
     <div className="left-rail-ad" style={{ left: rail.left, width: rail.width }} aria-label="광고">
       <span className="left-rail-label">광고</span>
-      {/* 크기·경로가 바뀌면 새 광고 단위로 다시 요청 */}
-      <AdSlot key={`${pathname}-${rail.width}`} slot="sidebar-sticky" size={{ width: rail.width, height: 600 }} />
+      {/* 경로가 바뀌면 새로 요청. 반응형 — 300px 폭 안에서 애드센스가 300×250·300×600 등 채울 수 있는 크기를 고른다 */}
+      <AdSlot key={pathname} slot="sidebar-sticky" />
     </div>
   );
 }

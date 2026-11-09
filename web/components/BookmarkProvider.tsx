@@ -15,6 +15,9 @@ interface BookmarkContextValue {
   has: (id: string) => boolean;
   toggle: (id: string) => void;
   count: number;
+  /** 찜한 id (최근 찜이 뒤) — 비회원 찜 목록이 카드 정보를 조회할 때 쓴다 */
+  ids: string[];
+  loggedIn: boolean;
 }
 
 const BookmarkContext = createContext<BookmarkContextValue | null>(null);
@@ -100,7 +103,10 @@ export default function BookmarkProvider({ children }: { children: React.ReactNo
     [ids, loggedIn, showToast]
   );
 
-  const value = useMemo(() => ({ has: (id: string) => ids.has(id), toggle, count: ids.size }), [ids, toggle]);
+  const value = useMemo(
+    () => ({ has: (id: string) => ids.has(id), toggle, count: ids.size, ids: Array.from(ids), loggedIn }),
+    [ids, toggle, loggedIn]
+  );
 
   return (
     <BookmarkContext.Provider value={value}>
@@ -119,5 +125,5 @@ export default function BookmarkProvider({ children }: { children: React.ReactNo
 
 export function useBookmarks(): BookmarkContextValue {
   const ctx = useContext(BookmarkContext);
-  return ctx ?? { has: () => false, toggle: () => {}, count: 0 };
+  return ctx ?? { has: () => false, toggle: () => {}, count: 0, ids: [], loggedIn: false };
 }

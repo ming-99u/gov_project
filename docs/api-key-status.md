@@ -1,6 +1,6 @@
 # 수집 출처 API 신청 현황
 
-파이프라인(`pipeline/scripts/source_ingest.py`, `01_collect.py`)이 쓰는 출처별 API 신청·키 등록 상태를 관리합니다.
+gov-data MCP 의 출처 어댑터(`mcp/gov_data/src/gov_data/sources/`)가 쓰는 출처별 API 신청·키 등록 상태를 관리합니다.
 **키 값은 여기에 적지 않습니다.** 실제 키는 리포 루트 `.env`(로컬)와 GitHub Secrets(운영)에만 넣습니다.
 
 상태 값: `미신청` → `신청완료` → `승인` → `.env 등록` → `호출 확인`

@@ -137,7 +137,7 @@ export default function ApartmentPage() {
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">년</span>
               </div>
             )}
-            <p className="text-[11px] text-[var(--text-subtle)] mt-1.5">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</p>
+            <p className="text-[12px] text-[var(--text-subtle)] mt-1.5">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</p>
           </div>
 
           {/* 부양가족 수 */}
@@ -162,7 +162,7 @@ export default function ApartmentPage() {
                 className="w-10 h-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] font-bold text-lg hover:border-[var(--accent)] transition-colors"
               >+</button>
             </div>
-            <p className="text-[11px] text-[var(--text-subtle)] mt-2">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</p>
+            <p className="text-[12px] text-[var(--text-subtle)] mt-2">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</p>
             {/* 가점표 미니 */}
             <div className="mt-2 grid grid-cols-7 gap-1">
               {[0,1,2,3,4,5,6].map((n) => (
@@ -173,7 +173,7 @@ export default function ApartmentPage() {
                   }`}
                 >
                   <div className="font-semibold">{n}명</div>
-                  <div className="text-[10px]">{getDependentPt(n)}pt</div>
+                  <div className="text-[12px]">{getDependentPt(n)}pt</div>
                 </div>
               ))}
             </div>
@@ -259,7 +259,7 @@ export default function ApartmentPage() {
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-[var(--text-subtle)] mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</p>
+          <p className="text-[12px] text-[var(--text-subtle)] mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</p>
         </div>
 
         <div className="mt-6 text-center">

@@ -118,6 +118,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: user.name ?? "",
             socialProvider: provider,
             socialId: socialId || null,
+            agreedAt: new Date().toISOString(), // 로그인 버튼 위 고지에 동의하고 진행한 시각
+            marketingAgreedAt: null, // 알림은 마이페이지에서 켠다 (선택 동의)
           });
         } else {
           await touchMemberLogin(member.id);

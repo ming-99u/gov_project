@@ -36,7 +36,9 @@ def validate_items(items: list[dict]) -> dict:
         if guide_errs:
             errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
             continue
-        refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes")}
+        refined = {
+            k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None
+        }
         if guide:
             refined["guide"] = guide
         ok.append(sid)

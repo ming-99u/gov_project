@@ -127,11 +127,11 @@ export default function PushToggle() {
         {state === "working" ? "처리 중…" : state === "on" ? "브라우저 알림 끄기" : "브라우저 알림 켜기"}
       </button>
       {state === "on" && (
-        <p className="text-[11.5px] text-[var(--text-subtle)]">
+        <p className="text-[12px] text-[var(--text-subtle)]">
           이 브라우저로 새 공고 알림을 받습니다.
         </p>
       )}
-      {error && <p className="text-[11.5px] text-[var(--danger)]">{error}</p>}
+      {error && <p className="text-[12px] text-[var(--danger)]">{error}</p>}
     </div>
   );
 }

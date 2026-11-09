@@ -75,7 +75,7 @@ export default async function AdminHome() {
                   return (
                     <li key={c.slug} className="flex items-center justify-between">
                       <Link href={`/category/${c.slug}`} className="text-[var(--text-muted)] hover:text-[var(--text)]">{c.label}</Link>
-                      <span className={`font-semibold ${n < 5 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}>{n}{n < 5 && <span className="ml-1 text-[11px] font-normal">(5건 미만 → 색인·광고 제외)</span>}</span>
+                      <span className={`font-semibold ${n < 5 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}>{n}{n < 5 && <span className="ml-1 text-[12px] font-normal">(5건 미만 → 색인·광고 제외)</span>}</span>
                     </li>
                   );
                 })}
@@ -106,7 +106,7 @@ export default async function AdminHome() {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[11.5px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
+              <p className="mt-2 text-[12px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
             </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
@@ -118,7 +118,7 @@ export default async function AdminHome() {
                       <span className="font-mono text-[var(--text)]">{s.source}</span>
                       <span className="text-right text-[var(--text-muted)]">
                         {fmtTs(s.last_success)}
-                        {s.last_error && <span className="block text-[11px] text-[var(--danger)]">오류: {s.last_error.slice(0, 80)}</span>}
+                        {s.last_error && <span className="block text-[12px] text-[var(--danger)]">오류: {s.last_error.slice(0, 80)}</span>}
                       </span>
                     </li>
                   ))}

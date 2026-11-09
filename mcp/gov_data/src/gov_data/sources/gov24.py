@@ -35,6 +35,10 @@ class Gov24(SourceAdapter):
         "신청기한유형: 상시신청→always, 기간설정/직접입력은 본문 날짜로 판단, 날짜 없으면 unknown."
     )
 
+    def views(self, item):
+        v = item.get("조회수")
+        return None if v is None or v == "" else _int(v)
+
     def fetch_list(self, page, recruit):
         r = http.get(
             self.name,
@@ -111,7 +115,7 @@ class Gov24(SourceAdapter):
             extra={
                 "user_type": item.get("사용자구분", ""),
                 "deadline_type": deadline_type,
-                "views": _int(item.get("조회수")),
+                "views": self.views(item),
             },
         )
 

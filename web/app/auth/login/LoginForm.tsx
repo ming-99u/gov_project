@@ -55,6 +55,12 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
         <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
 
           <SocialButtons enabled={enabled} callbackUrl={callbackUrl} />
+          {enabled.length > 0 && (
+            <p className="text-[12px] leading-relaxed text-[var(--text-subtle)] -mt-2">
+              처음 소셜 계정으로 시작하면 <Link href="/terms" className="underline underline-offset-2">이용약관</Link>과{" "}
+              <Link href="/privacy" className="underline underline-offset-2">개인정보처리방침</Link>에 동의한 것으로 봐요.
+            </p>
+          )}
 
           {enabled.length > 0 && (
             <div className="flex items-center gap-3">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
-import { CATEGORY_COLORS } from "@/lib/constants";
+import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import type { MatchResult, Confidence } from "@/lib/eligibility";
 
 export interface MatchItem {
@@ -44,11 +44,11 @@ export default function MatchCard({ item }: { item: MatchItem }) {
     <article className="card card-hover group flex h-full flex-col p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
-          className="inline-flex items-center gap-1.5 text-[11.5px] font-bold"
+          className="inline-flex items-center gap-1.5 text-[12px] font-bold"
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
-          {f.카테고리}
+          {categoryLabel(f.카테고리)}
         </span>
         <span
           className={
@@ -67,7 +67,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
 
       {f.지원금액 && (
         <div className="mb-3">
-          <span className="block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+          <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
             지원금액
           </span>
           <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
@@ -86,6 +86,15 @@ export default function MatchCard({ item }: { item: MatchItem }) {
             {p}
           </p>
         ))}
+        {item.confidence === "low" && match.unknown.length === 0 && match.passed.length === 0 && (
+          <p className="flex items-start gap-1.5 text-[12px] text-[var(--text-subtle)]">
+            <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path strokeLinecap="round" d="M12 8v5M12 16.5v.01" />
+            </svg>
+            자격 조건을 아직 읽어내지 못했어요 — 상세에서 확인하세요
+          </p>
+        )}
         {match.unknown.slice(0, 2).map((u) => (
           <p key={u} className="flex items-start gap-1.5 text-[12px] text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
@@ -99,15 +108,15 @@ export default function MatchCard({ item }: { item: MatchItem }) {
 
       <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
         {item.basis && (
-          <p className="line-clamp-1 text-[11px] text-[var(--text-subtle)]">
+          <p className="line-clamp-1 text-[12px] text-[var(--text-subtle)]">
             근거: {item.basis}
           </p>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-[11px] text-[var(--text-subtle)]">
+          <span className="text-[12px] text-[var(--text-subtle)]">
             {region || CONFIDENCE_NOTE[item.confidence]}
           </span>
-          <span className="flex items-center gap-0.5 text-[11.5px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+          <span className="flex items-center gap-0.5 text-[12px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
             {external ? "공고 보기" : "자세히"}
             <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />

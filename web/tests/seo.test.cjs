@@ -25,6 +25,11 @@ assert.equal(seo.josa('K-Startup', '은', '는'), 'K-Startup은(는)');
 // title
 assert.equal(seo.programTitle('부모급여 지원', '2026-11-04T00:00:00Z'), '부모급여 지원 신청방법·대상·금액 (2026)');
 assert.equal(seo.programTitle('2026년 웹툰 IP 창업지원센터 입주기업 모집'), '2026년 웹툰 IP 창업지원센터 입주기업 모집 신청방법·대상·금액');
+// 교육·서비스형은 '금액' 이 맞지 않는다 (사회통합프로그램·법문화교육) — 지원 유형으로 꼬리말을 가른다
+assert.equal(seo.programTitle('사회통합프로그램', '2026-11-06', '프로그램/서비스(서비스) / 년'), '사회통합프로그램 신청방법·대상·내용 (2026)');
+assert.equal(seo.programTitle('키친인큐베이터 25기 모집', '2026-11-06', '시설ㆍ공간ㆍ보육'), '키친인큐베이터 25기 모집 신청방법·대상·내용 (2026)');
+assert.equal(seo.programTitle('신혼부부 주택자금 대출이자 지원사업', '2026-11-06', '현금지급 / 년'), '신혼부부 주택자금 대출이자 지원사업 신청방법·대상·금액 (2026)');
+assert.equal(seo.isCashBenefit(''), true, '유형을 모르면 기존 제목 유지');
 
 // description — 원문 필드가 지저분한 사업 (요약 없음)
 const raw = seo.programDescription({

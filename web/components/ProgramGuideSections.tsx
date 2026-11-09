@@ -43,18 +43,24 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
 export default function ProgramGuideSections({ guide, color, name }: { guide: ProgramGuide; color: string; name: string }) {
   return (
     <>
-      {guide.checklist && (
+      {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
+      {guide.checklist && guide.checklist.length >= 2 && (
         <section className={card}>
           <Heading color={color}>나도 받을 수 있을까? 체크해 보세요</Heading>
+          {guide.checklistMode === "any" && (
+            <p className="mb-2 text-xs font-semibold text-[var(--accent-dark)]">이 중 하나에 해당하면 돼요</p>
+          )}
           <ul className="space-y-2">
             {guide.checklist.map((c) => (
               <li key={c} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
-                <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] text-[10px]">✓</span>
+                <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] text-[12px]">✓</span>
                 {c}
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-[var(--text-subtle)]">모두 해당하면 신청해 볼 만해요. 최종 자격은 담당 기관 심사로 정해져요.</p>
+          <p className="mt-3 text-xs text-[var(--text-subtle)]">
+            {guide.checklistMode === "any" ? "하나라도 해당하면 신청해 볼 만해요." : "모두 해당하면 신청해 볼 만해요."} 최종 자격은 담당 기관 심사로 정해져요.
+          </p>
         </section>
       )}
 
@@ -65,7 +71,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
             {guide.examples.map((e) => (
               <li key={e.case} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3">
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold ${
                     e.eligible ? "bg-[var(--accent-soft)] text-[var(--accent-dark)]" : "bg-[var(--danger-soft)] text-[var(--danger)]"
                   }`}
                 >
@@ -152,7 +158,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11.5px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
+          <p className="mt-2 text-[12px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
         </section>
       )}
     </>

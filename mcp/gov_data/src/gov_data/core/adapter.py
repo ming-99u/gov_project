@@ -98,6 +98,11 @@ class SourceAdapter:
         """내용 변경 판단용 — 매일 바뀌는 키는 뺀다."""
         return {k: v for k, v in item.items() if k not in self.volatile_keys}
 
+    def views(self, item: dict) -> int | None:
+        """목록 항목의 출처 조회수 (programs.views). 출처가 주지 않으면 None.
+        조회수 키 이름은 출처마다 다르므로 여기서만 안다 — 공통 코드는 이 메서드로만 읽는다."""
+        return None
+
     def merge_detail(self, prog: NormalizedProgram, detail: dict) -> NormalizedProgram:
         return prog
 

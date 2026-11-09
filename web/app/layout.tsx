@@ -3,13 +3,13 @@ import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 import BookmarkProvider from "@/components/BookmarkProvider";
 import RouteTracker from "@/components/RouteTracker";
-import Script from "next/script";
 import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
 import NotOfficialNotice from "@/components/NotOfficialNotice";
 import Analytics from "@/components/Analytics";
+import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: ["정부지원사업", "복지", "지원금", "보조금", "청년지원", "출산지원금", "육아지원", "주거지원", "창업지원"],
   applicationName: SITE_NAME,
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지알리미 새 지원사업" }] } },
   openGraph: {
     type: "website",
     locale: "ko_KR",
@@ -30,7 +30,12 @@ export const metadata: Metadata = {
     images: [{ url: "/og-default.png", width: 1200, height: 630, alt: "복지알리미" }],
   },
   twitter: { card: "summary_large_image" },
-  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "32x32 16x16" }], shortcut: "/favicon.ico", apple: "/apple-icon.png" },
+  // 검색엔진 소유 확인 — 값은 배포 환경변수 (네이버 서치어드바이저 / 구글 서치콘솔). DNS 로 인증했다면 비워 둬도 된다
+  verification: {
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }),
+    ...(process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION && { other: { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } }),
+  },
 };
 
 /** 사이트 전체 구조화 데이터 — 검색·AI 검색이 사이트 정체를 파악하도록 */
@@ -74,21 +79,15 @@ export default function RootLayout({
     <html lang="ko" suppressHydrationWarning>
       <head suppressHydrationWarning>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSON_LD) }} />
-        {/* Pretendard 폰트 프리커넥트 */}
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        {/* Google AdSense */}
-        {adsenseId && (
-          <Script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseId}`}
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
-        )}
+        {/* Pretendard — 가변 글꼴(동적 서브셋). CSS @import 대신 link 로 싣는다 */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
       </head>
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
         <SessionProvider>
+          {/* Google AdSense — 광고 지면이 있는 경로에서만 (로그인·가입·/me·/mypage·소개·404 는 싣지 않는다) */}
+          <AdSenseScript clientId={adsenseId} />
           <RouteTracker />
           {/* 페이지 유형별 측정 (GA4 ID 가 있을 때만) */}
           {gaId && <Analytics gaId={gaId} />}
@@ -106,11 +105,11 @@ export default function RootLayout({
           <div id="main-content">{children}</div>
 
           {/* 푸터 */}
-          <footer className="border-t border-[var(--border)] bg-[var(--bg)] mt-16">
+          <footer className="site-footer border-t border-[var(--border)] bg-[var(--bg)] mt-16">
             {/* 푸터 배너 광고 */}
             {/* 광고가 허용되지 않는 페이지에서는 감싸는 칸도 남기지 않는다 */}
             <div className="max-w-[1120px] mx-auto px-4">
-              <AdGate surface="footer" slot="footer-banner" className="ad-banner-wrap mt-8" />
+              <AdGate surface="footer" slot="footer-banner" byPath="footer" className="ad-banner-wrap mt-8" />
             </div>
 
             {/* 푸터 링크 그리드 */}
@@ -121,7 +120,7 @@ export default function RootLayout({
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-extrabold text-white"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[12px] font-extrabold text-white"
                       style={{ background: "var(--accent)" }}
                       aria-hidden="true"
                     >
@@ -134,7 +133,7 @@ export default function RootLayout({
                   <p className="text-xs text-[var(--text-subtle)] leading-relaxed">
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
                   </p>
-                  <p className="text-[11px] text-[var(--text-subtle)] mt-3">
+                  <p className="text-[12px] text-[var(--text-subtle)] mt-3">
                     © {new Date().getFullYear()} 복지알리미 · 공식 정부 사이트가 아닙니다
                   </p>
                 </div>

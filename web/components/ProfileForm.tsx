@@ -11,7 +11,7 @@ import {
   type ConditionKey,
 } from "@/lib/eligibility";
 import Link from "next/link";
-import { SIDO_ALIASES } from "@/lib/regions";
+import { SIDO_LIST } from "@/lib/regions";
 
 export interface ProfileDraft {
   householdSize: number;
@@ -24,7 +24,6 @@ export interface ProfileDraft {
   sensitiveConsent?: boolean;
 }
 
-const SIDO_LIST = Object.keys(SIDO_ALIASES);
 
 export default function ProfileForm({
   value,
@@ -109,7 +108,7 @@ export default function ProfileForm({
           <button
             type="button"
             onClick={() => setShowIncomeHelp((v) => !v)}
-            className="text-[11.5px] font-medium text-[var(--accent-dark)] underline underline-offset-2"
+            className="text-[12px] font-medium text-[var(--accent-dark)] underline underline-offset-2"
           >
             모르겠어요
           </button>
@@ -209,7 +208,7 @@ export default function ProfileForm({
               </span>
             </label>
             {!value.sensitiveConsent && (
-              <p className="mt-2 pl-6 text-[11.5px] text-[var(--text-muted)]">
+              <p className="mt-2 pl-6 text-[12px] text-[var(--text-muted)]">
                 동의하지 않아도 괜찮아요. 이 조건만 빼고 결과를 보여 드려요.
               </p>
             )}
@@ -221,7 +220,7 @@ export default function ProfileForm({
         <button type="submit" disabled={saving} className="btn btn-primary">
           {saving ? "저장 중…" : "조건 저장하고 결과 보기"}
         </button>
-        <p className="text-[11.5px] leading-relaxed text-[var(--text-subtle)]">
+        <p className="text-[12px] leading-relaxed text-[var(--text-subtle)]">
           입력한 내용은 맞춤 결과와 알림에만 쓰입니다.
         </p>
       </div>
