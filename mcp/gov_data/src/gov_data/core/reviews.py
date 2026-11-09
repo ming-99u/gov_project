@@ -60,7 +60,9 @@ def _credentials() -> tuple[str, str]:
             "developers.naver.com 의 네이버 로그인 키로는 호출되지 않는다)"
         )
     if cid.startswith("ncp_iam_"):
-        raise RuntimeError("NAVER_SEARCH_CLIENT_ID 가 네이버클라우드 계정 IAM 키(ncp_iam_…)다 — API HUB Application 의 Client ID 를 넣어야 한다")
+        raise RuntimeError(
+            "NAVER_SEARCH_CLIENT_ID 가 네이버클라우드 계정 IAM 키(ncp_iam_…)다 — API HUB Application 의 Client ID 를 넣어야 한다"
+        )
     return cid, secret
 
 
@@ -79,7 +81,9 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
         headers={AUTH_ID_HEADER: cid, AUTH_SECRET_HEADER: secret},
     )
     if r.status_code == 401:
-        raise RuntimeError("네이버 검색 API 401 — API HUB Application 의 Client ID / Secret 인지 확인 (구 개발자센터 키·IAM 키는 안 된다)")
+        raise RuntimeError(
+            "네이버 검색 API 401 — API HUB Application 의 Client ID / Secret 인지 확인 (구 개발자센터 키·IAM 키는 안 된다)"
+        )
     if r.status_code == 429:
         raise RuntimeError("네이버 검색 API 429 — 하루 허용량(25,000회) 초과")
     if r.status_code >= 400:
