@@ -15,7 +15,7 @@ import { SIDO_LIST } from "@/lib/regions";
 
 export interface ProfileDraft {
   householdSize: number;
-  birthYear: number | null;
+  birthDate: string | null;
   monthlyIncome: number | null;
   region: string | null;
   district: string | null;
@@ -82,18 +82,16 @@ export default function ProfileForm({
         </div>
 
         <div>
-          <label htmlFor="birthYear" className="mb-1.5 block text-[12.5px] font-semibold text-[var(--text)]">
-            출생연도
+          <label htmlFor="birthDate" className="mb-1.5 block text-[12.5px] font-semibold text-[var(--text)]">
+            생년월일
           </label>
+          {/* 달력 UI 를 직접 만들지 않는다. 사업 자격이 만 나이라 생일까지 있어야 경계가 정확하다 */}
           <input
-            id="birthYear"
-            type="number"
-            inputMode="numeric"
-            placeholder="1990"
-            value={value.birthYear ?? ""}
-            onChange={(e) =>
-              set("birthYear", e.target.value === "" ? null : Number(e.target.value))
-            }
+            id="birthDate"
+            type="date"
+            max={new Date().toISOString().slice(0, 10)}
+            value={value.birthDate ?? ""}
+            onChange={(e) => set("birthDate", e.target.value === "" ? null : e.target.value)}
             className="input px-3"
           />
         </div>

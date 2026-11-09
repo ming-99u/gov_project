@@ -9,12 +9,7 @@ import Kakao from "next-auth/providers/kakao";
 import Naver from "next-auth/providers/naver";
 import bcrypt from "bcryptjs";
 import { isAdminEmail } from "./admin-email";
-import {
-  findMemberByEmail,
-  findMemberBySocial,
-  createMember,
-  touchMemberLogin,
-} from "./db";
+import { findMemberByEmail, findMemberBySocial, createMember, touchMemberLogin } from "./db-member";
 
 /** 어떤 소셜이 켜져 있는지는 oauth-providers 가 정한다 (약관·방침 문구도 같은 값을 쓴다) */
 export { enabledProviders } from "./oauth-providers";

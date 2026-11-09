@@ -2,14 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
 import { SITE_URL, plainText } from "@/lib/site";
 import { daysUntil, deadlineEnd } from "@/lib/deadline";
-import {
-  fetchEligibleCandidates,
-  toEligibility,
-  toProgramRecord,
-  toProfile,
-  type ProfileRow,
-  type MemberRow,
-} from "@/lib/db";
+import { fetchEligibleCandidates, toEligibility, toProgramRecord } from "@/lib/db";
+import { toProfile, listAllProfiles, type MemberRow } from "@/lib/db-member";
 import { incomeRatio, matchEligibility } from "@/lib/eligibility";
 import {
   alreadySent,
@@ -130,12 +124,10 @@ export async function GET(req: NextRequest) {
 
   try {
     // 프로필을 저장한 회원만 대상 — 조건 없이 보내면 그냥 광고다
-    const { data: profileRows, error } = await db()
-      .from("user_profiles")
-      .select("*");
-    if (error) throw new Error(error.message);
+    // 복호화를 거쳐 읽는다 — 직접 테이블을 보면 암호문이 그대로 온다 (lib/db.ts)
+    const profileRows = await listAllProfiles();
 
-    for (const row of (profileRows ?? []) as ProfileRow[]) {
+    for (const row of profileRows) {
       const profile = toProfile(row);
       if (!profile) continue;
 
@@ -156,7 +148,6 @@ export async function GET(req: NextRequest) {
 
       const candidates = await fetchEligibleCandidates({
         incomeRatio: ratio,
-        age: profile.age,
         householdSize: profile.householdSize,
         region: profile.region,
         conditions: profile.conditions,

@@ -9,7 +9,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { findMemberByEmail } from "@/lib/db";
+import { findMemberByEmail } from "@/lib/db-member";
 import {
   CHAT_DAILY_LIMIT,
   CHAT_MAX_HISTORY,

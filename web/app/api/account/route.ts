@@ -5,7 +5,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { deleteMember, findMemberByEmail } from "@/lib/db";
+import { deleteMember, findMemberByEmail } from "@/lib/db-member";
 
 export const dynamic = "force-dynamic";
 

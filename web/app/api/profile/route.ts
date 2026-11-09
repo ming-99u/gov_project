@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { findMemberByEmail, getProfile, upsertProfile } from "@/lib/db";
+import { findMemberByEmail, getProfile, upsertProfile } from "@/lib/db-member";
 import { CONDITION_KEYS, hasSensitive, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
 import { normalizeSido } from "@/lib/regions";
 
@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json({
       profile: {
         householdSize: row.household_size ?? 1,
-        birthYear: row.birth_year,
+        birthDate: row.birth_date,
         monthlyIncome: row.monthly_income,
         region: row.region,
         district: row.district,
@@ -48,10 +48,16 @@ export async function PUT(req: NextRequest) {
   // 입력 검증 — 자격 판정의 근거가 되는 값이라 범위를 엄격히 본다
   const householdSize = Math.min(Math.max(Number(body.householdSize) || 1, 1), 15);
 
-  const rawYear = body.birthYear === null || body.birthYear === "" ? null : Number(body.birthYear);
-  const nowYear = new Date().getFullYear();
-  const birthYear =
-    rawYear && rawYear >= nowYear - 120 && rawYear <= nowYear ? rawYear : null;
+  // 생년월일 'YYYY-MM-DD' — 달력에 없는 날(2월 30일)과 미래·120년 초과를 거른다
+  const birthDate = (() => {
+    const raw = typeof body.birthDate === "string" ? body.birthDate.trim() : "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
+    const d = new Date(`${raw}T00:00:00Z`);
+    if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw) return null;
+    const now = new Date();
+    const oldest = new Date(Date.UTC(now.getUTCFullYear() - 120, now.getUTCMonth(), now.getUTCDate()));
+    return d > now || d < oldest ? null : raw;
+  })();
 
   const rawIncome =
     body.monthlyIncome === null || body.monthlyIncome === "" ? null : Number(body.monthlyIncome);
@@ -77,7 +83,7 @@ export async function PUT(req: NextRequest) {
 
     await upsertProfile(id, {
       householdSize,
-      birthYear,
+      birthDate,
       monthlyIncome,
       region,
       district,

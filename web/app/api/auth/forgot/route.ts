@@ -5,7 +5,7 @@
  * 여기서 "가입 안 된 이메일" 이라고 답하면 회원 명단을 캐내는 창구가 된다.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { findMemberByEmail } from "@/lib/db";
+import { findMemberByEmail } from "@/lib/db-member";
 import { createResetToken } from "@/lib/password-reset";
 import { sendEmail } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";

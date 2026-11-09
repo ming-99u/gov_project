@@ -14,10 +14,11 @@ import BookmarkList from "@/components/BookmarkList";
 import NotifySettings from "@/components/NotifySettings";
 import DeleteAccount from "@/components/DeleteAccount";
 import { safeRedirect } from "@/lib/safe-url";
+import { koreanAge } from "@/lib/age";
 
 interface Profile {
   householdSize: number;
-  birthYear: number | null;
+  birthDate: string | null;
   region: string | null;
   district: string | null;
   conditions: string[];
@@ -171,7 +172,7 @@ export default function MyPage() {
 function profileSummary(p: Profile): string {
   const parts = [
     p.region ? [p.region, p.district].filter(Boolean).join(" ") : "지역 미선택(전국 사업만)",
-    p.birthYear ? `만 ${new Date().getFullYear() - p.birthYear}세` : null,
+    koreanAge(p.birthDate) !== null ? `만 ${koreanAge(p.birthDate)}세` : null,
     `${p.householdSize || 1}인 가구`,
     p.conditions.length ? `해당 조건 ${p.conditions.length}개` : null,
   ];

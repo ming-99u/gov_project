@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { findMemberByEmail, createMember } from "@/lib/db";
+import { findMemberByEmail, createMember } from "@/lib/db-member";
 
 export async function POST(req: NextRequest) {
   const { email, name, password, phone, agreeTerms, agreePrivacy, agreeMarketing } = await req.json();

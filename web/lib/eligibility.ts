@@ -10,6 +10,7 @@
  */
 
 import { normalizeSido } from "./regions";
+import { ageVerdict } from "./age";
 
 // ── 2026년 기준 중위소득 (월, 원) ─────────────────────────
 // 출처: 보건복지부 고시 제2025-135호 (2026년 기준 중위소득)
@@ -172,8 +173,8 @@ export const EMPTY_ELIGIBILITY: Eligibility = {
 
 export interface Profile {
   householdSize: number;
-  /** 만 나이 */
-  age: number | null;
+  /** 생년월일 'YYYY-MM-DD'. 만 나이·연 나이를 여기서 구한다 (lib/age.ts) */
+  birthDate: string | null;
   /** 월 소득 (원). null이면 소득 조건을 평가하지 않는다 */
   monthlyIncome: number | null;
   /** 거주 시도 약칭 */
@@ -183,14 +184,14 @@ export interface Profile {
 
 export const EMPTY_PROFILE: Profile = {
   householdSize: 1,
-  age: null,
+  birthDate: null,
   monthlyIncome: null,
   region: null,
   conditions: [],
 };
 
 export function isProfileUsable(p: Profile): boolean {
-  return p.monthlyIncome !== null || p.age !== null || p.conditions.length > 0;
+  return p.monthlyIncome !== null || p.birthDate !== null || p.conditions.length > 0;
 }
 
 // ── 판정 ──────────────────────────────────────────────────
@@ -265,24 +266,25 @@ export function matchEligibility(
     }
   }
 
-  // 연령
+  // 연령 — 만 나이가 원칙이지만 공고가 출생연도 구간으로 적힌 사업이 섞여 있다.
+  // 둘 다 보고 3단으로 판정한다 (lib/age.ts). 받을 수 있는 사람을 놓치지 않는 게 우선.
   if (e.ageMin !== null || e.ageMax !== null) {
-    if (profile.age === null) {
-      unknown.push("연령 기준");
-    } else {
-      const lo = e.ageMin ?? 0;
-      const hi = e.ageMax ?? 200;
-      if (profile.age < lo || profile.age > hi) {
-        const range =
-          e.ageMin !== null && e.ageMax !== null
-            ? `만 ${e.ageMin}~${e.ageMax}세`
-            : e.ageMin !== null
-              ? `만 ${e.ageMin}세 이상`
-              : `만 ${e.ageMax}세 이하`;
-        failed.push(`연령 ${range}`);
-      } else {
+    const range =
+      e.ageMin !== null && e.ageMax !== null
+        ? `만 ${e.ageMin}~${e.ageMax}세`
+        : e.ageMin !== null
+          ? `만 ${e.ageMin}세 이상`
+          : `만 ${e.ageMax}세 이하`;
+    switch (ageVerdict(profile.birthDate, e.ageMin, e.ageMax)) {
+      case "pass":
         passed.push("연령 기준 충족");
-      }
+        break;
+      case "fail":
+        failed.push(`연령 ${range}`);
+        break;
+      default:
+        // 생년월일 미입력이거나, 만 나이로는 벗어나는데 연 나이로는 들어오는 경계
+        unknown.push(profile.birthDate ? `연령 ${range} (생일 기준 확인 필요)` : "연령 기준");
     }
   }
 

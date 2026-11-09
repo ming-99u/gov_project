@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import {
-  findMemberByEmail,
-  getProfile,
-  toProfile,
-  fetchEligibleCandidates,
-  toEligibility,
-  toProgramRecord,
-} from "@/lib/db";
+import { fetchEligibleCandidates, toEligibility, toProgramRecord } from "@/lib/db";
+import { findMemberByEmail, getProfile, toProfile } from "@/lib/db-member";
 import {
   CONDITION_KEYS,
   incomeRatio,
@@ -23,7 +17,9 @@ function profileFromQuery(sp: URLSearchParams): Profile | null {
     return null;
   }
   const household = Math.min(Math.max(parseInt(sp.get("household") || "1", 10) || 1, 1), 15);
-  const ageRaw = parseInt(sp.get("age") || "", 10);
+  // 생년월일이 원래 값. 예전에 공유된 ?age=34 링크도 깨지지 않게 받아 준다
+  const birthParam = sp.get("birth");
+  const birthDate = birthParam && /^\d{4}-\d{2}-\d{2}$/.test(birthParam) ? birthParam : legacyAgeToBirthDate(sp.get("age"));
   const incomeRaw = parseInt(sp.get("income") || "", 10);
   const region = sp.get("region");
   const conditions = (sp.get("cond") || "")
@@ -32,11 +28,21 @@ function profileFromQuery(sp: URLSearchParams): Profile | null {
 
   return {
     householdSize: household,
-    age: Number.isFinite(ageRaw) && ageRaw >= 0 && ageRaw <= 120 ? ageRaw : null,
+    birthDate,
     monthlyIncome: Number.isFinite(incomeRaw) && incomeRaw >= 0 ? incomeRaw : null,
     region: region ? normalizeSido(region) : null,
     conditions,
   };
+}
+
+/**
+ * 옛 `?age=34` 링크 보정 — 만 34세가 되는 생년월일 하나를 만들어 준다.
+ * 1월 1일로 두면 올해 생일이 이미 지난 셈이라 만 나이·연 나이가 둘 다 34 가 된다.
+ */
+function legacyAgeToBirthDate(raw: string | null): string | null {
+  const age = parseInt(raw || "", 10);
+  if (!Number.isFinite(age) || age < 0 || age > 120) return null;
+  return `${new Date().getFullYear() - age}-01-01`;
 }
 
 export async function GET(req: NextRequest) {
@@ -69,7 +75,7 @@ export async function GET(req: NextRequest) {
   try {
     const rows = await fetchEligibleCandidates({
       incomeRatio: ratio,
-      age: profile.age,
+
       householdSize: profile.householdSize,
       region: profile.region,
       conditions: profile.conditions,

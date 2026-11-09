@@ -64,20 +64,6 @@ export interface BlogPostRow {
   published_at: string | null;
 }
 
-export interface MemberRow {
-  id: string;
-  name: string | null;
-  email: string;
-  phone: string | null;
-  password_hash: string | null;
-  active: boolean | null;
-  social_provider: string | null;
-  social_id: string | null;
-  email_notify: boolean | null;
-  sms_notify: boolean | null;
-  last_login_at: string | null;
-}
-
 // ── UI 어댑터 (영문 로우 → 한글 fields) ──────────────────────
 
 export interface ProgramRecord {
@@ -497,96 +483,6 @@ export async function listPublishedPosts(
   return (data ?? []) as { slug: string | null; published_at: string | null }[];
 }
 
-// ── members ────────────────────────────────────────────────
-
-export async function findMemberByEmail(email: string): Promise<MemberRow | null> {
-  const { data, error } = await db()
-    .from("members")
-    .select("*")
-    .eq("email", email)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`members 조회 실패: ${error.message}`);
-  return (data as MemberRow | null) ?? null;
-}
-
-export async function findMemberBySocial(
-  provider: string,
-  socialId: string
-): Promise<MemberRow | null> {
-  const { data, error } = await db()
-    .from("members")
-    .select("*")
-    .eq("social_provider", provider)
-    .eq("social_id", socialId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`members 소셜 조회 실패: ${error.message}`);
-  return (data as MemberRow | null) ?? null;
-}
-
-export async function createMember(input: {
-  /** 카카오는 이메일 동의를 안 받으면 주지 않으므로 null 을 허용한다 */
-  email: string | null;
-  name: string;
-  phone?: string | null;
-  passwordHash?: string | null;
-  socialProvider?: string;
-  socialId?: string | null;
-  /** 이용약관·개인정보 수집 동의 시각 (가입 화면에서 체크한 때, 소셜은 버튼을 누른 때) */
-  agreedAt?: string | null;
-  /** 알림(이메일·SMS) 수신 — 선택 동의. 없으면 알림을 켜지 않는다 */
-  marketingAgreedAt?: string | null;
-}): Promise<MemberRow> {
-  const notify = !!input.marketingAgreedAt;
-  const { data, error } = await db()
-    .from("members")
-    .insert({
-      email: input.email || null,
-      name: input.name,
-      phone: input.phone ?? null,
-      password_hash: input.passwordHash ?? null,
-      social_provider: input.socialProvider ?? "email",
-      social_id: input.socialId ?? null,
-      email_notify: notify,
-      sms_notify: notify && !!input.phone,
-      active: true,
-      agreed_at: input.agreedAt ?? null,
-      marketing_agreed_at: input.marketingAgreedAt ?? null,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(`회원 생성 실패: ${error.message}`);
-  return data as MemberRow;
-}
-
-export async function findMemberById(memberId: string): Promise<MemberRow | null> {
-  const { data, error } = await db()
-    .from("members")
-    .select("*")
-    .eq("id", memberId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`members id 조회 실패: ${error.message}`);
-  return (data as MemberRow | null) ?? null;
-}
-
-/** 비밀번호 재설정 — 새 bcrypt 해시로 바꾼다. 해시가 바뀌면 지난 재설정 링크는 모두 무효가 된다 */
-export async function setMemberPassword(memberId: string, passwordHash: string): Promise<void> {
-  const { error } = await db()
-    .from("members")
-    .update({ password_hash: passwordHash })
-    .eq("id", memberId);
-  if (error) throw new Error(`비밀번호 변경 실패: ${error.message}`);
-}
-
-export async function touchMemberLogin(memberId: string): Promise<void> {
-  await db()
-    .from("members")
-    .update({ last_login_at: new Date().toISOString().split("T")[0] })
-    .eq("id", memberId);
-}
-
 // ══════════════════════════════════════════════════════════
 // 자격 매칭
 // ══════════════════════════════════════════════════════════
@@ -633,7 +529,6 @@ export function toEligibility(row: EligibleRow): Eligibility {
 export async function fetchEligibleCandidates(
   args: {
     incomeRatio: number | null;
-    age: number | null;
     householdSize: number;
     region: string | null;
     conditions: ConditionKey[];
@@ -642,7 +537,10 @@ export async function fetchEligibleCandidates(
 ): Promise<EligibleRow[]> {
   const { data, error } = await db().rpc("eligible_programs", {
     p_income_ratio: args.incomeRatio,
-    p_age: args.age,
+    // 나이는 SQL 에서 거르지 않는다 — 만 나이와 연 나이를 둘 다 봐야 하는데(lib/age.ts)
+    // RPC 는 숫자 하나만 받아서 경계에 걸린 사람을 잘라 버린다. 판정은 matchEligibility 가 한다.
+    // ponytail: 사업이 수천 건이 되어 p_limit 에 밀리면 그때 RPC 에 나이 범위 2개를 넘긴다
+    p_age: null,
     p_household: args.householdSize,
     p_region: args.region,
     p_conditions: args.conditions,
@@ -652,94 +550,6 @@ export async function fetchEligibleCandidates(
   return (data ?? []) as EligibleRow[];
 }
 
-// ── 사용자 프로필 ──────────────────────────────────────────
-
-export interface ProfileRow {
-  member_id: string;
-  household_size: number | null;
-  birth_year: number | null;
-  monthly_income: number | null;
-  region: string | null;
-  district: string | null;
-  conditions: string[] | null;
-  /** 민감정보(건강 관련 조건) 별도 동의 시각 — NULL 이면 해당 조건 미저장 */
-  sensitive_consent_at?: string | null;
-  updated_at?: string;
-}
-
-/** 출생연도 → 만 나이 */
-export function ageFromBirthYear(birthYear: number | null): number | null {
-  if (!birthYear) return null;
-  const age = new Date().getFullYear() - birthYear;
-  return age >= 0 && age <= 120 ? age : null;
-}
-
-export function toProfile(row: ProfileRow | null): Profile | null {
-  if (!row) return null;
-  return {
-    householdSize: row.household_size ?? 1,
-    age: ageFromBirthYear(row.birth_year),
-    monthlyIncome: row.monthly_income,
-    region: row.region,
-    conditions: (row.conditions ?? []) as ConditionKey[],
-  };
-}
-
-export async function getProfile(memberId: string): Promise<ProfileRow | null> {
-  const { data, error } = await db()
-    .from("user_profiles")
-    .select("*")
-    .eq("member_id", memberId)
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new Error(`프로필 조회 실패: ${error.message}`);
-  return (data as ProfileRow | null) ?? null;
-}
-
-export async function upsertProfile(
-  memberId: string,
-  input: {
-    householdSize: number;
-    birthYear: number | null;
-    monthlyIncome: number | null;
-    region: string | null;
-    district: string | null;
-    conditions: string[];
-    sensitiveConsentAt: string | null;
-  }
-): Promise<void> {
-  const { error } = await db()
-    .from("user_profiles")
-    .upsert({
-      member_id: memberId,
-      household_size: input.householdSize,
-      birth_year: input.birthYear,
-      monthly_income: input.monthlyIncome,
-      region: input.region,
-      district: input.district,
-      conditions: input.conditions,
-      sensitive_consent_at: input.sensitiveConsentAt,
-      updated_at: new Date().toISOString(),
-    });
-  if (error) throw new Error(`프로필 저장 실패: ${error.message}`);
-}
-
-/**
- * 회원 탈퇴 — 회원과 딸린 개인 데이터를 모두 지운다.
- * user_profiles·bookmarks·notification_log·push_subscriptions·chat_usage 는 ON DELETE CASCADE.
- * alert_settings 는 CASCADE 가 없어(옛 테이블) 먼저 지운다.
- */
-export async function deleteMember(memberId: string): Promise<void> {
-  const { error: alertErr } = await db().from("alert_settings").delete().eq("member_id", memberId);
-  if (alertErr) throw new Error(`alert_settings 삭제 실패: ${alertErr.message}`);
-  const { error } = await db().from("members").delete().eq("id", memberId);
-  if (error) throw new Error(`members 삭제 실패: ${error.message}`);
-}
-
-/**
- * 시·군·구 허브 — 그 시군구 전용 사업(local)과 시도 전체 사업(sidoWide)을 마감 순으로.
- * 마감이 지난 사업은 뺀다.
- */
 export async function listProgramsBySigungu(
   sido: string,
   sigungu: string

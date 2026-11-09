@@ -7,7 +7,8 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { addBookmarks, findMemberByEmail, listBookmarkIds, listBookmarkedPrograms, removeBookmark } from "@/lib/db";
+import { addBookmarks, listBookmarkIds, listBookmarkedPrograms, removeBookmark } from "@/lib/db";
+import { findMemberByEmail } from "@/lib/db-member";
 
 export const dynamic = "force-dynamic";
 

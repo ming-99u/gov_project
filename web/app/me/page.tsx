@@ -4,12 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import ProfileForm, { type ProfileDraft } from "@/components/ProfileForm";
+import { koreanAge } from "@/lib/age";
 import MatchCard, { type MatchItem } from "@/components/MatchCard";
 import { CONDITION_LABELS, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
 
 const EMPTY: ProfileDraft = {
   householdSize: 1,
-  birthYear: null,
+  birthDate: null,
   monthlyIncome: null,
   region: null,
   district: null,
@@ -39,7 +40,7 @@ function saveLocal(p: ProfileDraft) {
 function toQuery(p: ProfileDraft): string {
   const sp = new URLSearchParams();
   sp.set("household", String(p.householdSize));
-  if (p.birthYear) sp.set("age", String(new Date().getFullYear() - p.birthYear));
+  if (p.birthDate) sp.set("birth", p.birthDate);
   if (p.monthlyIncome !== null) sp.set("income", String(p.monthlyIncome));
   if (p.region) sp.set("region", p.region);
   if (p.conditions.length) sp.set("cond", p.conditions.join(","));
@@ -174,11 +175,8 @@ export default function MyConditionsPage() {
         ) : (
           <div className="card mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 sm:px-5">
             <Summary label="가구" value={`${draft.householdSize}인`} />
-            {draft.birthYear && (
-              <Summary
-                label="나이"
-                value={`만 ${new Date().getFullYear() - draft.birthYear}세`}
-              />
+            {koreanAge(draft.birthDate) !== null && (
+              <Summary label="나이" value={`만 ${koreanAge(draft.birthDate)}세`} />
             )}
             {ratio !== null && <Summary label="소득" value={`중위 ${ratio}%`} />}
             {draft.region && <Summary label="지역" value={draft.region} />}

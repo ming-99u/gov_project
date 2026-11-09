@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { findMemberById, setMemberPassword } from "@/lib/db";
+import { findMemberById, setMemberPassword } from "@/lib/db-member";
 import { parseResetToken, verifyResetToken, passwordProblem } from "@/lib/password-reset";
 
 /** 토큰이 틀렸을 때의 답 — 왜 틀렸는지(만료인지 위조인지)는 알려주지 않는다 */

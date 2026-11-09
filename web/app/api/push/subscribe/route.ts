@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { findMemberByEmail } from "@/lib/db";
+import { findMemberByEmail } from "@/lib/db-member";
 import { db } from "@/lib/supabase";
 
 async function memberId(email: string) {
