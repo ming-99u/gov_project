@@ -3,7 +3,8 @@
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import BookmarkButton from "./BookmarkButton";
-import { CATEGORY_COLORS, DATE_FORMAT_REGEX, categoryLabel } from "@/lib/constants";
+import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
+import { deadlineDisplay } from "@/lib/deadline";
 import { plainText } from "@/lib/site";
 
 interface ProgramCardProps {
@@ -29,26 +30,21 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const color = CATEGORY_COLORS[f.카테고리] || CATEGORY_COLORS["기타복지"];
   const slug = f.슬러그;
 
-  const isDateFormat = !!f.마감일 && DATE_FORMAT_REGEX.test(f.마감일);
-  const daysLeft = isDateFormat
-    ? Math.ceil((new Date(f.마감일!).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    : null;
-  const isDeadlineSoon = daysLeft !== null && daysLeft <= 7 && daysLeft >= 0;
-  const isAlwaysOpen = f.마감일 === "상시";
+  const dl = deadlineDisplay(f.마감일);
   const region = [f.시도, f.시군구].filter(Boolean).join(" ");
   const summary = f.요약 ? plainText(f.요약) : "";
   const target = plainText(f.지원대상);
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
-  const deadline = isDeadlineSoon ? (
-    <span className="badge badge-danger">D-{daysLeft}</span>
-  ) : isAlwaysOpen ? (
+  const deadline = !f.마감일 ? (
+    <span className="text-[12px] text-[var(--text-subtle)]">일정 확인 필요</span>
+  ) : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
+    <span className="badge badge-danger">{dl.dday}</span>
+  ) : dl.days === null && dl.dday === "상시" && dl.text === "상시 신청 가능" ? (
     <span className="text-[12px] font-semibold text-[var(--text-subtle)]">상시모집</span>
-  ) : f.마감일 ? (
-    <span className="text-[12px] tabular-nums text-[var(--text-subtle)]">
-      {isDateFormat ? `~${f.마감일}` : f.마감일}
-    </span>
-  ) : <span className="text-[12px] text-[var(--text-subtle)]">일정 확인 필요</span>;
+  ) : (
+    <span className="text-[12px] tabular-nums text-[var(--text-subtle)]">{dl.closed ? "마감" : dl.text.includes(" ~ ") ? `${dl.text.split(" ~ ").pop()}까지` : dl.text}</span>
+  );
 
   const card = (
     <article className="card card-hover program-card group flex h-full flex-col p-5">
@@ -77,7 +73,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
       {/* 금액 — 사용자가 가장 먼저 찾는 값이라 라벨을 붙여 크게 */}
       {f.지원금액 && (
         <div className="program-amount mb-3">
-          <span className="block text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+          <span className="block text-[12px] font-semibold text-[var(--text-subtle)]">
             지원 내용
           </span>
           <span className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">

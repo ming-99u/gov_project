@@ -333,15 +333,18 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
   // 신청 버튼 — 방문 전용인데 "공식 사이트에서 신청하기" 라고 쓰면 눌러도 공고문만 나온다
   const primaryHref = post.신청URL || post.공식URL || null;
-  const cta = ((): { lead: string; label: string; side: string } => {
-    if (post.신청URL) return { lead: "원문에 적힌 신청 페이지로 바로 갈 수 있어요.", label: "신청 페이지로 가기 →", side: "신청 페이지 →" };
+  const cta = ((): { lead: string; label: string } => {
+    if (post.신청URL) return { lead: "원문에 적힌 신청 페이지로 바로 갈 수 있어요.", label: "신청 페이지로 가기 →" };
     switch (post.신청방식) {
-      case "visit": return { lead: "이 지원은 직접 방문해서 신청해요. 접수처와 서류는 아래 원문에서 확인하세요.", label: "공고 원문 보기 →", side: "공고 원문 보기 →" };
-      case "mixed": return { lead: "온라인으로도, 직접 방문해서도 신청할 수 있어요.", label: "공식 사이트에서 신청하기 →", side: "신청하러 가기 →" };
-      case "online": return { lead: "신청은 공식 사이트에서 할 수 있어요.", label: "공식 사이트에서 신청하기 →", side: "신청하러 가기 →" };
-      default: return { lead: "자세한 신청 방법은 공고 원문에서 확인할 수 있어요.", label: "공고 원문 보기 →", side: "공고 원문 보기 →" };
+      case "visit": return { lead: "이 지원은 직접 방문해서 신청해요. 접수처와 서류는 아래 원문에서 확인하세요.", label: "공고 원문 보기 →" };
+      case "mixed": return { lead: "온라인으로도, 직접 방문해서도 신청할 수 있어요.", label: "공식 사이트에서 신청하기 →" };
+      case "online": return { lead: "신청은 공식 사이트에서 할 수 있어요.", label: "공식 사이트에서 신청하기 →" };
+      default: return { lead: "자세한 신청 방법은 공고 원문에서 확인할 수 있어요.", label: "공고 원문 보기 →" };
     }
   })();
+
+  // 제목 카드·옆 칸은 밖으로 내보내지 않고 본문의 신청 안내로 내린다 — 외부 신청 버튼은 본문 끝과 휴대폰 하단 바뿐
+  const applyAnchor = bodyB ? "#apply" : "#apply-cta";
 
   // 이 글에 실제로 있는 섹션만 (ProgramReviews 는 2년 넘은 후기를 숨기므로 후기는 개수만 본다)
   const g = post.해설;
@@ -418,12 +421,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
               )}
 
               {/* 핵심 요약 — 한눈에 보는 정보 */}
-              {/* 휴대폰도 2열 — 한 줄씩 쌓으면 요약 칸만으로 첫 화면이 다 찬다 */}
-              <dl className="mt-5 grid grid-cols-2 gap-2.5">
+              {/* 카드 안에 카드를 또 넣지 않는다 — 이름·값을 한 줄씩, 선으로만 나눈다 */}
+              <dl className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
                 {facts.map((f) => (
-                  <div key={f.label} className={`rounded-xl p-3.5 bg-[var(--bg)] border border-[var(--border)] ${f.label === "지원 내용" || f.label === "문의" ? "col-span-2" : ""}`}>
-                    <dt className="text-xs text-[var(--text-subtle)] mb-1">{f.label}</dt>
-                    <dd className={`text-sm leading-relaxed ${f.strong ? "font-semibold" : "text-[var(--text-muted)]"}`} style={f.strong ? { color } : undefined}>
+                  <div key={f.label} className="flex gap-4 py-2.5">
+                    <dt className="w-16 shrink-0 text-[13px] text-[var(--text-subtle)] pt-px">{f.label}</dt>
+                    <dd className={`min-w-0 text-sm leading-relaxed ${f.strong ? "font-semibold" : "text-[var(--text)]"}`} style={f.strong ? { color } : undefined}>
                       <span className="line-clamp-3">{f.value}</span>
                     </dd>
                   </div>
@@ -445,10 +448,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   <div className="flex items-center gap-2 lg:hidden">
                     {post.id && <BookmarkButton programId={post.id} name={post.제목} size="sm" />}
                     {primaryHref && (
-                      <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "header" }} href={primaryHref} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 min-h-[44px]" style={{ backgroundColor: color }}>
-                        {cta.label}
-                      </TrackedLink>
+                      <a href={applyAnchor} className="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-semibold min-h-[44px]" style={{ color, borderColor: `${color}55` }}>
+                        신청 방법 보기 ↓
+                      </a>
                     )}
                   </div>
                 )}
@@ -581,7 +583,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             </section>
 
             {primaryHref && (
-              <div className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
+              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
                 {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
                 <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
@@ -659,34 +661,18 @@ export default async function PostPage({ params }: { params: { slug: string } })
             <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />
           </article>
 
-          {/* ── 오른쪽: 신청 정보 카드 (광고 없음) ── */}
+          {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}
           <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block max-h-[calc(100vh-92px)] overflow-y-auto">
             <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
               <p className="text-xs text-[var(--text-subtle)] mb-1">신청 기간</p>
               <p className={`text-sm font-semibold mb-4 ${dday ? (dl.closed ? "text-stone-500" : "text-[var(--danger)]") : "text-[var(--accent-dark)]"}`}>
                 {deadline}
               </p>
-              {post.문의 && (
-                <>
-                  <p className="text-xs text-[var(--text-subtle)] mb-1">문의</p>
-                  <p className="text-xs text-[var(--text-muted)] mb-4 leading-relaxed">{contactText(post.문의)}</p>
-                </>
-              )}
+              {post.id && <BookmarkButton programId={post.id} name={post.제목} size="lg" />}
               {primaryHref && (
-                <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "side" }}
-                  href={primaryHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block w-full text-center py-2.5 rounded-xl text-white font-semibold text-sm hover:opacity-90 transition-opacity shadow-sm"
-                  style={{ backgroundColor: color }}
-                >
-                  {cta.side}
-                </TrackedLink>
-              )}
-              {post.id && (
-                <div className="mt-2">
-                  <BookmarkButton programId={post.id} name={post.제목} size="lg" />
-                </div>
+                <a href={applyAnchor} className="mt-3 block text-center text-[13px] font-medium underline underline-offset-2" style={{ color }}>
+                  신청 방법 보기 ↓
+                </a>
               )}
             </div>
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
