@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -541,9 +540,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다 */}
             {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
-            {/* 해설을 다 읽은 지점 — 해설이 있을 때만 (없으면 본문 광고와 너무 가깝다) */}
-            {post.해설 && <AdGate surface="in-article" slot="post-guide" className="ad-banner-wrap" />}
-
             <ProgramChanges changes={changes} />
 
             {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
@@ -597,9 +593,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </div>
             )}
 
-            {/* 본문 끝 — 다 읽고 다음 걸 고르는 자리 (멀티플렉스). 신청 버튼과는 카드로 떨어져 있다 */}
-            <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
-
             {sameRegion.length > 0 && (
               <section className="mt-8">
                 <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
@@ -628,16 +621,8 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   이런 지원사업도 있어요
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {relatedPrograms.map((rec, i) => (
-                    <Fragment key={rec.id}>
-                      <ProgramCard data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
-                      {/* 본문을 다 읽고 다음 걸 고르는 지점 */}
-                      {i === 1 && relatedPrograms.length > 2 && (
-                        <div className="sm:col-span-2">
-                          <AdGate surface="in-article" slot="post-related" className="ad-banner-wrap" />
-                        </div>
-                      )}
-                    </Fragment>
+                  {relatedPrograms.map((rec) => (
+                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
                   ))}
                 </div>
                 {post.카테고리 && (
@@ -653,6 +638,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 )}
               </section>
             )}
+
+            {/* 글 맨 끝 — 우리 글 추천(위)을 먼저 보여 주고 그 다음에 추천형 광고(멀티플렉스).
+                신청 버튼 바로 아래에 두면 휴대폰에서 화면 두 장을 광고가 차지하고 잘못 누르기 쉽다 */}
+            <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
             <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />
