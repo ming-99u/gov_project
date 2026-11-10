@@ -276,6 +276,16 @@ function jsonLd(post: PostData, source: string) {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
+/** 출처 문의처 표기 정리 — "기획요금과/042-715-6083||동부사업소/042-715-6661" → "기획요금과 042-715-6083, 동부사업소 042-715-6661".
+ *  번호가 없는 "주민센터/-" 는 이름만 남긴다. */
+function contactText(raw: string): string {
+  return plainText(raw)
+    .split("||")
+    .map((c) => c.trim().replace(/\/-?$/, "").replace(/\/(?=[\d(])/, " "))
+    .filter(Boolean)
+    .join(", ");
+}
+
 /** 분야별로 같이 보면 좋은 계산기 */
 const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
   육아: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
@@ -352,7 +362,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
     region && { label: "지역", value: region },
     // 문의처가 부서 이름까지 담고 있으면 담당 칸은 같은 말의 반복이다
     post.담당 && !post.문의 && { label: "담당", value: post.담당 },
-    post.문의 && { label: "문의", value: plainText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
+    post.문의 && { label: "문의", value: contactText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
   ].filter(Boolean) as { label: string; value: string; strong?: boolean }[];
 
   return (
@@ -656,7 +666,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               {post.문의 && (
                 <>
                   <p className="text-xs text-[var(--text-subtle)] mb-1">문의</p>
-                  <p className="text-xs text-[var(--text-muted)] mb-4 leading-relaxed">{plainText(post.문의)}</p>
+                  <p className="text-xs text-[var(--text-muted)] mb-4 leading-relaxed">{contactText(post.문의)}</p>
                 </>
               )}
               {primaryHref && (
