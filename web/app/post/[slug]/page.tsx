@@ -69,12 +69,18 @@ function extractBodyContent(html: string): string {
  * - h3 → h2 (페이지 h1 아래 위계)
  * - "신청은 이렇게" 앞에서 둘로 나눠 그 사이에 본문 광고를 둔다 (그 섹션이 없으면 본문 끝에)
  */
-function splitRefinedHtml(html: string): [string, string] {
-  const cleaned = html
+function splitRefinedHtml(html: string, hasContact = false): [string, string] {
+  let cleaned = html
     .replace(/<section class="program-summary">[\s\S]*?<\/section>\s*/i, "")
     .replace(/<h3>/g, "<h2>")
-    .replace(/<\/h3>/g, "</h2>");
-  const idx = cleaned.search(/<h2>\s*신청/);
+    .replace(/<\/h3>/g, "</h2>")
+    // 바로가기(목차)가 가리킬 자리
+    .replace(/<h2>(\s*이런 분이)/, '<h2 id="who">$1')
+    .replace(/<h2>(\s*이만큼)/, '<h2 id="amount">$1')
+    .replace(/<h2>(\s*신청은)/, '<h2 id="apply">$1');
+  // 문의처는 제목 카드(휴대폰)와 오른쪽 카드(넓은 화면)에 이미 있다 — 본문에서 한 번 더 보여주지 않는다
+  if (hasContact) cleaned = cleaned.replace(/<h2>\s*궁금한 점은 여기로\s*<\/h2>\s*<p>[\s\S]*?<\/p>\s*/, "");
+  const idx = cleaned.search(/<h2[^>]*>\s*신청은/);
   if (idx <= 0) return [cleaned, ""];
   return [cleaned.slice(0, idx), cleaned.slice(idx)];
 }
@@ -313,7 +319,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const dday = dl.days === null ? null : dl.dday;
   const deadline = dday ? `${dl.text} · ${dl.dday}` : dl.text;
   // 본문 속 맨글자 주소(gwwell.kr/…, 네이버 단축 주소)는 눌리게
-  const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML).map(linkifyHtml) as [string, string] : ["", ""];
+  const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML, !!post.문의).map(linkifyHtml) as [string, string] : ["", ""];
   const legacyHtml = !post.가공본문 && post.본문_HTML ? linkifyHtml(post.본문_HTML) : null;
 
   // 신청 버튼 — 방문 전용인데 "공식 사이트에서 신청하기" 라고 쓰면 눌러도 공고문만 나온다
@@ -328,12 +334,25 @@ export default async function PostPage({ params }: { params: { slug: string } })
     }
   })();
 
+  // 이 글에 실제로 있는 섹션만 (ProgramReviews 는 2년 넘은 후기를 숨기므로 후기는 개수만 본다)
+  const g = post.해설;
+  const toc = [
+    post.가공본문 && /이런 분이/.test(bodyA) && { id: "who", label: "대상" },
+    post.가공본문 && /이만큼/.test(bodyA) && { id: "amount", label: "금액" },
+    bodyB && { id: "apply", label: "신청 방법" },
+    g?.checklist && g.checklist.length >= 2 && { id: "check", label: "자격 체크" },
+    g?.documents && { id: "docs", label: "서류" },
+    g?.faq && { id: "faq", label: "자주 묻는 질문" },
+    g?.reviews?.length && { id: "reviews", label: "신청 후기" },
+  ].filter(Boolean) as { id: string; label: string }[];
+
   const facts: { label: string; value: string; strong?: boolean }[] = [
     // 2차 가공 본문에는 '이만큼 받아요' 섹션이 같은 내용을 담고 있어 카드로 한 번 더 보여주지 않는다
     !post.가공본문 && post.지원금액 && { label: "지원 내용", value: plainText(post.지원금액), strong: true },
     { label: "신청 기간", value: dl.text }, // D-day 는 바로 위 배지에 있다
     region && { label: "지역", value: region },
-    post.담당 && { label: "담당", value: post.담당 },
+    // 문의처가 부서 이름까지 담고 있으면 담당 칸은 같은 말의 반복이다
+    post.담당 && !post.문의 && { label: "담당", value: post.담당 },
     post.문의 && { label: "문의", value: plainText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
   ].filter(Boolean) as { label: string; value: string; strong?: boolean }[];
 
@@ -390,9 +409,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
               )}
 
               {/* 핵심 요약 — 한눈에 보는 정보 */}
-              <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* 휴대폰도 2열 — 한 줄씩 쌓으면 요약 칸만으로 첫 화면이 다 찬다 */}
+              <dl className="mt-5 grid grid-cols-2 gap-2.5">
                 {facts.map((f) => (
-                  <div key={f.label} className={`rounded-xl p-3.5 bg-[var(--bg)] border border-[var(--border)] ${f.label === "지원 내용" ? "sm:col-span-2" : ""}`}>
+                  <div key={f.label} className={`rounded-xl p-3.5 bg-[var(--bg)] border border-[var(--border)] ${f.label === "지원 내용" || f.label === "문의" ? "col-span-2" : ""}`}>
                     <dt className="text-xs text-[var(--text-subtle)] mb-1">{f.label}</dt>
                     <dd className={`text-sm leading-relaxed ${f.strong ? "font-semibold" : "text-[var(--text-muted)]"}`} style={f.strong ? { color } : undefined}>
                       <span className="line-clamp-3">{f.value}</span>
@@ -427,6 +447,17 @@ export default async function PostPage({ params }: { params: { slug: string } })
             </header>
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
+
+            {/* 바로가기 — 휴대폰에서 9,000px 넘는 글이라 후기·FAQ 까지 한 번에 내려갈 길을 준다 */}
+            {toc.length >= 3 && (
+              <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
+                {toc.map((t) => (
+                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
+                    {t.label}
+                  </a>
+                ))}
+              </nav>
+            )}
 
             {/* 상단 광고 — '한눈에 보기' 를 읽은 지점. 첫 화면은 콘텐츠로 시작하므로 제목 카드 위에는 두지 않는다 */}
             <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />

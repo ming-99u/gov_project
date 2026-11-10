@@ -205,8 +205,14 @@ def staging_candidates(source: str, stages: list[str], recruit: list[str], limit
 
 
 def programs_insert(rows: list[dict]) -> None:
-    for i in range(0, len(rows), 200):
-        _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=rows[i : i + 200]))
+    # PostgREST 는 한 요청의 모든 행이 같은 키여야 한다("All object keys must match").
+    # guide·elig_* 는 있을 때만 넣으므로(_program_row) 키 모양이 같은 행끼리 묶어 보낸다.
+    groups: dict[frozenset, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(frozenset(r), []).append(r)
+    for g in groups.values():
+        for i in range(0, len(g), 200):
+            _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=g[i : i + 200]))
 
 
 def programs_update(program_id: str, fields: dict) -> None:

@@ -660,3 +660,6 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 /* ── 푸터 링크 터치 영역 — 글자 높이(14px)만큼만 눌리던 것을 40px 로 ── */
 .site-footer li > a, .site-footer p > a { display: inline-flex; align-items: center; min-height: 40px; }
 .site-footer ul.space-y-2 > li + li { margin-top: 0; }
+
+/* 글 안 바로가기(#who, #faq …) — 고정 헤더에 제목이 가리지 않게 */
+:target { scroll-margin-top: 84px; }

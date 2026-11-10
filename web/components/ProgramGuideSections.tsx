@@ -7,9 +7,9 @@ import type { ProgramGuide } from "@/lib/program-guide";
 
 const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm";
 
-function Heading({ children, color }: { children: React.ReactNode; color: string }) {
+function Heading({ children, color, id }: { children: React.ReactNode; color: string; id?: string }) {
   return (
-    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+    <h2 id={id} className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
       <span className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
       {children}
     </h2>
@@ -46,7 +46,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
       {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
       {guide.checklist && guide.checklist.length >= 2 && (
         <section className={card}>
-          <Heading color={color}>나도 받을 수 있을까? 체크해 보세요</Heading>
+          <Heading color={color} id="check">나도 받을 수 있을까? 체크해 보세요</Heading>
           {guide.checklistMode === "any" && (
             <p className="mb-2 text-xs font-semibold text-[var(--accent-dark)]">이 중 하나에 해당하면 돼요</p>
           )}
@@ -90,7 +90,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
 
       {guide.documents && (
         <section className={card}>
-          <Heading color={color}>준비할 서류</Heading>
+          <Heading color={color} id="docs">준비할 서류</Heading>
           <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--text-muted)]">
             {guide.documents.map((d) => (
               <li key={d}>{d}</li>
@@ -132,7 +132,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
 
       {guide.faq && (
         <section className={card}>
-          <Heading color={color}>{name} 자주 묻는 질문</Heading>
+          <Heading color={color} id="faq">{name} 자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {guide.faq.map((f) => (
               <details key={f.q} className="py-3 first:pt-0 last:pb-0">
