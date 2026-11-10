@@ -617,7 +617,12 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     )
     fresh = (
         store.staging_select(
-            "normalized", source, limit=limit - len(changed), recruit=rc, select=cols, extra={"prev_normalized": "is.null"}
+            "normalized",
+            source,
+            limit=limit - len(changed),
+            recruit=rc,
+            select=cols,
+            extra={"prev_normalized": "is.null"},
         )
         if len(changed) < limit
         else []
@@ -838,7 +843,11 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
                 "name": r["name"],
                 "category": r.get("category"),
                 "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
-                **({"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")} if refresh else {}),
+                **(
+                    {"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")}
+                    if refresh
+                    else {}
+                ),
                 "original": {
                     k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
                 },
