@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function LatestPage() {
-  const { fresh, closing } = await listLatestAndClosing(7).catch(() => ({ fresh: [], closing: [] }));
+  const { fresh, closing, freshTotal, closingTotal } = await listLatestAndClosing(7).catch(() => ({ fresh: [], closing: [], freshTotal: 0, closingTotal: 0 }));
   const total = fresh.length + closing.length;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -53,7 +53,7 @@ export default async function LatestPage() {
 
       <section className="mb-10" aria-labelledby="closing">
         <h2 id="closing" className="mb-3 text-lg font-bold text-[var(--text)]">
-          마감 임박 <span className="text-[var(--danger)]">{closing.length}</span>
+          마감 임박 <span className="text-[var(--danger)]">{closingTotal}</span>
         </h2>
         {closing.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -75,7 +75,8 @@ export default async function LatestPage() {
 
       <section className="mb-10" aria-labelledby="fresh">
         <h2 id="fresh" className="mb-1 text-lg font-bold text-[var(--text)]">
-          이번 주 새 소식 <span className="text-[var(--accent)]">{fresh.length}</span>
+          이번 주 새 소식 <span className="text-[var(--accent)]">{freshTotal}</span>
+          {freshTotal > fresh.length && <span className="ml-2 text-[13px] font-normal text-[var(--text-subtle)]">최근 {fresh.length}건을 보여 드려요</span>}
         </h2>
         <p className="mb-3 text-[13.5px] text-[var(--text-subtle)]">
           <strong className="text-[var(--accent)]">새 공고</strong>는 최근 7일 안에 공고·접수가 시작된 지원,{" "}

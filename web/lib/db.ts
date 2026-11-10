@@ -632,6 +632,9 @@ export type FreshKind = "new" | "refreshed";
 export async function listLatestAndClosing(days = 7): Promise<{
   fresh: (ProgramRecord & { kind: FreshKind })[];
   closing: (ProgramRecord & { dday: number })[];
+  /** 목록은 30건에서 자르지만 건수는 전체 — 홈 '이번 주' 칸이 쓴다 */
+  freshTotal: number;
+  closingTotal: number;
 }> {
   const { data, error } = await publicDb()
     .from("programs")
@@ -644,20 +647,21 @@ export async function listLatestAndClosing(days = 7): Promise<{
   const cutoff = Date.now() - days * 864e5;
   const recentDate = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoff;
   const isNew = (r: HubRow) => recentDate(r.application_start) || recentDate(r.registered_at);
-  const fresh = rows
+  const freshAll = rows
     .filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff)
     .map((r) => ({ ...toProgramRecord(r), kind: (isNew(r) ? "new" : "refreshed") as FreshKind }))
-    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "new" ? -1 : 1))
-    .slice(0, 30);
-  const closing = byDeadline(rows)
+    .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "new" ? -1 : 1));
+  const fresh = freshAll.slice(0, 30);
+  const closingAll = byDeadline(rows)
     .map((r) => {
       const end = deadlineEnd(r.application_end, r.deadline);
       return { r, dday: end ? daysUntil(end) : null };
     })
-    .filter((x): x is { r: HubRow; dday: number } => x.dday !== null && x.dday >= 0 && x.dday <= days)
+    .filter((x): x is { r: HubRow; dday: number } => x.dday !== null && x.dday >= 0 && x.dday <= days);
+  const closing = closingAll
     .slice(0, 30)
     .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
-  return { fresh, closing };
+  return { fresh, closing, freshTotal: freshAll.length, closingTotal: closingAll.length };
 }
 
 // ── 변경 이력 (gov-data publish/collect 가 기록) ─────────────────

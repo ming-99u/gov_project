@@ -45,7 +45,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
       return null;
     }),
     getProgramStats().catch(() => null),
-    listLatestAndClosing(7).then((w) => ({ fresh: w.fresh.length, closing: w.closing.length })).catch(() => null),
+    listLatestAndClosing(7).then((w) => ({ fresh: w.freshTotal, closing: w.closingTotal })).catch(() => null),
   ]);
   if (!list) return undefined; // 실패하면 브라우저가 다시 시도한다
 
