@@ -213,6 +213,9 @@ def staging_candidates(source: str, stages: list[str], recruit: list[str], limit
         "source": f"eq.{source}",
         "stage": _in(stages),
         "recruit_status": _in(recruit),
+        # 공개 중인 글의 원문이 바뀌어 재가공을 기다리는 건은 뺀다 — 그건 '기존 글 점검' 이 update_of 로 고친다.
+        # 새 글로 다시 쓰면 붙여 둔 후기·팁이 사라진다 (docs/daily-routine.md)
+        "prev_normalized": "is.null",
         "limit": str(limit),
     }
     return _check(_c().get("/program_staging", params=params)).json()
