@@ -173,10 +173,10 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           )}
           <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
             <span className="ai-spark" aria-hidden="true">✦</span>
-            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 경남 30대 부부, 출산 지원 있어요?" autoFocus />
+            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 임신했는데 받을 수 있는 지원 있어요?" autoFocus />
             <button type="submit" disabled={!aiQuestion.trim()}>물어보기 <span aria-hidden="true">↗</span></button>
           </form>
-          <div className="search-suggestions"><span>이렇게 물어보세요</span>{["서울 20대 월세 지원 알려줘", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
+          <div className="search-suggestions"><span>이렇게 물어보세요</span>{["월급이 밀렸는데 도움받을 곳 있어?", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
         </>}
       </div>
       <Link href="/me" className="hero-personal">

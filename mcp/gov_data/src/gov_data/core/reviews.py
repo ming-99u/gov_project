@@ -285,6 +285,16 @@ def classify(item: dict, text: str, today: date | None = None) -> dict:
     }
 
 
+def relevant(name: str, title: str, text: str) -> bool:
+    """글이 이 사업 이야기인가 — 사업명 낱말(2자 이상)의 절반 이상이 제목·본문에 나와야 한다.
+    네이버 검색은 낱말 하나만 걸려도 설교문·서평 같은 무관한 글을 돌려준다 (2026-11-10 실제로 섞여 왔다)."""
+    words = [w for w in re.split(r"[^0-9A-Za-z가-힣]+", name) if len(w) >= 2]
+    if not words:
+        return True
+    blob = f"{title}\n{text}"
+    return sum(w in blob for w in words) * 2 >= len(words)
+
+
 # ── 묶음 ──────────────────────────────────────────────────────
 
 
@@ -336,6 +346,8 @@ def reviews_search(
         c = classify(it, body["text"], today)
         if body.get("error"):
             c["excluded_reason"] = f"글을 열지 못함 ({body['error']})"
+        elif not c["excluded_reason"] and not relevant(name, it["title"], body["text"]):
+            c["excluded_reason"] = "사업명이 제목·본문에 없음 (무관한 글)"
         if c["excluded_reason"]:
             excluded.append({"title": it["title"], "url": body["url"], "reason": c["excluded_reason"]})
             continue

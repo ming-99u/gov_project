@@ -10,10 +10,11 @@ type Msg = { role: "user" | "assistant"; content: string };
 type Status = { enabled: boolean; loggedIn?: boolean; remaining?: number; limit?: number };
 
 const EXAMPLES = [
-  "경남 사는 30대 부부인데 출산 지원 뭐 있어요?",
-  "서울 사는 20대 청년이 받을 수 있는 월세 지원 알려줘",
+  // 지금 올라와 있는 글로 답할 수 있는 질문만 (답이 없는 예시를 누르면 첫인상이 '없어요' 가 된다)
+  "임신했는데 받을 수 있는 지원 뭐 있어요?",
+  "월급이 밀렸는데 도움받을 곳이 있나요?",
   "예비창업자가 받을 수 있는 지원금이 궁금해요",
-  "빚 때문에 개인회생을 알아보는데 도움받을 곳이 있나요?",
+  "아픈 가족을 돌보는 20대인데 받을 수 있는 지원 있어요?",
 ];
 const MAX = 500;
 /** 서버(lib/chat.ts statusLine)가 \u001e…\u001e 로 감싸 보내는 진행 상태 — 본문·대화 기록에서는 뺀다 */

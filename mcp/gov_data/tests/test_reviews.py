@@ -69,3 +69,11 @@ def test_queries_add_region_once():
     assert rv.queries_for("신혼부부 주택자금 대출이자 지원", "음성군")[0] == '"음성군 신혼부부 주택자금 대출이자 지원" 후기'
     assert rv.queries_for("충주시 다자녀 입학지원금", "충주시")[1] == "충주시 다자녀 입학지원금 신청 후기"
     assert len(rv.queries_for("부모급여")) == 3
+
+
+def test_relevant_needs_program_words():
+    name = "청년미래센터 자기돌봄비"
+    assert rv.relevant(name, "가족돌봄청년 지원금", "청년미래센터에서 상담 뒤 자기돌봄비를 받았어요")
+    assert rv.relevant(name, "자기돌봄비 후기", "신청하고 한 달 걸렸어요")  # 절반이면 통과
+    assert not rv.relevant(name, "설교2", "주일 아침 예배에 관한 일입니다")
+    assert rv.relevant("", "아무 글", "본문")  # 낱말이 없으면 거르지 않는다
