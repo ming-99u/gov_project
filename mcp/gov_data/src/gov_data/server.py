@@ -91,6 +91,8 @@ def staging_status() -> dict:
 @tool
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all", include_rules: bool = True) -> dict:
     """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
+    공개 중인 글의 원문이 바뀐 건이 먼저 나온다 — item.update_of 에 바뀐 칸(changes)과 지금 사이트에 실린 가공본(previous_refined).
+    바뀐 부분만 고치고 guide(후기·팁)는 이어 쓴다. 결과의 updates 가 그런 건의 수.
     결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
     include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
     result = pipeline.staging_next(limit, source, recruit)
@@ -199,10 +201,13 @@ def staging_inspect(source: str, source_id: str) -> dict:
 
 
 @tool
-def guide_next(limit: int = 10, category: str | None = None) -> dict:
+def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
     """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
-    규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다."""
-    return pipeline.guide_next(limit, category)
+    규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다.
+    refresh=True: 후기를 찾아본 지 가장 오래된 공개 글을 지금 해설(guide)과 함께 반환 — 매일 루틴의 '후기 재확인' 용.
+    reviews_search 로 다시 찾아 guide.reviews·guide.tips 를 고치고 guide.reviews_checked 에 오늘 날짜를 적어
+    guide_save 로 저장한다 (guide 는 통째로 바뀌므로 받은 guide 의 다른 칸은 그대로 다시 보낸다)."""
+    return pipeline.guide_next(limit, category, refresh)
 
 
 @tool

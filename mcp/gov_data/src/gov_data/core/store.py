@@ -93,8 +93,9 @@ def staging_select(
     order: str = "collected_at.asc",
     select: str = "*",
     recruit: list[str] | None = None,
+    extra: dict[str, str] | None = None,
 ) -> list[dict]:
-    params = {"select": select, "stage": f"eq.{stage}", "order": order, "limit": str(limit)}
+    params = {"select": select, "stage": f"eq.{stage}", "order": order, "limit": str(limit), **(extra or {})}
     if source:
         params["source"] = f"eq.{source}"
     if recruit:
@@ -167,6 +168,19 @@ def programs_without_guide(limit: int, category: str | None = None) -> list[dict
         "status": "in.(published,draft)",
         # 조회수 높은 순, 조회수 없으면 최근 순 (PostgREST 의 summary.nullslast 는 요약 '가나다순'이라 뜻이 달랐다)
         "order": "views.desc.nullslast,collected_at.desc",
+        "limit": str(limit),
+    }
+    if category:
+        params["category"] = f"eq.{category}"
+    return _check(_c().get("/programs", params=params)).json()
+
+
+def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
+    """후기를 찾아본 지 가장 오래된 공개 글 — guide.reviews_checked 가 없는 글 먼저, 그 다음 오래된 날짜 순."""
+    params = {
+        "select": "id,name,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,guide",
+        "status": "in.(published,draft)",
+        "order": "guide->>reviews_checked.asc.nullsfirst,views.desc.nullslast",
         "limit": str(limit),
     }
     if category:

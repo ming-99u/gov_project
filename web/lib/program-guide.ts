@@ -33,6 +33,11 @@ export interface ProgramGuide {
    * 금액·자격 같은 사실은 공식 원문 칸에만 둔다. 최대 3개 (docs/refine-rules.md 9항)
    */
   reviews?: ProgramReview[];
+  /**
+   * 후기에서 확인한 실무 정보 — 본문에 "신청해 본 분들이 알려 준 점" 으로 나온다.
+   * 근거가 된 후기(reviews 에 실린 글)의 주소를 단다 (docs/refine-rules.md 12항)
+   */
+  tips?: { text: string; url: string }[];
 }
 
 export interface ProgramReview {
@@ -155,6 +160,20 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 3)
     : [];
 
+  // 팁은 화면에 보이는 후기를 근거로 한 것만 (2년 넘어 숨겨질 후기는 화면에서 따로 거른다)
+  const reviewUrls = new Set(reviews.map((r) => r.url));
+  const tips = Array.isArray(g.tips)
+    ? g.tips
+        .map((x) => {
+          const o = (x ?? {}) as Record<string, unknown>;
+          const text = str(o.text, 200);
+          const url = typeof o.url === "string" ? o.url.trim() : "";
+          return text && reviewUrls.has(url) ? { text, url } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => !!x)
+        .slice(0, 5)
+    : [];
+
   const checklist = list(g.checklist, 8, 150);
   const modeRaw = g.checklist_mode ?? g.checklistMode;
   const checklistMode: "all" | "any" = modeRaw === "any" ? "any" : "all";
@@ -170,6 +189,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ...(examples.length ? { examples } : {}),
     ...(sources.length ? { sources } : {}),
     ...(reviews.length ? { reviews } : {}),
+    ...(tips.length ? { tips } : {}),
   };
   const filled = Object.values(guide).some((v) => v !== undefined);
   return filled ? guide : null;

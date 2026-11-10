@@ -255,6 +255,37 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 errs.append("guide.reviews 는 최대 3개")
             elif items:
                 out["reviews"] = items
+    # 후기에서 확인한 실무 정보 (규칙 12항) — 본문에 "신청해 본 분들이 알려 준 점" 으로 나온다.
+    # 근거가 된 후기가 guide.reviews 에 실려 있어야 한다 (출처 없는 팁 금지)
+    v = raw.get("tips")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.tips 는 객체 배열이어야 함")
+        else:
+            review_urls = {r["url"] for r in out.get("reviews", [])}
+            items = []
+            for i, x in enumerate(v):
+                if not isinstance(x, dict):
+                    errs.append(f"tips[{i}] 는 {{text, url}}")
+                    continue
+                t = text(x.get("text"), 200, f"tips[{i}].text")
+                url = (x.get("url") or "").strip()
+                if url not in review_urls:
+                    errs.append(f"tips[{i}].url 은 guide.reviews 에 실린 후기 주소여야 함: {url[:80]}")
+                    continue
+                if t:
+                    items.append({"text": t, "url": url})
+            if len(items) > 5:
+                errs.append("guide.tips 는 최대 5개")
+            elif items:
+                out["tips"] = items
+    # 후기를 마지막으로 찾아본 날 — 후기 재확인 순번(guide_next(refresh=True))에 쓴다. 후기가 없어도 적는다
+    v = raw.get("reviews_checked")
+    if v is not None:
+        if isinstance(v, str) and re.match(r"^20\d{2}-\d{2}-\d{2}$", v.strip()):
+            out["reviews_checked"] = v.strip()
+        else:
+            errs.append("guide.reviews_checked 는 YYYY-MM-DD")
     return (out or None), errs
 
 
@@ -575,17 +606,33 @@ def _item_for_refine(p: dict) -> dict:
 
 
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
+    """공개 중인 글의 원문이 바뀐 건(update_of 가 붙는다)을 먼저, 그 다음 새 건을 돌려준다.
+    update_of.changes 는 무엇이 바뀌었는지, update_of.previous_refined 는 지금 사이트에 실린 가공본 —
+    바뀐 칸만 고치고 guide(후기·팁 포함)는 이어 쓴다."""
     limit = max(1, min(limit, 30))
-    rows = store.staging_select(
-        "normalized",
-        source,
-        limit=limit,
-        recruit=None if recruit == "all" else sorted(RECRUIT_MODES[recruit]),
-        select="source,source_id,normalized",
+    rc = None if recruit == "all" else sorted(RECRUIT_MODES[recruit])
+    cols = "source,source_id,normalized,prev_normalized,refined"
+    changed = store.staging_select(
+        "normalized", source, limit=limit, recruit=rc, select=cols, extra={"prev_normalized": "not.is.null"}
     )
-    items = [_item_for_refine(r["normalized"]) for r in rows]
+    fresh = (
+        store.staging_select(
+            "normalized", source, limit=limit - len(changed), recruit=rc, select=cols, extra={"prev_normalized": "is.null"}
+        )
+        if len(changed) < limit
+        else []
+    )
+    items = []
+    for r in changed + fresh:
+        item = _item_for_refine(r["normalized"])
+        if r.get("prev_normalized"):
+            item["update_of"] = {
+                "changes": diff_normalized(r["prev_normalized"], r["normalized"]),
+                "previous_refined": r.get("refined"),
+            }
+        items.append(item)
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
-    return {"count": len(items), "remaining_including_these": remaining, "items": items}
+    return {"count": len(items), "updates": len(changed), "remaining_including_these": remaining, "items": items}
 
 
 _ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
@@ -767,10 +814,13 @@ def cleanup_expired(dry_run: bool = True) -> dict:
 
 
 # ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
-def guide_next(limit: int = 10, category: str | None = None) -> dict:
+def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
     """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
     조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순."""
-    rows = store.programs_without_guide(min(max(limit, 1), 20), category)
+    # refresh=True: 해설이 없는 글 대신, 후기를 찾아본 지 가장 오래된 공개 글 (guide.reviews_checked 없는 글 먼저).
+    # 지금 해설(guide)을 함께 준다 — guide_save 는 통째로 바꾸므로 받은 guide 에 후기·팁·reviews_checked 만 고쳐 다시 보낸다
+    n_rows = min(max(limit, 1), 20)
+    rows = store.programs_review_due(n_rows, category) if refresh else store.programs_without_guide(n_rows, category)
     by_src: dict[str, list[str]] = {}
     for r in rows:
         if r.get("source") and r.get("source_id"):
@@ -788,6 +838,7 @@ def guide_next(limit: int = 10, category: str | None = None) -> dict:
                 "name": r["name"],
                 "category": r.get("category"),
                 "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                **({"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")} if refresh else {}),
                 "original": {
                     k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
                 },
