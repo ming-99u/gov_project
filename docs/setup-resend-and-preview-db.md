@@ -197,6 +197,9 @@ make env-check
 다만 프리뷰 화면이 텅 비면 테스트가 안 되니, `programs` 정도만 복사해 두면 편하다.
 운영 SQL Editor 에서 몇 건 뽑아 `INSERT` 로 옮기거나, 프리뷰에서 수집을 한 번 돌리면 된다.
 
+프리뷰에서 수집을 돌리려면 Desktop 에 `gov-data-preview` 서버를 등록해 두고(README 4-1, `GOV_DATA_DB=preview` 한 줄 차이)
+대화에서 "프리뷰에 수집해줘" 라고 하면 된다. `refine_rules` 는 프리뷰에도 현재 행이 있어야 `staging_next` 가 돈다.
+
 ---
 
 # 끝나면

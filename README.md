@@ -146,6 +146,10 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 
    - `GOV_DATA_ENV_FILE` 은 생략 가능 — 없으면 저장소 루트의 `.env` 를 씁니다.
    - 선택: `GOV_REFINE_RULES_FILE` — 규칙을 DB 대신 파일에서 읽는 비상·테스트 모드 (지정하면 그 파일이 기준)
+   - 선택: **프리뷰 DB 용 서버를 하나 더** — 같은 항목을 `gov-data-preview` 이름으로 복사하고 `env` 에 `"GOV_DATA_DB": "preview"` 만 추가합니다.
+     그러면 그 서버는 `.env` 의 `PREVIEW_SUPABASE_URL`·`PREVIEW_SUPABASE_SERVICE_KEY` 로 접속합니다(비밀값은 `.env` 한 곳에만).
+     대화에서 "프리뷰에 수집해줘" 라고 하면 Claude 가 `gov-data-preview` 쪽 도구를 고르고, 아무 말 없으면 운영 `gov-data` 를 씁니다.
+     스킬은 그대로 — 서버 instructions 가 어느 DB 인지 알려 주고, 모든 도구 응답에 `db: prod|preview` 가 붙습니다.
 5. **Claude Desktop 완전 종료(Cmd+Q) 후 재실행**
 6. 확인 — 새 대화에서 "staging 현황 알려줘" → `staging_status` 도구가 응답하면 성공.
    안 뜨면 Desktop → 설정 → 개발자에서 gov-data 로그 확인 (대부분 경로 오타 또는 `.env` 없음).

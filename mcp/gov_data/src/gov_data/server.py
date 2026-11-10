@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import logging
 
 from mcp.server.fastmcp import FastMCP
@@ -10,27 +11,51 @@ from mcp.server.fastmcp import FastMCP
 for _name in ("httpx", "httpcore"):
     logging.getLogger(_name).setLevel(logging.WARNING)
 
+from .core import config, pipeline
 from .core import normalize as n
-from .core import pipeline
 from .core import rules as r
 
-mcp = FastMCP(
-    "gov-data",
-    instructions=(
-        "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
-        "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
-        "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다."
-    ),
+DB = config.db_target()  # 'prod' | 'preview' — 프로세스 시작 때 고정. 도구 응답마다 db 로 표시한다.
+
+_FLOW = (
+    "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
+    "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
+    "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다. "
 )
+_DB_NOTE = {
+    "prod": (
+        "이 서버(gov-data)는 **운영 DB** 에 쓴다 — 기본 대상. "
+        "사용자가 '프리뷰에' 라고 명시하면 이 서버가 아니라 gov-data-preview 서버의 도구를 쓴다."
+    ),
+    "preview": (
+        "이 서버(gov-data-preview)는 **프리뷰 DB** 에만 쓴다. "
+        "사용자가 '프리뷰에' 라고 명시한 요청에만 쓰고, 한 작업 안에서 gov-data(운영) 도구와 섞지 않는다."
+    ),
+}
+
+mcp = FastMCP("gov-data" if DB == "prod" else "gov-data-preview", instructions=_FLOW + _DB_NOTE[DB])
 
 
-@mcp.tool()
+def tool(fn):
+    """mcp.tool() + dict 응답 맨 앞에 db('prod'|'preview') 를 붙인다 — 결과만 봐도 어느 DB 인지 보이게."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        out = fn(*args, **kwargs)
+        if isinstance(out, dict) and "db" not in out:
+            return {"db": DB, **out}
+        return out
+
+    return mcp.tool()(wrapper)
+
+
+@tool
 def list_sources() -> list[dict]:
     """출처 목록과 상태(활성 여부, 필요한 키, 마지막 성공 시점, 최근 오류, 출처별 주의사항)."""
     return pipeline.list_sources()
 
 
-@mcp.tool()
+@tool
 def collect(
     source: str = "all",
     since: str | None = None,
@@ -57,13 +82,13 @@ def collect(
     return pipeline.collect(source, since, until, recruit, dry_run, max_details)
 
 
-@mcp.tool()
+@tool
 def staging_status() -> dict:
     """staging 테이블의 출처별·단계별 건수 (pending_detail / normalized / filtered / refined / published)."""
     return pipeline.staging_status()
 
 
-@mcp.tool()
+@tool
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all", include_rules: bool = True) -> dict:
     """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
     결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
@@ -76,7 +101,7 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     return result
 
 
-@mcp.tool()
+@tool
 def staging_pick(
     per_source: int = 5, source: str | None = None, dry_run: bool = False, include_rules: bool = True
 ) -> dict:
@@ -91,7 +116,7 @@ def staging_pick(
     return result
 
 
-@mcp.tool()
+@tool
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
@@ -101,19 +126,19 @@ def staging_save_refined(items: list[dict]) -> dict:
     return pipeline.staging_save_refined(items)
 
 
-@mcp.tool()
+@tool
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
     """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=published, 바로 웹 공개), 기존은 내용만 갱신."""
     return pipeline.publish(source, limit, dry_run)
 
 
-@mcp.tool()
+@tool
 def cleanup_expired(dry_run: bool = True) -> dict:
     """신청 종료일(application_end)이 지난 programs 정리. 기본은 미리보기(dry_run=True)."""
     return pipeline.cleanup_expired(dry_run)
 
 
-@mcp.tool()
+@tool
 def refine_spec() -> dict:
     """2차 가공 규격: 규칙 본문(DB refine_rules 현재 행, 호출마다 새로 읽음) + 코드에서 검증하는 필수 필드·허용 카테고리."""
     return {
@@ -145,7 +170,7 @@ def refine_spec() -> dict:
     }
 
 
-@mcp.tool()
+@tool
 def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
     """filtered 로 걸러진 건을 2차 가공 대기로 되돌린다 (예: 모집중만 수집했을 때 빠진 상시 제도).
     recruit: open(모집중·상시·기간불명, 기본) | dated | open_upcoming | all. 기본 미리보기(dry_run=True) → 확인 후 False 로 실행.
@@ -153,7 +178,7 @@ def staging_requeue(source: str | None = None, recruit: str = "open", limit: int
     return pipeline.staging_requeue(source, recruit, limit, dry_run)
 
 
-@mcp.tool()
+@tool
 def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict:
     """신청 후기 후보 (규칙 9항) — 네이버 블로그 검색으로 "{사업명} 후기" 글을 찾아 **실제로 열어 본문을 가져온다.**
 
@@ -167,26 +192,26 @@ def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict
     return reviews.reviews_search(name, region, limit)
 
 
-@mcp.tool()
+@tool
 def staging_inspect(source: str, source_id: str) -> dict:
     """한 건의 저장 상태와 출처 응답 원본(raw·raw_detail)의 키·값 앞부분. 상세 API 필드 이름을 실제 응답으로 확인할 때 쓴다."""
     return pipeline.staging_inspect(source, source_id)
 
 
-@mcp.tool()
+@tool
 def guide_next(limit: int = 10, category: str | None = None) -> dict:
     """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
     규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다."""
     return pipeline.guide_next(limit, category)
 
 
-@mcp.tool()
+@tool
 def guide_save(items: list[dict]) -> dict:
     """guide_next 로 받은 사업의 상세 해설 저장. 각 item: {id, guide}. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다."""
     return pipeline.guide_save(items)
 
 
-@mcp.tool()
+@tool
 def update_refine_rules(
     new_text: str | None = None, old_str: str | None = None, new_str: str | None = None, note: str | None = None
 ) -> dict:
@@ -198,7 +223,7 @@ def update_refine_rules(
     return r.update_rules(new_text, old_str, new_str, note)
 
 
-@mcp.tool()
+@tool
 def refine_rules_history(limit: int = 10) -> list[dict]:
     """2차 가공 규칙의 최근 버전 목록 (버전·메모·시각). 본문은 refine_spec 으로."""
     return r.rules_history(limit)
