@@ -11,6 +11,9 @@
   · LOCAL_OVERRIDES 키는 web/.env.local 에서만 로컬 주소로 바꾼다.
   · PREVIEW_EXCLUDE 키는 미리보기에 올리지 않는다 (NEXTAUTH_URL 이 있으면 미리보기 로그인이 운영으로 넘어감).
   · VERCEL_ONLY 키는 Vercel 에서만 관리한다 (Secret·여러 줄 값). .env 에 없어도 [extra] 로 안 띄우고, 있어도 안 올린다.
+  · PREVIEW_OVERRIDES: .env 에 PREVIEW_SUPABASE_URL·PREVIEW_SUPABASE_SERVICE_KEY 가 둘 다 있으면
+    Vercel 미리보기와 web/.env.local 의 SUPABASE_URL·SUPABASE_SERVICE_KEY 를 프리뷰 DB 값으로 바꾼다.
+    운영(production)과 루트 .env(=gov-data MCP 가 읽는 값)는 그대로 운영 DB 다. PREVIEW_* 키 자체는 어디에도 안 올린다.
   · .env 에서 값이 빈 키는 올리지 않고, Vercel 에만 있는 키도 지우지 않는다 (알려만 줌).
 """
 
@@ -42,6 +45,12 @@ LOCAL_OVERRIDES = {"NEXTAUTH_URL": LOCAL_URL, "NEXT_PUBLIC_URL": LOCAL_URL}
 PREVIEW_EXCLUDE = {"NEXTAUTH_URL"}
 # Secret 은 pull 로 값을 못 받아 매번 diff 로 보이고, 다시 올리면 일반 변수로 바뀐다 → 싱크 대상에서 뺀다
 VERCEL_ONLY = {"GA_SERVICE_ACCOUNT_JSON"}
+# 프리뷰 DB 분리 — 운영 DB 키 → 대신 쓸 PREVIEW_ 키. 미리보기 배포와 로컬 개발만 프리뷰 DB 를 본다.
+PREVIEW_OVERRIDES = {
+    "SUPABASE_URL": "PREVIEW_SUPABASE_URL",
+    "SUPABASE_SERVICE_KEY": "PREVIEW_SUPABASE_SERVICE_KEY",
+}
+PREVIEW_ONLY = set(PREVIEW_OVERRIDES.values())  # 원본 .env 에만 둔다
 ENVIRONMENTS = ("production", "preview")
 SYSTEM_PREFIXES = ("VERCEL", "TURBO_", "NX_")
 
@@ -65,7 +74,21 @@ def quote(v: str) -> str:
     return f'"{v}"' if re.search(r"[\s<>#\"']", v) else v
 
 
+def preview_db(src: dict[str, str]) -> dict[str, str]:
+    """PREVIEW_* 가 전부 채워져 있으면 {운영키: 프리뷰값}, 아니면 {} (= 지금처럼 운영 DB)."""
+    vals = {k: src.get(p, "") for k, p in PREVIEW_OVERRIDES.items()}
+    if not any(vals.values()):
+        return {}
+    if not all(vals.values()):
+        missing = ", ".join(p for k, p in PREVIEW_OVERRIDES.items() if not vals[k])
+        sys.exit(f"  [fail] 프리뷰 DB 값이 일부만 있습니다 — {missing} 도 채우거나 둘 다 비우세요")
+    if vals["SUPABASE_URL"].rstrip("/") == src.get("SUPABASE_URL", "").rstrip("/"):
+        sys.exit("  [fail] PREVIEW_SUPABASE_URL 이 운영 SUPABASE_URL 과 같습니다 — 분리가 안 됩니다")
+    return vals
+
+
 def write_local(src: dict[str, str]) -> None:
+    preview = preview_db(src)
     lines = [
         "# ══════════════════════════════════════════════════════════",
         "#  web/.env.local — 자동 생성 파일. 직접 고치지 마세요 (다음 동기화 때 덮어씀)",
@@ -74,12 +97,13 @@ def write_local(src: dict[str, str]) -> None:
         "# ══════════════════════════════════════════════════════════",
     ]
     for k, v in src.items():
-        if k in MCP_ONLY or k in VERCEL_ONLY:
+        if k in MCP_ONLY or k in VERCEL_ONLY or k in PREVIEW_ONLY:
             continue
-        lines.append(f"{k}={quote(LOCAL_OVERRIDES.get(k, v))}")
+        lines.append(f"{k}={quote(LOCAL_OVERRIDES.get(k, preview.get(k, v)))}")
     LOCAL.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(LOCAL, 0o600)
-    print(f"  [local] web/.env.local 생성 ({len(lines) - 5}개 키)")
+    db = "프리뷰 DB" if preview else "운영 DB (PREVIEW_SUPABASE_* 없음)"
+    print(f"  [local] web/.env.local 생성 ({len(lines) - 5}개 키, DB: {db})")
 
 
 def vercel(*args: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -96,14 +120,18 @@ def pull(env: str) -> dict[str, str]:
 
 
 def wanted(src: dict[str, str], env: str) -> dict[str, str]:
-    skip = MCP_ONLY | VERCEL_ONLY | (PREVIEW_EXCLUDE if env == "preview" else set())
-    return {k: v for k, v in src.items() if k not in skip}
+    skip = MCP_ONLY | VERCEL_ONLY | PREVIEW_ONLY | (PREVIEW_EXCLUDE if env == "preview" else set())
+    out = {k: v for k, v in src.items() if k not in skip}
+    if env == "preview":
+        out.update(preview_db(src))
+    return out
 
 
 def compare(src: dict[str, str], push: bool) -> int:
     changed = 0
     for env in ENVIRONMENTS:
-        print(f"── Vercel {env}")
+        note = " (DB: 프리뷰)" if env == "preview" and preview_db(src) else ""
+        print(f"── Vercel {env}{note}")
         remote = pull(env)
         want = wanted(src, env)
         for k, v in want.items():
