@@ -11,6 +11,7 @@ import {
   listSubscriptions,
   sendPush,
   sendEmail,
+  isEmailConfigured,
 } from "@/lib/notify";
 
 /** Vercel Cron 이 호출한다. 최대 5분. */
@@ -235,7 +236,15 @@ export async function GET(req: NextRequest) {
     // ── 찜한 지원 마감 알림 (D-7, D-1) ───────────────────────
     await notifyDeadlines({ dry, plan, stats, siteUrl });
 
-    return NextResponse.json({ ok: true, dry, ...stats, ...(dry ? { plan } : {}) });
+    // emailConfigured 를 같이 돌려준다 — dry 는 sendEmail 을 아예 안 부르므로,
+    // 이게 없으면 "?dry=1 돌려서 멀쩡해 보였는데 실제로는 한 통도 안 나가는" 상태를 못 잡는다
+    return NextResponse.json({
+      ok: true,
+      dry,
+      emailConfigured: isEmailConfigured(),
+      ...stats,
+      ...(dry ? { plan } : {}),
+    });
   } catch (err) {
     console.error("[cron/notify]", err);
     return NextResponse.json({ error: "알림 발송 실패" }, { status: 500 });

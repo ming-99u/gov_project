@@ -84,6 +84,17 @@ export async function listSubscriptions(memberId: string): Promise<PushSubscript
 
 // ── 이메일 ────────────────────────────────────────────────
 
+/**
+ * 메일을 보낼 수 있는 상태인지 — 키가 없으면 `sendEmail` 은 아무것도 안 하고 false 를 돌려준다.
+ * 호출부가 "보냈다" 고 말하기 전에 이걸 먼저 봐야 한다 (api/auth/forgot 처럼).
+ */
+export function isEmailConfigured(): boolean {
+  return !!process.env.RESEND_API_KEY && !!process.env.RESEND_FROM;
+}
+
+/** 설정 누락 경고는 프로세스당 한 번만 — 크론이 회원 수만큼 같은 줄을 찍지 않게 */
+let warnedNoEmailConfig = false;
+
 export async function sendEmail(
   to: string,
   subject: string,
@@ -91,7 +102,17 @@ export async function sendEmail(
 ): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM;
-  if (!key || !from) return false;
+  if (!key || !from) {
+    // 조용히 false 만 돌려주면 "메일 보냈어요" 화면 뒤에서 아무 일도 안 일어난 걸 아무도 모른다
+    if (!warnedNoEmailConfig) {
+      warnedNoEmailConfig = true;
+      console.error(
+        `[email] 발송하지 않음 — ${!key ? "RESEND_API_KEY" : "RESEND_FROM"} 가 없습니다. ` +
+        "메일이 필요한 기능(비밀번호 찾기·알림)이 전부 멈춘 상태입니다."
+      );
+    }
+    return false;
+  }
 
   try {
     const res = await fetch("https://api.resend.com/emails", {

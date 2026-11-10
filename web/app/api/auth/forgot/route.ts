@@ -7,7 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findMemberByEmail } from "@/lib/db-member";
 import { createResetToken } from "@/lib/password-reset";
-import { sendEmail } from "@/lib/notify";
+import { sendEmail, isEmailConfigured } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -65,7 +65,18 @@ export async function POST(req: NextRequest) {
   }
   const normalized = email.trim().toLowerCase();
 
-  // 메일을 보내든 안 보내든 사용자에게 보이는 답은 하나뿐이다
+  // 메일 기능 자체가 꺼져 있으면 **솔직히 말한다.**
+  // 이 응답은 그 이메일이 가입돼 있는지와 무관하므로 회원 명단이 새지 않는다 —
+  // 반대로 ok 를 돌려주면 "메일 보냈어요" 화면만 뜨고 아무 일도 일어나지 않는다.
+  if (!isEmailConfigured()) {
+    console.error("[api/auth/forgot] RESEND_API_KEY/RESEND_FROM 미설정 — 재설정 메일을 보낼 수 없습니다");
+    return NextResponse.json(
+      { error: "지금은 메일을 보낼 수 없어요. 잠시 후 다시 시도하거나 문의해 주세요." },
+      { status: 503 }
+    );
+  }
+
+  // 여기서부터는 가입 여부를 알려주지 않는다 — 사용자에게 보이는 답은 하나뿐이다
   const ok = NextResponse.json({ ok: true });
 
   if (tooMany(normalized, Date.now())) return ok;
@@ -77,7 +88,10 @@ export async function POST(req: NextRequest) {
 
     const token = createResetToken(member.id, member.password_hash);
     const link = `${SITE_URL}/auth/reset?token=${encodeURIComponent(token)}`;
-    await sendEmail(member.email, "[복지알리미] 비밀번호 재설정", resetEmailHtml(link));
+    // 여기서 실패하면 사용자에게는 못 알린다(계정이 있다는 뜻이 되므로). 로그에는 반드시 남긴다
+    if (!(await sendEmail(member.email, "[복지알리미] 비밀번호 재설정", resetEmailHtml(link)))) {
+      console.error("[api/auth/forgot] 재설정 메일 발송 실패 — 사용자는 '보냈어요' 화면을 봤다");
+    }
   } catch (err) {
     // 토큰·메일이 실패해도 답은 같다. 원인은 로그로만 남긴다 (토큰은 절대 찍지 않는다)
     console.error("[api/auth/forgot]", err);
