@@ -92,7 +92,21 @@ def period(text: str) -> tuple[date | None, date | None]:
     dates = [d for d in (ymd(f) for f in found) if d]
     if not dates:
         return None, None
-    return dates[0], (dates[1] if len(dates) > 1 else None)
+    if len(dates) > 1:
+        return dates[0], dates[1]
+    # "2026년 9월 16일 ~ 10월 9일, 18:00" — 끝 날짜에 연도가 없으면 시작 연도를 물려받는다
+    # (끝이 시작보다 이르면 해를 넘긴 것). 이걸 못 읽으면 끝난 사업이 '모집중'으로 남는다.
+    m = re.search(r"[~∼～\-–]\s*(\d{1,2})\s*[./월]\s*(\d{1,2})", (text or "").split(found[0], 1)[1])
+    if not m:
+        return dates[0], None
+    start = dates[0]
+    try:
+        end = date(start.year, int(m.group(1)), int(m.group(2)))
+        if end < start:
+            end = end.replace(year=start.year + 1)
+    except ValueError:
+        return start, None
+    return start, end
 
 
 def region(sido: str, sigungu: str = "") -> tuple[str, str]:
