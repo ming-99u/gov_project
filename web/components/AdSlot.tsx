@@ -8,12 +8,13 @@ import { track } from "@/lib/track";
  * 지면별 슬롯 — 애드센스 단위와 1:1 (2026-11-06 생성, 전부 반응형 디스플레이).
  * 지면마다 단위가 달라 '광고 단위별' 보고서만으로 어느 자리가 벌고 어느 자리가 안 채워지는지 보인다.
  * 옛 단위 gov-post-mid(8093012621)·gov-grid(5304999507)는 더 쓰지 않는다 (대시보드에서 보관 처리해도 됨).
- * 상세의 해설 아래(1000105833)·관련 사업 사이(9458226537)도 2026-11-10 에 뺐다 — 휴대폰에서 광고 5개가
- * 글 높이의 1/4 을 차지했다. 상세는 본문 위·본문 중간·글 끝 3개만.
+ * 상세는 2026-11-10 부터 본문 위·본문 중간·글 끝 3개만 — 휴대폰에서 광고 5개가 글 높이의 1/4 을 차지했다.
+ * 글 끝은 멀티플렉스(7806392613)였는데 휴대폰에서 1,428~1,714px 까지 늘어나고 줄·칸 수 설정(data-matched-content-*)도
+ * 먹지 않아, 해설 아래 자리에 쓰던 디스플레이 단위(1000105833)로 바꿨다. 7806392613·9458226537 은 더 쓰지 않는다.
  */
 export type AdSlotName =
   | "post-top"        // 상세 '한눈에 보기' 아래 (gov-post-top, 2026-11-08 생성)
-  | "post-bottom"     // 상세 본문 끝, 신청 버튼 아래 — 멀티플렉스 (gov-post-bottom)
+  | "post-bottom"     // 상세 글 맨 끝, 우리 글 추천 다음 (반응형 디스플레이)
   | "calc-footer"     // 계산기 하단 — 홈 푸터와 단위를 나눠 위치별 성과를 본다 (gov-calc-footer)
   | "post-mid"        // 상세 본문 중간
   | "calc-mid"        // 계산기 결과 ↔ 해설 사이
@@ -33,7 +34,7 @@ interface AdSlotProps {
 // ID 가 비어 있으면 그 자리는 아무것도 그리지 않는다 (가짜 ID 로 요청을 보내 unfilled 를 만들지 않기 위해).
 const SLOT_IDS: Record<AdSlotName, string> = {
   "post-top":       "1719175963",
-  "post-bottom":    "7806392613",
+  "post-bottom":    "1000105833",
   "calc-footer":    "1779865302",
   "post-mid":       "2313187506",
   "calc-mid":       "8280876238",
@@ -44,15 +45,7 @@ const SLOT_IDS: Record<AdSlotName, string> = {
   "sidebar-sticky": "2921678048",
 };
 
-// 기본은 반응형 auto. (목록은 예전에 fluid 였는데 인피드 layout-key 가 없어 자주 unfilled 로 돌아왔다)
-// 본문 끝 지면만 멀티플렉스(autorelaxed) — 다 읽고 다음 걸 고르는 자리라 추천형이 맞다.
-const SLOT_FORMAT: Partial<Record<AdSlotName, string>> = { "post-bottom": "autorelaxed" };
-// 멀티플렉스 크기 — "휴대폰,데스크톱". 기본값은 휴대폰에서 1,428px(화면 두 장)까지 늘어난다 → 2줄×2칸으로 묶는다
-const MULTIPLEX = {
-  "data-matched-content-ui-type": "image_stacked,image_stacked",
-  "data-matched-content-rows-num": "2,1",
-  "data-matched-content-columns-num": "2,4",
-};
+// 전부 반응형 auto. (목록은 예전에 fluid 였는데 인피드 layout-key 가 없어 자주 unfilled 로 돌아왔다)
 
 export default function AdSlot({ slot, className, size }: AdSlotProps) {
   const pushed = useRef(false);
@@ -113,8 +106,7 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
         data-ad-slot={slotId}
         {...(size
           ? {}
-          : { "data-ad-format": SLOT_FORMAT[slot] ?? "auto", "data-full-width-responsive": "true" })}
-        {...(SLOT_FORMAT[slot] === "autorelaxed" ? MULTIPLEX : {})}
+          : { "data-ad-format": "auto", "data-full-width-responsive": "true" })}
       />
     </div>
   );

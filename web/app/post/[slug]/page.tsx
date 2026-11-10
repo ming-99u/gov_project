@@ -639,8 +639,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </section>
             )}
 
-            {/* 글 맨 끝 — 우리 글 추천(위)을 먼저 보여 주고 그 다음에 추천형 광고(멀티플렉스).
-                신청 버튼 바로 아래에 두면 휴대폰에서 화면 두 장을 광고가 차지하고 잘못 누르기 쉽다 */}
+            {/* 글 맨 끝 — 우리 글 추천(위)을 먼저 보여 주고 그 다음에 광고. 신청 버튼 바로 아래에는 두지 않는다 (잘못 누르기 쉽다) */}
             <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
