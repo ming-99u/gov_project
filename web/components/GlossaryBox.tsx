@@ -1,29 +1,46 @@
 /**
  * 상세 페이지 용어 풀이 — 본문에 나온 공용 사전 용어만 (lib/glossary.ts).
+ *
+ * 글을 읽는 그 자리에서 보이게 두 군데에 둔다 (2026-11-10: 글 아래에 있으면 내려가야만 보였다)
+ *  - side: 넓은 화면 오른쪽, 신청 카드 아래 (스크롤해도 따라온다)
+ *  - fold: 휴대폰, '한눈에 보기' 바로 아래에 한 줄로 접어 둔다 (누르면 펼쳐진다)
  */
 import Link from "next/link";
 import type { GlossaryTerm } from "@/lib/glossary";
 
-export default function GlossaryBox({ terms, color }: { terms: GlossaryTerm[]; color: string }) {
-  if (!terms.length) return null;
+function Terms({ terms }: { terms: GlossaryTerm[] }) {
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm" aria-labelledby="glossary-box">
-      <h2 id="glossary-box" className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
-        <span className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
-        어려운 말 풀이
-      </h2>
-      <dl className="space-y-3">
-        {terms.map((t) => (
-          <div key={t.slug}>
-            <dt className="text-sm font-semibold text-[var(--text)]">
-              <Link href={`/glossary#${t.slug}`} className="hover:underline">{t.term}</Link>
-            </dt>
-            <dd className="mt-0.5 text-sm leading-relaxed text-[var(--text-muted)]">{t.short}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-xs text-[var(--text-subtle)]">
-        <Link href="/glossary" className="underline">복지 용어 사전 전체 보기 →</Link>
+    <dl className="space-y-2.5">
+      {terms.map((t) => (
+        <div key={t.slug}>
+          <dt className="text-[13px] font-semibold text-[var(--text)]">
+            <Link href={`/glossary#${t.slug}`} className="hover:underline">{t.term}</Link>
+          </dt>
+          <dd className="mt-0.5 text-[13px] leading-relaxed text-[var(--text-muted)]">{t.short}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export default function GlossaryBox({ terms, variant }: { terms: GlossaryTerm[]; variant: "side" | "fold" }) {
+  if (!terms.length) return null;
+  if (variant === "fold") {
+    return (
+      <details className="rounded-2xl border border-[var(--border)] bg-white px-4 py-3 shadow-sm">
+        <summary className="cursor-pointer text-[13px] text-[var(--text-muted)]">
+          <span className="font-semibold text-[var(--text)]">어려운 말 풀이</span> · {terms.map((t) => t.term).join(", ")}
+        </summary>
+        <div className="mt-3"><Terms terms={terms} /></div>
+      </details>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-4 shadow-sm" aria-label="어려운 말 풀이">
+      <h2 className="mb-2.5 text-sm font-semibold text-[var(--text)]">어려운 말 풀이</h2>
+      <Terms terms={terms} />
+      <p className="mt-2.5 text-xs text-[var(--text-subtle)]">
+        <Link href="/glossary" className="underline">용어 사전 전체 보기 →</Link>
       </p>
     </section>
   );

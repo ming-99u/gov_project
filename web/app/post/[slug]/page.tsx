@@ -17,7 +17,7 @@ import TrackedLink from "@/components/TrackedLink";
 import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
 import ProgramChanges from "@/components/ProgramChanges";
-import ProgramReviews from "@/components/ProgramReviews";
+import ProgramReviews, { ReviewTeaser } from "@/components/ProgramReviews";
 import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
@@ -468,6 +468,12 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </nav>
             )}
 
+            {/* 휴대폰: 용어 풀이(접힘)와 후기 미리보기를 글 위쪽에 — 넓은 화면은 오른쪽 카드 아래에 있다 */}
+            <div className="space-y-3 lg:hidden">
+              <GlossaryBox terms={terms} variant="fold" />
+              {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
+            </div>
+
             {/* 상단 광고 — '한눈에 보기' 를 읽은 지점. 첫 화면은 콘텐츠로 시작하므로 제목 카드 위에는 두지 않는다 */}
             <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
 
@@ -541,9 +547,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
             )}
 
             <MedianIncomeBox percents={medianPercents} color={color} />
-
-            {/* 어려운 말은 본문을 읽는 그 자리에서 — FAQ 아래에 있으면 필요할 때 안 보인다 */}
-            <GlossaryBox terms={terms} color={color} />
 
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
 
@@ -657,7 +660,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
           </article>
 
           {/* ── 오른쪽: 신청 정보 카드 (광고 없음) ── */}
-          <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block">
+          <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block max-h-[calc(100vh-92px)] overflow-y-auto">
             <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
               <p className="text-xs text-[var(--text-subtle)] mb-1">신청 기간</p>
               <p className={`text-sm font-semibold mb-4 ${dday ? (dl.closed ? "text-stone-500" : "text-[var(--danger)]") : "text-[var(--accent-dark)]"}`}>
@@ -686,6 +689,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </div>
               )}
             </div>
+            {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
+            {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
+            <GlossaryBox terms={terms} variant="side" />
           </aside>
         </div>
       </div>

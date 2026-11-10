@@ -17,6 +17,21 @@ function recent(date: string, now = new Date()): boolean {
   return months <= MAX_AGE_MONTHS;
 }
 
+/** 글 위쪽(휴대폰)·오른쪽 카드(넓은 화면)에 두는 후기 미리보기 — 누르면 아래 후기 섹션으로 간다 */
+export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
+  const reviews = all.filter((r) => recent(r.date));
+  if (!reviews.length) return null;
+  return (
+    <a href="#reviews" className="block rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 hover:border-[var(--border-strong)]">
+      <p className="text-[13px] font-semibold text-[var(--text)]">
+        직접 신청해 본 사람들 이야기 <span className="text-[var(--accent-dark)]">{reviews.length}건</span>
+      </p>
+      <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-muted)]">{reviews[0].summary}</p>
+      <p className="mt-2 text-xs font-medium text-[var(--accent-dark)]">후기 모두 보기 ↓</p>
+    </a>
+  );
+}
+
 export default function ProgramReviews({ reviews: all, name }: { reviews: ProgramReview[]; name: string }) {
   const reviews = all.filter((r) => recent(r.date));
   if (!reviews.length) return null;

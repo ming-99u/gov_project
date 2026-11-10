@@ -8,7 +8,8 @@ export async function GET() {
     const stats = await getProgramStats();
     return NextResponse.json(stats, {
       headers: {
-        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=600",
+        // 목록·상세와 같은 5분 (lib/supabase.ts PUBLIC_REVALIDATE). 예전엔 CDN 에 1시간이라 새 글이 떠도 건수만 한 시간 늦을 수 있었다
+        "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
       },
     });
   } catch (err) {

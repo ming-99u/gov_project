@@ -60,7 +60,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const offset = String(Math.max(0, parseInt(params.get("offset") || "0", 10) || 0));
 
   useEffect(() => { setSearch(query); }, [query]);
-  // 지도·지역 선택에 보여줄 지역별 지원사업 수 (한 번만 불러옴, 서버에서 1시간 캐시)
+  // 지도·지역 선택에 보여줄 지역별 지원사업 수 — 서버가 미리 준 값이 없을 때만 불러온다 (5분 캐시)
   useEffect(() => {
     if (stats) return;
     fetch("/api/stats").then(r => r.ok ? r.json() : null).then(d => { if (d && !d.error) setStats(d); }).catch(() => {});
