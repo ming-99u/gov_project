@@ -27,6 +27,8 @@ export interface HomeInitial {
   records: Program[];
   next?: string;
   stats: ProgramStats | null;
+  /** 최근 7일 새 지원·7일 안 마감 건수 — 첫 화면 오른쪽 "이번 주" 칸 */
+  week?: { fresh: number; closing: number } | null;
 }
 
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
@@ -141,9 +143,8 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   return <main className="home-shell">
     <section className="home-hero">
       <div className="hero-copy">
-        <span className="hero-kicker"><span /> 나에게 가까운 지원, 더 쉽게</span>
-        <h1>몰라서 놓치는 혜택,<br /><span>이제 없도록.</span></h1>
-        <p>흩어져 있던 정부 지원을 한곳에.<br className="sm:hidden" /> 내 지역부터, 내 상황에 맞게 찾아보세요.</p>
+        <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
+        <p>{stats ? <>지금 신청할 수 있는 정부·지자체 지원 <strong>{stats.total}건</strong>을 한곳에 모았어요.</> : "흩어져 있던 정부·지자체 지원을 한곳에 모았어요."}</p>
         <div className="search-mode" role="tablist" aria-label="검색 방식">
           <button type="button" role="tab" aria-selected={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
           <button type="button" role="tab" aria-selected={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기 <small className="tab-badge">회원</small></button>
@@ -157,7 +158,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야로 검색" />
-            <button type="submit">검색 <span aria-hidden="true">↗</span></button>
+            <button type="submit">검색</button>
           </form>
           {query && !loading && !error && (
             <p className="search-result-hint" aria-live="polite">
@@ -174,26 +175,33 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
             <span className="ai-spark" aria-hidden="true">✦</span>
             <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 임신했는데 받을 수 있는 지원 있어요?" autoFocus />
-            <button type="submit" disabled={!aiQuestion.trim()}>물어보기 <span aria-hidden="true">↗</span></button>
+            <button type="submit" disabled={!aiQuestion.trim()}>물어보기</button>
           </form>
           <div className="search-suggestions"><span>이렇게 물어보세요</span>{["월급이 밀렸는데 도움받을 곳 있어?", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
         </>}
       </div>
-      <Link href="/me" className="hero-personal">
-        <span className="personal-label">나를 위한 지원 찾기 <span>↗</span></span>
-        <div className="personal-art" aria-hidden="true"><div className="art-orbit"/><div className="art-paper"><span className="art-check">✓</span><i/><i/><i/></div><span className="art-spark">✦</span><span className="art-plus">+</span></div>
-        <h2>내 조건에 맞는 혜택은?</h2><p>간단한 조건 입력으로 확인해 보세요.</p><span className="personal-cta">맞춤 혜택 찾기 <span>→</span></span>
-      </Link>
+      {/* 그림 대신 실제 숫자 — 올 때마다 달라지는 칸 */}
+      <aside className="hero-week" aria-label="이번 주 소식">
+        <h2>이번 주</h2>
+        {initial?.week ? (
+          <dl>
+            <div><dt>새로 올라온 지원</dt><dd>{initial.week.fresh}건</dd></div>
+            <div><dt>7일 안에 마감</dt><dd className={initial.week.closing ? "is-soon" : undefined}>{initial.week.closing}건</dd></div>
+          </dl>
+        ) : <p>새로 올라온 지원과 마감이 가까운 지원을 모아 봤어요.</p>}
+        <Link href="/latest" className="week-link">이번 주 목록 보기</Link>
+        <Link href="/me" className="week-me">내 조건에 맞는 것만 보기</Link>
+      </aside>
     </section>
 
     <section className="quick-categories" aria-label="생활 상황별 지원">
       {CATEGORY_PAGES.map((c,i) => { const n = stats ? (stats.byCategory[c.category] ?? 0) : null; return <Link key={c.slug} href={`/category/${c.slug}`} className={n === 0 ? "is-empty" : undefined} aria-label={n !== null ? `${c.label} 지원사업 ${n}건` : `${c.label} 지원사업`}>
-        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span><span className="category-arrow">↗</span>
+        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span>
       </Link>; })}
     </section>
 
     <section className="explore-section" id="explore">
-      <div className="section-heading"><div><span className="section-kicker">우리 동네부터 전국까지</span><h2>어떤 지원을 찾으세요?</h2></div></div>
+      <div className="section-heading"><div><h2>어떤 지원을 찾으세요?</h2></div></div>
       <div className="explore-grid">
         <aside className="region-panel">
           <div className="region-panel-heading"><h3>지역으로 찾기</h3><button onClick={() => selectRegion("")}>전국 보기</button></div>
@@ -219,7 +227,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       </div>
     </section>
 
-    <section className="home-calculators"><div className="section-heading"><div><span className="section-kicker">복잡한 계산도, 여기서 한 번에</span><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
-    <section className="home-alert"><div><span className="section-kicker">찾는 건 한 번, 소식은 꾸준히</span><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Link href="/latest" className="btn btn-secondary">이번 주 새 지원·마감 임박 <span>→</span></Link><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></div></section>
+    <section className="home-calculators"><div className="section-heading"><div><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
+    <section className="home-alert"><div><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Link href="/latest" className="btn btn-secondary">이번 주 새 지원·마감 임박 <span>→</span></Link><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></div></section>
   </main>;
 }

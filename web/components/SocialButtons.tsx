@@ -48,7 +48,7 @@ export default function SocialButtons({
             key={id}
             type="button"
             onClick={() => signIn(id, { callbackUrl })}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--r-md)] text-[13.5px] font-semibold transition-opacity hover:opacity-90"
+            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-[var(--r-md)] text-[14.5px] font-semibold transition-opacity hover:opacity-90"
             style={{
               background: m.bg,
               color: m.fg,

@@ -23,10 +23,10 @@ export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
   if (!reviews.length) return null;
   return (
     <a href="#reviews" className="block rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 hover:border-[var(--border-strong)]">
-      <p className="text-[13px] font-semibold text-[var(--text)]">
+      <p className="text-[14px] font-semibold text-[var(--text)]">
         직접 신청해 본 사람들 이야기 <span className="text-[var(--accent-dark)]">{reviews.length}건</span>
       </p>
-      <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-muted)]">{reviews[0].summary}</p>
+      <p className="mt-1 line-clamp-3 text-[14px] leading-relaxed text-[var(--text-muted)]">{reviews[0].summary}</p>
       <p className="mt-2 text-xs font-medium text-[var(--accent-dark)]">후기 모두 보기 ↓</p>
     </a>
   );
@@ -38,7 +38,7 @@ export default function ProgramReviews({ reviews: all, name }: { reviews: Progra
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-6" aria-labelledby="reviews">
       <h2 id="reviews" className="text-base font-semibold text-[var(--text)]">직접 신청해 본 사람들 이야기</h2>
-      <p className="mt-1 text-[13px] text-[var(--text-muted)]">{josa(name, "을", "를")} 신청해 본 분들의 후기에서 걸린 기간, 준비 팁, 막혔던 점을 요약했어요.</p>
+      <p className="mt-1 text-[14px] text-[var(--text-muted)]">{josa(name, "을", "를")} 신청해 본 분들의 후기에서 걸린 기간, 준비 팁, 막혔던 점을 요약했어요.</p>
       <ul className="mt-4 space-y-3">
         {reviews.map((r) => (
           <li key={r.url} className="rounded-xl border border-[var(--border)] bg-white px-4 py-3.5">
@@ -55,7 +55,7 @@ export default function ProgramReviews({ reviews: all, name }: { reviews: Progra
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[12px] leading-relaxed text-[var(--text-subtle)]">
+      <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-subtle)]">
         개인 경험이라 지역·시기·상황에 따라 다를 수 있어요. 금액과 자격은 위의 공식 정보를 따르고, 링크한 글의 내용은 작성자에게 책임이 있어요.
       </p>
     </section>

@@ -45,9 +45,9 @@ export default async function AdminHome() {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>운영자</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">로그인: {admin} · 숫자는 지금 기준</p>
+          <p className="mt-1 text-[14px] text-[var(--text-subtle)]">로그인: {admin} · 숫자는 지금 기준</p>
         </div>
-        <nav className="flex flex-wrap gap-2 text-[13px]">
+        <nav className="flex flex-wrap gap-2 text-[14px]">
           <Link href="/admin/analytics" className="btn btn-primary">방문 통계 →</Link>
           <Link href="/admin/rules" className="btn btn-primary">2차 가공 규칙 편집 →</Link>
           <Link href="/latest" className="btn btn-secondary">새 소식 페이지</Link>
@@ -75,7 +75,7 @@ export default async function AdminHome() {
                   return (
                     <li key={c.slug} className="flex items-center justify-between">
                       <Link href={`/category/${c.slug}`} className="text-[var(--text-muted)] hover:text-[var(--text)]">{c.label}</Link>
-                      <span className={`font-semibold ${n < 5 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}>{n}{n < 5 && <span className="ml-1 text-[12px] font-normal">(5건 미만 → 색인·광고 제외)</span>}</span>
+                      <span className={`font-semibold ${n < 5 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}>{n}{n < 5 && <span className="ml-1 text-[13px] font-normal">(5건 미만 → 색인·광고 제외)</span>}</span>
                     </li>
                   );
                 })}
@@ -85,7 +85,7 @@ export default async function AdminHome() {
             <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">수집 창고(staging) — 출처별 단계 <span className="font-normal text-[var(--text-subtle)]">총 {o.staging.total.toLocaleString()}건</span></h2>
               <div className="overflow-x-auto">
-                <table className="w-full text-[13px]">
+                <table className="w-full text-[14px]">
                   <thead>
                     <tr className="text-left text-[var(--text-subtle)]">
                       <th className="py-1 pr-2 font-semibold">출처</th>
@@ -106,31 +106,31 @@ export default async function AdminHome() {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[12px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
+              <p className="mt-2 text-[13px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
             </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">마지막 수집</h2>
               {o.sync.length ? (
-                <ul className="space-y-1.5 text-[13px]">
+                <ul className="space-y-1.5 text-[14px]">
                   {o.sync.map((s) => (
                     <li key={s.source} className="flex items-start justify-between gap-3">
                       <span className="font-mono text-[var(--text)]">{s.source}</span>
                       <span className="text-right text-[var(--text-muted)]">
                         {fmtTs(s.last_success)}
-                        {s.last_error && <span className="block text-[12px] text-[var(--danger)]">오류: {s.last_error.slice(0, 80)}</span>}
+                        {s.last_error && <span className="block text-[13px] text-[var(--danger)]">오류: {s.last_error.slice(0, 80)}</span>}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[13px] text-[var(--text-subtle)]">증분 수집 기록이 없어요 (기간 지정 수집만 했음).</p>
+                <p className="text-[14px] text-[var(--text-subtle)]">증분 수집 기록이 없어요 (기간 지정 수집만 했음).</p>
               )}
             </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">회원 · 규칙</h2>
-              <ul className="space-y-1.5 text-[13px] text-[var(--text-muted)]">
+              <ul className="space-y-1.5 text-[14px] text-[var(--text-muted)]">
                 <li className="flex justify-between"><span>회원</span><span className="font-semibold text-[var(--text)]">{o.members.total}</span></li>
                 <li className="flex justify-between"><span>맞춤 조건 저장</span><span className="font-semibold text-[var(--text)]">{o.members.withProfile}</span></li>
                 <li className="flex justify-between"><span>이메일 알림 켬</span><span className="font-semibold text-[var(--text)]">{o.members.emailNotify}</span></li>
@@ -147,7 +147,7 @@ export default async function AdminHome() {
           <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
             <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">최근 원문 변경 (publish 때 기록)</h2>
             {o.recentChanges.length ? (
-              <ul className="divide-y divide-[var(--border)] text-[13px]">
+              <ul className="divide-y divide-[var(--border)] text-[14px]">
                 {o.recentChanges.map((c, i) => (
                   <li key={i} className="flex items-center justify-between py-1.5">
                     <span className="text-[var(--text)]">{c.name ?? c.program_id}</span>
@@ -156,7 +156,7 @@ export default async function AdminHome() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-[var(--text-subtle)]">아직 기록된 변경이 없어요.</p>
+              <p className="text-[14px] text-[var(--text-subtle)]">아직 기록된 변경이 없어요.</p>
             )}
           </section>
         </>

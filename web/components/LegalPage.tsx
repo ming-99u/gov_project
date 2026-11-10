@@ -22,7 +22,7 @@ export default function LegalPage({
 }) {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
-      <nav aria-label="경로" className="mb-4 text-[13px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <span className="text-[var(--text-muted)]">{title}</span>
@@ -32,8 +32,8 @@ export default function LegalPage({
         <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
           {title}
         </h1>
-        {lead && <p className="mt-3 text-[14.5px] leading-[1.75] text-[var(--text-muted)]">{lead}</p>}
-        {updated && <p className="mt-2 text-[12.5px] text-[var(--text-subtle)]">마지막 수정일 {updated}</p>}
+        {lead && <p className="mt-3 text-[15px] leading-[1.75] text-[var(--text-muted)]">{lead}</p>}
+        {updated && <p className="mt-2 text-[13.5px] text-[var(--text-subtle)]">마지막 수정일 {updated}</p>}
       </header>
 
       <article className="prose max-w-none break-keep prose-th:px-2 prose-td:px-2 prose-td:align-top [&_td:first-child]:min-w-[5.5rem] prose-h2:mt-10 prose-h2:mb-3 prose-h2:text-lg prose-h3:text-base prose-p:leading-[1.8] prose-li:my-1 prose-table:text-sm prose-a:text-[var(--accent-dark)]">
@@ -46,7 +46,7 @@ export default function LegalPage({
             key={p.href}
             href={p.href}
             aria-current={p.href === path ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+            className={`rounded-full border px-3 py-1.5 text-[14px] transition-colors ${
               p.href === path
                 ? "border-[var(--text)] bg-[var(--text)] font-semibold text-white"
                 : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"

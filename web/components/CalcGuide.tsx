@@ -65,7 +65,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
       {/* 계산 직후 — 결과·상세 내역 표를 본 뒤 해설이 시작되기 전. 계산 버튼과는 결과 카드로 떨어져 있다 */}
       <AdGate surface="in-article" slot="calc-mid" className="ad-banner-wrap mb-8" />
 
-      <article className="space-y-5 break-keep text-[14px] leading-[1.8] text-[var(--text-muted)]">
+      <article className="space-y-5 break-keep text-[15px] leading-[1.8] text-[var(--text-muted)]">
         <section className={card}>
           <h2 className={h2}>{g.name}, 이렇게 봐요</h2>
           <p>{g.lead}</p>
@@ -85,13 +85,13 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           <div className="space-y-3">
             {g.examples.map((e) => (
               <div key={e.title} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-                <h3 className="text-[13.5px] font-semibold text-[var(--text)]">{e.title}</h3>
-                <ul className="mt-1.5 space-y-0.5 text-[13px]">
+                <h3 className="text-[14.5px] font-semibold text-[var(--text)]">{e.title}</h3>
+                <ul className="mt-1.5 space-y-0.5 text-[14px]">
                   {e.lines.map((l) => (
                     <li key={l}>{l}</li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[14px] font-bold text-[var(--accent-dark)]">{e.result}</p>
+                <p className="mt-2 text-[15px] font-bold text-[var(--accent-dark)]">{e.result}</p>
               </div>
             ))}
           </div>
@@ -103,7 +103,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         <section className="rounded-[var(--r-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5">
           <h2 className={h2}>{g.changes.title}</h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[14px]">
               <thead>
                 <tr className="text-left text-[var(--text-muted)]">
                   <th className="py-1.5 pr-3 font-semibold">항목</th>
@@ -122,14 +122,14 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               </tbody>
             </table>
           </div>
-          {g.changes.note && <p className="mt-3 text-[13px]">{g.changes.note}</p>}
+          {g.changes.note && <p className="mt-3 text-[14px]">{g.changes.note}</p>}
         </section>
 
         {g.table && (
           <section className={card}>
             <h2 className={h2}>{g.table.caption}</h2>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-right text-[13px]">
+              <table className="w-full min-w-[520px] text-right text-[14px]">
                 <thead>
                   <tr className="text-[var(--text-muted)]">
                     {g.table.head.map((h, i) => (
@@ -148,7 +148,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[12px] text-[var(--text-subtle)]">출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요.</p>
+            <p className="mt-2 text-[13px] text-[var(--text-subtle)]">출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요.</p>
           </section>
         )}
 
@@ -161,7 +161,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
                   <span className="mr-1.5 text-[var(--accent)]">Q.</span>
                   {f.q}
                 </summary>
-                <p className="mt-2 text-[13.5px]">{f.a}</p>
+                <p className="mt-2 text-[14.5px]">{f.a}</p>
               </details>
             ))}
           </div>
@@ -185,19 +185,19 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               <Link
                 key={l.href}
                 href={l.href}
-                className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
               >
                 {l.label} →
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-[13px]">
+          <p className="mt-4 text-[14px]">
             정확한 금액과 자격은 공식 사이트에서 확인해 주세요:{" "}
             <a href={g.official.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent-dark)] underline underline-offset-2">
               {g.official.label}
             </a>
           </p>
-          <p className="mt-1 text-[12px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
+          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
         </section>
       </article>
     </div>

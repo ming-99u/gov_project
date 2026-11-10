@@ -29,7 +29,7 @@ export default function AboutPage() {
       title={TITLE}
       lead="복지알리미는 여러 정부 사이트에 흩어진 출산·육아·청년·주거·창업·생활 지원사업을 한곳에 모아, 누구나 읽기 쉬운 말로 정리하는 민간 정보 서비스예요."
     >
-      <div className="not-prose mb-8 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[13.5px] leading-relaxed text-[var(--text)]">
+      <div className="not-prose mb-8 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--text)]">
         <strong>복지알리미는 공식 정부 사이트가 아니에요.</strong> 정부·지자체와 관계없는 민간에서 운영하고, 신청은 받지
         않아요. 실제 신청과 최종 자격 판단은 각 사업의 공식 기관에서 해 주세요.
       </div>

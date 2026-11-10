@@ -4,7 +4,7 @@
  * 필터·검색·페이지 이동은 HomeClient 가 브라우저에서 처리한다.
  */
 import HomeClient, { type HomeInitial } from "./HomeClient";
-import { listPrograms } from "@/lib/db";
+import { listPrograms, listLatestAndClosing } from "@/lib/db";
 import { getProgramStats } from "@/lib/stats";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
 import { normalizeSido, VALID_REGIONS } from "@/lib/regions";
@@ -30,7 +30,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
   const validCat = category !== "전체" && (CATEGORIES as readonly string[]).includes(category) ? category : null;
   const validRegion = region && VALID_REGIONS.has(region) ? region : null;
 
-  const [list, stats] = await Promise.all([
+  const [list, stats, week] = await Promise.all([
     listPrograms({
       includeCommon: true,
       cat: validCat,
@@ -45,6 +45,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
       return null;
     }),
     getProgramStats().catch(() => null),
+    listLatestAndClosing(7).then((w) => ({ fresh: w.fresh.length, closing: w.closing.length })).catch(() => null),
   ]);
   if (!list) return undefined; // 실패하면 브라우저가 다시 시도한다
 
@@ -53,6 +54,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
     records: list.records,
     next: list.offset,
     stats,
+    week,
   };
 }
 

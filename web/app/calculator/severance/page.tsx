@@ -113,7 +113,7 @@ export default function SeverancePage() {
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">
               최근 3개월 월 평균임금
             </label>
-            <p className="text-[12px] text-[var(--text-subtle)] mb-2">기본급 + 수당 포함, 세전 금액</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mb-2">기본급 + 수당 포함, 세전 금액</p>
             <div className="relative">
               <input
                 type="text"
@@ -136,7 +136,7 @@ export default function SeverancePage() {
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">
               연간 상여금 + 연차수당 <span className="text-[var(--text-subtle)] font-normal">(선택)</span>
             </label>
-            <p className="text-[12px] text-[var(--text-subtle)] mb-2">퇴직 전 1년 동안 받은 정기 상여·성과급과 연차수당의 합계 — 3/12 이 평균임금에 들어가요 (없으면 비워두세요)</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mb-2">퇴직 전 1년 동안 받은 정기 상여·성과급과 연차수당의 합계 — 3/12 이 평균임금에 들어가요 (없으면 비워두세요)</p>
             <div className="relative">
               <input
                 type="text"

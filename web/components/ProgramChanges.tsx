@@ -28,9 +28,9 @@ export default function ProgramChanges({ changes }: { changes: ProgramChange[] }
               {c.changed_at.slice(0, 10)} · {LABEL[c.field] ?? c.field}
             </p>
             <details className="mt-1">
-              <summary className="cursor-pointer text-[13px] text-[var(--text-muted)]">바뀐 내용 보기</summary>
-              <p className="mt-1.5 text-[13px] text-[var(--text-subtle)] line-through">{clip(c.before)}</p>
-              <p className="mt-1 text-[13px] text-[var(--text)]">{clip(c.after)}</p>
+              <summary className="cursor-pointer text-[14px] text-[var(--text-muted)]">바뀐 내용 보기</summary>
+              <p className="mt-1.5 text-[14px] text-[var(--text-subtle)] line-through">{clip(c.before)}</p>
+              <p className="mt-1 text-[14px] text-[var(--text)]">{clip(c.after)}</p>
             </details>
           </li>
         ))}

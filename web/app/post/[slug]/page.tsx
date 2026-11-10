@@ -425,7 +425,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               <dl className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
                 {facts.map((f) => (
                   <div key={f.label} className="flex gap-4 py-2.5">
-                    <dt className="w-16 shrink-0 text-[13px] text-[var(--text-subtle)] pt-px">{f.label}</dt>
+                    <dt className="w-16 shrink-0 text-[14px] text-[var(--text-subtle)] pt-px">{f.label}</dt>
                     <dd className={`min-w-0 text-sm leading-relaxed ${f.strong ? "font-semibold" : "text-[var(--text)]"}`} style={f.strong ? { color } : undefined}>
                       <span className="line-clamp-3">{f.value}</span>
                     </dd>
@@ -463,7 +463,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {toc.length >= 3 && (
               <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
                 {toc.map((t) => (
-                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
+                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
                     {t.label}
                   </a>
                 ))}
@@ -480,7 +480,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
 
             {!post.가공본문 && !post.요약 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[12.5px] text-[var(--text-muted)]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[13.5px] text-[var(--text-muted)]">
                 <span className="font-semibold text-[var(--text)]">정부 원문 그대로 보여 드려요</span>
                 <span>쉬운 말 정리와 해설은 준비 중이에요.</span>
                 {post.공식URL && (
@@ -565,7 +565,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   <Link
                     key={t.href}
                     href={t.href}
-                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
                   >
                     {t.label} →
                   </Link>
@@ -573,7 +573,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 {catPage && (
                   <Link
                     href={`/category/${catPage.slug}`}
-                    className="rounded-full border px-3 py-1.5 text-[13px] font-medium"
+                    className="rounded-full border px-3 py-1.5 text-[14px] font-medium"
                     style={{ color, borderColor: `${color}40`, backgroundColor: `${color}0d` }}
                   >
                     {catPage.label} 지원 전체 보기 →
@@ -670,7 +670,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
               </p>
               {post.id && <BookmarkButton programId={post.id} name={post.제목} size="lg" />}
               {primaryHref && (
-                <a href={applyAnchor} className="mt-3 block text-center text-[13px] font-medium underline underline-offset-2" style={{ color }}>
+                <a href={applyAnchor} className="mt-3 block text-center text-[14px] font-medium underline underline-offset-2" style={{ color }}>
                   신청 방법 보기 ↓
                 </a>
               )}

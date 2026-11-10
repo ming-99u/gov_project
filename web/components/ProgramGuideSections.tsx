@@ -53,7 +53,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
           <ul className="space-y-2">
             {guide.checklist.map((c) => (
               <li key={c} className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-muted)]">
-                <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] text-[12px]">✓</span>
+                <span aria-hidden="true" className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border border-[var(--border-strong)] text-[13px]">✓</span>
                 {c}
               </li>
             ))}
@@ -71,7 +71,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
             {guide.examples.map((e) => (
               <li key={e.case} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3">
                 <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold ${
+                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold ${
                     e.eligible ? "bg-[var(--accent-soft)] text-[var(--accent-dark)]" : "bg-[var(--danger-soft)] text-[var(--danger)]"
                   }`}
                 >
@@ -149,7 +149,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
       {guide.sources && (
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5">
           <h2 className="mb-2 text-sm font-semibold text-[var(--text)]">참고한 공식 자료</h2>
-          <ul className="space-y-1 text-[13px]">
+          <ul className="space-y-1 text-[14px]">
             {guide.sources.map((s) => (
               <li key={s.url}>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-dark)] underline underline-offset-2">
@@ -158,7 +158,7 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[12px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
+          <p className="mt-2 text-[13px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
         </section>
       )}
     </>

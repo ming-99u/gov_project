@@ -77,7 +77,7 @@ export default function RulesEditor() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
       <section>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-[var(--text-subtle)]">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-[var(--text-subtle)]">
           <span>
             현재 버전 <strong className="text-[var(--text)]">{current?.version ?? "—"}</strong>
             {current && <> · {current.created_at.slice(0, 16).replace("T", " ")} · {current.created_by}</>}
@@ -88,7 +88,7 @@ export default function RulesEditor() {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           spellCheck={false}
-          className="h-[70vh] w-full resize-y rounded-xl border border-[var(--border)] bg-white p-4 font-mono text-[13px] leading-[1.6] outline-none focus:border-[var(--accent)]"
+          className="h-[70vh] w-full resize-y rounded-xl border border-[var(--border)] bg-white p-4 font-mono text-[14px] leading-[1.6] outline-none focus:border-[var(--accent)]"
         />
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
@@ -105,7 +105,7 @@ export default function RulesEditor() {
           </button>
         </div>
         {status && (
-          <p className="mt-2 text-[13px] text-[var(--text-muted)]" role="status">
+          <p className="mt-2 text-[14px] text-[var(--text-muted)]" role="status">
             {status}
           </p>
         )}
@@ -115,11 +115,11 @@ export default function RulesEditor() {
         <h2 className="mb-2 text-sm font-semibold text-[var(--text)]">버전 이력</h2>
         <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-white">
           {history.map((v) => (
-            <li key={v.id} className="px-3 py-2.5 text-[12.5px]">
+            <li key={v.id} className="px-3 py-2.5 text-[13.5px]">
               <div className="flex items-center justify-between">
                 <span className="font-mono font-semibold text-[var(--text)]">
                   {v.version}
-                  {v.is_current && <span className="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] text-[var(--accent-dark)]">현재</span>}
+                  {v.is_current && <span className="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[13px] text-[var(--accent-dark)]">현재</span>}
                 </span>
                 {!v.is_current && (
                   <button type="button" onClick={() => loadVersion(v.id)} className="text-[var(--accent-dark)] underline underline-offset-2">
@@ -133,7 +133,7 @@ export default function RulesEditor() {
               {v.note && <div className="mt-0.5 text-[var(--text-muted)]">{v.note}</div>}
             </li>
           ))}
-          {!history.length && <li className="px-3 py-3 text-[12.5px] text-[var(--text-subtle)]">아직 이력이 없어요.</li>}
+          {!history.length && <li className="px-3 py-3 text-[13.5px] text-[var(--text-subtle)]">아직 이력이 없어요.</li>}
         </ul>
       </aside>
     </div>

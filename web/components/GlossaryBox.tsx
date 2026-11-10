@@ -13,10 +13,10 @@ function Terms({ terms }: { terms: GlossaryTerm[] }) {
     <dl className="space-y-2.5">
       {terms.map((t) => (
         <div key={t.slug}>
-          <dt className="text-[13px] font-semibold text-[var(--text)]">
+          <dt className="text-[14px] font-semibold text-[var(--text)]">
             <Link href={`/glossary#${t.slug}`} className="hover:underline">{t.term}</Link>
           </dt>
-          <dd className="mt-0.5 text-[13px] leading-relaxed text-[var(--text-muted)]">{t.short}</dd>
+          <dd className="mt-0.5 text-[14px] leading-relaxed text-[var(--text-muted)]">{t.short}</dd>
         </div>
       ))}
     </dl>
@@ -28,7 +28,7 @@ export default function GlossaryBox({ terms, variant }: { terms: GlossaryTerm[];
   if (variant === "fold") {
     return (
       <details className="rounded-2xl border border-[var(--border)] bg-white px-4 py-3 shadow-sm">
-        <summary className="cursor-pointer text-[13px] text-[var(--text-muted)]">
+        <summary className="cursor-pointer text-[14px] text-[var(--text-muted)]">
           <span className="font-semibold text-[var(--text)]">어려운 말 풀이</span> · {terms.map((t) => t.term).join(", ")}
         </summary>
         <div className="mt-3"><Terms terms={terms} /></div>

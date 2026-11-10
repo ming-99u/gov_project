@@ -120,7 +120,7 @@ export default function RootLayout({
                 <div>
                   <div className="flex items-center gap-2 mb-3">
                     <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[12px] font-extrabold text-white"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[13px] font-extrabold text-white"
                       style={{ background: "var(--accent)" }}
                       aria-hidden="true"
                     >
@@ -133,7 +133,7 @@ export default function RootLayout({
                   <p className="text-xs text-[var(--text-subtle)] leading-relaxed">
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
                   </p>
-                  <p className="text-[12px] text-[var(--text-subtle)] mt-3">
+                  <p className="text-[13px] text-[var(--text-subtle)] mt-3">
                     © {new Date().getFullYear()} 복지알리미 · 공식 정부 사이트가 아닙니다
                   </p>
                 </div>

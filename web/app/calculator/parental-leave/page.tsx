@@ -61,7 +61,7 @@ export default function ParentalLeavePage() {
           {/* 통상임금 */}
           <div>
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">월 통상임금</label>
-            <p className="text-[12px] text-[var(--text-subtle)] mb-2">기본급 + 정기적·일률적 수당 (초과근무 제외)</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mb-2">기본급 + 정기적·일률적 수당 (초과근무 제외)</p>
             <div className="relative">
               <input
                 type="text"
@@ -96,7 +96,7 @@ export default function ParentalLeavePage() {
                   }`}
                 >
                   <div>{label}</div>
-                  <div className="text-[12px] font-normal mt-0.5 opacity-70">{sub}</div>
+                  <div className="text-[13px] font-normal mt-0.5 opacity-70">{sub}</div>
                 </button>
               ))}
             </div>
@@ -116,12 +116,12 @@ export default function ParentalLeavePage() {
               onChange={(e) => setMonths(Number(e.target.value))}
               className="w-full accent-amber-500"
             />
-            <div className="flex justify-between text-[12px] text-[var(--text-subtle)] mt-1">
+            <div className="flex justify-between text-[13px] text-[var(--text-subtle)] mt-1">
               <span>1개월</span>
               <span>{LEAVE_MAX_MONTHS_EXTENDED}개월</span>
             </div>
             {months > LEAVE_MAX_MONTHS && (
-              <p className="mt-1.5 text-[12px] text-[var(--text-subtle)]">
+              <p className="mt-1.5 text-[13px] text-[var(--text-subtle)]">
                 13~18개월은 부모가 각각 3개월 이상 육아휴직을 쓰거나, 한부모·중증 장애아동 부모일 때 쓸 수 있어요.
               </p>
             )}
@@ -164,13 +164,13 @@ export default function ParentalLeavePage() {
                       <div className="flex justify-between items-start">
                         <div>
                           <p className="text-xs font-semibold text-[var(--text)]">{seg.cnt > 1 ? `${seg.from}~${seg.from + seg.cnt - 1}개월` : `${seg.from}개월`}</p>
-                          <p className="text-[12px] text-[var(--text-subtle)] mt-0.5">
+                          <p className="text-[13px] text-[var(--text-subtle)] mt-0.5">
                             통상임금 {Math.round(seg.rate * 100)}% · 상한 {fmt(seg.upper)}원 · 하한 {fmt(seg.lower)}원
                           </p>
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-bold text-[var(--accent-dark)]">{fmt(seg.benefit)}원/월</p>
-                          <p className="text-[12px] text-[var(--text-subtle)]">{seg.cnt}개월 × {fmt(seg.benefit)}원 = {fmt(seg.benefit * seg.cnt)}원</p>
+                          <p className="text-[13px] text-[var(--text-subtle)]">{seg.cnt}개월 × {fmt(seg.benefit)}원 = {fmt(seg.benefit * seg.cnt)}원</p>
                         </div>
                       </div>
                     </div>

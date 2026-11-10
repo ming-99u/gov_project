@@ -101,11 +101,11 @@ export default function CalculatorHubPage() {
                   <h2 className="mb-1 text-[17px] font-bold text-[var(--text)]">
                     {c.title}
                   </h2>
-                  <p className="flex-1 text-[14px] leading-relaxed text-[var(--text-muted)]">
+                  <p className="flex-1 text-[15px] leading-relaxed text-[var(--text-muted)]">
                     {c.desc}
                   </p>
 
-                  <span className="mt-3 flex items-center gap-0.5 text-[13px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+                  <span className="mt-3 flex items-center gap-0.5 text-[14px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
                     계산하기
                     <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -117,7 +117,7 @@ export default function CalculatorHubPage() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-[13px] leading-relaxed text-[var(--text-subtle)]">
+        <p className="mt-8 text-center text-[14px] leading-relaxed text-[var(--text-subtle)]">
           계산 결과는 참고용 추정치입니다. 실제 지급액은 개인 상황과 기관 심사에 따라 달라질 수 있습니다.
         </p>
       </div>

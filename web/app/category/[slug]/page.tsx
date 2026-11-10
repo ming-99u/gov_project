@@ -105,7 +105,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
       {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
       {isThinListing(programs.length) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[13px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <span className="text-[var(--text-muted)]">{page.label} 지원사업</span>
@@ -116,8 +116,8 @@ export default async function CategoryPage({ params }: { params: { slug: string 
           <CategoryIcon name={page.category} className="h-6 w-6" />
           {page.label} 정부지원사업 모음
         </h1>
-        <p className="mt-2 max-w-2xl text-[14.5px] leading-[1.75] text-[var(--text-muted)]">{page.intro}</p>
-        <p className="mt-3 text-[13px] text-[var(--text-subtle)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-[1.75] text-[var(--text-muted)]">{page.intro}</p>
+        <p className="mt-3 text-[14px] text-[var(--text-subtle)]">
           지금 볼 수 있는 {page.label} 지원은 <strong className="text-[var(--text)]">{programs.length}건</strong>이에요
           {nationwide > 0 && <> (전국 공통 {nationwide}건 포함)</>}.
         </p>
@@ -130,7 +130,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
             key={c.slug}
             href={`/category/${c.slug}`}
             aria-current={c.slug === page.slug ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+            className={`rounded-full border px-3 py-1.5 text-[14px] transition-colors ${
               c.slug === page.slug
                 ? "border-[var(--text)] bg-[var(--text)] font-semibold text-white"
                 : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"

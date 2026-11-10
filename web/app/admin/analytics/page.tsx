@@ -48,7 +48,7 @@ function Card({ title, children, note }: { title: string; children: React.ReactN
     <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{title}</h2>
       {children}
-      {note && <p className="mt-2 text-[12px] text-[var(--text-subtle)]">{note}</p>}
+      {note && <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{note}</p>}
     </div>
   );
 }
@@ -56,7 +56,7 @@ function Card({ title, children, note }: { title: string; children: React.ReactN
 function Bars({ rows }: { rows: { label: string; value: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <ul className="space-y-1.5 text-[13px]">
+    <ul className="space-y-1.5 text-[14px]">
       {rows.map((r) => (
         <li key={r.label} className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-2">
           <span className="truncate text-[var(--text-muted)]">{r.label}</span>
@@ -78,7 +78,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <BackButton fallback="/admin" className="mb-4" />
-      <nav aria-label="경로" className="mb-3 text-[13px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-3 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <Link href="/admin" className="hover:text-[var(--text)]">운영자</Link>
@@ -88,11 +88,11 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>방문 통계</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">
+          <p className="mt-1 text-[14px] text-[var(--text-subtle)]">
             Google 애널리틱스 · 운영 사이트 방문만{res.ok && ` · ${fmtKst(res.report.fetchedAt)} 기준 (10분마다 갱신)`}
           </p>
         </div>
-        <nav className="flex flex-wrap gap-2 text-[13px]">
+        <nav className="flex flex-wrap gap-2 text-[14px]">
           <Link href="/admin/analytics?fresh=1" className="btn btn-secondary">지금 새로 불러오기</Link>
           <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">GA 열기 ↗</a>
         </nav>
@@ -106,9 +106,9 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       {!res.ok && res.reason === "error" && (
         <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm">
           <p className="font-semibold">통계를 불러오지 못했어요</p>
-          <p className="mt-1 break-all text-[13px]">{res.message}</p>
+          <p className="mt-1 break-all text-[14px]">{res.message}</p>
           {res.serviceEmail && /permission|PERMISSION_DENIED|권한/i.test(res.message) && (
-            <p className="mt-2 text-[13px]">
+            <p className="mt-2 text-[14px]">
               GA 관리 › 속성 액세스 관리에서 <code className="break-all">{res.serviceEmail}</code> 에 <b>뷰어</b> 권한을 주세요.
             </p>
           )}
@@ -145,10 +145,10 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[13px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                  <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
                 )}
                 {r.daily.length > 0 && (
-                  <div className="mt-1 flex justify-between text-[12px] text-[var(--text-subtle)]">
+                  <div className="mt-1 flex justify-between text-[13px] text-[var(--text-subtle)]">
                     <span>{r.daily[0].date.slice(4, 6)}/{r.daily[0].date.slice(6)}</span>
                     <span>오늘</span>
                   </div>
@@ -159,7 +159,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
             <section className="mt-6 grid gap-4 lg:grid-cols-2">
               <Card title="많이 본 페이지 (7일)">
                 {r.topPages.length ? (
-                  <ol className="divide-y divide-[var(--border)] text-[13px]">
+                  <ol className="divide-y divide-[var(--border)] text-[14px]">
                     {r.topPages.map((p) => (
                       <li key={p.path} className="flex items-center justify-between gap-3 py-1.5">
                         <Link href={p.path} className="min-w-0 truncate text-[var(--text)] hover:underline" title={p.path}>
@@ -172,7 +172,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     ))}
                   </ol>
                 ) : (
-                  <p className="text-[13px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                  <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
                 )}
               </Card>
 
@@ -181,7 +181,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   {r.channels.length ? (
                     <Bars rows={r.channels.map((c) => ({ label: c.channel, value: c.sessions }))} />
                   ) : (
-                    <p className="text-[13px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                    <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
                   )}
                 </Card>
                 <Card
@@ -191,7 +191,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   {r.pageTypes?.length ? (
                     <Bars rows={r.pageTypes.map((t) => ({ label: PAGE_TYPE_LABEL[t.type] ?? t.type, value: t.pageViews }))} />
                   ) : (
-                    <p className="text-[13px] text-[var(--text-subtle)]">{r.pageTypes === null ? "맞춤 측정기준 미등록" : "아직 쌓인 데이터가 없어요."}</p>
+                    <p className="text-[14px] text-[var(--text-subtle)]">{r.pageTypes === null ? "맞춤 측정기준 미등록" : "아직 쌓인 데이터가 없어요."}</p>
                   )}
                 </Card>
               </div>

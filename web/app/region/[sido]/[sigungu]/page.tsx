@@ -114,7 +114,7 @@ export default async function SigunguHub({ params }: { params: { sido: string; s
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {hubIsThin(local.length, total) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[13px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <Link href={`/region/${encodeURIComponent(sido)}`} className="hover:text-[var(--text)]">{sido}</Link>
@@ -126,11 +126,11 @@ export default async function SigunguHub({ params }: { params: { sido: string; s
         <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
           {sigungu} 지원금·지원사업
         </h1>
-        <p className="mt-2 max-w-2xl text-[14.5px] leading-[1.75] text-[var(--text-muted)]">
+        <p className="mt-2 max-w-2xl text-[15px] leading-[1.75] text-[var(--text-muted)]">
           {sido} {sigungu}에 사는 분이 받을 수 있는 지원을 모았어요. {sigungu}에서만 받을 수 있는 지원과 {sido} 어디서나 받을 수 있는 지원을
           나눠서, 마감이 가까운 순서로 보여 드려요. 공고는 매일 새로 확인하고, 마감이 지난 지원은 빼요.
         </p>
-        <p className="mt-3 text-[13px] text-[var(--text-subtle)]">
+        <p className="mt-3 text-[14px] text-[var(--text-subtle)]">
           지금 신청할 수 있는 지원 <strong className="text-[var(--text)]">{total}건</strong> ({sigungu} 전용 {local.length}건 · {sido} 전체 {sidoWide.length}건)
         </p>
       </header>

@@ -37,7 +37,7 @@ export default function GlossaryPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav aria-label="경로" className="mb-4 text-[13px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <span className="text-[var(--text-muted)]">복지 용어 사전</span>
@@ -45,12 +45,12 @@ export default function GlossaryPage() {
 
       <header className="mb-8">
         <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>복지 용어 사전</h1>
-        <p className="mt-3 text-[14.5px] leading-[1.75] text-[var(--text-muted)]">{DESCRIPTION}</p>
+        <p className="mt-3 text-[15px] leading-[1.75] text-[var(--text-muted)]">{DESCRIPTION}</p>
       </header>
 
       <nav aria-label="용어 목록" className="mb-8 flex flex-wrap gap-2">
         {GLOSSARY.map((g) => (
-          <a key={g.slug} href={`#${g.slug}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13px] text-[var(--text-muted)] hover:text-[var(--text)]">
+          <a key={g.slug} href={`#${g.slug}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text)]">
             {g.term}
           </a>
         ))}
@@ -61,7 +61,7 @@ export default function GlossaryPage() {
           <Fragment key={g.slug}>
           <section id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-[var(--text)]">{g.term}</h2>
-            <p className="mt-1 text-[14.5px] font-medium leading-relaxed text-[var(--text)]">{g.short}</p>
+            <p className="mt-1 text-[15px] font-medium leading-relaxed text-[var(--text)]">{g.short}</p>
             <p className="mt-2 text-sm leading-[1.8] text-[var(--text-muted)]">{g.body}</p>
             <p className="mt-3 text-xs text-[var(--text-subtle)]">
               근거:{" "}

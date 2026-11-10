@@ -72,7 +72,7 @@ export default function HealthInsurancePage() {
             { label: "고용보험", rate: `${(INSURANCE.employWorker * 100).toFixed(1)}%`,  color: "#0891b2" },
             { label: "국민연금", rate: `${((INSURANCE.pension / 2) * 100).toFixed(2)}%`,  color: "#6366f1" },
           ].map((b) => (
-            <span key={b.label} className="inline-flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-sm">
+            <span key={b.label} className="inline-flex items-center gap-1 text-[13px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-sm">
               <span style={{ color: b.color }}>{b.label}</span>
               <span className="text-[var(--text-subtle)]">{b.rate}</span>
             </span>
@@ -82,7 +82,7 @@ export default function HealthInsurancePage() {
         {/* 입력 */}
         <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
           <label className="block text-xs font-semibold text-[var(--text)] mb-1">월 보수 (보수월액)</label>
-          <p className="text-[12px] text-[var(--text-subtle)] mb-3">세전 월 급여 기준 · 식대 등 비과세 제외한 실질 보수</p>
+          <p className="text-[13px] text-[var(--text-subtle)] mb-3">세전 월 급여 기준 · 식대 등 비과세 제외한 실질 보수</p>
           <div className="relative">
             <input
               type="text"

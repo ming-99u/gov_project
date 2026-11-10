@@ -64,7 +64,7 @@ export default function ProfileForm({
       {/* 가구원 수 + 출생연도 */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="household" className="mb-1.5 block text-[12.5px] font-semibold text-[var(--text)]">
+          <label htmlFor="household" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
             가구원 수
           </label>
           <select
@@ -82,7 +82,7 @@ export default function ProfileForm({
         </div>
 
         <div>
-          <label htmlFor="birthDate" className="mb-1.5 block text-[12.5px] font-semibold text-[var(--text)]">
+          <label htmlFor="birthDate" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
             생년월일
           </label>
           {/* 달력 UI 를 직접 만들지 않는다. 사업 자격이 만 나이라 생일까지 있어야 경계가 정확하다 */}
@@ -100,13 +100,13 @@ export default function ProfileForm({
       {/* 소득 */}
       <div>
         <div className="mb-1.5 flex items-baseline justify-between">
-          <label htmlFor="income" className="text-[12.5px] font-semibold text-[var(--text)]">
+          <label htmlFor="income" className="text-[13.5px] font-semibold text-[var(--text)]">
             월 소득 <span className="font-normal text-[var(--text-subtle)]">(세전, 가구 합산)</span>
           </label>
           <button
             type="button"
             onClick={() => setShowIncomeHelp((v) => !v)}
-            className="text-[12px] font-medium text-[var(--accent-dark)] underline underline-offset-2"
+            className="text-[13px] font-medium text-[var(--accent-dark)] underline underline-offset-2"
           >
             모르겠어요
           </button>
@@ -124,14 +124,14 @@ export default function ProfileForm({
         />
 
         {showIncomeHelp && (
-          <div className="mt-2 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-[12px] leading-relaxed text-[var(--text-muted)]">
+          <div className="mt-2 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
             건강보험료 납부확인서의 <b className="text-[var(--text)]">보수월액</b>이 가장 정확합니다.
             대략만 넣어도 되고, 비워두면 소득 조건이 있는 사업은 &quot;확인 필요&quot;로 표시됩니다.
           </div>
         )}
 
         {ratio !== null && (
-          <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+          <p className="mt-2 text-[13px] text-[var(--text-muted)]">
             {value.householdSize}인 가구 기준 중위소득의{" "}
             <b className="figure-inline">{ratio}%</b>
             <span className="text-[var(--text-subtle)]">
@@ -143,7 +143,7 @@ export default function ProfileForm({
 
       {/* 지역 */}
       <div>
-        <label htmlFor="region" className="mb-1.5 block text-[12.5px] font-semibold text-[var(--text)]">
+        <label htmlFor="region" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
           거주 지역
         </label>
         <select
@@ -195,7 +195,7 @@ export default function ProfileForm({
                 onChange={(e) => set("sensitiveConsent", e.target.checked)}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
               />
-              <span className="text-[12.5px] leading-relaxed text-[var(--text)]">
+              <span className="text-[13.5px] leading-relaxed text-[var(--text)]">
                 <strong>(선택) 민감정보 처리에 동의해요.</strong>{" "}
                 {value.conditions
                   .filter((c) => SENSITIVE_CONDITIONS.includes(c))
@@ -206,7 +206,7 @@ export default function ProfileForm({
               </span>
             </label>
             {!value.sensitiveConsent && (
-              <p className="mt-2 pl-6 text-[12px] text-[var(--text-muted)]">
+              <p className="mt-2 pl-6 text-[13px] text-[var(--text-muted)]">
                 동의하지 않아도 괜찮아요. 이 조건만 빼고 결과를 보여 드려요.
               </p>
             )}
@@ -218,7 +218,7 @@ export default function ProfileForm({
         <button type="submit" disabled={saving} className="btn btn-primary">
           {saving ? "저장 중…" : "조건 저장하고 결과 보기"}
         </button>
-        <p className="text-[12px] leading-relaxed text-[var(--text-subtle)]">
+        <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
           입력한 내용은 맞춤 결과와 알림에만 쓰입니다.
         </p>
       </div>

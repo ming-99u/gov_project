@@ -17,6 +17,8 @@ const config: Config = {
         "category-startup": "#7c3aed",
         "category-other": "#64748b",
       },
+      // 보조 글자를 한 단계 키웠다 (xs 12→13, sm 14→15) — 어르신 독자가 많다
+      fontSize: { xs: ["0.8125rem", { lineHeight: "1.2rem" }], sm: ["0.9375rem", { lineHeight: "1.4rem" }] },
       fontFamily: {
         sans: [
           "-apple-system",

@@ -50,7 +50,7 @@ export default function ShareButtons({ title, text, url, slug }: { title: string
     track("share_click", { slug, method: "kakao" });
   }
 
-  const btn = "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[12.5px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors min-h-[36px]";
+  const btn = "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13.5px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors min-h-[36px]";
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="공유">
       {kakaoKey && (

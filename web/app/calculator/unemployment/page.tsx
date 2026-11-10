@@ -86,7 +86,7 @@ export default function UnemploymentPage() {
           {/* 퇴직 전 월급 */}
           <div>
             <label className="block text-xs font-semibold text-[var(--text)] mb-1">퇴직 전 월 급여 (세전)</label>
-            <p className="text-[12px] text-[var(--text-subtle)] mb-2">기본급 + 정기 수당 포함</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mb-2">기본급 + 정기 수당 포함</p>
             <div className="relative">
               <input
                 type="text"
@@ -132,7 +132,7 @@ export default function UnemploymentPage() {
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">개월</span>
               </div>
             </div>
-            <p className="text-[12px] text-[var(--text-subtle)] mt-1">최소 6개월(180일) 이상이어야 수급 가능</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mt-1">최소 6개월(180일) 이상이어야 수급 가능</p>
           </div>
 
           {/* 연령 */}
@@ -176,7 +176,7 @@ export default function UnemploymentPage() {
                 </button>
               ))}
             </div>
-            <p className="text-[12px] text-[var(--text-subtle)] mt-1">근로계약서의 하루 근무시간. 하한액은 이 시간에 비례해요 (4시간 이하는 4시간으로 계산)</p>
+            <p className="text-[13px] text-[var(--text-subtle)] mt-1">근로계약서의 하루 근무시간. 하한액은 이 시간에 비례해요 (4시간 이하는 4시간으로 계산)</p>
           </div>
 
           <button

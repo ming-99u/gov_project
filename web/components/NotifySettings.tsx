@@ -58,12 +58,12 @@ export default function NotifySettings() {
                 onChange={(e) => toggleEmail(e.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
               />
-              <span className="text-[13px] leading-relaxed text-[var(--text)]">
+              <span className="text-[14px] leading-relaxed text-[var(--text)]">
                 {email} 으로 받기
               </span>
             </label>
           ) : (
-            <p className="text-[12px] leading-relaxed text-[var(--text-subtle)]">
+            <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
               등록된 이메일이 없습니다. 소셜 가입에서 이메일 제공에 동의하지 않은
               경우에 이렇게 보여요. 브라우저 알림으로 받아보세요.
             </p>

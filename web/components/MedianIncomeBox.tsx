@@ -15,12 +15,12 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
         <span className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
         소득 기준, 원으로 보면
       </h2>
-      <p className="mb-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
+      <p className="mb-3 text-[14px] leading-relaxed text-[var(--text-muted)]">
         공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {MEDIAN_YEAR}년 고시 금액으로 바꾼 월 소득 기준이에요.
       </p>
       <div className="overflow-x-auto">
         {/* 비율이 하나면 휴대폰 폭에 맞추고, 여러 개일 때만 가로 스크롤 */}
-        <table className="w-full whitespace-nowrap text-right text-[13px]" style={{ minWidth: 60 + 110 * percents.length }}>
+        <table className="w-full whitespace-nowrap text-right text-[14px]" style={{ minWidth: 60 + 110 * percents.length }}>
           <thead>
             <tr className="text-[var(--text-subtle)]">
               <th className="py-1.5 text-left font-semibold">가구원</th>
@@ -41,7 +41,7 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[12px] leading-relaxed text-[var(--text-subtle)]">
+      <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-subtle)]">
         출처: 보건복지부 {MEDIAN_YEAR}년 기준 중위소득 고시. 실제 심사는 소득에 재산 환산액을 더한 &lsquo;소득인정액&rsquo;으로 하는 경우가 많아요.{" "}
         <Link href="/calculator/welfare" className="underline">내 소득은 몇 %인지 계산하기 →</Link>
       </p>

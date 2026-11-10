@@ -190,7 +190,7 @@ export default function MyConditionsPage() {
             )}
             <button
               onClick={() => setEditing(true)}
-              className="btn btn-secondary ml-auto h-8 px-3 text-[12.5px]"
+              className="btn btn-secondary ml-auto h-8 px-3 text-[13.5px]"
             >
               조건 수정
             </button>
@@ -201,7 +201,7 @@ export default function MyConditionsPage() {
         {!editing && isAuthed && (
           <Link
             href="/mypage"
-            className="mb-8 -mt-4 flex items-center gap-3 rounded-[var(--r-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-[13px] text-[var(--text)] transition-colors hover:border-[var(--accent)]"
+            className="mb-8 -mt-4 flex items-center gap-3 rounded-[var(--r-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-[14px] text-[var(--text)] transition-colors hover:border-[var(--accent)]"
           >
             <span aria-hidden="true">🔔</span>
             <span className="flex-1">이 조건에 맞는 새 지원이 올라오면 알림으로 받아보세요.</span>
@@ -230,7 +230,7 @@ export default function MyConditionsPage() {
             )}
 
             {error && (
-              <div className="card border border-[var(--danger-border)] bg-[var(--danger-soft)] p-5 text-[13px] text-[var(--danger)]">
+              <div className="card border border-[var(--danger-border)] bg-[var(--danger-soft)] p-5 text-[14px] text-[var(--danger)]">
                 {error}
               </div>
             )}
@@ -241,7 +241,7 @@ export default function MyConditionsPage() {
                   <section className="mb-10">
                     <div className="section-head">
                       <h2>조건 충족</h2>
-                      <span className="text-[12px] tabular-nums text-[var(--text-subtle)]">
+                      <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">
                         {likely.length}건
                       </span>
                     </div>
@@ -257,11 +257,11 @@ export default function MyConditionsPage() {
                   <section className="mb-10">
                     <div className="section-head">
                       <h2>확인 필요</h2>
-                      <span className="text-[12px] tabular-nums text-[var(--text-subtle)]">
+                      <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">
                         {maybe.length}건
                       </span>
                     </div>
-                    <p className="mb-4 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
+                    <p className="mb-4 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
                       공고문에서 자격 요건을 모두 읽어내지 못했거나, 입력하지 않은 항목이 있는
                       사업입니다. 해당될 수도 있으니 공고를 직접 확인해보세요.
                     </p>
@@ -275,10 +275,10 @@ export default function MyConditionsPage() {
 
                 {items.length === 0 && (
                   <div className="card p-10 text-center">
-                    <p className="text-[14px] font-semibold text-[var(--text)]">
+                    <p className="text-[15px] font-semibold text-[var(--text)]">
                       조건에 맞는 사업을 찾지 못했습니다
                     </p>
-                    <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-relaxed text-[var(--text-muted)]">
+                    <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[var(--text-muted)]">
                       조건을 조금 넓혀보시거나, 전체 목록에서 직접 찾아보세요.
                       매일 새 공고가 올라옵니다.
                     </p>
@@ -294,7 +294,7 @@ export default function MyConditionsPage() {
                 )}
 
                 {/* 정확성에 대한 정직한 안내 — 신뢰의 근거 */}
-                <div className="mt-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-[12px] leading-relaxed text-[var(--text-muted)]">
+                <div className="mt-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-[13px] leading-relaxed text-[var(--text-muted)]">
                   이 결과는 공고문에 적힌 자격 요건을 자동으로 읽어 대조한 <b className="text-[var(--text)]">추정</b>입니다.
                   최종 자격은 기관 심사로 결정되므로, 신청 전 각 사업의 공식 공고를 반드시 확인해주세요.
                   {!isAuthed && (
@@ -319,10 +319,10 @@ export default function MyConditionsPage() {
 function Summary({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex items-baseline gap-1.5">
-      <span className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+      <span className="text-[13px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
         {label}
       </span>
-      <span className="text-[13px] font-bold text-[var(--text)]">{value}</span>
+      <span className="text-[14px] font-bold text-[var(--text)]">{value}</span>
     </span>
   );
 }

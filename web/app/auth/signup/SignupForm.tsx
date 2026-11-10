@@ -73,7 +73,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
 
           <SocialButtons enabled={enabled} callbackUrl="/me" />
           {enabled.length > 0 && (
-            <p className="text-[12px] leading-relaxed text-[var(--text-subtle)] -mt-2">
+            <p className="text-[13px] leading-relaxed text-[var(--text-subtle)] -mt-2">
               소셜 계정으로 시작하면 <Link href="/terms" className="underline underline-offset-2">이용약관</Link>과{" "}
               <Link href="/privacy" className="underline underline-offset-2">개인정보처리방침</Link>에 동의한 것으로 봐요.
             </p>
@@ -118,7 +118,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
                 placeholder="01012345678" className={inputClass} />
             </div>
 
-            <fieldset className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-[13px]">
+            <fieldset className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-[14px]">
               <legend className="sr-only">약관 동의</legend>
               <label className="flex items-center gap-2 font-semibold text-[var(--text)] cursor-pointer">
                 <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]"
