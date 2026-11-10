@@ -47,7 +47,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   );
 
   const card = (
-    <article className="card card-hover program-card group flex h-full flex-col p-5">
+    <article className={`card card-hover program-card group flex h-full flex-col p-5${summary ? " has-summary" : ""}`}>
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span

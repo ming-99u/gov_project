@@ -52,7 +52,9 @@ export function deadlineDisplay(
   }
   const days = daysUntil(end, now);
   const dates = Array.from((deadlineText ?? "").matchAll(DATE_RE)).map((m) => `${+m[2]}월 ${+m[3]}일`);
-  const endLabel = `${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
+  // 올해가 아닌 해에 끝나면 연도를 붙인다 — "2월 17일 ~ 2월 16일" 처럼 보이지 않게
+  const endYear = +end.slice(0, 4);
+  const endLabel = `${endYear !== now.getFullYear() ? `${endYear}년 ` : ""}${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
   const text = dates.length >= 2 ? `${dates[0]} ~ ${endLabel}` : `${endLabel}까지`;
   return { text, days, dday: dDayLabel(days), closed: days < 0 };
 }

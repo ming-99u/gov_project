@@ -664,3 +664,8 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   .hero-week dd { font-size: 15px; }
   .hero-week .week-link { margin: 0 0 0 auto; }
 }
+@media (max-width: 767px) {
+  /* 휴대폰 목록: 요약 문장이 금액까지 말하므로 '지원 내용' 칸은 접는다 — 한 화면에 카드가 더 보인다 */
+  .program-card.has-summary { min-height: 0; }
+  .program-card.has-summary .program-amount { display: none; }
+}
