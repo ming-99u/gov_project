@@ -331,7 +331,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const facts: { label: string; value: string; strong?: boolean }[] = [
     // 2차 가공 본문에는 '이만큼 받아요' 섹션이 같은 내용을 담고 있어 카드로 한 번 더 보여주지 않는다
     !post.가공본문 && post.지원금액 && { label: "지원 내용", value: plainText(post.지원금액), strong: true },
-    { label: "신청 기간", value: deadline },
+    { label: "신청 기간", value: dl.text }, // D-day 는 바로 위 배지에 있다
     region && { label: "지역", value: region },
     post.담당 && { label: "담당", value: post.담당 },
     post.문의 && { label: "문의", value: plainText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
@@ -502,17 +502,18 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             <MedianIncomeBox percents={medianPercents} color={color} />
 
+            {/* 어려운 말은 본문을 읽는 그 자리에서 — FAQ 아래에 있으면 필요할 때 안 보인다 */}
+            <GlossaryBox terms={terms} color={color} />
+
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+
+            {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다 */}
+            {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
             {/* 해설을 다 읽은 지점 — 해설이 있을 때만 (없으면 본문 광고와 너무 가깝다) */}
             {post.해설 && <AdGate surface="in-article" slot="post-guide" className="ad-banner-wrap" />}
 
-            <GlossaryBox terms={terms} color={color} />
-
             <ProgramChanges changes={changes} />
-
-            {/* 경험 정보 — 공식 사실 칸들 아래에 따로 */}
-            {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
             {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
             <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">

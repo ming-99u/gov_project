@@ -68,8 +68,8 @@ export default function ForgotForm() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">가입한 이메일</label>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                <label htmlFor="forgot-email" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">가입한 이메일</label>
+                <input id="forgot-email" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                   required placeholder="your@email.com" className={inputClass} />
               </div>
 

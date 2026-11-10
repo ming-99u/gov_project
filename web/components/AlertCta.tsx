@@ -5,7 +5,7 @@
 import Link from "next/link";
 import TrackedLink from "./TrackedLink";
 
-export default function AlertCta({ topic }: { topic: string }) {
+export default function AlertCta({ topic, hideLatest }: { topic: string; hideLatest?: boolean }) {
   return (
     <aside className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5" aria-label="알림 받기">
       <p className="text-[15px] font-semibold text-[var(--text)]">{topic} 새 지원이 올라오면 알려 드릴까요?</p>
@@ -16,9 +16,11 @@ export default function AlertCta({ topic }: { topic: string }) {
         <TrackedLink internal href="/me" event="alert_cta_click" params={{ topic }} className="btn btn-primary text-[13px]">
           내 조건 저장하고 알림 받기 →
         </TrackedLink>
-        <Link href="/latest" className="btn btn-secondary text-[13px]">
-          이번 주 새 지원 보기
-        </Link>
+        {!hideLatest && (
+          <Link href="/latest" className="btn btn-secondary text-[13px]">
+            이번 주 새 지원 보기
+          </Link>
+        )}
       </div>
     </aside>
   );

@@ -88,14 +88,14 @@ export default function ResetForm() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호</label>
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                <label htmlFor="reset-password" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호</label>
+                <input id="reset-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                   required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password"
                   placeholder={`${MIN_PASSWORD_LENGTH}자 이상`} className={inputClass} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호 확인</label>
-                <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                <label htmlFor="reset-confirm" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호 확인</label>
+                <input id="reset-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
                   required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password"
                   placeholder="한 번 더" className={inputClass} />
               </div>

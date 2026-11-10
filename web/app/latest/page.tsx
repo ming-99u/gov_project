@@ -99,7 +99,7 @@ export default async function LatestPage() {
         )}
       </section>
 
-      <AlertCta topic="내 조건에 맞는" />
+      <AlertCta topic="내 조건에 맞는" hideLatest />
     </main>
   );
 }

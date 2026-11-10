@@ -16,7 +16,7 @@ import type { ProgramStats } from "@/lib/stats";
 
 type Program = React.ComponentProps<typeof ProgramCard>["data"];
 const CALCS = [
-  {title: "내 소득 기준 확인", desc: "가구원 수로 알아보는 복지 기준", href: "welfare", icon: "≋"},
+  {title: "복지 자격 진단", desc: "가구원 수로 알아보는 복지 기준", href: "welfare", icon: "≋"},
   {title: "실업급여 계산", desc: "예상 금액과 수급 기간 알아보기", href: "unemployment", icon: "₩"},
   {title: "육아휴직 급여", desc: "휴직 전, 월별 예상 급여 확인", href: "parental-leave", icon: "♡"},
 ];
@@ -27,8 +27,6 @@ export interface HomeInitial {
   records: Program[];
   next?: string;
   stats: ProgramStats | null;
-  /** 검색창 아래 추천 — 결과가 있는 분류·지역 (서버가 통계로 만든다) */
-  suggestions?: { label: string; params: Record<string, string> }[];
 }
 
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
@@ -158,7 +156,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
             update({q}, {scroll: true});
           }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-            <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="청년 월세, 출산 지원, 실업급여" />
+            <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야로 검색" />
             <button type="submit">검색 <span aria-hidden="true">↗</span></button>
           </form>
           {query && !loading && !error && (
@@ -168,9 +166,6 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
                 ? <button type="button" onClick={() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})}>결과 보기 ↓</button>
                 : <button type="button" onClick={() => update({q: ""})}>검색어 지우기</button>}
             </p>
-          )}
-          {(initial?.suggestions?.length ?? 0) > 0 && (
-            <div className="search-suggestions"><span>이런 지원을 찾으세요?</span>{initial!.suggestions!.map(sg => <button key={sg.label} onClick={() => update({...sg.params, q: ""}, {scroll: true})}>{sg.label} ↗</button>)}</div>
           )}
         </> : <>
           {status === "unauthenticated" && (
@@ -198,7 +193,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     </section>
 
     <section className="explore-section" id="explore">
-      <div className="section-heading"><div><span className="section-kicker">우리 동네부터 전국까지</span><h2>어떤 지원을 찾으세요?</h2></div><Link href="/me">내 조건으로 좁혀보기 <span>→</span></Link></div>
+      <div className="section-heading"><div><span className="section-kicker">우리 동네부터 전국까지</span><h2>어떤 지원을 찾으세요?</h2></div></div>
       <div className="explore-grid">
         <aside className="region-panel">
           <div className="region-panel-heading"><h3>지역으로 찾기</h3><button onClick={() => selectRegion("")}>전국 보기</button></div>

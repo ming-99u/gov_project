@@ -73,18 +73,18 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
           {/* 폼 */}
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">이메일</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              <label htmlFor="login-email" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">이메일</label>
+              <input id="login-email" autoComplete="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 required placeholder="your@email.com" className={inputClass} />
             </div>
             <div>
               <div className="flex items-baseline justify-between mb-1.5">
-                <label className="block text-xs font-medium text-[var(--text-muted)]">비밀번호</label>
+                <label htmlFor="login-password" className="block text-xs font-medium text-[var(--text-muted)]">비밀번호</label>
                 <Link href="/auth/forgot" className="text-xs text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
                   비밀번호를 잊으셨나요?
                 </Link>
               </div>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+              <input id="login-password" autoComplete="current-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 required placeholder="••••••••" className={inputClass} />
             </div>
 

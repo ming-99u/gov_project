@@ -89,32 +89,32 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
 
           <form onSubmit={handleSubmit} className="space-y-3">
             {[
-              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com", required: true },
-              { label: "이름",     name: "name",  type: "text",  placeholder: "알림에서 부를 이름 (선택)", required: false },
+              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com", required: true, auto: "email" },
+              { label: "이름",     name: "name",  type: "text",  placeholder: "알림에서 부를 이름 (선택)", required: false, auto: "name" },
             ].map((f) => (
               <div key={f.name}>
-                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">{f.label}</label>
-                <input type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
+                <label htmlFor={`signup-${f.name}`} className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">{f.label}</label>
+                <input id={`signup-${f.name}`} autoComplete={f.auto} type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
                   onChange={handleChange} required={f.required} placeholder={f.placeholder} maxLength={50}
                   className={inputClass} />
               </div>
             ))}
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 * (8자 이상)</label>
-              <input type="password" name="password" value={form.password} onChange={handleChange}
+              <label htmlFor="signup-password" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 * (8자 이상)</label>
+              <input id="signup-password" autoComplete="new-password" type="password" name="password" value={form.password} onChange={handleChange}
                 required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 확인 *</label>
-              <input type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
+              <label htmlFor="signup-confirm" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 확인 *</label>
+              <input id="signup-confirm" autoComplete="new-password" type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
                 required placeholder="••••••••" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
-                전화번호 <span className="text-[var(--text-subtle)] font-normal">(선택 — SMS 알림용)</span>
+              <label htmlFor="signup-phone" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
+                전화번호 <span className="text-[var(--text-subtle)] font-normal">(선택 — 문자 알림은 준비 중이에요)</span>
               </label>
-              <input type="tel" name="phone" value={form.phone} onChange={handleChange}
+              <input id="signup-phone" autoComplete="tel" type="tel" name="phone" value={form.phone} onChange={handleChange}
                 placeholder="01012345678" className={inputClass} />
             </div>
 
@@ -140,7 +140,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
               <label className="flex items-center gap-2 text-[var(--text-muted)] cursor-pointer">
                 <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={agree.marketing}
                   onChange={(e) => setAgree((a) => ({ ...a, marketing: e.target.checked }))} />
-                <span>[선택] 새 지원·마감 알림을 이메일·문자로 받을게요</span>
+                <span>[선택] 새 지원·마감 알림을 이메일로 받을게요</span>
               </label>
             </fieldset>
 
