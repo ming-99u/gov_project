@@ -39,9 +39,9 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 ### ② 기존 글 점검 (매일 15:00) — 이미 올린 글만
 
 1. `staging_next(limit=10)` 에서 **`update_of` 가 붙은 건만** 규칙 13항대로 고쳐 `staging_save_refined` (최대 10건)
-2. `verify_next(limit=10)` → `changed` 가 있으면 `staging_next` 를 다시 불러 1번처럼 고친다. `source_missing`·`error`·죽은 링크는 보고에 적는다(자동으로 내리지 않는다)
+2. `verify_next(limit=5)` 두 번 → `changed` 가 있으면 `staging_next` 를 다시 불러 1번처럼 고친다. `source_missing`·`error`·죽은 링크는 보고에 적는다(자동으로 내리지 않는다)
 3. `publish()`
-4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `reviews`·`tips`·`reviews_checked` 만 고쳐 `guide_save`
+4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `{id, guide_patch: {reviews, tips, reviews_checked}}` (바꿀 칸만. 못 찾았으면 `reviews_checked` 만)
 5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save`
 6. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에
 7. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄

@@ -212,7 +212,9 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
 
 @tool
 def guide_save(items: list[dict]) -> dict:
-    """guide_next 로 받은 사업의 상세 해설 저장. 각 item: {id, guide}. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다."""
+    """guide_next 로 받은 사업의 상세 해설 저장. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다.
+    각 item: {id, guide} — guide 전체를 바꾼다. 또는 {id, guide_patch} — **바꿀 칸만** 보내면 지금 guide 에 합쳐 저장한다
+    (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로)."""
     return pipeline.guide_save(items)
 
 

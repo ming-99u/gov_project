@@ -175,6 +175,29 @@ def programs_without_guide(limit: int, category: str | None = None) -> list[dict
     return _check(_c().get("/programs", params=params)).json()
 
 
+def program_guide(program_id: str) -> dict | None:
+    r = _check(_c().get("/programs", params={"select": "guide", "id": f"eq.{program_id}", "limit": "1"}))
+    rows = r.json()
+    return rows[0].get("guide") if rows else None
+
+
+def programs_live(source: str, ids: list[str]) -> dict[str, dict]:
+    """지금 사이트에 실린 가공본 — 공개 글을 고칠 때 이어 쓸 기준 (source_id → 행)."""
+    if not ids:
+        return {}
+    r = _check(
+        _c().get(
+            "/programs",
+            params={
+                "select": "source_id,name,category,summary,target,amount,apply_method,deadline,content_html,guide",
+                "source": f"eq.{source}",
+                "source_id": _in(ids),
+            },
+        )
+    )
+    return {row["source_id"]: row for row in r.json()}
+
+
 def programs_verify_due(limit: int) -> list[dict]:
     """원문을 확인한 지 가장 오래된 공개 글 (collected_at = 화면의 '정보 확인일')."""
     params = {

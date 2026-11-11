@@ -119,9 +119,9 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | # | 단계 | 도구 | 상한 |
 |---|---|---|---|
 | 1 | **갱신 대기 건 고치기** | `staging_next(limit=10)` 에서 `update_of` 가 붙은 건만 → 규칙 13항(바뀐 칸만, guide 는 이어 쓰기) → `staging_save_refined` | 10건 |
-| 2 | **원문 재확인** | `verify_next(limit=10)` — 원문 확인일이 오래된 글부터. 달라진 글은 `update_of` 로 대기열에 들어가므로 1번을 한 번 더 돌려 바로 고친다 | 10건 |
+| 2 | **원문 재확인** | `verify_next(limit=5)` 두 번 — 원문 확인일이 오래된 글부터. 달라진 글은 `update_of` 로 대기열에 들어가므로 1번을 한 번 더 돌려 바로 고친다 | 10건 |
 | 3 | 공개 | `publish()` (1·2에서 고친 글 반영, 변경 이력 기록) | |
-| 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `reviews`·`tips`·`reviews_checked` 고쳐 `guide_save` | 3건 (글이 200건을 넘으면 10건) |
+| 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `guide_patch`(`reviews`·`tips`·`reviews_checked` 만) | 3건 (글이 200건을 넘으면 10건) |
 | 5 | 해설 없는 글 | `guide_next(limit=2)` → `guide_save` | 2건 |
 | 6 | 보고 | 고친 글마다 무엇이 바뀌었는지 한 줄, 원문이 사라진 글, 죽은 링크, 후기 변동, 확인 필요 | |
 
@@ -138,9 +138,9 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 복지알리미 "기존 글 점검" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 이 작업에서 만들지 않는다.
 
 1. staging_next(limit=10) 을 불러 update_of 가 붙은 건(공개 글의 원문 변경)만 규칙 13항대로 고쳐 staging_save_refined. update_of 가 없는 건은 건드리지 않는다
-2. verify_next(limit=10) 을 실행한다. result 가 changed 인 글이 있으면 staging_next 를 다시 불러 그 갱신 건을 1번과 같은 방법으로 고친다
+2. verify_next(limit=5) 를 두 번 실행한다(한 번에 많이 부르면 시간 초과가 날 수 있다). result 가 changed 인 글이 있으면 staging_next 를 다시 불러 그 갱신 건을 1번과 같은 방법으로 고친다
 3. publish()
-4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, reviews·tips(규칙 12항)·reviews_checked 만 고쳐 guide_save (받은 guide 의 다른 칸은 그대로 다시 보낸다)
+4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, guide_save 에 {id, guide_patch: {reviews, tips, reviews_checked}} 로 바꿀 칸만 보낸다 (후기를 못 찾았으면 reviews_checked 만)
 5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
 6. 오늘이 월요일이면: collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01") 을 실행하고(공개 글의 변경이 잡히면 1번처럼 고쳐 publish), audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
 7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·limit·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), list_sources 의 출처별 used_today / daily_limit, 사람이 확인할 것
@@ -265,7 +265,8 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
 | `staging_next` | 갱신 건에 `update_of.reason`(source / rules) |
 
-한계 — 아직 실제 출처 API 로 돌려 보지 않았다(단위 테스트만). `verify_next` 는 상세 응답에 있는 칸만 비교한다.
+2026-11-11 실제 DB·출처로 한 번 검증했다(결과는 `docs/todo-2026-11-07.md` B-0). `verify_next` 는 상세 응답에 있는 칸만 비교한다.
+수집은 공개 글의 목록 지문만 달라지고 내용이 같으면(출처가 수정일만 올림) 갱신 대기로 돌리지 않는다(`touched_only`).
 프리뷰 DB 에는 `pipeline/sql/migrations/018_program_audit.sql` 을 따로 적용해야 한다.
 
 # 걸기 전에 한 번 할 일

@@ -359,4 +359,4 @@
 - 원문이 **모집 종료·예산 소진**을 알리면 가공하지 않고 `refine_notes` 에 적어 보고한다 (마감 정리가 처리한다).
 - `refine_notes` 에 "갱신: 무엇이 어떻게 바뀜" 을 남긴다.
 
-후기 재확인(`guide_next(refresh=True)`)은 원문이 아니라 **후기만** 다시 본다: `reviews_search` → 9항 기준으로 `reviews` 를 고치고(2년 넘은 글은 빼고 새 글로), 12항대로 `tips` 를 고치고, `reviews_checked` 에 오늘 날짜를 적어 `guide_save`. 받은 `guide` 의 다른 칸은 손대지 않고 그대로 다시 보낸다.
+후기 재확인(`guide_next(refresh=True)`)은 원문이 아니라 **후기만** 다시 본다: `reviews_search` → 9항 기준으로 `reviews` 를 고치고(2년 넘은 글은 빼고 새 글로), 12항대로 `tips` 를 고치고, `reviews_checked` 에 오늘 날짜를 적어 `guide_save` 에 **`guide_patch`** 로 보낸다 — `{"id": …, "guide_patch": {"reviews": […], "tips": […], "reviews_checked": "YYYY-MM-DD"}}`. 바꿀 칸만 보내면 지금 guide 에 합쳐진다(다른 칸을 다시 보내다 빠뜨리지 않게). 후기를 못 찾았으면 `reviews_checked` 만 보낸다. 2년 넘은 후기를 빼서 후기가 없어지면 `"reviews": null, "tips": null` 로 지운다.

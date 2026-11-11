@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from . import http, store
@@ -405,6 +406,21 @@ def _staging_row(
     }
 
 
+_NOT_CONTENT = ("source_updated_at", "needs_detail")
+
+
+def _same_content(old: dict, new: dict) -> bool:
+    """1차 가공 결과가 같은가 — 출처 수정일처럼 내용이 아닌 칸과 조회수는 빼고 본다."""
+
+    def strip(d: dict) -> dict:
+        out = {k: v for k, v in d.items() if k not in _NOT_CONTENT}
+        if isinstance(out.get("extra"), dict):
+            out["extra"] = {k: v for k, v in out["extra"].items() if k != "views"}
+        return out
+
+    return strip(old) == strip(new)
+
+
 def _close_published(source: str, source_id: str, end: date | None) -> bool:
     """공개 중인 글인데 출처가 모집 종료라고 한다 → programs.application_end 를 지난 날짜로 채운다.
     (마감 정리는 종료일만 본다. 종료일 없이 조기 마감된 글이 계속 떠 있던 구멍)"""
@@ -610,6 +626,13 @@ def collect(
                                 res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                         continue
                 if old and old.get("stage") == "published" and old.get("normalized"):
+                    if _same_content(old["normalized"], p.to_json()):
+                        # 목록 지문만 달라졌다(출처가 수정일만 올림). 글은 그대로 두고 지문만 맞춰 다음부터 '변동 없음' 이 되게 한다.
+                        # (2026-11-11 음성군 건: 내용이 한 글자도 안 바뀌었는데 갱신 대기로 들어왔다)
+                        res["touched_only"] += 1
+                        if not dry_run:
+                            store.staging_patch(ad.name, sid, {"content_hash": h, "raw": item})
+                        continue
                     # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
                     changed_published.append((sid, old["normalized"]))
                     res["changed_published"] += 1 if diff_normalized(old["normalized"], p.to_json()) else 0
@@ -704,6 +727,15 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
         if len(changed) < limit
         else []
     )
+    # 이어 쓸 기준은 staging 의 옛 가공본이 아니라 **지금 사이트에 실린 글**(programs)이다.
+    # 재수집이 staging.refined 를 비우고(_staging_row), guide_save 는 programs 만 고치기 때문 — staging 쪽은 비었거나 낡았다.
+    live: dict[tuple[str, str], dict] = {}
+    by_src: dict[str, list[str]] = {}
+    for r in changed:
+        by_src.setdefault(r["source"], []).append(r["source_id"])
+    for src, ids in by_src.items():
+        for sid, row in store.programs_live(src, ids).items():
+            live[(src, sid)] = {("title" if k == "name" else k): v for k, v in row.items() if k != "source_id"}
     items = []
     for r in changed + fresh:
         item = _item_for_refine(r["normalized"])
@@ -714,7 +746,7 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
                 # source 인데 changes 가 비었으면 추적하는 칸(대상·금액·기간·신청) 밖(연락처·서류 등)이 바뀐 것
                 "reason": "rules" if r["prev_normalized"].get("_requeue") == "rules" else "source",
                 "changes": changes,
-                "previous_refined": r.get("refined"),
+                "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
             }
         items.append(item)
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
@@ -955,7 +987,13 @@ def guide_save(items: list[dict]) -> dict:
     ok, errors = 0, []
     for it in items:
         pid = it.get("id")
-        guide, errs = clean_guide(it.get("guide"))
+        raw = it.get("guide")
+        patch = it.get("guide_patch")
+        if pid and isinstance(patch, dict):
+            # 값이 None 인 칸은 지운다 (예: 2년 넘은 후기를 빼면서 tips 도 없앨 때 {"tips": None})
+            merged = {**(store.program_guide(pid) or {}), **patch}
+            raw = {k: v for k, v in merged.items() if v is not None}
+        guide, errs = clean_guide(raw)
         if not pid:
             errors.append({"item": it.get("name"), "error": "id 필수"})
         elif errs:
@@ -1133,7 +1171,7 @@ def _link_status(url: str | None) -> str | None:
     if not url or not url.startswith("http"):
         return None
     try:
-        r = http._client.get(url, follow_redirects=True, timeout=10)
+        r = http._client.get(url, follow_redirects=True, timeout=6)
     except Exception:  # noqa: BLE001
         return "unreachable"
     return "ok" if r.status_code < 400 else f"dead:{r.status_code}"
@@ -1150,12 +1188,15 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
     reg = load_sources()
     _usage_load()
     today = n.today().isoformat()
+    # 링크 확인은 한꺼번에 — 하나씩 하면 느린 사이트 몇 곳 때문에 도구 호출이 시간 초과된다 (11-11 실제 실행에서 10건이 끊겼다)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        links = dict(zip([r["id"] for r in rows], pool.map(lambda r: _link_status(r.get("url")), rows), strict=True))
     out, counts = [], Counter()
     for r in rows:
         src, sid = r.get("source") or "", r.get("source_id") or ""
         entry = {"name": r["name"], "source": src, "last_checked": r.get("collected_at")}
         fields: dict = {"collected_at": today}
-        link = _link_status(r.get("url"))
+        link = links.get(r["id"])
         if link:
             entry["link"] = link
             fields.update({"link_status": link, "link_checked_at": today})
@@ -1165,7 +1206,10 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
         if not ad or not ad.has_detail:
             entry["result"] = "link_only"  # 원문 변경은 매일 수집이 본다
         elif not st or not st.get("normalized") or st.get("stage") != "published":
-            entry["result"] = "skipped"  # 이미 재가공 대기 중이거나 staging 에 없음
+            entry["result"] = (
+                "skipped"  # 이미 재가공 대기 중이거나 staging 에 없음 — 확인한 게 아니니 날짜를 올리지 않는다
+            )
+            fields.pop("collected_at")
         elif (left := http.remaining(src)) is not None and left <= DETAIL_RESERVE:
             entry["result"] = "limit"  # 오늘 호출 한도가 거의 찼다 — 확인일을 올리지 않고 내일 다시
             fields.pop("collected_at")
