@@ -1076,9 +1076,9 @@ def staging_pick(
     report, items = [], []
     for ad in adapters("all" if not names else ",".join(names)):
         recruit = PICK_RECRUIT + (["unknown"] if ad.name in PICK_RECRUIT_WITH_UNKNOWN else [])
-        rows = _pick_order(ad, store.staging_candidates(ad.name, PICK_STAGES, recruit))
-        picked, skipped, errors = [], 0, []
         wanted = [w.strip() for w in (name or "").split(",") if w.strip()]
+        rows = _pick_order(ad, store.staging_candidates(ad.name, PICK_STAGES, recruit, names=wanted))
+        picked, skipped, errors = [], 0, []
         skipped_thin: list[str] = []
         low_demand = 0
         for r in rows:

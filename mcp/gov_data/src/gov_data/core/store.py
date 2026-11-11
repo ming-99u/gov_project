@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 import httpx
@@ -263,8 +264,12 @@ def changes_insert(rows: list[dict]) -> None:
     _check(_c().post("/program_changes", headers={"Prefer": "return=minimal"}, json=rows))
 
 
-def staging_candidates(source: str, stages: list[str], recruit: list[str], limit: int = 3000) -> list[dict]:
-    """staging_pick 후보 — 아직 가공 안 한 단계의 행 (목록 원본·정규화 결과 포함)."""
+def staging_candidates(
+    source: str, stages: list[str], recruit: list[str], limit: int = 20000, names: list[str] | None = None
+) -> list[dict]:
+    """staging_pick 후보 — 아직 가공 안 한 단계의 행 (목록 원본·정규화 결과 포함).
+    PostgREST 는 한 번에 1000 행까지만 주므로 나눠 받는다 — 한 번만 받으면 정부24(1만 건)에서
+    조회수 높은 대표 사업이 임의로 빠진다. names 를 주면 이름에 그 말이 든 행만 서버에서 거른다."""
     params = {
         "select": "source,source_id,stage,recruit_status,item_date,normalized,raw",
         "source": f"eq.{source}",
@@ -273,9 +278,21 @@ def staging_candidates(source: str, stages: list[str], recruit: list[str], limit
         # 공개 중인 글의 원문이 바뀌어 재가공을 기다리는 건은 뺀다 — 그건 '기존 글 점검' 이 update_of 로 고친다.
         # 새 글로 다시 쓰면 붙여 둔 후기·팁이 사라진다 (docs/daily-routine.md)
         "prev_normalized": "is.null",
-        "limit": str(limit),
+        "order": "source_id",
     }
-    return _check(_c().get("/program_staging", params=params)).json()
+    if names:
+        cleaned = [re.sub(r'[(),*"]', "", n) for n in names]
+        params["or"] = "(" + ",".join(f"normalized->>name.ilike.*{n}*" for n in cleaned if n) + ")"
+    rows: list[dict] = []
+    while len(rows) < limit:
+        page = min(1000, limit - len(rows))
+        got = _check(
+            _c().get("/program_staging", params={**params, "limit": str(page), "offset": str(len(rows))})
+        ).json()
+        rows += got
+        if len(got) < page:
+            break
+    return rows
 
 
 def programs_insert(rows: list[dict]) -> None:
