@@ -10,6 +10,29 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | **③ 리필** | 필요할 때, 세션을 여러 번 | 새 글(채우기) 또는 올린 글(재가공) | 세션당 12건 |
 | 사람 | 월요일 10분 | — | 점검 현황 읽기, 확인 필요 처리, 표본 3건 읽기 |
 
+## 출처마다 다른 점 — 세 작업을 이 표에 맞춰 짰다 (2026-11-11 코드 대조)
+
+매일 수집은 "지난번 성공한 날 하루 전 이후" 의 것만 남기고, 남은 것의 원문 지문을 이미 가진 것과 비교한다.
+무엇을 '이후' 로 보는지(기준 날짜)와 목록을 어디까지 읽는지가 출처마다 다르다.
+
+| 출처 | 매일 읽는 양 | 기준 날짜 | 새 글 | 올린 글이 고쳐지면 | 전체 훑기 비용 |
+|---|---|---|---|---|---|
+| 정부24 | **전체 목록**(1,000건×약 11회) — 정렬이 안 돼 매번 다 읽는다 | 수정일(없으면 등록일) | 잡힘 | **잡힘** | 매일과 같다 |
+| 복지로 지자체 | 첫 쪽만 — 최종 수정일 내림차순이라 오래된 쪽에서 멈춘다 | 최종 수정일 | 잡힘 | **잡힘** (상세를 다시 받아 비교, 하루 300건 한도) | 수천 건 상세조회 — 며칠 |
+| 복지로 중앙부처 | 전체 목록(500건×1회) | **최초 등록일** | 잡힘 | **안 잡힘** | 매일과 같다 |
+| K-Startup | 첫 쪽만 (모집 중만, 200건씩) | **접수 시작일** | 잡힘 | **안 잡힘** (기간 연장·정정) | 모집 중 공고 1~2회 |
+| 온통청년 | 첫 쪽만 — 등록일 내림차순 | **최초 등록일** | 잡힘 | **안 잡힘** | 500건×8회 (약 3,900건) |
+
+그래서:
+
+- **매일 수집(①)** 은 새 글은 다섯 출처 모두 잡는다. 고쳐진 글은 정부24·복지로 지자체만 잡는다.
+- **나머지 셋의 변경**은 ② 가 맡는다 — 월요일에 전체 기간으로 한 번 더 수집(지문 비교)하고, 복지로는 `verify_next` 가 날마다 10건씩 본문을 다시 받는다.
+  전체 훑기는 정부24 11회 + 중앙부처 1회 + K-Startup 1~2회 + 온통청년 8회 = **20회 남짓**이라 부담이 없다.
+- **모집 상태가 바뀌는 경우** (코드로 막음, 11-11):
+  - 접수 예정 → 접수 시작: 걸러 둔 '접수 예정' 건을 수집 때마다 날짜로 다시 봐서 시작일이 되면 대기열로 되돌린다.
+  - 올린 글의 출처가 모집 종료로 바뀜: 종료일을 채워 다음 마감 정리가 내린다 (종료일 없이 조기 마감된 글이 남던 구멍).
+- **처음 걸 때**: 정부24·K-Startup·온통청년은 '마지막 성공일' 이 비어 있어 첫 실행이 어제 이후만 본다. 예약 전에 리필 R1 의 전체 기간 수집을 한 번 돌려 둔다.
+
 ## 지키려는 것
 
 1. **이미 올린 글이 틀려지지 않게** — 틀린 글 하나가 새 글 열 개보다 손해가 크다. 그래서 점검을 수집과 같은 급의 매일 작업으로 둔다.
@@ -63,7 +86,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 | | 무엇이 틀려지나 | 주기 | 방법 | 도구 |
 |---|---|---|---|---|
-| A | 원문이 바뀜 (금액·대상·기간, "예산 소진") | 글마다 30일, 기간제 14일 | 원문을 다시 받아 비교 → 다르면 `update_of` 로 대기열에 | `verify_next` (복지로). 정부24·K-Startup·온통청년은 ①의 수집이 매일 감지 |
+| A | 원문이 바뀜 (금액·대상·기간, "예산 소진") | 글마다 30일, 기간제 14일 | 원문을 다시 받아 비교 → 다르면 `update_of` 로 대기열에 | 정부24·복지로 지자체: ①의 수집이 매일. 복지로: `verify_next` 로 본문 재확인. 중앙부처·K-Startup·온통청년: 월요일 전체 수집 |
 | B | 마감일이 지남 | 매일 | ①에서 | `cleanup_expired` |
 | C | 후기가 낡음·새 후기 | 글마다 2주~1달 | 후기만 다시 검색 | `guide_next(refresh=True)` |
 | D | 신청·원문 링크가 죽음 | 월 1회 | 링크 응답 확인 | `verify_next` 에 포함 |
@@ -84,7 +107,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 **월요일에만 추가**
 
-- `collect(source="bokjiro_national", since="2020-01-01")` — 이 출처는 증분 기준이 최초 등록일이라 고쳐진 글이 매일 수집에 안 잡힌다.
+- `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` — 전체 기간 수집. 중앙부처·K-Startup·온통청년은 기준 날짜가 등록일·접수 시작일이라 고쳐진 글이 매일 수집에 안 잡힌다(위 표). 정부24 는 수정일을 안 올리고 고친 경우의 안전망.
 - 보고에 **점검 현황**: 원문 확인 30일 넘긴 글 N건 · 후기 확인 안 한 글 N건 · 죽은 링크 N건 · 옛 규칙 글 N건 · 이름이 겹치는 글 · 본문이 짧은 글. 숫자가 두 주 연속 안 줄면 하루 분량을 올린다.
 - **사람이 볼 것** 목록: '곧 바뀌는 점' 시행일이 지났는데 원문이 그대로인 글, `refine_notes` 에 확인 필요가 적힌 글, 무작위 3건.
 
@@ -99,7 +122,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 3. publish()
 4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, reviews·tips(규칙 12항)·reviews_checked 만 고쳐 guide_save (받은 guide 의 다른 칸은 그대로 다시 보낸다)
 5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
-6. 오늘이 월요일이면: collect(source="bokjiro_national", since="2020-01-01") 을 실행하고, audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
+6. 오늘이 월요일이면: collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01") 을 실행하고(공개 글의 변경이 잡히면 1번처럼 고쳐 publish), audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
 7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), 사람이 확인할 것
 
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다. 인증키 값은 보고에 쓰지 않는다.
@@ -151,11 +174,13 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 | 출처 | 호출 | 비고 |
 |---|---|---|
-| 정부24 | `collect(source="gov24", recruit="open")` 뒤 `staging_requeue(source="gov24", recruit="open", limit=…)` | 걸러 둔 상시·기간 불명 건을 대기열로 되돌린다 |
-| 복지로 중앙부처 | `collect(source="bokjiro_national", since="2020-01-01")` | 전부 상시 |
-| 복지로 지자체 | `collect(source="bokjiro_local", since="2020-01-01", max_details=300)` 을 `pending_detail` 이 0 이 될 때까지 하루 한 번씩 | 상세조회 하루 한도 300건 |
-| K-Startup | `collect(source="kstartup")` | 모집 중만 온다 |
-| 온통청년 | `collect(source="youth", since="2024-01-01")` | 첫 수집 |
+| 정부24 | `collect(source="gov24", since="2015-01-01")` 뒤 `staging_requeue(source="gov24", recruit="open", limit=…)` | `since` 없이 부르면 어제 이후 수정분만 온다. 걸러 둔 상시·기간 불명 건은 requeue 로 되돌린다 |
+| 복지로 중앙부처 | `collect(source="bokjiro_national", since="2015-01-01")` | 전부 상시. 상세조회 약 460건 — 이틀 |
+| 복지로 지자체 | `collect(source="bokjiro_local", since="2015-01-01", max_details=300)` 을 `pending_detail` 이 0 이 될 때까지 하루 한 번씩 | 상세조회 하루 한도 300건 — 전체는 2주 안팎. 그동안 다른 출처부터 가공한다 |
+| K-Startup | `collect(source="kstartup", since="2015-01-01")` | `since` 없이 부르면 **어제 이후 접수 시작한 공고만** 온다 |
+| 온통청년 | `collect(source="youth", since="2015-01-01")` | 등록일 기준이라 `2024-01-01` 로 자르면 그 전에 등록된 상시 정책이 빠진다. 500건×8회 |
+
+`since` 를 주고 `until` 을 비우면 '마지막 성공일' 도 갱신된다 — 이 수집을 한 번 돌려야 매일 수집이 제 기준으로 돈다.
 
 **R2. 순서** — `staging_pick(per_source=10, source=…)` 가 출처 안의 순서를 잡는다.
 
@@ -220,7 +245,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
 | `staging_next` | 갱신 건에 `update_of.reason`(source / rules) |
 
-한계 — 아직 실제 출처 API 로 돌려 보지 않았다(단위 테스트만). 복지로 지자체는 목록 단계 값이 바뀐 경우 `verify_next` 가 못 잡을 수 있다(상세 응답에 있는 칸만 비교한다).
+한계 — 아직 실제 출처 API 로 돌려 보지 않았다(단위 테스트만). `verify_next` 는 상세 응답에 있는 칸만 비교한다.
 프리뷰 DB 에는 `pipeline/sql/migrations/018_program_audit.sql` 을 따로 적용해야 한다.
 
 # 걸기 전에 한 번 할 일
@@ -228,4 +253,4 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - Claude Desktop 재시작 — MCP 코드 변경(`update_of`, `guide_next(refresh)`, `guide.tips`, `staging_pick` 의 갱신 건 제외) 반영
 - `skills/gov-daily.zip` 을 Claude Desktop 스킬에 다시 올리기 (안 올려도 위 프롬프트만으로 돈다)
 - ①·② 를 각각 한 번 직접 돌려 보고 보고 내용을 확인한 뒤 예약. ② 는 처음에 `verify_next(limit=3, dry_run=True)` 로 결과 모양부터 본다
-- 온통청년 첫 수집: `collect(source="youth", since="2024-01-01")`
+- **전체 기간 수집을 한 번**: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01", dry_run=True)` 로 건수를 보고 `dry_run` 을 빼고 실행 (정부24·K-Startup·온통청년의 '마지막 성공일' 이 비어 있다)

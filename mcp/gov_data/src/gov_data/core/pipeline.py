@@ -381,6 +381,34 @@ def _staging_row(
     }
 
 
+def _close_published(source: str, source_id: str, end: date | None) -> bool:
+    """공개 중인 글인데 출처가 모집 종료라고 한다 → programs.application_end 를 지난 날짜로 채운다.
+    (마감 정리는 종료일만 본다. 종료일 없이 조기 마감된 글이 계속 떠 있던 구멍)"""
+    row = store.programs_existing(source, [source_id]).get(source_id)
+    if not row:
+        return False
+    yesterday = n.today() - timedelta(days=1)
+    store.programs_update(row["id"], {"application_end": (end if end and end < n.today() else yesterday).isoformat()})
+    return True
+
+
+def _reopen_upcoming(source: str) -> int:
+    """'접수 예정' 이라 걸러 둔 건 중 접수 시작일이 된 것을 가공 대기로 되돌린다.
+    증분 수집은 원문이 안 바뀐 건을 다시 보지 않아서, 그냥 두면 접수가 시작돼도 영영 걸러진 채다."""
+    today, count = n.today(), 0
+    rows = store.staging_select("filtered", source, limit=1000, recruit=["upcoming"], select="source_id,normalized")
+    for r in rows:
+        norm = r.get("normalized") or {}
+        start, end = n.ymd(norm.get("application_start")), n.ymd(norm.get("application_end"))
+        if start and start <= today and (not end or end >= today):
+            norm = {**norm, "recruit_status": "open"}
+            store.staging_patch(
+                source, r["source_id"], {"normalized": norm, "recruit_status": "open", "stage": "normalized"}
+            )
+            count += 1
+    return count
+
+
 def _program_from_norm(norm: dict) -> NormalizedProgram:
     """staging.normalized(JSON) → NormalizedProgram. 날짜 칸은 date 로 되돌린다."""
     return NormalizedProgram(
@@ -502,6 +530,9 @@ def collect(
                     res["resumed_detail"] += 1
                     res[f"→{stage}"] += 1
 
+            if not dry_run and "open" in allowed:
+                res["reopened_upcoming"] += _reopen_upcoming(ad.name)
+
             # 1) 목록 수집 + 기간 필터
             items = []
             for item in ad.iter_items(recruit, eff_since, max_pages):
@@ -529,6 +560,8 @@ def collect(
                     res["filtered_recruit"] += 1
                     if not dry_run:
                         rows.append(_staging_row(p, item, h, "filtered", d))
+                        if old and old.get("stage") == "published" and p.recruit_status == "closed":
+                            res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                     continue
                 if p.needs_detail:
                     if dry_run:
@@ -546,6 +579,8 @@ def collect(
                         res["filtered_recruit"] += 1
                         if not dry_run:
                             rows.append(_staging_row(p, item, h, "filtered", d, raw_detail))
+                            if old and old.get("stage") == "published" and p.recruit_status == "closed":
+                                res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                         continue
                 if old and old.get("stage") == "published" and old.get("normalized"):
                     # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
@@ -646,8 +681,9 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
         if r.get("prev_normalized"):
             changes = diff_normalized(r["prev_normalized"], r["normalized"])
             item["update_of"] = {
-                # rules: 원문은 그대로, 가공 규칙이 바뀌어 다시 쓰는 건 (requeue_published)
-                "reason": "source" if changes else "rules",
+                # rules: 원문은 그대로, 가공 규칙이 바뀌어 다시 쓰는 건 (requeue_published 가 표시를 남긴다).
+                # source 인데 changes 가 비었으면 추적하는 칸(대상·금액·기간·신청) 밖(연락처·서류 등)이 바뀐 것
+                "reason": "rules" if r["prev_normalized"].get("_requeue") == "rules" else "source",
                 "changes": changes,
                 "previous_refined": r.get("refined"),
             }
@@ -1109,8 +1145,8 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
                     fields.pop("collected_at")  # 확인 못 했으니 날짜를 올리지 않는다
                 elif p.recruit_status == "closed":
                     entry["result"] = "closed"
-                    if new.get("application_end"):
-                        fields["application_end"] = new["application_end"]
+                    if not dry_run:
+                        _close_published(src, sid, p.application_end)
                 elif changes:
                     entry["result"] = "changed"
                     entry["changes"] = [c.get("field") for c in changes]
@@ -1195,6 +1231,8 @@ def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
         picked.append({"name": r["name"], "rules_version": r.get("rules_version")})
         if not dry_run:
             store.staging_patch(
-                r["source"], r["source_id"], {"stage": "normalized", "prev_normalized": st["normalized"]}
+                r["source"],
+                r["source_id"],
+                {"stage": "normalized", "prev_normalized": {**st["normalized"], "_requeue": "rules"}},
             )
     return {"dry_run": dry_run, "current": version, "requeued": len(picked), "items": picked}

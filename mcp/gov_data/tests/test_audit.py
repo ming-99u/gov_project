@@ -108,3 +108,24 @@ def test_verify_missing_source_touches_nothing_but_the_link(monkeypatch):
     out, patched = _run(monkeypatch, {})
     assert out["items"][0]["result"] == "source_missing"
     assert "staging" not in patched and "collected_at" not in patched["program"]
+
+
+def test_upcoming_item_reopens_when_its_start_date_arrives(monkeypatch):
+    today = pipeline.n.today()
+    rows = [
+        {"source_id": "a", "normalized": {"application_start": today.isoformat(), "application_end": None}},
+        {"source_id": "b", "normalized": {"application_start": "2999-01-01"}},  # 아직 멀었다
+    ]
+    patched = {}
+    monkeypatch.setattr(store, "staging_select", lambda *a, **k: rows)
+    monkeypatch.setattr(store, "staging_patch", lambda s, i, f: patched.update({i: f}))
+    assert pipeline._reopen_upcoming("fake") == 1
+    assert patched["a"]["stage"] == "normalized" and "b" not in patched
+
+
+def test_closed_published_gets_a_past_end_date(monkeypatch):
+    saved = {}
+    monkeypatch.setattr(store, "programs_existing", lambda s, ids: {"1": {"id": "p1"}})
+    monkeypatch.setattr(store, "programs_update", lambda pid, f: saved.update(f))
+    assert pipeline._close_published("fake", "1", None)  # 종료일이 없어도 어제로 채워 마감 정리가 내리게
+    assert saved["application_end"] < pipeline.n.today().isoformat()

@@ -19,7 +19,9 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 | "마감된 것도 전부" | `recruit="all"` |
 | "복지로 지자체만", "K-Startup이랑 정부24" | `source="bokjiro_local"`, `source="kstartup,gov24"` |
 
-출처명: `bokjiro_local`(지자체복지) · `bokjiro_national`(중앙부처복지) · `gov24`(정부24) · `kstartup`(K-Startup) · `youth`(온통청년 청년정책 — 처음 넣을 때는 `since="2024-01-01"`처럼 기간 지정, 이후 매일 증분)
+출처명: `bokjiro_local`(지자체복지) · `bokjiro_national`(중앙부처복지) · `gov24`(정부24) · `kstartup`(K-Startup) · `youth`(온통청년 청년정책)
+
+`since` 없이 부르면 출처별 기준 날짜(정부24 수정일 · 복지로 지자체 최종 수정일 · 중앙부처 최초 등록일 · K-Startup 접수 시작일 · 온통청년 최초 등록일)가 **어제 이후**인 것만 온다. 처음 채울 때·전체를 다시 볼 때는 `since="2015-01-01"`.
 
 ## 예약 작업 — 셋으로 나뉜다 (사람 확인 없이 끝까지)
 
@@ -41,7 +43,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 3. `publish()`
 4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `reviews`·`tips`·`reviews_checked` 만 고쳐 `guide_save`
 5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save`
-6. 월요일: `collect(source="bokjiro_national", since="2020-01-01")`, `audit_status()` 를 점검 현황으로 보고에
+6. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에
 7. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄
 
 ### ③ 리필 (세션을 여러 번) — 기준일·목표 건수
