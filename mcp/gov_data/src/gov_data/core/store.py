@@ -62,7 +62,7 @@ def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
             _c().get(
                 "/program_staging",
                 params={
-                    "select": "source_id,normalized",
+                    "select": "source_id,normalized,raw_detail",
                     "source": f"eq.{source}",
                     "source_id": _in(published[i : i + 150]),
                 },
@@ -70,6 +70,7 @@ def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
         )
         for row in r.json():
             out[row["source_id"]]["normalized"] = row.get("normalized")
+            out[row["source_id"]]["raw_detail"] = row.get("raw_detail")
     return out
 
 

@@ -7,7 +7,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from . import http, store
+from . import http, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
@@ -598,6 +598,10 @@ def collect(
                     continue
                 p = ad.to_normalized(item)
                 raw_detail = None
+                if old and old.get("raw_detail") and not ad.has_detail:
+                    # 수집 때 상세를 부르지 않는 출처(정부24)인데 예전에 상세로 보강해 둔 건 — 보관한 상세를 다시 합쳐 같은 모양으로 비교한다
+                    raw_detail = old["raw_detail"]
+                    p = ad.merge_detail(p, raw_detail)
                 # 목록 단계에서 모집상태가 확정된 출처는 바로 거른다
                 if not p.needs_detail and p.recruit_status not in allowed:
                     res["filtered_recruit"] += 1
@@ -1010,7 +1014,8 @@ def guide_save(items: list[dict]) -> dict:
 PICK_STAGES = ["normalized", "filtered", "pending_detail"]
 PICK_RECRUIT = ["open", "always"]
 # 기간 불명(unknown)은 상세조회가 모집 상태를 판정해 주는 출처에서만 후보로 (복지로 지자체는 상세의 시행기간으로 판정)
-PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local"}
+# 정부24 의 대표 제도(근로·자녀장려금, 구직급여, 육아휴직급여, 청년월세…)는 본문에 날짜가 없어 기간 불명으로 잡힌다 — 빼면 가장 많이 찾는 글을 못 고른다
+PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local", "gov24"}
 
 
 def _pick_order(ad: SourceAdapter | None, rows: list[dict]) -> list[dict]:
@@ -1035,8 +1040,32 @@ def _pick_order(ad: SourceAdapter | None, rows: list[dict]) -> list[dict]:
     return ordered
 
 
-def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool = False) -> dict:
+# 칸마다 '알려 줄 것이 없다' 로 보는 길이 — 대상은 한 문장, 신청은 "방문신청" 류, 지원 내용은 금액 한 마디보다 짧을 때 (규칙 8항)
+THIN_CHARS_BY_FIELD = {"target": 40, "benefit": 15, "apply": 30}
+
+
+def thin_fields(norm: dict) -> list[str]:
+    """원문에서 내용이 거의 없는 칸 — 대상(선정기준 포함)·지원 내용·신청 방법. 둘 이상이면 글로 올릴 만하지 않다."""
+    parts = {
+        "target": f"{norm.get('target_raw') or ''} {norm.get('criteria_raw') or ''}",
+        "benefit": norm.get("benefit_raw") or "",
+        "apply": norm.get("apply_raw") or "",
+    }
+    return [k for k, v in parts.items() if len(re.sub(r"\s+", " ", v).strip()) < THIN_CHARS_BY_FIELD[k]]
+
+
+def staging_pick(
+    per_source: int = 5,
+    source: str | None = None,
+    dry_run: bool = False,
+    name: str | None = None,
+    min_views: int = 0,
+    skip_thin: bool = True,
+) -> dict:
     """출처마다 per_source 건을 골라 2차 가공 대상으로 만든다.
+    선별 — skip_thin: 원문이 얇은 건(대상·지원 내용·신청 방법 중 둘 이상이 한 문장 이하)은 고르지 않는다.
+    min_views: 정부24 조회수가 이보다 적으면 고르지 않는다. name: 이름에 이 말이 든 건만(쉼표로 여러 개).
+    고른 건마다 demand(정부24 조회수 + 네이버 블로그 글 수)를 붙인다 — 검색 수요를 보고 올릴지 정한다.
     - 모집중·상시만 (기간 불명은 상세조회 뒤 다시 판정)
     - 고른 건은 상세를 조회해 원문을 보강하고(raw_detail 보관), stage 를 normalized 로 바꾼다
     - 돌려주는 items 는 staging_next 와 같은 모양 → 바로 규칙대로 가공해 staging_save_refined 로 저장
@@ -1049,14 +1078,27 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
         recruit = PICK_RECRUIT + (["unknown"] if ad.name in PICK_RECRUIT_WITH_UNKNOWN else [])
         rows = _pick_order(ad, store.staging_candidates(ad.name, PICK_STAGES, recruit))
         picked, skipped, errors = [], 0, []
+        wanted = [w.strip() for w in (name or "").split(",") if w.strip()]
+        skipped_thin: list[str] = []
+        low_demand = 0
         for r in rows:
             if len(picked) >= per_source:
                 break
             norm = r.get("normalized") or {}
+            if wanted and not any(w in (norm.get("name") or "") for w in wanted):
+                continue
             label = {"source_id": r["source_id"], "name": norm.get("name"), "stage": r["stage"]}
             views = ad.views(r.get("raw") or {})
             if views is not None:  # 조회수를 주는 출처(정부24)만 — 고른 이유를 보여 준다
                 label["views"] = views
+                if views < min_views:
+                    low_demand += 1
+                    continue
+            # 목록에 본문이 다 있는 출처는 여기서 바로 거른다 (상세조회가 필요한 출처는 조회 뒤에)
+            if skip_thin and not ad.has_detail and len(thin_fields(norm)) >= 2:
+                if len(skipped_thin) < 10:
+                    skipped_thin.append(norm.get("name") or r["source_id"])
+                continue
             if dry_run:
                 if r.get("recruit_status") != "unknown" or not ad.supports_detail():
                     picked.append(label)
@@ -1068,6 +1110,12 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                     p, raw_detail = _with_detail(ad, p)
                 except Exception as e:  # noqa: BLE001 — 상세가 실패해도 목록 원문으로 진행
                     errors.append({"source_id": r["source_id"], "error": str(e)[:200]})
+            if skip_thin and ad.has_detail and len(thin_fields(p.to_json())) >= 2:
+                # 상세를 받아 봐도 얇다 — 원문은 저장해 두되(다시 조회하지 않게) 고르지 않는다
+                store.staging_patch(ad.name, p.source_id, {"normalized": p.to_json(), "raw_detail": raw_detail})
+                if len(skipped_thin) < 10:
+                    skipped_thin.append(p.name)
+                continue
             if p.recruit_status not in ("open", "always"):
                 # 상세조회 뒤에도 모집중·상시가 아니면 고르지 않는다.
                 # 마감·예정이 확인된 건만 filtered 로, 여전히 불명이면 원래 단계 그대로 둬 다음 수집·가공에서 다시 볼 수 있게 한다.
@@ -1087,14 +1135,18 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                     "recruit_status": p.recruit_status,
                 },
             )
-            picked.append({**label, "detail": bool(raw_detail)})
-            items.append(_item_for_refine(p.to_json()))
+            # 검색 수요 — 정부24 조회수 + 네이버 블로그에 사업명으로 걸리는 글 수 (정확한 검색량은 아니고 가늠용)
+            demand = {"views": views, "blog_posts": reviews.blog_total(f'"{p.name}"')}
+            picked.append({**label, "detail": bool(raw_detail), "demand": demand})
+            items.append({**_item_for_refine(p.to_json()), "demand": demand})
         report.append(
             {
                 "source": ad.name,
                 "candidates": len(rows),
                 "picked": picked,
                 "skipped_after_detail": skipped,
+                "skipped_thin": skipped_thin,
+                "skipped_low_views": low_demand,
                 "errors": errors,
             }
         )

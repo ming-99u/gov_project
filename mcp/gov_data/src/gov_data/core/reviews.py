@@ -101,6 +101,22 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
     ]
 
 
+def blog_total(query: str, client: httpx.Client | None = None) -> int | None:
+    """네이버 블로그에 이 검색어로 걸리는 글 수 — 검색 수요를 가늠하는 값 (정확한 검색량은 아니다).
+    키가 없거나 실패하면 None (수요를 모른다는 뜻이지 0 이 아니다)."""
+    try:
+        cid, secret = _credentials()
+        c = client or httpx.Client(timeout=10)
+        r = c.get(
+            BLOG_API,
+            params={"query": query, "display": 1, "format": "json"},
+            headers={AUTH_ID_HEADER: cid, AUTH_SECRET_HEADER: secret},
+        )
+        return int(r.json().get("total")) if r.status_code == 200 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 # ── 주소 ──────────────────────────────────────────────────────
 
 

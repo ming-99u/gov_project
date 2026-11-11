@@ -126,11 +126,14 @@ def test_reviews():
     assert any("reviews[1].url" in e for e in errs) and any("reviews[2].date" in e for e in errs)
 
 
-def test_pick_recruit_unknown_only_for_bokjiro_local():
+def test_pick_recruit_unknown_only_where_it_makes_sense():
     from gov_data.core.pipeline import PICK_RECRUIT, PICK_RECRUIT_WITH_UNKNOWN
 
     assert "unknown" not in PICK_RECRUIT
-    assert PICK_RECRUIT_WITH_UNKNOWN == {"bokjiro_local"}
+    # 지자체 복지로: 상세조회가 모집 상태를 판정해 준다.
+    # 정부24: 대표 제도(근로·자녀장려금, 구직급여, 육아휴직급여…)가 본문에 날짜가 없어 기간 불명으로 잡힌다 —
+    # 빼면 가장 많이 찾는 글을 못 고른다 (2026-11-11)
+    assert PICK_RECRUIT_WITH_UNKNOWN == {"bokjiro_local", "gov24"}
 
 
 def test_angle_bracket_in_text_is_allowed_but_tags_are_not():

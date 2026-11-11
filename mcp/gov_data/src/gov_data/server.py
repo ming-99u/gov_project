@@ -105,13 +105,23 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
 
 @tool
 def staging_pick(
-    per_source: int = 5, source: str | None = None, dry_run: bool = False, include_rules: bool = True
+    per_source: int = 5,
+    source: str | None = None,
+    dry_run: bool = False,
+    include_rules: bool = True,
+    name: str | None = None,
+    min_views: int = 0,
+    skip_thin: bool = True,
 ) -> dict:
-    """품질 시험·개발용: 출처마다 per_source 건(기본 5, 최대 10)을 골라 상세로 원문을 보강하고 2차 가공 대상으로 만든다.
-    고르는 기준 — 정부24: 모집중·상시 중 조회수 순 / 복지로: 최근 수정 순(지자체는 다른 시도 먼저) /
-    K-Startup: 마감이 넉넉한 순 / 온통청년: 최근 순. 결과 items 를 rules 대로 가공해 staging_save_refined 로 저장.
+    """새 글 후보 고르기 — 출처마다 per_source 건(기본 5, 최대 10)을 골라 상세로 원문을 보강하고 2차 가공 대상으로 만든다.
+    고르는 순서 — 정부24: 모집중·상시 중 조회수 순 / 복지로: 최근 수정 순(지자체는 다른 시도 먼저) /
+    K-Startup: 마감이 넉넉한 순 / 온통청년: 최근 순.
+    **선별** — skip_thin(기본 켬): 원문이 얇은 건(대상·지원 내용·신청 방법 중 둘 이상이 한 문장 이하)은 고르지 않고 skipped_thin 에 적는다.
+    min_views: 정부24 조회수가 이보다 적은 건은 건너뛴다. name: 이름에 이 말이 든 건만 (쉼표로 여러 개 — 대표 제도를 지정해 고를 때).
+    고른 건마다 demand {views(정부24 조회수), blog_posts(네이버 블로그에 사업명으로 걸리는 글 수)} 가 붙는다 —
+    규칙 8항의 수요 기준에 못 미치면 가공하지 않는다.
     dry_run=True 면 API 호출·저장 없이 고를 후보만 보여 준다. source 로 출처를 좁힐 수 있다(쉼표로 여러 개)."""
-    result = pipeline.staging_pick(per_source, source, dry_run)
+    result = pipeline.staging_pick(per_source, source, dry_run, name, min_views, skip_thin)
     if not dry_run:
         rules = r.load_rules()
         result["rules"] = rules if include_rules else {k: v for k, v in rules.items() if k != "text"}

@@ -32,7 +32,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 1. `list_sources()` · `staging_status()`
 2. `cleanup_expired(dry_run=False)`
 3. `collect()` — 증분, `recruit="open"`
-4. `staging_pick(per_source=2)` → 얇은 원문(8항)·마감 7일 안·조기 마감은 빼고 **최대 8건** 가공. 건마다 `reviews_search` → `reviews`·`tips`(12항)·`reviews_checked`
+4. `staging_pick(per_source=3, min_views=10000)` → 얇은 원문은 도구가 거른다(`skipped_thin`). 후보의 `demand` 가 **8항 수요 기준(정부24 조회수 1만 이상 또는 블로그 글 500건 이상)** 에 못 미치는 건, 마감 7일 안, 조기 마감은 빼고 **최대 8건** 가공. 건마다 `reviews_search` → `reviews`·`tips`(12항)·`reviews_checked`
 5. `publish()`
 6. 보고 — 수집이 알린 `changed_published` 는 고치지 않고 건수만 적는다 (점검이 처리)
 
@@ -48,7 +48,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 
 ### ③ 리필 (세션을 여러 번) — 기준일·목표 건수
 
-`staging_status` 로 목표에 닿았는지 본 뒤, `staging_pick(per_source=10, source=…)` 을 `bokjiro_national` → `gov24` → `kstartup,youth` → `bokjiro_local` 순으로 받아 **세션당 최대 12건**. 빼는 기준은 ① 과 같고, 이미 공개된 글과 같은 사업도 뺀다.
+`staging_status` 로 목표에 닿았는지 본 뒤, `staging_pick(per_source=10, source=…, min_views=10000)` 을 `gov24`(조회수 순 — 대표 제도) → `bokjiro_national` → `kstartup,youth` → `bokjiro_local` 순으로 받아 **세션당 최대 12건**. 빼는 기준은 ① 과 같고(수요 미달·얇은 원문·마감 임박), 이미 공개된 글과 같은 사업도 뺀다. 특정 제도를 지정해 고르려면 `name="부모급여,아동수당"`.
 
 **재가공**(규칙을 크게 바꿨을 때·매년 1월): `requeue_published(limit=10, dry_run=False)` → `staging_next` 의 `update_of.reason="rules"` 건을 지금 규칙으로 다시 쓰되 `guide.reviews`·`tips`·`reviews_checked` 는 이어 쓴다.
 

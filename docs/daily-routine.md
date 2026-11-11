@@ -78,7 +78,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 1 | 상태 확인 | `list_sources()` · `staging_status()` | |
 | 2 | 마감 정리 | `cleanup_expired(dry_run=False)` | |
 | 3 | 증분 수집 | `collect()` — `recruit="open"` | |
-| 4 | 새 글 가공 | `staging_pick(per_source=2)` → 얇은 원문(8항)·마감 7일 안·조기 마감은 빼고 가공. 건마다 `reviews_search` → `reviews`·`tips`(12항)·`reviews_checked` | 8건 |
+| 4 | 새 글 가공 | `staging_pick(per_source=3, min_views=10000)` → 도구가 얇은 원문을 거르고 후보마다 수요(`demand`)를 붙인다. **수요 기준(8항: 정부24 조회수 1만 이상 또는 블로그 글 500건 이상)에 못 미치는 건, 마감 7일 안, 조기 마감은 빼고** 가공. 건마다 `reviews_search` → `reviews`·`tips`(12항)·`reviews_checked` | 8건 |
 | 5 | 공개 | `publish()` | |
 | 6 | 보고 | 신규 N건(분야·시도), 뺀 건과 이유, 수집에서 발견된 원문 변경 건수(→ 점검이 처리), 대기 건수, 오류 | |
 
@@ -91,9 +91,9 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 1. list_sources, staging_status 로 상태 확인 (list_sources 의 remaining_today 가 0 인 출처는 오늘 건너뛴다)
 2. cleanup_expired(dry_run=False)
 3. collect() 증분 수집 (recruit="open")
-4. staging_pick(per_source=2) 로 새 글 후보를 받아, 원문이 얇거나(규칙 8항) 마감이 7일 안 남았거나 조기 마감·예산 소진인 건은 빼고 최대 8건 가공. 분야가 적은 것과 전국 단위 제도를 먼저. 건마다 reviews_search 로 후기를 찾아 reviews·tips(규칙 12항)·reviews_checked 를 채워 staging_save_refined
+4. staging_pick(per_source=3, min_views=10000) 로 새 글 후보를 받는다(얇은 원문은 도구가 skipped_thin 으로 거른다). 후보마다 붙은 demand 를 보고 규칙 8항의 수요 기준(정부24 조회수 1만 이상 또는 블로그 글 500건 이상)에 못 미치는 건, 마감이 7일 안 남은 건, 조기 마감·예산 소진인 건은 빼고 최대 8건 가공. 분야가 적은 것과 전국 단위 제도를 먼저. 건마다 reviews_search 로 후기를 찾아 reviews·tips(규칙 12항)·reviews_checked 를 채워 staging_save_refined
 5. publish()
-6. 보고: 신규 N건(분야·시도), 뺀 건과 이유, collect 가 알린 changed_published 건수, 남은 대기 건수, 출처별 API 호출 수와 남은 한도(used_today / daily_limit), 출처별 오류. "한도 보호" 오류는 고장이 아니라 내일 이어진다는 뜻이다
+6. 보고: 신규 N건(분야·시도, 건마다 조회수·블로그 글 수), 뺀 건과 이유(얇음 / 수요 미달 수치 / 마감 임박), collect 가 알린 changed_published 건수, 남은 대기 건수, 출처별 API 호출 수와 남은 한도(used_today / daily_limit), 출처별 오류. "한도 보호" 오류는 고장이 아니라 내일 이어진다는 뜻이다
 
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다. 한 출처가 실패해도 나머지는 계속한다. 인증키 값은 보고에 쓰지 않는다.
 ```
@@ -204,11 +204,11 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 **R2. 순서** — `staging_pick(per_source=10, source=…)` 가 출처 안의 순서를 잡는다.
 
-1. 전국 단위 상시 제도 (복지로 중앙부처, 정부24 중 전국)
-2. 정부24 조회수 상위, 마감이 14일 넘게 남은 기간제 공고
+1. **정부24 조회수 상위** — 대표 제도가 여기 있다(국민내일배움카드 515만, 근로·자녀장려금 243만, 국민취업지원제도 130만…). 상세조회 한도 걱정도 없다
+2. 복지로 중앙부처(전국 상시), 마감이 14일 넘게 남은 기간제 공고
 3. 지자체 — 시도가 고르게, 분야가 적은 것 먼저
 
-올리지 않는 것: 마감 7일 안 · 얇은 원문(8항) · 조기 마감·예산 소진 · 다른 출처에 같은 사업이 있는 것(원문이 두꺼운 쪽 하나만).
+올리지 않는 것: **수요 미달(8항 — 정부24 조회수 1만 미만이고 블로그 글 500건 미만)** · 얇은 원문(도구가 거른다) · 마감 7일 안 · 조기 마감·예산 소진 · 다른 출처에 같은 사업이 있는 것(원문이 두꺼운 쪽 하나만).
 
 **R3. 세션 반복** — 아래 프롬프트를 목표까지. 리필 기간에는 하루 3~4번 예약(9·18·21시처럼 ①·② 와 겹치지 않게). 하루 40건쯤, 300건이면 1주일쯤.
 
@@ -218,8 +218,8 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 복지알리미 "리필(채우기)" 세션. 기준일은 YYYY-MM-DD, 목표는 공개 글 N건이야. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 고치지 않는다.
 
 1. staging_status 로 현재 공개·대기 건수 확인. 공개 글이 목표에 닿았으면 가공 없이 보고만 하고 끝낸다
-2. 순위대로 후보를 받는다: staging_pick(per_source=10, source="bokjiro_national") → 남은 후보가 없으면 source="gov24" → "kstartup,youth" → "bokjiro_local"
-3. 후보 중 다음은 뺀다: 마감이 7일 안 남은 것, 원문이 얇은 것(규칙 8항), 조기 마감·예산 소진, 이미 공개된 글과 같은 사업
+2. 순위대로 후보를 받는다: staging_pick(per_source=10, source="gov24", min_views=10000) → 남은 후보가 없으면 source="bokjiro_national" → "kstartup,youth" → "bokjiro_local" (얇은 원문은 도구가 거른다)
+3. 후보 중 다음은 뺀다: 규칙 8항의 수요 기준(정부24 조회수 1만 이상 또는 블로그 글 500건 이상)에 못 미치는 것, 마감이 7일 안 남은 것, 조기 마감·예산 소진, 이미 공개된 글과 같은 사업
 4. 남은 것 중 최대 12건을 규칙대로 가공. 건마다 reviews_search 로 후기를 찾아 reviews·tips·reviews_checked 를 채워 staging_save_refined
 5. publish()
 6. 보고: 이번 세션 공개 N건(분야·시도), 뺀 건과 이유, 공개 누계/목표, 남은 대기 건수, 사람이 확인할 것
