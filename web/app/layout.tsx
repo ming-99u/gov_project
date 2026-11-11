@@ -11,6 +11,7 @@ import NotOfficialNotice from "@/components/NotOfficialNotice";
 import Analytics from "@/components/Analytics";
 import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
+import { getProgramStats } from "@/lib/stats";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -66,12 +67,18 @@ const SITE_JSON_LD = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
+  // 바닥글 지역 링크 — 글이 있는 시도만 (글 많은 순, 최대 8곳). 예전엔 고정 8곳이라 경기·부산·광주처럼 0건인 빈 페이지로 보냈다.
+  // 통계를 못 읽으면 예전 목록 그대로.
+  const stats = await getProgramStats().catch(() => null);
+  const footerRegions = stats
+    ? Object.entries(stats.byRegion).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name]) => name)
+    : ["서울", "경기", "부산", "인천", "대구", "대전", "광주", "제주"];
   // GA 는 운영 배포에서만 — 미리보기·로컬 방문이 통계에 섞이지 않게 (로컬 확인: web/.env.local 에 GA_DEBUG=1)
   const gaId = process.env.VERCEL_ENV === "production" || process.env.GA_DEBUG === "1" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
 
@@ -169,16 +176,7 @@ export default function RootLayout({
                 <div>
                   <h3 className="eyebrow mb-3.5">지역별</h3>
                   <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {[
-                      { name: "서울", filter: "서울" },
-                      { name: "경기", filter: "경기" },
-                      { name: "부산", filter: "부산" },
-                      { name: "인천", filter: "인천" },
-                      { name: "대구", filter: "대구" },
-                      { name: "대전", filter: "대전" },
-                      { name: "광주", filter: "광주" },
-                      { name: "제주", filter: "제주" },
-                    ].map((item) => (
+                    {footerRegions.map((name) => ({ name, filter: name })).map((item) => (
                       <li key={item.filter}>
                         <Link
                           href={`/region/${encodeURIComponent(item.filter)}`}

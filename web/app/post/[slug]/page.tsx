@@ -354,6 +354,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
     bodyB && { id: "apply", label: "신청 방법" },
     g?.checklist && g.checklist.length >= 2 && { id: "check", label: "자격 체크" },
     g?.documents && { id: "docs", label: "서류" },
+    g?.tips && { id: "tips", label: "신청 팁" },
     g?.faq && { id: "faq", label: "자주 묻는 질문" },
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
   ].filter(Boolean) as { id: string; label: string }[];
@@ -552,6 +553,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
 
+            {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
+                두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}
+            <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
+
             {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다 */}
             {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
@@ -653,9 +658,6 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 )}
               </section>
             )}
-
-            {/* 글 맨 끝 — 우리 글 추천(위)을 먼저 보여 주고 그 다음에 광고. 신청 버튼 바로 아래에는 두지 않는다 (잘못 누르기 쉽다) */}
-            <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
             <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />

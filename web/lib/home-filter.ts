@@ -2,7 +2,7 @@
  * 메인 목록 조회 조건 — 서버(첫 렌더링)와 브라우저(필터 변경)가 똑같은 문자열을 만들어야
  * 브라우저가 서버에서 받은 첫 목록을 다시 불러오지 않는다.
  */
-export const HOME_PAGE_SIZE = 8;
+export const HOME_PAGE_SIZE = 12; // 8 이면 38건이 5쪽 — 쪽마다 2~4초씩 기다렸다
 
 export interface HomeFilter {
   category: string;
