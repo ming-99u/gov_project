@@ -33,6 +33,26 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
   - 올린 글의 출처가 모집 종료로 바뀜: 종료일을 채워 다음 마감 정리가 내린다 (종료일 없이 조기 마감된 글이 남던 구멍).
 - **처음 걸 때**: 정부24·K-Startup·온통청년은 '마지막 성공일' 이 비어 있어 첫 실행이 어제 이후만 본다. 예약 전에 리필 R1 의 전체 기간 수집을 한 번 돌려 둔다.
 
+## API 하루 한도 — 도구가 알고 스스로 멈춘다 (2026-11-11 확인)
+
+목록 조회와 상세조회는 **따로 부르는 API 호출**이다. 정부24·K-Startup·온통청년은 목록에 본문이 다 있어 상세조회가 없고, 복지로 두 곳만 글마다 상세조회를 1번씩 한다.
+
+| 출처 | 하루 한도 (개발계정) | 목록 한 번 | 상세조회 | 매일 ①+② 쓰는 양 | 월요일 전체 수집 | 리필 |
+|---|---|---|---|---|---|---|
+| 정부24 | 10,000 | 약 11회 (전체) | 없음 (새 글 후보 보강 때만 글당 2회) | 약 11 + 후보 보강 4 | +11 | 11 |
+| K-Startup | 10,000 | 1~2회 | 없음 | 1~2 | +1~2 | 1~2 |
+| 복지로 지자체 | **1,000** | 매일 1회 / 전체 약 10회 | 글당 1회 | 1 + 바뀐 글 + 점검 | — | 전체 4,800건 → **하루 약 880건, 6일** |
+| 복지로 중앙부처 | **100** | 1회 (전체) | 글당 1회 | 1 + 새 글 + 점검 10건 안팎 | +1 + 바뀐 글 | 전체 460건 → **하루 약 75건, 6~7일** |
+| 온통청년 | 확인 필요 (온통청년 마이페이지) | 매일 1회 / 전체 8회 | 없음 | 1 | +8 | 8 |
+
+- 한도는 공공데이터포털 각 API 안내 페이지의 '신청 가능 트래픽 — 개발계정' 값이다. 목록·상세를 합쳐 세는 것으로 잡았다(기능별로 따로 세는 API 도 있지만 마이페이지에서만 확인된다).
+- **도구가 한도를 안다** (`core/http.py` `DAILY_LIMIT`): 한도의 90% 에서 호출을 멈추고, 오늘 쓴 횟수를 DB(`sync_state`)에 적어 예약 작업이 여러 번 돌아도 이어 센다.
+  - `list_sources()` 가 출처마다 `daily_limit`·`used_today`·`remaining_today` 를 준다.
+  - `collect` 는 상세조회 예산을 출처별로 "오늘 남은 횟수 − 15(목록 몫)" 까지만 쓴다. 못 한 건은 `pending_detail` 로 남아 다음 날 이어진다.
+  - `verify_next` 는 한도가 거의 차면 그 글을 `limit` 로 넘기고 확인일을 올리지 않는다.
+- **가장 빡빡한 곳은 복지로 중앙부처(100회)**. 리필로 중앙부처를 채우는 며칠 동안은 ② 의 원문 재확인이 중앙부처 글을 못 보고 넘어갈 수 있다 — 정상이다.
+- 운영계정으로 올리면(활용사례 등록 후 신청) 한도가 늘어난다. 중앙부처는 올릴 만하다.
+
 ## 지키려는 것
 
 1. **이미 올린 글이 틀려지지 않게** — 틀린 글 하나가 새 글 열 개보다 손해가 크다. 그래서 점검을 수집과 같은 급의 매일 작업으로 둔다.
@@ -68,12 +88,12 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 ```
 복지알리미 "새 수집" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 이 작업에서 고치지 않는다.
 
-1. list_sources, staging_status 로 상태 확인
+1. list_sources, staging_status 로 상태 확인 (list_sources 의 remaining_today 가 0 인 출처는 오늘 건너뛴다)
 2. cleanup_expired(dry_run=False)
 3. collect() 증분 수집 (recruit="open")
 4. staging_pick(per_source=2) 로 새 글 후보를 받아, 원문이 얇거나(규칙 8항) 마감이 7일 안 남았거나 조기 마감·예산 소진인 건은 빼고 최대 8건 가공. 분야가 적은 것과 전국 단위 제도를 먼저. 건마다 reviews_search 로 후기를 찾아 reviews·tips(규칙 12항)·reviews_checked 를 채워 staging_save_refined
 5. publish()
-6. 보고: 신규 N건(분야·시도), 뺀 건과 이유, collect 가 알린 changed_published 건수, 남은 대기 건수, 출처별 오류
+6. 보고: 신규 N건(분야·시도), 뺀 건과 이유, collect 가 알린 changed_published 건수, 남은 대기 건수, 출처별 API 호출 수와 남은 한도(used_today / daily_limit), 출처별 오류. "한도 보호" 오류는 고장이 아니라 내일 이어진다는 뜻이다
 
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다. 한 출처가 실패해도 나머지는 계속한다. 인증키 값은 보고에 쓰지 않는다.
 ```
@@ -123,7 +143,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, reviews·tips(규칙 12항)·reviews_checked 만 고쳐 guide_save (받은 guide 의 다른 칸은 그대로 다시 보낸다)
 5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
 6. 오늘이 월요일이면: collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01") 을 실행하고(공개 글의 변경이 잡히면 1번처럼 고쳐 publish), audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
-7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), 사람이 확인할 것
+7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·limit·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), list_sources 의 출처별 used_today / daily_limit, 사람이 확인할 것
 
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다. 인증키 값은 보고에 쓰지 않는다.
 ```
@@ -175,8 +195,8 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 출처 | 호출 | 비고 |
 |---|---|---|
 | 정부24 | `collect(source="gov24", since="2015-01-01")` 뒤 `staging_requeue(source="gov24", recruit="open", limit=…)` | `since` 없이 부르면 어제 이후 수정분만 온다. 걸러 둔 상시·기간 불명 건은 requeue 로 되돌린다 |
-| 복지로 중앙부처 | `collect(source="bokjiro_national", since="2015-01-01")` | 전부 상시. 상세조회 약 460건 — 이틀 |
-| 복지로 지자체 | `collect(source="bokjiro_local", since="2015-01-01", max_details=300)` 을 `pending_detail` 이 0 이 될 때까지 하루 한 번씩 | 상세조회 하루 한도 300건 — 전체는 2주 안팎. 그동안 다른 출처부터 가공한다 |
+| 복지로 중앙부처 | `collect(source="bokjiro_national", since="2015-01-01")` 을 `pending_detail` 이 0 이 될 때까지 하루 한 번씩 | 전부 상시. 상세조회 약 460건, **하루 한도 100회라 6~7일** |
+| 복지로 지자체 | `collect(source="bokjiro_local", since="2015-01-01", max_details=900)` 을 `pending_detail` 이 0 이 될 때까지 하루 한 번씩 | 하루 한도 1,000회 — 전체 4,800건은 6일쯤. 그동안 다른 출처부터 가공한다 |
 | K-Startup | `collect(source="kstartup", since="2015-01-01")` | `since` 없이 부르면 **어제 이후 접수 시작한 공고만** 온다 |
 | 온통청년 | `collect(source="youth", since="2015-01-01")` | 등록일 기준이라 `2024-01-01` 로 자르면 그 전에 등록된 상시 정책이 빠진다. 500건×8회 |
 
@@ -234,7 +254,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 - 세 작업은 대기열에서 서로 다른 건을 꺼낸다(① 은 새 건만, ② 는 `update_of` 건만). 그래도 **동시에 돌리지는 않는다** — 리필과 ① 이 같은 새 건을 두 번 가공할 수 있다.
 - 한 작업이 실패해도 상태가 staging 에 남아 다음 실행이 이어 받는다.
-- 공공데이터포털 상세조회는 하루 한도가 있다. 리필 R1(복지로 지자체)을 하는 날은 ② 의 원문 재확인을 5건으로 줄인다.
+- API 하루 한도는 도구가 지킨다(위 'API 하루 한도'). 리필 R1 이 복지로 한도를 다 쓰는 날은 ② 의 원문 재확인이 `limit` 로 넘어간다 — 다음 날 이어진다.
 
 # 도구가 하는 일 (2026-11-11 추가)
 

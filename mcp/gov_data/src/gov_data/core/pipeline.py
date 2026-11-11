@@ -326,8 +326,28 @@ def adapters(source: str = "all") -> list[SourceAdapter]:
     return out
 
 
+DETAIL_RESERVE = 15  # 상세조회에 쓰기 전에 목록 조회 몫으로 남겨 두는 호출 수
+
+
+def _usage_load() -> None:
+    """DB(sync_state)에 적어 둔 오늘 호출 수를 불러온다. 칸이 없는 DB(마이그레이션 019 전)에서는 조용히 넘어간다."""
+    try:
+        http.usage_restore({s: (r.get("calls_date"), r.get("calls_count")) for s, r in store.sync_get().items()})
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _usage_save() -> None:
+    for source, (day, count) in http.usage_snapshot().items():
+        try:
+            store.sync_set(source, {"calls_date": day, "calls_count": count})
+        except Exception:  # noqa: BLE001
+            return
+
+
 def list_sources() -> list[dict]:
     reg = load_sources()
+    _usage_load()
     try:
         state = store.sync_get()
     except Exception as e:  # noqa: BLE001
@@ -345,6 +365,10 @@ def list_sources() -> list[dict]:
                 "has_detail_api": cls.has_detail,
                 "last_success": st.get("last_success"),
                 "last_error": st.get("last_error"),
+                # 하루 호출 한도(목록+상세). remaining 은 여유분 10% 를 뺀 값 — 0 이면 오늘은 더 못 부른다
+                "daily_limit": http.DAILY_LIMIT.get(name),
+                "used_today": http.used_today(name),
+                "remaining_today": http.remaining(name),
                 "notes": cls.notes,
             }
         )
@@ -482,9 +506,12 @@ def collect(
         "dry_run": dry_run,
         "sources": [],
     }
-    detail_budget = max_details
+    _usage_load()
 
     for ad in adapters(source):
+        # 상세조회 예산은 출처마다 — 그 출처의 오늘 남은 호출 수에서 목록 조회 몫을 남기고 쓴다
+        left = http.remaining(ad.name)
+        detail_budget = max_details if left is None else max(0, min(max_details, left - DETAIL_RESERVE))
         res = Counter()
         samples: list[dict] = []
         eff_since = since_d
@@ -501,7 +528,7 @@ def collect(
         }
         try:
             # 0) 이전 실행에서 상세조회를 못 한 건 먼저 이어서 처리
-            if ad.has_detail and not dry_run:
+            if ad.has_detail and not dry_run and detail_budget > 0:
                 for row in store.staging_select("pending_detail", ad.name, limit=detail_budget):
                     if detail_budget <= 0:
                         break
@@ -613,9 +640,11 @@ def collect(
                     pass
         entry["counts"] = dict(res)
         entry["api_calls"] = http.CALLS[ad.name] - calls_before
+        entry["used_today"], entry["remaining_today"] = http.used_today(ad.name), http.remaining(ad.name)
+        entry["detail_budget_left"] = detail_budget
         entry["samples"] = samples
         report["sources"].append(entry)
-    report["detail_budget_left"] = detail_budget
+    _usage_save()
     return report
 
 
@@ -975,6 +1004,7 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
     - 돌려주는 items 는 staging_next 와 같은 모양 → 바로 규칙대로 가공해 staging_save_refined 로 저장
     dry_run: API 호출·저장 없이 고를 후보만 보여 준다."""
     per_source = max(1, min(per_source, 10))
+    _usage_load()
     names = [s.strip() for s in source.split(",")] if source else None
     report, items = [], []
     for ad in adapters("all" if not names else ",".join(names)):
@@ -1030,6 +1060,7 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                 "errors": errors,
             }
         )
+    _usage_save()
     return {"dry_run": dry_run, "sources": report, "count": len(items), "items": items}
 
 
@@ -1117,6 +1148,7 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
     상세조회가 있는 출처(복지로)만 원문을 다시 받는다. 나머지는 매일 수집이 지문으로 확인하므로 링크만 본다."""
     rows = store.programs_verify_due(min(max(limit, 1), 30))
     reg = load_sources()
+    _usage_load()
     today = n.today().isoformat()
     out, counts = [], Counter()
     for r in rows:
@@ -1134,6 +1166,9 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
             entry["result"] = "link_only"  # 원문 변경은 매일 수집이 본다
         elif not st or not st.get("normalized") or st.get("stage") != "published":
             entry["result"] = "skipped"  # 이미 재가공 대기 중이거나 staging 에 없음
+        elif (left := http.remaining(src)) is not None and left <= DETAIL_RESERVE:
+            entry["result"] = "limit"  # 오늘 호출 한도가 거의 찼다 — 확인일을 올리지 않고 내일 다시
+            fields.pop("collected_at")
         else:
             try:
                 old = st["normalized"]
@@ -1173,6 +1208,7 @@ def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
         if not dry_run and fields:
             store.programs_update(r["id"], fields)
         out.append(entry)
+    _usage_save()
     return {"dry_run": dry_run, "checked": len(out), "counts": dict(counts), "items": out}
 
 

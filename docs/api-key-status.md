@@ -30,6 +30,18 @@ gov-data MCP 의 출처 어댑터(`mcp/gov_data/src/gov_data/sources/`)가 쓰�
 | 복지로 중앙부처복지서비스 | `https://apis.data.go.kr/B554287/NationalWelfareInformationsV001/NationalWelfarelistV001?serviceKey=…&callTp=L&pageNo=1&numOfRows=100&srchKeyCode=001` | XML | 461 | 활용기간 ~2028-11-04. 참고문서: 활용가이드_중앙부처복지서비스(v2.2).doc. 상세: `NationalWelfaredetailedV001` |
 | 복지로 지자체복지서비스 | `https://apis.data.go.kr/B554287/LocalGovernmentWelfareInformations/LcgvWelfarelist?serviceKey=…&pageNo=1&numOfRows=100` | XML | 4,828 | 활용기간 ~2028-11-04. 상세: `LcgvWelfaredetailed`. 코드표: 지자체복지서비스_코드표(v1.0).doc |
 
+## 하루 호출 한도 (2026-11-11 각 API 안내 페이지 '신청 가능 트래픽 — 개발계정')
+
+| API | 하루 한도 | 비고 |
+|---|---|---|
+| 정부24 공공서비스 (15113968) | 10,000 | 전체 목록 한 번 = 약 11회 |
+| K-Startup (15125364) | 10,000 | |
+| 복지로 지자체복지서비스 (15108347) | 1,000 | 상세조회 글당 1회 |
+| 복지로 중앙부처복지서비스 (15090532) | **100** | 상세조회 글당 1회 — 가장 빡빡하다. 운영계정 전환(활용사례 등록 후 신청) 검토 |
+| 온통청년 청년정책 | 미확인 | 온통청년 마이페이지 → OPEN API 에서 확인해 `core/http.py` `DAILY_LIMIT["youth"]` 에 적는다 |
+
+코드의 값은 `mcp/gov_data/src/gov_data/core/http.py` `DAILY_LIMIT`. 한도가 바뀌면(운영계정 전환 등) 거기를 고친다. 실제 적용 한도는 마이페이지 → Open API → 활용신청 현황의 '일일 트래픽' 이 정확하다.
+
 ## 키 위치
 
 - 공공데이터포털: 마이페이지 → 데이터활용 → Open API → 활용신청 현황 → 일반 인증키(Decoding)
