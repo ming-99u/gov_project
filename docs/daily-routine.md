@@ -63,13 +63,13 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 | | 무엇이 틀려지나 | 주기 | 방법 | 도구 |
 |---|---|---|---|---|
-| A | 원문이 바뀜 (금액·대상·기간, "예산 소진") | 글마다 30일, 기간제 14일 | 원문을 다시 받아 비교 → 다르면 `update_of` 로 대기열에 | `verify_next` **(만들 것)**. 정부24 는 ①의 수집이 매일 감지 |
+| A | 원문이 바뀜 (금액·대상·기간, "예산 소진") | 글마다 30일, 기간제 14일 | 원문을 다시 받아 비교 → 다르면 `update_of` 로 대기열에 | `verify_next` (복지로). 정부24·K-Startup·온통청년은 ①의 수집이 매일 감지 |
 | B | 마감일이 지남 | 매일 | ①에서 | `cleanup_expired` |
 | C | 후기가 낡음·새 후기 | 글마다 2주~1달 | 후기만 다시 검색 | `guide_next(refresh=True)` |
-| D | 신청·원문 링크가 죽음 | 월 1회 | 링크 응답 확인 | `verify_next` 에 포함 **(만들 것)** |
-| E | 규칙을 바꾼 뒤 옛 규칙으로 쓴 글 | 규칙 바꿀 때 | ③ 리필의 재가공 | 규칙 버전 기록 **(만들 것)** |
+| D | 신청·원문 링크가 죽음 | 월 1회 | 링크 응답 확인 | `verify_next` 에 포함 |
+| E | 규칙을 바꾼 뒤 옛 규칙으로 쓴 글 | 규칙 바꿀 때 | ③ 리필의 재가공 | `requeue_published` |
 | F | 해가 바뀜 (기준 중위소득 등) | 매년 1월 | ③ 리필의 재가공으로 전 글 | 위와 같음 |
-| G | 같은 사업이 두 번·얇은 글 | 주 1회 | 월요일 보고 | `audit_status` **(만들 것)**, 그 전에는 SQL |
+| G | 같은 사업이 두 번·얇은 글 | 주 1회 | 월요일 보고 | `audit_status` |
 
 ## 매일 순서
 
@@ -88,26 +88,35 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - 보고에 **점검 현황**: 원문 확인 30일 넘긴 글 N건 · 후기 확인 안 한 글 N건 · 죽은 링크 N건 · 옛 규칙 글 N건 · 이름이 겹치는 글 · 본문이 짧은 글. 숫자가 두 주 연속 안 줄면 하루 분량을 올린다.
 - **사람이 볼 것** 목록: '곧 바뀌는 점' 시행일이 지났는데 원문이 그대로인 글, `refine_notes` 에 확인 필요가 적힌 글, 무작위 3건.
 
-원문이 출처에서 사라진 글은 바로 지우지 않고 `held` 로 내리고 보고한다(주소가 바뀐 것일 수 있다).
+원문이 안 오는 글(`source_missing`)·링크가 죽은 글은 **자동으로 내리지 않고 보고만 한다** — 주소가 바뀌었거나 출처가 잠깐 안 되는 것일 수 있다. 사람이 보고 내린다.
+출처가 모집 종료라고 답한 글(`closed`)은 종료일을 채워 두어 다음 날 마감 정리가 내린다.
 
 ```
 복지알리미 "기존 글 점검" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 이 작업에서 만들지 않는다.
 
 1. staging_next(limit=10) 을 불러 update_of 가 붙은 건(공개 글의 원문 변경)만 규칙 13항대로 고쳐 staging_save_refined. update_of 가 없는 건은 건드리지 않는다
-2. verify_next 도구가 있으면 verify_next(limit=10) 을 실행하고, 그 결과로 생긴 갱신 건을 1번과 같은 방법으로 고친다. 도구가 없으면 이 단계는 건너뛰고 보고에 "원문 재확인 도구 없음" 이라고 적는다
+2. verify_next(limit=10) 을 실행한다. result 가 changed 인 글이 있으면 staging_next 를 다시 불러 그 갱신 건을 1번과 같은 방법으로 고친다
 3. publish()
 4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, reviews·tips(규칙 12항)·reviews_checked 만 고쳐 guide_save (받은 guide 의 다른 칸은 그대로 다시 보낸다)
 5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
-6. 오늘이 월요일이면: collect(source="bokjiro_national", since="2020-01-01") 을 실행하고, audit_status 도구가 있으면 그 결과를 "점검 현황" 으로 보고에 넣는다
-7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, 후기 재확인 결과(추가·팁·변동 없음), 원문이 사라졌거나 링크가 죽은 글, 사람이 확인할 것
+6. 오늘이 월요일이면: collect(source="bokjiro_national", since="2020-01-01") 을 실행하고, audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
+7. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), 사람이 확인할 것
 
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다. 인증키 값은 보고에 쓰지 않는다.
 ```
 
 ## 점검 날짜 — 글마다 적어 두는 것
 
-| 날짜 | 어디에 | 지금 |
+| 날짜 | 어디에 | 누가 올리나 |
 |---|---|---|
+| 원문 확인일 | `programs.collected_at` — 화면의 '정보 확인일' 그대로 | `publish`(올리거나 고친 날), `verify_next`(원문이 그대로임을 확인한 날) |
+| 후기 확인일 | `guide.reviews_checked` | 가공·후기 재확인 |
+| 링크 확인 | `programs.link_status`(ok / dead:404 / unreachable) · `link_checked_at` | `verify_next` |
+| 가공 규칙 버전 | `programs.rules_version` | `staging_save_refined` → `publish` |
+
+2026-11-11 이전에 올린 38건은 규칙 버전이 비어 있다(모름) — 점검 현황의 '옛 규칙 글' 에 잡힌다. 재가공하면 채워진다.
+
+---|---|---|
 | 원문 확인일 `verified_at` | `programs` 새 칸. 화면의 '정보 확인일' 로도 쓴다(지금은 수집한 날이 나온다) | 없음 |
 | 후기 확인일 `guide.reviews_checked` | guide 안 | 있음 |
 | 링크 확인일 `link_checked_at` | `programs` 새 칸 | 없음 |
@@ -120,7 +129,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 두 가지로 쓴다. 방식은 같고 대상만 다르다.
 
 - **채우기** — 기준일에 신청할 수 있는 것(상시 + 마감 전)을 목표 건수까지 올린다.
-- **재가공** — 이미 올린 글을 다시 쓴다. 가공 규칙을 크게 바꿨을 때, 해가 바뀌었을 때(매년 1월). 규칙 버전 기록이 있어야 대상을 고를 수 있다 **(만들 것)**.
+- **재가공** — 이미 올린 글을 다시 쓴다. 가공 규칙을 크게 바꿨을 때, 해가 바뀌었을 때(매년 1월). `requeue_published` 가 지금 규칙이 아닌 버전으로 쓴 글을 대기열로 되돌린다.
 
 ## 채우기 — 먼저 알아둘 크기 (2026-11-10)
 
@@ -173,7 +182,20 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다.
 ```
 
-재가공 세션 프롬프트는 규칙 버전 기록을 만든 뒤에 정한다.
+## 재가공 세션 프롬프트
+
+규칙을 조금 고칠 때마다 돌릴 필요는 없다(버전은 글자 하나만 바뀌어도 달라진다). 문체·구성을 크게 바꿨을 때, 매년 1월에만.
+
+```
+복지알리미 "리필(재가공)" 세션. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 만들지 않는다.
+
+1. requeue_published(limit=10, dry_run=False) 로 옛 규칙으로 쓴 공개 글 10건을 재가공 대기로 되돌린다. requeued 가 0 이면 보고만 하고 끝낸다
+2. staging_next(limit=10) 에서 update_of 가 붙은 건을 받는다. update_of.reason 이 "rules" 인 건은 원문이 그대로이니 지금 규칙 전체를 다시 적용해 쓰되, previous_refined 의 guide.reviews·tips·reviews_checked 는 그대로 이어 쓴다. reason 이 "source" 인 건은 규칙 13항대로 바뀐 칸만 고친다
+3. staging_save_refined → publish()
+4. 보고: 다시 쓴 글 N건, 글마다 무엇이 달라졌는지 한 줄, 남은 옛 규칙 글 수(audit_status 의 old_rules)
+
+규칙은 도구 결과의 rules(DB 최신)를 따르고, 원문에 없는 사실은 쓰지 않는다.
+```
 
 ---
 
@@ -189,21 +211,21 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - 한 작업이 실패해도 상태가 staging 에 남아 다음 실행이 이어 받는다.
 - 공공데이터포털 상세조회는 하루 한도가 있다. 리필 R1(복지로 지자체)을 하는 날은 ② 의 원문 재확인을 5건으로 줄인다.
 
-# 만들 것
+# 도구가 하는 일 (2026-11-11 추가)
 
-| # | 무엇 | 쓰는 곳 |
-|---|---|---|
-| 1 | `programs.verified_at`·`link_checked_at`·`rules_version` 칸 | ②, ③ 재가공 |
-| 2 | MCP `verify_next(limit)` — 원문 확인일이 오래된 공개 글을 `fetch_detail` 로 다시 받아 비교, 다르면 `update_of` 로, 사라졌으면 `held`. 링크 확인 포함 | ② 2단계 |
-| 3 | MCP `audit_status()` — 점검 현황 숫자 + 겹치는 이름·짧은 글 | ② 월요일 |
-| 4 | `publish` 가 규칙 버전 기록, 옛 버전 글을 대기열로 되돌리는 도구 | ③ 재가공 |
-| 5 | 상세 화면 '정보 확인일' 을 원문 확인일로 | 화면 |
+| 도구 | 하는 일 |
+|---|---|
+| `verify_next(limit)` | 원문 확인일이 오래된 공개 글부터. 복지로 글은 원문을 다시 받아 비교 — 같으면 확인일만 오늘로, 다르면 갱신 대기로, 모집 종료면 종료일을 채움. 모든 글의 원문 링크 응답 확인 |
+| `audit_status()` | 점검 현황 — 원문 확인 30일 넘긴 글, 후기 안 찾아본 글·오래된 글, 죽은 링크, 옛 규칙 글, 이름 겹치는 글, 본문 400자 미만 글 |
+| `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
+| `staging_next` | 갱신 건에 `update_of.reason`(source / rules) |
 
-지금 바로 되는 것: ① 전부, ② 의 1·3·4·5단계와 월요일 재수집, ③ 채우기. (MCP 코드를 바꿨으니 Claude Desktop 재시작 필요)
+한계 — 아직 실제 출처 API 로 돌려 보지 않았다(단위 테스트만). 복지로 지자체는 목록 단계 값이 바뀐 경우 `verify_next` 가 못 잡을 수 있다(상세 응답에 있는 칸만 비교한다).
+프리뷰 DB 에는 `pipeline/sql/migrations/018_program_audit.sql` 을 따로 적용해야 한다.
 
 # 걸기 전에 한 번 할 일
 
 - Claude Desktop 재시작 — MCP 코드 변경(`update_of`, `guide_next(refresh)`, `guide.tips`, `staging_pick` 의 갱신 건 제외) 반영
 - `skills/gov-daily.zip` 을 Claude Desktop 스킬에 다시 올리기 (안 올려도 위 프롬프트만으로 돈다)
-- ①·② 를 각각 한 번 직접 돌려 보고 보고 내용을 확인한 뒤 예약
+- ①·② 를 각각 한 번 직접 돌려 보고 보고 내용을 확인한 뒤 예약. ② 는 처음에 `verify_next(limit=3, dry_run=True)` 로 결과 모양부터 본다
 - 온통청년 첫 수집: `collect(source="youth", since="2024-01-01")`

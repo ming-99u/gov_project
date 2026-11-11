@@ -37,16 +37,18 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 ### ② 기존 글 점검 (매일 15:00) — 이미 올린 글만
 
 1. `staging_next(limit=10)` 에서 **`update_of` 가 붙은 건만** 규칙 13항대로 고쳐 `staging_save_refined` (최대 10건)
-2. `verify_next(limit=10)` 이 있으면 실행 → 생긴 갱신 건을 1번처럼 고친다. 없으면 건너뛰고 보고에 적는다
+2. `verify_next(limit=10)` → `changed` 가 있으면 `staging_next` 를 다시 불러 1번처럼 고친다. `source_missing`·`error`·죽은 링크는 보고에 적는다(자동으로 내리지 않는다)
 3. `publish()`
 4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `reviews`·`tips`·`reviews_checked` 만 고쳐 `guide_save`
 5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save`
-6. 월요일: `collect(source="bokjiro_national", since="2020-01-01")`, `audit_status` 가 있으면 점검 현황을 보고에
+6. 월요일: `collect(source="bokjiro_national", since="2020-01-01")`, `audit_status()` 를 점검 현황으로 보고에
 7. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄
 
 ### ③ 리필 (세션을 여러 번) — 기준일·목표 건수
 
 `staging_status` 로 목표에 닿았는지 본 뒤, `staging_pick(per_source=10, source=…)` 을 `bokjiro_national` → `gov24` → `kstartup,youth` → `bokjiro_local` 순으로 받아 **세션당 최대 12건**. 빼는 기준은 ① 과 같고, 이미 공개된 글과 같은 사업도 뺀다.
+
+**재가공**(규칙을 크게 바꿨을 때·매년 1월): `requeue_published(limit=10, dry_run=False)` → `staging_next` 의 `update_of.reason="rules"` 건을 지금 규칙으로 다시 쓰되 `guide.reviews`·`tips`·`reviews_checked` 는 이어 쓴다.
 
 - 규칙은 `staging_next`/`staging_pick`/`refine_spec` 결과의 `rules` 가 최신이다 (DB). 이 문서와 다르면 `rules` 를 따른다.
 - 세 작업을 동시에 돌리지 않는다.

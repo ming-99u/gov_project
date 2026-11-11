@@ -381,6 +381,19 @@ def _staging_row(
     }
 
 
+def _program_from_norm(norm: dict) -> NormalizedProgram:
+    """staging.normalized(JSON) → NormalizedProgram. 날짜 칸은 date 로 되돌린다."""
+    return NormalizedProgram(
+        **{
+            **{k: v for k, v in norm.items() if k in NormalizedProgram.__dataclass_fields__},
+            **{
+                k: n.ymd(norm.get(k))
+                for k in ("application_start", "application_end", "registered_at", "source_updated_at")
+            },
+        }
+    )
+
+
 def _with_detail(ad: SourceAdapter, p: NormalizedProgram) -> tuple[NormalizedProgram, dict | None]:
     """상세 조회 + 병합. 응답 원본도 함께 돌려줘 raw_detail 로 보관한다."""
     detail = ad.fetch_detail(p.source_id) or {}
@@ -631,8 +644,11 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     for r in changed + fresh:
         item = _item_for_refine(r["normalized"])
         if r.get("prev_normalized"):
+            changes = diff_normalized(r["prev_normalized"], r["normalized"])
             item["update_of"] = {
-                "changes": diff_normalized(r["prev_normalized"], r["normalized"]),
+                # rules: 원문은 그대로, 가공 규칙이 바뀌어 다시 쓰는 건 (requeue_published)
+                "reason": "source" if changes else "rules",
+                "changes": changes,
                 "previous_refined": r.get("refined"),
             }
         items.append(item)
@@ -668,6 +684,7 @@ def check_refined_rules(it: dict) -> list[str]:
 
 def staging_save_refined(items: list[dict]) -> dict:
     ok, errors = 0, []
+    rules_version = _rules_version()  # 어느 규칙으로 쓴 글인지 — 규칙이 바뀐 뒤 재가공 대상을 고를 때 쓴다
     for it in items:
         src, sid = it.get("source"), it.get("source_id")
         missing = [k for k in REFINED_REQUIRED if not str(it.get(k) or "").strip()]
@@ -700,6 +717,8 @@ def staging_save_refined(items: list[dict]) -> dict:
             continue
         if elig:
             refined["eligibility"] = elig
+        if rules_version:
+            refined["rules_version"] = rules_version
         store.staging_patch(src, sid, {"refined": refined, "stage": "refined", "refined_at": store.now_iso()})
         ok += 1
     return {"saved": ok, "errors": errors}
@@ -756,8 +775,18 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         "views": views,
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
         **({"guide": ref["guide"]} if ref.get("guide") else {}),
+        **({"rules_version": ref["rules_version"]} if ref.get("rules_version") else {}),
         **elig_cols,
     }
+
+
+def _rules_version() -> str | None:
+    from .rules import load_rules  # rules → store 순환을 피하려고 여기서 읽는다
+
+    try:
+        return load_rules().get("version")
+    except Exception:  # noqa: BLE001 — 버전을 못 읽어도 저장은 진행한다
+        return None
 
 
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
@@ -928,15 +957,7 @@ def staging_pick(per_source: int = 5, source: str | None = None, dry_run: bool =
                 if r.get("recruit_status") != "unknown" or not ad.supports_detail():
                     picked.append(label)
                 continue
-            p = NormalizedProgram(
-                **{
-                    **{k: v for k, v in norm.items() if k in NormalizedProgram.__dataclass_fields__},
-                    **{
-                        k: n.ymd(norm.get(k))
-                        for k in ("application_start", "application_end", "registered_at", "source_updated_at")
-                    },
-                }
-            )
+            p = _program_from_norm(norm)
             raw_detail = None
             if ad.supports_detail():
                 try:
@@ -1033,3 +1054,147 @@ def staging_inspect(source: str, source_id: str) -> dict:
         "normalized": _shape(row.get("normalized")),
         "refined_keys": sorted((row.get("refined") or {}).keys()),
     }
+
+
+# ── 기존 글 점검 (docs/daily-routine.md ②) ─────────────────────────
+VERIFY_STALE_DAYS = 30
+THIN_CHARS = 400
+
+
+def _link_status(url: str | None) -> str | None:
+    """원문 링크가 열리는지. 접속 자체가 안 되면(차단·시간 초과) 죽었다고 단정하지 않고 unreachable."""
+    if not url or not url.startswith("http"):
+        return None
+    try:
+        r = http._client.get(url, follow_redirects=True, timeout=10)
+    except Exception:  # noqa: BLE001
+        return "unreachable"
+    return "ok" if r.status_code < 400 else f"dead:{r.status_code}"
+
+
+def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
+    """원문을 확인한 지 가장 오래된 공개 글의 원문을 다시 받아 지금 글의 원문과 비교한다.
+    - 같으면 정보 확인일(collected_at)만 오늘로
+    - 다르면 재가공 대기로 되돌린다 → staging_next 가 update_of 로 맨 먼저 준다
+    - 출처가 모집 종료라고 하면 application_end 를 채워 다음 마감 정리가 내리게 한다
+    - 원문이 안 오거나 오류면 손대지 않고 보고만 (다음 날 다시 본다)
+    상세조회가 있는 출처(복지로)만 원문을 다시 받는다. 나머지는 매일 수집이 지문으로 확인하므로 링크만 본다."""
+    rows = store.programs_verify_due(min(max(limit, 1), 30))
+    reg = load_sources()
+    today = n.today().isoformat()
+    out, counts = [], Counter()
+    for r in rows:
+        src, sid = r.get("source") or "", r.get("source_id") or ""
+        entry = {"name": r["name"], "source": src, "last_checked": r.get("collected_at")}
+        fields: dict = {"collected_at": today}
+        link = _link_status(r.get("url"))
+        if link:
+            entry["link"] = link
+            fields.update({"link_status": link, "link_checked_at": today})
+        cls = reg.get(src)
+        ad = cls() if cls else None
+        st = store.staging_get(src, sid) if ad and ad.has_detail else None
+        if not ad or not ad.has_detail:
+            entry["result"] = "link_only"  # 원문 변경은 매일 수집이 본다
+        elif not st or not st.get("normalized") or st.get("stage") != "published":
+            entry["result"] = "skipped"  # 이미 재가공 대기 중이거나 staging 에 없음
+        else:
+            try:
+                old = st["normalized"]
+                p, raw_detail = _with_detail(ad, _program_from_norm(old))
+                new = p.to_json()
+                changes = diff_normalized(old, new)
+                if not raw_detail:
+                    entry["result"] = "source_missing"
+                    fields.pop("collected_at")  # 확인 못 했으니 날짜를 올리지 않는다
+                elif p.recruit_status == "closed":
+                    entry["result"] = "closed"
+                    if new.get("application_end"):
+                        fields["application_end"] = new["application_end"]
+                elif changes:
+                    entry["result"] = "changed"
+                    entry["changes"] = [c.get("field") for c in changes]
+                    if not dry_run:
+                        store.staging_patch(
+                            src,
+                            sid,
+                            {
+                                "normalized": new,
+                                "raw_detail": raw_detail,
+                                "stage": "normalized",
+                                "prev_normalized": old,
+                            },
+                        )
+                else:
+                    entry["result"] = "unchanged"
+            except Exception as e:  # noqa: BLE001 — 한 건이 실패해도 나머지는 계속
+                entry["result"] = "error"
+                entry["error"] = str(e)[:200]
+                fields.pop("collected_at", None)
+        counts[entry["result"]] += 1
+        if link and link.startswith("dead"):
+            counts["dead_link"] += 1
+        if not dry_run and fields:
+            store.programs_update(r["id"], fields)
+        out.append(entry)
+    return {"dry_run": dry_run, "checked": len(out), "counts": dict(counts), "items": out}
+
+
+def audit_summary(rows: list[dict], today: date, rules_version: str | None) -> dict:
+    """점검 현황 — 숫자와 사람이 볼 목록(각 최대 10개). DB 를 읽지 않는 순수 계산이라 따로 시험한다."""
+
+    def days_since(v) -> int | None:
+        d = n.ymd(str(v)[:10]) if v else None
+        return (today - d).days if d else None
+
+    def names(items) -> list[str]:
+        return [r["name"] for r in items][:10]
+
+    stale = [r for r in rows if (d := days_since(r.get("collected_at"))) is None or d > VERIFY_STALE_DAYS]
+    no_review = [r for r in rows if not (r.get("guide") or {}).get("reviews_checked")]
+    review_stale = [
+        r
+        for r in rows
+        if (d := days_since((r.get("guide") or {}).get("reviews_checked"))) is not None and d > VERIFY_STALE_DAYS
+    ]
+    dead = [r for r in rows if str(r.get("link_status") or "").startswith("dead")]
+    old_rules = [r for r in rows if rules_version and r.get("rules_version") != rules_version]
+    thin = [r for r in rows if len(re.sub(r"<[^>]+>", "", r.get("content_html") or "")) < THIN_CHARS]
+    by_name: dict[str, list[dict]] = {}
+    for r in rows:
+        by_name.setdefault(re.sub(r"\s+", "", r["name"]), []).append(r)
+    dup = [g[0]["name"] for g in by_name.values() if len(g) > 1][:10]
+    return {
+        "total": len(rows),
+        "source_check_overdue": {"count": len(stale), "days": VERIFY_STALE_DAYS, "examples": names(stale)},
+        "reviews_never_checked": {"count": len(no_review), "examples": names(no_review)},
+        "reviews_check_overdue": {"count": len(review_stale), "examples": names(review_stale)},
+        "dead_links": {"count": len(dead), "examples": names(dead)},
+        "old_rules": {"count": len(old_rules), "current": rules_version, "examples": names(old_rules)},
+        "duplicate_names": {"count": len(dup), "examples": dup},
+        "thin_content": {"count": len(thin), "under_chars": THIN_CHARS, "examples": names(thin)},
+    }
+
+
+def audit_status() -> dict:
+    return audit_summary(store.programs_audit_rows(), n.today(), _rules_version())
+
+
+def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
+    """지금 규칙이 아닌 버전으로 쓴 공개 글을 재가공 대기로 되돌린다 (리필의 '재가공').
+    원문은 그대로라 staging_next 의 update_of.reason 이 "rules" 로 나온다 — 규칙 전체를 다시 적용해 쓴다."""
+    version = _rules_version()
+    if not version:
+        return {"error": "현재 규칙 버전을 읽지 못함"}
+    rows = store.programs_old_rules(version, min(max(limit, 1), 50))
+    picked = []
+    for r in rows:
+        st = store.staging_get(r.get("source") or "", r.get("source_id") or "")
+        if not st or st.get("stage") != "published" or not st.get("normalized"):
+            continue
+        picked.append({"name": r["name"], "rules_version": r.get("rules_version")})
+        if not dry_run:
+            store.staging_patch(
+                r["source"], r["source_id"], {"stage": "normalized", "prev_normalized": st["normalized"]}
+            )
+    return {"dry_run": dry_run, "current": version, "requeued": len(picked), "items": picked}

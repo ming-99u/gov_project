@@ -175,6 +175,39 @@ def programs_without_guide(limit: int, category: str | None = None) -> list[dict
     return _check(_c().get("/programs", params=params)).json()
 
 
+def programs_verify_due(limit: int) -> list[dict]:
+    """원문을 확인한 지 가장 오래된 공개 글 (collected_at = 화면의 '정보 확인일')."""
+    params = {
+        "select": "id,name,source,source_id,url,collected_at,link_checked_at",
+        "status": "in.(published,draft)",
+        "order": "collected_at.asc.nullsfirst",
+        "limit": str(limit),
+    }
+    return _check(_c().get("/programs", params=params)).json()
+
+
+def programs_audit_rows() -> list[dict]:
+    """점검 현황용 — 공개 글 전부의 점검 날짜·본문 (수백 건 규모라 한 번에 읽는다)."""
+    params = {
+        "select": "id,name,source,region,collected_at,rules_version,link_status,link_checked_at,guide,content_html",
+        "status": "in.(published,draft)",
+        "limit": "5000",
+    }
+    return _check(_c().get("/programs", params=params)).json()
+
+
+def programs_old_rules(version: str, limit: int) -> list[dict]:
+    """지금 규칙이 아닌 버전으로 쓴(또는 버전을 모르는) 공개 글 — 오래 확인 안 한 순."""
+    params = {
+        "select": "id,name,source,source_id,rules_version",
+        "status": "in.(published,draft)",
+        "or": f"(rules_version.is.null,rules_version.neq.{version})",
+        "order": "collected_at.asc.nullsfirst",
+        "limit": str(limit),
+    }
+    return _check(_c().get("/programs", params=params)).json()
+
+
 def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
     """후기를 찾아본 지 가장 오래된 공개 글 — guide.reviews_checked 가 없는 글 먼저, 그 다음 오래된 날짜 순."""
     params = {

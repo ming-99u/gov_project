@@ -217,6 +217,31 @@ def guide_save(items: list[dict]) -> dict:
 
 
 @tool
+def verify_next(limit: int = 10, dry_run: bool = False) -> dict:
+    """기존 글 점검 — 원문을 확인한 지 가장 오래된 공개 글을 최대 30건, 원문을 다시 받아 비교하고 원문 링크가 열리는지 본다.
+    결과 items[].result: unchanged(정보 확인일만 오늘로) / changed(재가공 대기로 — 이어서 staging_next 의 update_of 건을 고친다) /
+    closed(출처가 모집 종료 — 다음 마감 정리가 내린다) / source_missing·error(손대지 않음, 보고에 적는다) /
+    link_only(상세조회가 없는 출처 — 원문 변경은 매일 수집이 본다) / skipped(이미 재가공 대기 중).
+    items[].link 가 dead:… 면 원문 링크가 죽은 것 — 보고에 적는다."""
+    return pipeline.verify_next(limit, dry_run)
+
+
+@tool
+def audit_status() -> dict:
+    """점검 현황 (월요일 보고용) — 공개 글 중 원문 확인 30일 넘긴 글, 후기를 한 번도 안 찾아본 글·오래된 글,
+    죽은 링크, 지금 규칙이 아닌 버전으로 쓴 글, 이름이 겹치는 글, 본문이 짧은 글의 건수와 예시(각 최대 10개)."""
+    return pipeline.audit_status()
+
+
+@tool
+def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
+    """리필 '재가공' — 지금 규칙이 아닌 버전으로 쓴 공개 글을 최대 50건 재가공 대기로 되돌린다. 기본은 미리보기.
+    되돌린 글은 staging_next 가 update_of.reason="rules" 로 준다: 원문은 같으니 지금 규칙 전체를 다시 적용해 쓰되
+    previous_refined 의 guide.reviews·tips·reviews_checked 는 이어 쓴다. 규칙을 크게 바꿨을 때·해가 바뀌었을 때만 쓴다."""
+    return pipeline.requeue_published(limit, dry_run)
+
+
+@tool
 def update_refine_rules(
     new_text: str | None = None, old_str: str | None = None, new_str: str | None = None, note: str | None = None
 ) -> dict:
