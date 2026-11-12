@@ -11,8 +11,8 @@
 "mcpServers": {
   "gov-data": {
     "command": "/Users/1112699/.local/bin/uv",
-    "args": ["run", "--directory", "/Users/1112699/Desktop/project/gov/gov_project/mcp/gov_data", "gov-data-mcp"],
-    "env": { "GOV_DATA_ENV_FILE": "/Users/1112699/Desktop/project/gov/gov_project/.env" }
+    "args": ["run", "--directory", "/Users/1112699/project/gov/gov_project/mcp/gov_data", "gov-data-mcp"],
+    "env": { "GOV_DATA_ENV_FILE": "/Users/1112699/project/gov/gov_project/.env" }
   }
 }
 ```
