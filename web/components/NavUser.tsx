@@ -16,7 +16,10 @@ export default function NavUser({ name, isAdmin }: NavUserProps) {
           운영자
         </Link>
       )}
-      <span className="text-xs text-[var(--text-subtle)] hidden sm:block">{name}</span>
+      <Link href="/mypage" className="text-xs text-[var(--text-subtle)] hover:text-[var(--text)]">
+        <span className="hidden sm:inline">{name}</span>
+        <span className="sm:hidden">내 정보</span>
+      </Link>
       <button
         onClick={() => signOut({ callbackUrl: "/" })}
         className="text-sm text-[var(--text-subtle)] hover:text-[var(--text)] transition-colors"

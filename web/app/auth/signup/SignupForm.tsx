@@ -66,12 +66,12 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-[10px] text-sm font-extrabold text-white" style={{ background: "var(--accent)" }} aria-hidden="true">복</span>
             <span className="text-lg font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)] transition-colors">복지알리미</span>
           </Link>
-          <p className="text-[var(--text-muted)] text-sm mt-3">무료로 가입하고 맞춤 알림을 받으세요</p>
+          <h1 className="text-[var(--text-muted)] text-sm mt-3 font-normal">무료로 가입하고 맞춤 알림을 받으세요</h1>
         </div>
 
         <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
 
-          <SocialButtons enabled={enabled} callbackUrl="/me" />
+          <SocialButtons enabled={enabled} callbackUrl={next === "/" ? "/me" : next} />
           {enabled.length > 0 && (
             <p className="text-[13px] leading-relaxed text-[var(--text-subtle)] -mt-2">
               소셜 계정으로 시작하면 <Link href="/terms" className="underline underline-offset-2">이용약관</Link>과{" "}
@@ -158,7 +158,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
 
           <p className="text-center text-xs text-[var(--text-muted)]">
             이미 계정이 있으신가요?{" "}
-            <Link href="/auth/login" className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
+            <Link href={`/auth/login${next === "/" ? "" : `?callbackUrl=${encodeURIComponent(next)}`}`} className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
               로그인
             </Link>
           </p>

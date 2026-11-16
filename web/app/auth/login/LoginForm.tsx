@@ -49,7 +49,7 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-[10px] text-sm font-extrabold text-white" style={{ background: "var(--accent)" }} aria-hidden="true">복</span>
             <span className="text-lg font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)] transition-colors">복지알리미</span>
           </Link>
-          <p className="text-[var(--text-muted)] text-sm mt-3">로그인하여 맞춤 알림을 받으세요</p>
+          <h1 className="text-[var(--text-muted)] text-sm mt-3 font-normal">로그인하여 맞춤 알림을 받으세요</h1>
         </div>
 
         <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
@@ -102,7 +102,7 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
 
           <p className="text-center text-xs text-[var(--text-muted)]">
             계정이 없으신가요?{" "}
-            <Link href="/auth/signup" className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
+            <Link href={`/auth/signup${callbackUrl === "/" ? "" : `?callbackUrl=${encodeURIComponent(callbackUrl)}`}`} className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
               회원가입
             </Link>
           </p>

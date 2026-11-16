@@ -230,7 +230,7 @@ export function regionFit(profileRegion: string | null, programRegion: string | 
  * 프로필과 자격 요건을 대조한다.
  *
  * - failed가 하나라도 있으면 unlikely
- * - 판단 근거(passed)가 없고 unknown만 있으면 maybe
+ * - 판단 근거(passed)가 없거나, 나이·소득 조건을 판단하지 못했으면 maybe
  * - 그 외에는 likely
  *
  * 요건이 비어 있는(추출 실패) 사업은 배제하지 않고 maybe로 남긴다.
@@ -334,6 +334,8 @@ export function matchEligibility(
   let verdict: Verdict;
   if (failed.length > 0) verdict = "unlikely";
   else if (passed.length === 0) verdict = "maybe";
+  // 나이·소득은 당락을 가르는 조건이다 — 입력이 없어 못 본 채로 '조건 충족'이라 하지 않는다
+  else if (unknown.some((u) => u.startsWith("소득") || u.startsWith("연령"))) verdict = "maybe";
   else verdict = "likely";
 
   // 근거가 많을수록, 신뢰도가 높을수록 위로
@@ -342,7 +344,7 @@ export function matchEligibility(
     verdict === "likely"
       ? 100 + passed.length * 5 + confidenceBonus - unknown.length * 2
       : verdict === "maybe"
-        ? 50 - unknown.length + (fit === "same" ? 10 : fit === "national" ? 5 : 0)
+        ? 50 + passed.length - unknown.length + (fit === "same" ? 10 : fit === "national" ? 5 : 0)
         : 0;
 
   return { verdict, passed, failed, unknown, score, regionFit: fit };

@@ -39,13 +39,14 @@ assert.equal(v({ ...제주청년, birthDate: 나이(45) }, 제주이사비), 'un
 // 요건이 비어 있는 사업(아직 추출 못 한 건)은 배제하지 않고 '확인 필요'로 남긴다
 assert.equal(v(제주청년, [e.EMPTY_ELIGIBILITY, '전국']), 'maybe');
 
-// 소득·나이를 입력하지 않았으면 모름으로 남기되, 다른 근거가 있으면 충족
+// 소득·나이를 입력하지 않았으면 다른 근거가 있어도 '조건 충족'이 아니라 '확인 필요' (11-12 모바일 점검)
 const m = e.matchEligibility(
   { ...e.EMPTY_PROFILE, region: '제주', conditions: ['noHome'] },
   제주이사비[0],
   { region: 제주이사비[1] },
 );
-assert.equal(m.verdict, 'likely');
+assert.equal(m.verdict, 'maybe');
+assert.equal(v({ ...제주청년, birthDate: null }, 제주이사비), 'maybe', '나이만 비어도 확인 필요');
 assert.deepEqual(m.unknown, ['소득 기준', '연령 기준']);
 
 // 지역 미입력 — '거주 지역'을 두 번 세지 않는다
