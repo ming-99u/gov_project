@@ -70,7 +70,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
           <span className="block text-[13px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
             지원금액
           </span>
-          <span className="mt-0.5 block text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
+          <span className="mt-0.5 line-clamp-3 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
             {f.지원금액}
           </span>
         </div>

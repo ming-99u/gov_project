@@ -156,12 +156,12 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           <h2 className={h2}>자주 묻는 질문</h2>
           <div className="divide-y divide-[var(--border)]">
             {g.faq.map((f) => (
-              <details key={f.q} className="group py-3 first:pt-0 last:pb-0">
-                <summary className="cursor-pointer list-none font-semibold text-[var(--text)] marker:hidden">
+              <details key={f.q} className="group">
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 font-semibold text-[var(--text)] marker:hidden">
                   <span className="mr-1.5 text-[var(--accent)]">Q.</span>
                   {f.q}
                 </summary>
-                <p className="mt-2 text-[14.5px]">{f.a}</p>
+                <p className="pb-3 text-[14.5px]">{f.a}</p>
               </details>
             ))}
           </div>
@@ -185,7 +185,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               <Link
                 key={l.href}
                 href={l.href}
-                className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
               >
                 {l.label} →
               </Link>
@@ -193,7 +193,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           </div>
           <p className="mt-4 text-[14px]">
             정확한 금액과 자격은 공식 사이트에서 확인해 주세요:{" "}
-            <a href={g.official.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent-dark)] underline underline-offset-2">
+            <a href={g.official.href} target="_blank" rel="noopener noreferrer" className="py-3 font-semibold text-[var(--accent-dark)] underline underline-offset-2">
               {g.official.label}
             </a>
           </p>

@@ -266,7 +266,8 @@ export default function CalculatorPage() {
                     <button
                       key={v}
                       onClick={() => toggleCondition(v)}
-                      className={`py-2 px-3 rounded-[var(--r-md)] text-xs font-medium text-left transition-all border ${
+                      aria-pressed={on}
+                      className={`min-h-[44px] py-2 px-3 rounded-[var(--r-md)] text-xs font-medium text-left transition-all border ${
                         on
                           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
                           : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent)]"
