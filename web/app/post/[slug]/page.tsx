@@ -208,7 +208,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       url: pageUrl,
       siteName: SITE_NAME,
       locale: "ko_KR",
-      images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
+      // 사업 글은 제목·요약이 들어간 이미지(app/og — robots.txt 가 /api/ 를 막아서 밖에 둔다), 블로그 글은 기본 이미지
+      images: [{ url: source === "program" ? `${SITE_URL}/og?slug=${encodeURIComponent(data.슬러그)}` : `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
     },
     twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: pageUrl },
