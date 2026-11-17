@@ -459,7 +459,9 @@ export async function listProgramsForLlms(limit = 300): Promise<
 
 /** 사이트맵용 — 공개 중인 지원사업 slug·갱신일 */
 export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
-  const { data, error } = await publicDb()
+  // 캐시 없는 클라이언트 — /sitemap.xml(재작성 경로)의 Data Cache 가 며칠씩 낡은 목록을 돌려줬다
+  // (11-11 글 8건, 11-17 글 43건 / 실제 53건. 같은 시각 /api/sitemap 은 맞았다). 크롤러만 부르는 경로라 매번 읽어도 된다.
+  const { data, error } = await db()
     .from("programs")
     .select("slug,collected_at,source_updated_at,created_at")
     .in("status", VISIBLE_STATUS)

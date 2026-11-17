@@ -31,6 +31,8 @@ export interface HomeInitial {
   week?: { fresh: number; closing: number } | null;
 }
 
+const CALC_HINTS = [["실업급여", "unemployment"], ["구직급여", "unemployment"], ["퇴직금", "severance"], ["육아휴직", "parental-leave"], ["건강보험", "health-insurance"], ["청약", "apartment"], ["중위소득", "welfare"]] as const;
+
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const { status } = useSession();
   const router = useRouter();
@@ -140,6 +142,8 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     if (q) router.push(`/ask?q=${encodeURIComponent(q)}`);
   }
 
+  // 글은 없어도 계산기는 있는 검색어 (실업급여·퇴직금…) — 빈 결과에서 계산기로 이어 준다
+  const calcHint = query ? CALC_HINTS.find(([word]) => query.includes(word)) : undefined;
   return <div className="home-shell">
     <section className="home-hero">
       <div className="hero-copy">
@@ -217,7 +221,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <div className="result-tabs" aria-label="지원 분야">{ALL_CATEGORIES.map(c => <button key={c.name} aria-pressed={category === c.name} className={category === c.name ? "active" : ""} onClick={() => update({cat: c.name === "전체" ? "" : c.name})}>{categoryLabel(c.name)}</button>)}</div>
           <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{region && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신 등록순</option><option value="deadline">마감 임박순</option><option value="name">이름순</option></select></div>
           <div aria-live="polite" aria-busy={loading}>
-            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p><button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
+            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <div className="result-empty"><span>↻</span><h3>잠시 연결이 어려워요</h3><p>{error}</p><button className="btn btn-secondary" onClick={() => setRetry(v => v+1)}>다시 불러오기</button></div> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <div className="result-empty"><span>⌕</span><h3>조건에 맞는 지원이 아직 없어요</h3><p>검색어를 바꾸거나 지역과 분야를 넓혀보세요.</p>{calcHint && <Link className="btn btn-primary" href={`/calculator/${calcHint[1]}`}>{calcHint[0]} 계산기로 금액 보기</Link>} <button className="btn btn-secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})}>전체 지원 보기</button></div>}
           </div>
           {!loading && !error && (offset !== "0" || next) && <div className="results-pagination"><button disabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})}>← 이전</button><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><button disabled={!next} onClick={() => update({offset: next || ""})}>다음 →</button></div>}
           {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
