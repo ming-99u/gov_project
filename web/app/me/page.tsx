@@ -47,6 +47,9 @@ function toQuery(p: ProfileDraft): string {
   return sp.toString();
 }
 
+/** 확인 필요 목록에서 먼저 보이는 건수 */
+const MAYBE_FIRST = 6;
+
 export default function MyConditionsPage() {
   const { status } = useSession();
   const isAuthed = status === "authenticated";
@@ -266,10 +269,23 @@ export default function MyConditionsPage() {
                       사업입니다. 해당될 수도 있으니 공고를 직접 확인해보세요.
                     </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {maybe.map((item, i) => (
+                      {maybe.slice(0, MAYBE_FIRST).map((item, i) => (
                         <MatchCard key={`${item.program.id}-${i}`} item={item} />
                       ))}
                     </div>
+                    {/* 확인 필요는 길다(휴대폰에서 1만 px) — 점수 높은 것만 먼저, 나머지는 접어 둔다 */}
+                    {maybe.length > MAYBE_FIRST && (
+                      <details className="mt-4">
+                        <summary className="btn btn-secondary w-full cursor-pointer list-none">
+                          나머지 {maybe.length - MAYBE_FIRST}건 더 보기
+                        </summary>
+                        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          {maybe.slice(MAYBE_FIRST).map((item, i) => (
+                            <MatchCard key={`${item.program.id}-${i}`} item={item} />
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </section>
                 )}
 
