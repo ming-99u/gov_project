@@ -189,7 +189,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
             <div><dt>7일 안에 마감</dt><dd className={initial.week.closing ? "is-soon" : undefined}>{initial.week.closing}건</dd></div>
           </dl>
         ) : <p>새로 올라온 지원과 마감이 가까운 지원을 모아 봤어요.</p>}
-        <Link href="/latest" className="week-link">이번 주 목록 보기</Link>
+        <Link href="/latest" className="week-link"><span>이번 주 목록 </span>보기</Link>
         <Link href="/me" className="week-me">내 조건에 맞는 것만 보기</Link>
       </aside>
     </section>
