@@ -111,7 +111,8 @@ export function toProgramRecord(row: ProgramRow): ProgramRecord {
  * 사업명·지원대상만 보면 "서울", "창업" 같은 자연스러운 검색어가 걸리지 않는다.
  * 지역·카테고리·신청방법까지 넓혀 체감 적중률을 올린다.
  */
-const SEARCH_FIELDS = ["name", "target", "category", "region", "district", "apply_method"];
+// summary: 카드에 보이는 한 줄 요약 — 흔히 부르는 이름이 여기 있다 ("구직급여(실업급여)")
+const SEARCH_FIELDS = ["name", "summary", "target", "category", "region", "district", "apply_method"];
 
 /** 검색어를 낱말로 분해. 너무 많으면 쿼리가 길어지므로 4개까지만 쓴다. */
 function searchTerms(raw: string | null | undefined): string[] {
