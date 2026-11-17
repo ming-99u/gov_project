@@ -1,4 +1,4 @@
-from gov_data.core.pipeline import thin_fields
+from gov_data.core.pipeline import pick_ok, thin_fields
 
 
 def test_thin_source_is_flagged():
@@ -20,3 +20,14 @@ def test_criteria_counts_toward_target_and_short_amount_is_fine():
         "apply_raw": "부부 중 한 명이 제출서류를 갖추어 군청에 직접 방문해 신청",
     }
     assert thin_fields(ok) == []
+
+
+def test_named_gov24_unknown_is_picked():
+    # 2026-11-17: 기초연금·구직급여 등은 기한이 문장이라 상세조회 뒤에도 unknown — 이름을 지정했는데도 건너뛰었다
+    assert pick_ok("unknown", "gov24", named=True)
+    assert pick_ok("always", "gov24", named=False)
+    # 이름 없이 훑을 때, 다른 출처, 마감·예정은 그대로 건너뛴다
+    assert not pick_ok("unknown", "gov24", named=False)
+    assert not pick_ok("unknown", "bokjiro_local", named=True)
+    assert not pick_ok("closed", "gov24", named=True)
+    assert not pick_ok("upcoming", "gov24", named=True)

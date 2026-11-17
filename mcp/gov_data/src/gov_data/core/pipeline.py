@@ -1018,6 +1018,15 @@ PICK_RECRUIT = ["open", "always"]
 PICK_RECRUIT_WITH_UNKNOWN = {"bokjiro_local", "gov24"}
 
 
+def pick_ok(status: str, source: str, named: bool) -> bool:
+    """상세조회 뒤 이 건을 고를지. 모집중·상시는 고른다.
+    정부24 의 기간 불명은 **이름을 지정해 고를 때만** 통과 — 대표 제도(기초연금·구직급여·근로장려금…)는 신청 기한이
+    "만 65세 생일 한 달 전부터" 같은 문장이라 상세를 봐도 판정이 안 된다 (2026-11-17: 이 때문에 6건을 못 골랐다).
+    이름 없이 훑을 때는 접수가 끝난 공고가 섞이므로 그대로 건너뛴다. 통과한 건은 recruit_status 가 unknown 인 채로
+    가니, 가공할 때 deadline_text 를 읽고 접수가 끝난 건("2026년 상반기")은 저장하지 않는다."""
+    return status in PICK_RECRUIT or (status == "unknown" and named and source == "gov24")
+
+
 def _pick_order(ad: SourceAdapter | None, rows: list[dict]) -> list[dict]:
     """고를 순서. ad 가 None(등록되지 않은 출처)이면 최근 수정·등록 순."""
 
@@ -1066,7 +1075,7 @@ def staging_pick(
     선별 — skip_thin: 원문이 얇은 건(대상·지원 내용·신청 방법 중 둘 이상이 한 문장 이하)은 고르지 않는다.
     min_views: 정부24 조회수가 이보다 적으면 고르지 않는다. name: 이름에 이 말이 든 건만(쉼표로 여러 개).
     고른 건마다 demand(정부24 조회수 + 네이버 블로그 글 수)를 붙인다 — 검색 수요를 보고 올릴지 정한다.
-    - 모집중·상시만 (기간 불명은 상세조회 뒤 다시 판정)
+    - 모집중·상시만 (기간 불명은 상세조회 뒤 다시 판정. name 을 지정한 정부24 건은 기간 불명이어도 고른다 — pick_ok)
     - 고른 건은 상세를 조회해 원문을 보강하고(raw_detail 보관), stage 를 normalized 로 바꾼다
     - 돌려주는 items 는 staging_next 와 같은 모양 → 바로 규칙대로 가공해 staging_save_refined 로 저장
     dry_run: API 호출·저장 없이 고를 후보만 보여 준다."""
@@ -1100,8 +1109,9 @@ def staging_pick(
                     skipped_thin.append(norm.get("name") or r["source_id"])
                 continue
             if dry_run:
-                if r.get("recruit_status") != "unknown" or not ad.supports_detail():
-                    picked.append(label)
+                unknown = r.get("recruit_status") == "unknown"
+                if not unknown or not ad.supports_detail() or pick_ok("unknown", ad.name, bool(wanted)):
+                    picked.append({**label, "recruit_status": "unknown"} if unknown else label)
                 continue
             p = _program_from_norm(norm)
             raw_detail = None
@@ -1116,8 +1126,8 @@ def staging_pick(
                 if len(skipped_thin) < 10:
                     skipped_thin.append(p.name)
                 continue
-            if p.recruit_status not in ("open", "always"):
-                # 상세조회 뒤에도 모집중·상시가 아니면 고르지 않는다.
+            if not pick_ok(p.recruit_status, ad.name, bool(wanted)):
+                # 상세조회 뒤에도 모집중·상시가 아니면 고르지 않는다 (이름을 지정한 정부24 기간 불명은 예외 — pick_ok).
                 # 마감·예정이 확인된 건만 filtered 로, 여전히 불명이면 원래 단계 그대로 둬 다음 수집·가공에서 다시 볼 수 있게 한다.
                 skipped += 1
                 patch = {"normalized": p.to_json(), "raw_detail": raw_detail, "recruit_status": p.recruit_status}
