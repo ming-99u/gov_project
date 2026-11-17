@@ -10,7 +10,6 @@ import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
 import { listLatestAndClosing } from "@/lib/db";
 import { isThinListing } from "@/lib/ad-policy";
-import { dDayLabel } from "@/lib/deadline";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 300;
@@ -58,12 +57,7 @@ export default async function LatestPage() {
         {closing.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {closing.map((p) => (
-              <div key={p.id} className="relative">
-                <span className="absolute -top-2 right-3 z-10 rounded-full bg-[var(--danger)] px-2 py-0.5 text-[13px] font-bold text-white">
-                  {dDayLabel(p.dday)}
-                </span>
-                <ProgramCard data={p} />
-              </div>
+              <ProgramCard key={p.id} data={p} /> /* D-day 는 카드가 이미 보여 준다 */
             ))}
           </div>
         ) : (

@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const count = await listProgramsByCategory(page.category, 100).then((r) => r.length).catch(() => null);
   const thin = count !== null && isThinListing(count);
   const title = hubTitle(page.label, count);
-  const description = hubDescription({ name: page.label, count, intro: page.intro });
+  const description = hubDescription({ name: `${page.label} 분야`, count, intro: page.intro });
   return {
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
@@ -105,7 +105,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
       {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
       {isThinListing(programs.length) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
+      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)] [&_a]:py-3.5">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
         <span className="text-[var(--text-muted)]">{page.label} 지원사업</span>
@@ -130,7 +130,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
             key={c.slug}
             href={`/category/${c.slug}`}
             aria-current={c.slug === page.slug ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-[14px] transition-colors ${
+            className={`inline-flex min-h-[44px] items-center rounded-full border px-3.5 text-[14px] transition-colors ${
               c.slug === page.slug
                 ? "border-[var(--text)] bg-[var(--text)] font-semibold text-white"
                 : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
@@ -165,22 +165,22 @@ export default async function CategoryPage({ params }: { params: { slug: string 
         <AlertCta topic={page.label} />
       </div>
 
-      {/* 지역별로 보기 */}
-      <section className="mt-12 border-t border-[var(--border)] pt-8">
+      {/* 지역별로 보기 — 이 분야 글이 있는 시도만 (없는 곳은 빈 화면으로 보내게 된다) */}
+      {SIDO_LIST.some((s) => regionCount[s]) && <section className="mt-12 border-t border-[var(--border)] pt-8">
         <h2 className="mb-3 text-sm font-semibold text-[var(--text-muted)]">지역별로 보기</h2>
         <div className="flex flex-wrap gap-2">
-          {SIDO_LIST.map((sido) => (
+          {SIDO_LIST.filter((s) => regionCount[s]).map((sido) => (
             <Link
               key={sido}
               href={`/region/${encodeURIComponent(sido)}?cat=${encodeURIComponent(page.category)}`}
-              className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+              className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
             >
               {sido}
-              {regionCount[sido] ? <span className="ml-1 font-semibold text-[#3569e8]">{regionCount[sido]}</span> : null}
+              <span className="ml-1 font-semibold text-[#3569e8]">{regionCount[sido]}</span>
             </Link>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
