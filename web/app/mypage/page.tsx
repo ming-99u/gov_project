@@ -61,7 +61,7 @@ export default function MyPage() {
   if (status === "unauthenticated") {
     return (
       <div className="min-h-screen bg-[var(--bg)]">
-        <main className="max-w-xl mx-auto px-4 py-8 space-y-4">
+        <div className="max-w-xl mx-auto px-4 py-8 space-y-4">
           <div className="mb-6">
             <h1 className="text-xl font-semibold text-[var(--text)]">찜한 지원</h1>
             <p className="text-sm text-[var(--text-muted)] mt-1">이 브라우저에 찜해 둔 지원이에요.</p>
@@ -77,7 +77,7 @@ export default function MyPage() {
               <Link href="/auth/signup?callbackUrl=/mypage" className="btn btn-secondary">회원가입</Link>
             </div>
           </section>
-        </main>
+        </div>
       </div>
     );
   }
@@ -128,7 +128,7 @@ export default function MyPage() {
         </div>
       )}
 
-      <main className="max-w-xl mx-auto px-4 py-8 space-y-4">
+      <div className="max-w-xl mx-auto px-4 py-8 space-y-4">
         <div className="mb-6">
           <h1 className="text-xl font-semibold text-[var(--text)]">찜·알림 설정</h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">찜한 지원의 마감과, 내 조건에 맞는 새 지원을 알려드려요</p>
@@ -164,7 +164,7 @@ export default function MyPage() {
 
         {/* 회원 탈퇴 — 눌러야 펼쳐진다 */}
         <DeleteAccount />
-      </main>
+      </div>
     </div>
   );
 }

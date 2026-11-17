@@ -140,7 +140,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     if (q) router.push(`/ask?q=${encodeURIComponent(q)}`);
   }
 
-  return <main className="home-shell">
+  return <div className="home-shell">
     <section className="home-hero">
       <div className="hero-copy">
         <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
@@ -229,5 +229,5 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
 
     <section className="home-calculators"><div className="section-heading"><div><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
     <section className="home-alert"><div><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Link href="/latest" className="btn btn-secondary">이번 주 새 지원·마감 임박 <span>→</span></Link><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></div></section>
-  </main>;
+  </div>;
 }

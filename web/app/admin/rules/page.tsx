@@ -22,7 +22,7 @@ export default async function AdminRulesPage() {
   if (!admin) redirect("/auth/login?callbackUrl=/admin/rules");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <BackButton fallback="/admin" className="mb-4" />
       <nav aria-label="경로" className="mb-3 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
@@ -40,6 +40,6 @@ export default async function AdminRulesPage() {
         <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">로그인: {admin}</p>
       </header>
       <RulesEditor />
-    </main>
+    </div>
   );
 }

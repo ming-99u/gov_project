@@ -37,7 +37,7 @@ export default async function LatestPage() {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       {isThinListing(total) && <NoAds />}
       <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
@@ -101,6 +101,6 @@ export default async function LatestPage() {
       </section>
 
       <AlertCta topic="내 조건에 맞는" hideLatest />
-    </main>
+    </div>
   );
 }

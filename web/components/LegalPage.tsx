@@ -21,7 +21,7 @@ export default function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-3xl px-4 py-10">
       <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
         <Link href="/" className="hover:text-[var(--text)]">홈</Link>
         <span className="mx-1.5">›</span>
@@ -56,7 +56,7 @@ export default function LegalPage({
           </Link>
         ))}
       </nav>
-    </main>
+    </div>
   );
 }
 

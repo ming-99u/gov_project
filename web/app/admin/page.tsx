@@ -40,7 +40,7 @@ export default async function AdminHome() {
   const o = await getAdminOverview().catch(() => null);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <BackButton fallback="/" className="mb-4" />
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -161,6 +161,6 @@ export default async function AdminHome() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

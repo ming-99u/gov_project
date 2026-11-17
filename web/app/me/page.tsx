@@ -144,7 +144,7 @@ export default function MyConditionsPage() {
   const maybe = items?.filter((i) => i.match.verdict === "maybe") ?? [];
 
   return (
-    <main className="min-h-screen bg-[var(--bg)]">
+    <div className="min-h-screen bg-[var(--bg)]">
       {/* 헤더 */}
       <section className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto max-w-5xl px-4 pb-8 pt-10 sm:pt-14">
@@ -312,7 +312,7 @@ export default function MyConditionsPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -110,7 +110,7 @@ export default async function SigunguHub({ params }: { params: { sido: string; s
   );
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {hubIsThin(local.length, total) && <NoAds />}
 
@@ -169,6 +169,6 @@ export default async function SigunguHub({ params }: { params: { sido: string; s
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

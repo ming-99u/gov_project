@@ -100,7 +100,7 @@ export default async function CategoryPage({ params }: { params: { slug: string 
   ];
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
       {isThinListing(programs.length) && <NoAds />}
@@ -181,6 +181,6 @@ export default async function CategoryPage({ params }: { params: { slug: string 
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

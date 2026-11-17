@@ -109,7 +109,8 @@ export default async function RootLayout({
           <LeftRailAd />
 
           {/* 본문 */}
-          <div id="main-content">{children}</div>
+          {/* 화면마다 따로 두지 않는다 — 여기 하나가 모든 화면의 main 이다 */}
+          <main id="main-content">{children}</main>
 
           {/* 푸터 */}
           <footer className="site-footer border-t border-[var(--border)] bg-[var(--bg)] mt-16">
