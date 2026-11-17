@@ -522,7 +522,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .mobile-map-toggle { display: none; }
 .result-tabs { display: flex; gap: 5px; border-bottom: 1px solid #e8edf3; padding-bottom: 14px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }.result-tabs::-webkit-scrollbar { display: none; }
 .result-tabs button { padding: 8px 13px; border-radius: 8px; white-space: nowrap; font-size: 13px; color: #758195; min-height: 38px; }.result-tabs button.active { background: #263d60; color: white; font-weight: 600; }
-.results-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 20px 0 16px; font-size: 14px; }.results-toolbar>div { display:flex; gap:6px; align-items: center; flex-wrap: wrap; }.results-toolbar strong { font-weight: 700; }.results-toolbar span { color: #7b8798; }.results-toolbar small { font-size: 13px; background: #f1f5fb; color: #74849c; padding: 3px 6px; border-radius: 4px; }.results-toolbar select { background: white; font-size: 13px; color: #748093; min-height: 36px; }
+.results-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 20px 0 16px; font-size: 14px; }.results-toolbar>div { display:flex; gap:6px; align-items: center; flex-wrap: wrap; }.results-toolbar strong { font-weight: 700; }.results-toolbar span { color: #7b8798; }.results-toolbar small { font-size: 13px; background: #f1f5fb; color: #74849c; padding: 3px 6px; border-radius: 4px; }.results-toolbar select { background: white; font-size: 13px; color: #748093; min-height: 44px; }
 .program-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
 .program-card { border: 1px solid #e5ebf3; border-radius: 13px; box-shadow: none; min-height: 246px; padding: 21px; background: white; }.program-card:hover { border-color: #b8cbef; box-shadow: 0 6px 20px #24446d08; transform: translateY(-2px); }.program-card h3 { min-height: 46px; }.program-card .program-amount>span:last-child { color: #3569e8; }.program-card .program-amount>span:first-child { font-size: 13px; }.program-card>div:last-child { padding-top: 13px; margin-top: 18px; }
 .results-pagination { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 23px; font-size: 13px; color: #7c889a; }.results-pagination button { border:1px solid #e4eaf3; border-radius: 7px; padding: 9px 15px; background:white; }.results-pagination button:disabled { opacity:.35; cursor:default; }
@@ -614,7 +614,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .hero-search .ai-spark { color: #3569e8; font-size: 18px; flex-shrink: 0; }
 .hero-search button:disabled { opacity: .5; }
 .search-suggestions em { margin-left: auto; font-style: normal; color: #9aa6b8; }
-@media (max-width: 767px) { .search-mode { margin-top: 18px; } .search-mode button { padding: 6px 11px; font-size: 13px; } .search-suggestions { flex-wrap: wrap; row-gap: 0; } .search-suggestions em { display: none; } }
+@media (max-width: 767px) { .search-mode { margin-top: 18px; } .search-mode button { padding: 6px 11px; font-size: 13px; min-height: 44px; } .search-suggestions { flex-wrap: wrap; row-gap: 0; } .search-suggestions em { display: none; } }
 
 /* 공식 정부 사이트 아님 — 광고 노출 화면 상단 한 줄 고지 */
 .not-official-notice { background: var(--surface-subtle); border-bottom: 1px solid var(--border); }

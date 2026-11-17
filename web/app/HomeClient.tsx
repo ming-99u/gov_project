@@ -145,9 +145,9 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       <div className="hero-copy">
         <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
         <p>{stats ? <>지금 신청할 수 있는 정부·지자체 지원 <strong>{stats.total}건</strong>을 한곳에 모았어요.</> : "흩어져 있던 정부·지자체 지원을 한곳에 모았어요."}</p>
-        <div className="search-mode" role="tablist" aria-label="검색 방식">
-          <button type="button" role="tab" aria-selected={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
-          <button type="button" role="tab" aria-selected={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기 <small className="tab-badge">회원</small></button>
+        <div className="search-mode" role="group" aria-label="검색 방식">
+          <button type="button" aria-pressed={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
+          <button type="button" aria-pressed={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기 <small className="tab-badge">회원</small></button>
         </div>
         {searchMode === "search" ? <>
           <form className="hero-search" onSubmit={e => {
@@ -174,7 +174,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           )}
           <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
             <span className="ai-spark" aria-hidden="true">✦</span>
-            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 임신했는데 받을 수 있는 지원 있어요?" autoFocus />
+            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 임신했는데 받을 수 있는 지원 있어요?" autoFocus={status === "authenticated"} />
             <button type="submit" disabled={!aiQuestion.trim()}>물어보기</button>
           </form>
           <div className="search-suggestions"><span>이렇게 물어보세요</span>{["월급이 밀렸는데 도움받을 곳 있어?", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
