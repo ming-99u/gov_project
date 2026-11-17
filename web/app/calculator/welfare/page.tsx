@@ -177,7 +177,7 @@ export default function CalculatorPage() {
             {YEAR}년 기준 중위소득 기준
           </span>
           <h1 className="text-2xl font-extrabold text-[var(--text)] mb-2">
-            내 혜택 자격 진단
+            복지 자격 진단
           </h1>
           <p className="text-[var(--text-muted)] text-sm">
             소득·가구 정보를 입력하면 받을 수 있는 지원사업을 알려드립니다
