@@ -158,12 +158,12 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
           <Heading color={color} id="faq">{name} 자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {guide.faq.map((f) => (
-              <details key={f.q} className="py-3 first:pt-0 last:pb-0">
-                <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--text)]">
+              <details key={f.q}>
+                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 text-sm font-semibold text-[var(--text)]">
                   <span className="mr-1.5" style={{ color }}>Q.</span>
                   {f.q}
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">{f.a}</p>
+                <p className="pb-3 text-sm leading-relaxed text-[var(--text-muted)]">{f.a}</p>
               </details>
             ))}
           </div>

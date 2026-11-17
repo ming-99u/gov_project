@@ -602,7 +602,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 </TrackedLink>
                 {post.신청URL && post.공식URL && (
                   <p className="mt-3 text-xs text-[var(--text-subtle)]">
-                    <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text)]">공고 원문 보기 ↗</a>
+                    <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="py-3 underline underline-offset-2 hover:text-[var(--text)]">공고 원문 보기 ↗</a>
                   </p>
                 )}
                 {post.id && (
