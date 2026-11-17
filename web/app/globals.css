@@ -676,3 +676,6 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 
 /* 본문(DB 가공본) 끝의 원문 링크 — 줄 높이는 그대로 두고 누르는 범위만 44px 로 */
 .source-link a { padding: 12px 0; }
+
+/* 휴대폰: 버튼은 손가락 크기(44px)로 */
+@media (max-width: 767px) { .btn { min-height: 44px; } }

@@ -18,7 +18,7 @@ export default function BackButton({ fallback, className = "mb-6" }: { fallback?
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] ${className}`}
+      className={`-my-[11px] inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] ${className}`}
     >
       ← 뒤로가기
     </button>

@@ -376,7 +376,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <BackButton />
 
         {/* 경로 */}
-        <nav aria-label="현재 위치" className="mt-3 text-xs text-[var(--text-subtle)]">
+        <nav aria-label="현재 위치" className="mt-3 text-xs text-[var(--text-subtle)] [&_a]:py-3.5">
           <Link href="/" className="hover:text-[var(--accent-dark)]">홈</Link>
           {post.카테고리 && (
             <>
@@ -464,7 +464,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             {toc.length >= 3 && (
               <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
                 {toc.map((t) => (
-                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
+                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
                     {t.label}
                   </a>
                 ))}
@@ -570,7 +570,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                   <Link
                     key={t.href}
                     href={t.href}
-                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
+                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
                   >
                     {t.label} →
                   </Link>
@@ -578,7 +578,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
                 {catPage && (
                   <Link
                     href={`/category/${catPage.slug}`}
-                    className="rounded-full border px-3 py-1.5 text-[14px] font-medium"
+                    className="rounded-full border inline-flex min-h-[44px] items-center px-3.5 text-[14px] font-medium"
                     style={{ color, borderColor: `${color}40`, backgroundColor: `${color}0d` }}
                   >
                     {catPage.label} 지원 전체 보기 →
