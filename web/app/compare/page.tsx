@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COMPARES } from "@/lib/compares";
+import { loadCompares } from "@/lib/compares";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,7 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function CompareHubPage() {
+// 목록도 DB 우선 — 새 비교가 curated_pages 에 들어오면 배포 없이 보인다 (없으면 정적)
+export const revalidate = 300;
+
+export default async function CompareHubPage() {
+  const compares = await loadCompares();
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="mx-auto max-w-5xl px-4 py-10">
@@ -39,7 +43,7 @@ export default function CompareHubPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {COMPARES.map((c) => (
+          {compares.map((c) => (
             <Link key={c.slug} href={`/compare/${c.slug}`} className="block rounded-[var(--r-lg)]" aria-label={`${c.title} 비교 보기`}>
               <article className="card card-hover group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: c.color }} />

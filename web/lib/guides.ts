@@ -36,6 +36,12 @@ export interface SituationGuide {
   official: { href: string; label: string };
   updatedAt: string;
   color: string;
+  /** DB(curated_pages.linked_program_slugs)에서 온 연결 사업 — 있으면 분야 대신 이 사업을 먼저 보여준다 */
+  programSlugs?: string[];
+  /** 연결 사업을 모아 볼 분야(curated_pages.category_tags). 없으면 programs 의 /category/<slug> 에서 만든다 */
+  categoryTags?: string[];
+  /** 공식 출처 주소(curated_pages.source_urls) */
+  sourceUrls?: string[];
 }
 
 const UPDATED = "2026-11-18";
@@ -430,4 +436,35 @@ export function guide(slug: string): SituationGuide {
   const g = GUIDES.find((x) => x.slug === slug);
   if (!g) throw new Error(`상황별 가이드 없음: ${slug}`);
   return g;
+}
+
+// ── DB 우선 로딩 (서버 컴포넌트용) ──────────────────────────────
+// 본문은 Supabase curated_pages 에서 읽는다(마이그레이션 020). 표가 없거나 DB 미연결(빌드)이면
+// 위 정적 GUIDES 로 돌아간다 — 배포 전에도 화면이 그대로 뜬다. 같은 slug 는 DB 행이 이긴다.
+
+async function curatedModule() {
+  return import("./curated");
+}
+
+/** 상황별 가이드 전체 — DB 최신, 실패하면 정적 */
+export async function loadGuides(): Promise<SituationGuide[]> {
+  try {
+    const { guidesFromDb, mergeGuides } = await curatedModule();
+    return mergeGuides(GUIDES, await guidesFromDb());
+  } catch (err) {
+    console.warn("[guides] DB 조회 실패 — 정적 데이터로 대체:", (err as Error)?.message ?? err);
+    return GUIDES;
+  }
+}
+
+/** 가이드 하나 — 없으면 null (페이지는 notFound) */
+export async function loadGuide(slug: string): Promise<SituationGuide | null> {
+  const all = await loadGuides();
+  return all.find((g) => g.slug === slug) ?? null;
+}
+
+/** 정적 + DB 에 있는 slug 전부 — generateStaticParams·사이트맵용 */
+export async function loadGuideSlugs(): Promise<string[]> {
+  const all = await loadGuides();
+  return all.map((g) => g.slug);
 }

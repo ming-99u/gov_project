@@ -2,17 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
-import { GUIDES, guide } from "@/lib/guides";
+import CuratedProgramList from "@/components/CuratedProgramList";
+import { GUIDES, loadGuide, loadGuideSlugs } from "@/lib/guides";
+import { guideCategoryTags, listCuratedPrograms } from "@/lib/curated-programs";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const dynamicParams = false;
+// 본문은 Supabase curated_pages 에서 읽는다 — 5분마다 다시 그려 DB 수정이 배포 없이 반영된다.
+// DB 가 없으면(빌드·마이그레이션 전) 정적 GUIDES 로 그대로 뜬다.
+export const revalidate = 300;
+export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return GUIDES.map((g) => ({ slug: g.slug }));
+export async function generateStaticParams() {
+  // 빌드 때 DB 를 못 읽어도 정적 slug 로 전부 만들어 둔다 (dynamicParams=true 라 새 slug 는 요청 때 그린다)
+  const slugs = await loadGuideSlugs().catch(() => GUIDES.map((g) => g.slug));
+  return slugs.map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const g = GUIDES.find((x) => x.slug === params.slug);
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const g = await loadGuide(params.slug);
   if (!g) return {};
   const url = `${SITE_URL}/guide/${g.slug}`;
   return {
@@ -31,9 +38,17 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function GuideDetailPage({ params }: { params: { slug: string } }) {
-  const g = guide(params.slug);
+export default async function GuideDetailPage({ params }: { params: { slug: string } }) {
+  const g = await loadGuide(params.slug);
   if (!g) notFound();
+
+  // 연결 지원사업 — 직접 지정(slug)이 있으면 그것부터, 없으면 분야(/category/<slug>)로 채운다.
+  // programs 를 그때그때 읽으므로 마감·모집 상태가 수집 결과를 따라간다.
+  const related = await listCuratedPrograms({
+    slugs: g.programSlugs ?? [],
+    categories: g.categoryTags?.length ? g.categoryTags : guideCategoryTags(g),
+    limit: 6,
+  });
 
   const url = `${SITE_URL}/guide/${g.slug}`;
   const jsonLd = {
@@ -176,6 +191,17 @@ export default function GuideDetailPage({ params }: { params: { slug: string } }
           )}
         </section>
 
+        {/* 지금 신청할 수 있는 연결 사업 — programs 를 그때그때 읽는다 (마감·모집 상태가 수집 결과를 따라감) */}
+        {related.length > 0 && (
+          <section className={`${card} mt-4`}>
+            <h2 className={h2}>지금 신청할 수 있는 지원사업</h2>
+            <p className="mb-1 text-[13px] text-[var(--text-subtle)]">
+              매일 수집한 지원사업 중 이 상황에 맞는 것만 골랐어요. 마감일은 수집 결과를 따릅니다.
+            </p>
+            <CuratedProgramList items={related} />
+          </section>
+        )}
+
         {/* 관련 지원사업 */}
         <section className={`${card} mt-4`}>
           <h2 className={h2}>관련 지원사업 모아 보기</h2>
@@ -221,6 +247,9 @@ export default function GuideDetailPage({ params }: { params: { slug: string } }
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/guide" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
             다른 상황 가이드 →
+          </Link>
+          <Link href="/compare" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
+            제도 비교 →
           </Link>
           <Link href="/me" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
             내 조건으로 맞춤 지원 보기 →

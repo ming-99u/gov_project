@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
-import { COMPARES, compare } from "@/lib/compares";
+import { COMPARES, loadCompare, loadCompareSlugs } from "@/lib/compares";
+import { compareCategoryTags, listCuratedPrograms } from "@/lib/curated-programs";
+import CuratedProgramList from "@/components/CuratedProgramList";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const dynamicParams = false;
+// 본문은 Supabase curated_pages 에서 읽는다 — 5분마다 다시 그려 DB 수정이 배포 없이 반영된다.
+export const revalidate = 300;
+export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return COMPARES.map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  const slugs = await loadCompareSlugs().catch(() => COMPARES.map((c) => c.slug));
+  return slugs.map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const c = COMPARES.find((x) => x.slug === params.slug);
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const c = await loadCompare(params.slug);
   if (!c) return {};
   const url = `${SITE_URL}/compare/${c.slug}`;
   return {
@@ -31,9 +36,16 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function CompareDetailPage({ params }: { params: { slug: string } }) {
-  const c = compare(params.slug);
+export default async function CompareDetailPage({ params }: { params: { slug: string } }) {
+  const c = await loadCompare(params.slug);
   if (!c) notFound();
+
+  // 두 제도에 실제로 걸리는 지원사업 — programs 를 그때그때 읽는다 (마감·모집 상태가 수집 결과를 따라감)
+  const related = await listCuratedPrograms({
+    slugs: c.programSlugs ?? [],
+    categories: c.categoryTags?.length ? c.categoryTags : compareCategoryTags(c),
+    limit: 5,
+  });
 
   const url = `${SITE_URL}/compare/${c.slug}`;
   const jsonLd = {
@@ -192,6 +204,17 @@ export default function CompareDetailPage({ params }: { params: { slug: string }
             </div>
           )}
         </section>
+
+        {/* 지금 신청할 수 있는 연결 사업 — programs 를 그때그때 읽는다 */}
+        {related.length > 0 && (
+          <section className={`${card} mt-4`}>
+            <h2 className={h2}>두 제도에 걸리는 지원사업</h2>
+            <p className="mb-1 text-[13px] text-[var(--text-subtle)]">
+              매일 수집한 지원사업 중 관련된 것만 골랐어요. 마감일은 수집 결과를 따릅니다.
+            </p>
+            <CuratedProgramList items={related} />
+          </section>
+        )}
 
         {/* FAQ */}
         <section className={`${card} mt-4`}>

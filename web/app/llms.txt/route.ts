@@ -1,8 +1,8 @@
 import { countProgramsByDistrict, listProgramsForLlms } from "@/lib/db";
 import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plainText } from "@/lib/site";
 import { CALC_GUIDES } from "@/lib/calc-guides";
-import { GUIDES } from "@/lib/guides";
-import { COMPARES } from "@/lib/compares";
+import { loadGuides } from "@/lib/guides";
+import { loadCompares } from "@/lib/compares";
 import { GLOSSARY } from "@/lib/glossary";
 import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
@@ -13,6 +13,8 @@ export const revalidate = 3600; // 1시간마다 새로 만듦
 
 
 export async function GET() {
+  // 가이드·비교는 DB(curated_pages) 우선 — 정적 데이터는 fallback
+  const [guides, compares] = await Promise.all([loadGuides(), loadCompares()]);
   const [programs, districts] = await Promise.all([
     listProgramsForLlms().catch(() => []),
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
@@ -48,11 +50,11 @@ export async function GET() {
     "",
     "## 상황별 지원 가이드",
     "",
-    ...GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guide/${g.slug}): ${g.short} — ${g.description}`),
+    ...guides.map((g) => `- [${g.title}](${SITE_URL}/guide/${g.slug}): ${g.short} — ${g.description}`),
     "",
     "## 제도 비교",
     "",
-    ...COMPARES.map((c) => `- [${c.title}](${SITE_URL}/compare/${c.slug}): ${c.short} — ${c.description}`),
+    ...compares.map((c) => `- [${c.title}](${SITE_URL}/compare/${c.slug}): ${c.short} — ${c.description}`),
     "",
     "## 분야별",
     "",

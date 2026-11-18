@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GUIDES } from "@/lib/guides";
+import { loadGuides } from "@/lib/guides";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,7 +19,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function GuideHubPage() {
+// 목록도 DB 우선 — 새 가이드가 curated_pages 에 들어오면 배포 없이 보인다 (없으면 정적)
+export const revalidate = 300;
+
+export default async function GuideHubPage() {
+  const guides = await loadGuides();
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="mx-auto max-w-5xl px-4 py-10">
@@ -39,7 +43,7 @@ export default function GuideHubPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {GUIDES.map((g) => (
+          {guides.map((g) => (
             <Link key={g.slug} href={`/guide/${g.slug}`} className="block rounded-[var(--r-lg)]" aria-label={`${g.title} 열기`}>
               <article className="card card-hover group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: g.color }} />

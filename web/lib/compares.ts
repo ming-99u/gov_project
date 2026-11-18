@@ -28,6 +28,12 @@ export interface ComparePage {
   official: { href: string; label: string };
   updatedAt: string;
   color: string;
+  /** DB(curated_pages.linked_program_slugs)에서 온 연결 사업 */
+  programSlugs?: string[];
+  /** 연결 사업을 모아 볼 분야(curated_pages.category_tags) — 없으면 계산기 주소에서 만든다 */
+  categoryTags?: string[];
+  /** 공식 출처 주소(curated_pages.source_urls) */
+  sourceUrls?: string[];
 }
 
 const UPDATED = "2026-11-18";
@@ -234,4 +240,31 @@ export function compare(slug: string): ComparePage {
   const c = COMPARES.find((x) => x.slug === slug);
   if (!c) throw new Error(`비교 페이지 없음: ${slug}`);
   return c;
+}
+
+// ── DB 우선 로딩 (서버 컴포넌트용) ──────────────────────────────
+// 본문은 Supabase curated_pages 에서 읽는다(마이그레이션 020). 표가 없거나 DB 미연결(빌드)이면
+// 위 정적 COMPARES 로 돌아간다. 같은 slug 는 DB 행이 이긴다.
+
+/** 제도 비교 전체 — DB 최신, 실패하면 정적 */
+export async function loadCompares(): Promise<ComparePage[]> {
+  try {
+    const { comparesFromDb, mergeCompares } = await import("./curated");
+    return mergeCompares(COMPARES, await comparesFromDb());
+  } catch (err) {
+    console.warn("[compares] DB 조회 실패 — 정적 데이터로 대체:", (err as Error)?.message ?? err);
+    return COMPARES;
+  }
+}
+
+/** 비교 하나 — 없으면 null (페이지는 notFound) */
+export async function loadCompare(slug: string): Promise<ComparePage | null> {
+  const all = await loadCompares();
+  return all.find((c) => c.slug === slug) ?? null;
+}
+
+/** 정적 + DB 에 있는 slug 전부 — generateStaticParams·사이트맵용 */
+export async function loadCompareSlugs(): Promise<string[]> {
+  const all = await loadCompares();
+  return all.map((c) => c.slug);
 }

@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { categoryLabel } from "@/lib/constants";
+import type { CuratedProgram } from "@/lib/curated-programs";
+
+/**
+ * 가이드·비교 상세의 연결 지원사업 — programs 를 그때그때 읽은 값이라
+ * 제목·모집상태(마감 D-day)·마감일이 gov_data 수집 결과를 따라간다.
+ * (ProgramCard 처럼 찜·광고 없이 읽기만 하는 가벼운 목록)
+ */
+export default function CuratedProgramList({ items }: { items: CuratedProgram[] }) {
+  return (
+    <ul className="divide-y divide-[var(--border)]">
+      {items.map((p) => {
+        const urgent = p.days !== null && p.days >= 0 && p.days <= 7;
+        const body = (
+          <div className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold" style={{ color: "var(--text-subtle)" }}>
+                {categoryLabel(p.category)}
+              </p>
+              <p className="truncate text-[14.5px] font-semibold text-[var(--text)]">{p.name}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className={`text-[13px] tabular-nums ${urgent ? "badge badge-danger" : "text-[var(--text-subtle)]"}`}
+              >
+                {urgent ? p.dday : p.deadlineText}
+              </span>
+              <span aria-hidden="true" className="text-[var(--text-subtle)]">
+                →
+              </span>
+            </div>
+          </div>
+        );
+        return (
+          <li key={p.id}>
+            {p.href ? (
+              <Link href={p.href} className="block hover:text-[var(--accent-dark)]">
+                {body}
+              </Link>
+            ) : (
+              body
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
