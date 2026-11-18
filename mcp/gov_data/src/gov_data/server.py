@@ -291,7 +291,8 @@ def curated_get(kind: str, slug: str) -> dict:
 @tool
 def curated_stale(days: int = 30, kind: str | None = None, limit: int = 20) -> dict:
     """점검할 가이드·비교 페이지 — 확인일(verified_at)이 days 를 넘긴 것과, 걸어 둔 지원사업이 사라졌거나 모두 마감된 것.
-    items[].reasons: verified_missing(확인일 없음) / verified_old / linked_missing / linked_closed / no_category.
+    items[].reasons: verified_missing(확인일 없음) / verified_old / linked_missing / linked_closed / no_category /
+    category_empty(분야에 공개 사업이 없어 연결 사업 칸이 빔).
     고칠 페이지는 지금 화면(웹 /guide·/compare)과 아래 programs 의 최신 값으로 숫자·기한을 확인한 뒤
     curated_save 로 저장한다. 본문 전체가 바뀌므로 payload 는 통째로 보낸다(웹 파일 web/lib/guides.ts 의 모양 그대로).
     days 를 줄이면 더 자주 점검한다. 기본 30일 — 제도 금액·기한은 보통 연 1회, 모집 상태는 수시로 바뀐다."""

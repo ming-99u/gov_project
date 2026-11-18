@@ -1581,13 +1581,22 @@ def curated_stale(days: int = CURATED_STALE_DAYS, kind: str | None = None, limit
     """점검할 큐레이션 페이지 — 확인일이 오래된 것 + 연결 사업이 바뀐 것.
 
     reasons: verified_missing(확인일 없음) / verified_old(days 초과) / linked_missing(걸어 둔 사업이 사라짐·
-    비공개) / linked_closed(걸어 둔 사업이 모두 마감) / no_category(분야가 비어 연결 사업을 못 찾음).
+    비공개) / linked_closed(걸어 둔 사업이 모두 마감) / no_category(분야가 비어 연결 사업을 못 찾음) /
+    category_empty(분야에 공개 사업이 하나도 없음 — 화면의 연결 사업 칸이 빈다).
     본문(payload)은 주지 않는다 — 고칠 페이지는 curated_get 대신 웹 데이터와 원문을 보고 다시 써서 저장한다.
     """
     rows = store.curated_rows(kind, ["published"])
     today = n.today()
     wanted = [s for r in rows for s in (r.get("linked_program_slugs") or [])]
     linked = store.programs_by_slugs(wanted) if wanted else {}
+    # 연결 사업을 slug 로 안 걸고 분야로만 거는 페이지 — 그 분야에 사업이 남아 있는지 (분야별 1회만 센다)
+    cat_cache: dict[str, int] = {}
+
+    def category_count(tag: str) -> int:
+        if tag not in cat_cache:
+            cat_cache.update(store.programs_count_by_category([tag]))
+        return cat_cache.get(tag, 0)
+
     counts: Counter[str] = Counter()
     items = []
     for r in rows:
@@ -1612,8 +1621,12 @@ def curated_stale(days: int = CURATED_STALE_DAYS, kind: str | None = None, limit
         ]
         if closed and len(closed) == len(slugs):
             reasons.append("linked_closed")
-        if not (r.get("category_tags") or []):
+        tags = [str(t) for t in (r.get("category_tags") or [])]
+        cat_counts = {t: category_count(t) for t in tags} if tags and not slugs else {}
+        if not tags:
             reasons.append("no_category")
+        elif cat_counts and not any(cat_counts.values()):
+            reasons.append("category_empty")  # 분야에 공개 사업이 하나도 없다 — 화면의 연결 사업 칸이 빈다
         if not reasons:
             continue
         counts.update(reasons)
@@ -1626,6 +1639,7 @@ def curated_stale(days: int = CURATED_STALE_DAYS, kind: str | None = None, limit
                 "days_since": age,
                 "reasons": reasons,
                 "linked_missing": [*missing, *offline],
+                **({"category_programs": cat_counts} if cat_counts else {}),
             }
         )
     # 확인일이 아예 없는 페이지가 가장 급하다 → 먼저, 그다음 오래된 순

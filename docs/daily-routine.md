@@ -259,6 +259,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 걸어 둔 지원사업이 사라짐·비공개 | `linked_program_slugs` 를 programs 와 대조 (`linked_missing`) | 같음 |
 | 걸어 둔 지원사업이 모두 마감 | 종료일이 지난 것만 남았는지 본다 (`linked_closed`) | 같음 |
 | 분야가 비어 연결 사업을 못 찾음 | `category_tags` 를 채운다 (`no_category`) | 같음 |
+| 그 분야에 공개 사업이 하나도 없음 | 화면의 연결 사업 칸이 빈다 — 분야를 바꾸거나 사업을 걸어 준다 (`category_empty`) | 같음 |
 | 마감·모집 상태 | **손대지 않는다** — 페이지의 '지금 신청할 수 있는 지원사업' 은 렌더할 때 programs 를 읽는다 | (자동) |
 
 - 하루 2건. 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.

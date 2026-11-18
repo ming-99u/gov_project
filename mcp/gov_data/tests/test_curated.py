@@ -103,6 +103,7 @@ def test_stale_finds_old_missing_and_broken_links(monkeypatch):
         _row(slug="closed", verified_at=pipeline.n.today().isoformat(), linked_program_slugs=["ended"]),
     ]
     monkeypatch.setattr(store, "curated_rows", lambda *a, **k: rows)
+    monkeypatch.setattr(store, "programs_count_by_category", lambda cats: {c: 5 for c in cats})
     monkeypatch.setattr(
         store,
         "programs_by_slugs",
@@ -128,6 +129,7 @@ def test_stale_skips_unpublished_and_caps_items(monkeypatch):
     rows = [_row(slug=f"g{i}", verified_at="2026-01-01") for i in range(5)]
     monkeypatch.setattr(store, "curated_rows", lambda *a, **k: rows)
     monkeypatch.setattr(store, "programs_by_slugs", lambda slugs: {})
+    monkeypatch.setattr(store, "programs_count_by_category", lambda cats: {c: 3 for c in cats})
     out = pipeline.curated_stale(30, limit=2)
     assert out["stale"] == 5 and len(out["items"]) == 2
 
@@ -188,3 +190,13 @@ def test_get_says_found_and_rejects_bad_kind(monkeypatch):
     monkeypatch.setattr(store, "curated_get", lambda kind, slug: None)
     assert pipeline.curated_get("compare", "nope")["found"] is False
     assert pipeline.curated_get("blog", "x")["error"]
+
+
+def test_stale_flags_a_category_with_no_programs(monkeypatch):
+    rows = [_row(slug="cat-only", verified_at=pipeline.n.today().isoformat(), linked_program_slugs=[])]
+    monkeypatch.setattr(store, "curated_rows", lambda *a, **k: rows)
+    monkeypatch.setattr(store, "programs_by_slugs", lambda slugs: {})
+    monkeypatch.setattr(store, "programs_count_by_category", lambda cats: {c: 0 for c in cats})
+    out = pipeline.curated_stale(30)
+    assert out["items"][0]["reasons"] == ["category_empty"]
+    assert out["items"][0]["category_programs"] == {"출산": 0}

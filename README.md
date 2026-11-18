@@ -214,7 +214,7 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `guide_next(limit, category)` / `guide_save(items)` | 공개된 사업의 상세 해설(`programs.guide`) 채우기 — 조회수 높은 순 |
 | `curated_list(kind, status)` | 가이드·비교 페이지(`curated_pages`) 목록 — 본문 제외 |
 | `curated_get(kind, slug)` | 페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합칠 때 |
-| `curated_stale(days, kind, limit)` | 점검할 페이지 — 확인일 30일 경과 + 걸어 둔 사업이 사라졌거나 모두 마감 |
+| `curated_stale(days, kind, limit)` | 점검할 페이지 — 확인일 30일 경과 · 걸어 둔 사업이 사라짐/모두 마감 · 분야에 사업이 없음 |
 | `curated_save(items)` | 페이지 저장 — 있는 페이지는 **보낸 칸만**, 없으면 새로 (규격 검증) |
 | `curated_seed(dry_run, kind)` | `pipeline/sql/seed/curated_pages.json` → DB (처음 한 번, 기본 미리보기) |
 | `cleanup_expired(dry_run)` | 신청 마감 지난 programs 정리 (기본 미리보기) |
