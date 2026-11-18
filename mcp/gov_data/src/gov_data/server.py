@@ -21,6 +21,8 @@ _FLOW = (
     "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
     "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
     "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다. "
+    "웹의 상황별 가이드(/guide)·제도 비교(/compare) 본문은 curated_pages 에 있고, "
+    "curated_list·curated_stale 로 점검하고 curated_save 로 고친다(처음 채울 때만 curated_seed)."
 )
 _DB_NOTE = {
     "prod": (
@@ -271,6 +273,48 @@ def update_refine_rules(
 def refine_rules_history(limit: int = 10) -> list[dict]:
     """2차 가공 규칙의 최근 버전 목록 (버전·메모·시각). 본문은 refine_spec 으로."""
     return r.rules_history(limit)
+
+
+@tool
+def curated_list(kind: str | None = None, status: str | None = None) -> dict:
+    """상황별 가이드·제도 비교 페이지(curated_pages) 목록 — 본문 제외. kind: guide | compare, status: published | draft | archived."""
+    return pipeline.curated_list(kind, status)
+
+
+@tool
+def curated_get(kind: str, slug: str) -> dict:
+    """가이드·비교 페이지 하나의 지금 본문(payload 포함). 고칠 칸만 바꿀 때 이 payload 에 합쳐 curated_save 로 보낸다.
+    kind: guide | compare. 없으면 found=false."""
+    return pipeline.curated_get(kind, slug)
+
+
+@tool
+def curated_stale(days: int = 30, kind: str | None = None, limit: int = 20) -> dict:
+    """점검할 가이드·비교 페이지 — 확인일(verified_at)이 days 를 넘긴 것과, 걸어 둔 지원사업이 사라졌거나 모두 마감된 것.
+    items[].reasons: verified_missing(확인일 없음) / verified_old / linked_missing / linked_closed / no_category.
+    고칠 페이지는 지금 화면(웹 /guide·/compare)과 아래 programs 의 최신 값으로 숫자·기한을 확인한 뒤
+    curated_save 로 저장한다. 본문 전체가 바뀌므로 payload 는 통째로 보낸다(웹 파일 web/lib/guides.ts 의 모양 그대로).
+    days 를 줄이면 더 자주 점검한다. 기본 30일 — 제도 금액·기한은 보통 연 1회, 모집 상태는 수시로 바뀐다."""
+    return pipeline.curated_stale(days, kind, limit)
+
+
+@tool
+def curated_save(items: list[dict]) -> dict:
+    """가이드·비교 페이지 저장. 각 item: {kind, slug, ...바꿀 칸}.
+    칸: title, short, description, keywords[], payload(본문 전체 — guide 는 steps·documents·faqs·official·color,
+    compare 는 a·b·table·overlap·choose 등), linked_program_slugs[](직접 걸 지원사업 slug),
+    category_tags[](출산·육아·청년·주거·창업·기타복지), source_urls[](https 공식 주소), verified_at(YYYY-MM-DD), status.
+    있는 페이지는 **보낸 칸만** 바뀐다. 새 페이지(kind, slug 가 없던 것)는 title 이 필요하다.
+    내용을 확인했으면 verified_at 을 오늘로 올려야 다음 점검에서 빠진다."""
+    return pipeline.curated_save(items)
+
+
+@tool
+def curated_seed(dry_run: bool = True, kind: str | None = None) -> dict:
+    """정적 데이터로 만든 시드(pipeline/sql/seed/curated_pages.json)를 curated_pages 에 넣는다 — 처음 한 번.
+    기본은 미리보기. 이미 있는 (kind, slug) 는 시드 값으로 덮어쓴다(그동안 고친 본문이 있으면 사라진다).
+    마이그레이션 020_curated_pages.sql 을 먼저 적용해야 한다."""
+    return pipeline.curated_seed(dry_run, kind)
 
 
 def main() -> None:
