@@ -17,7 +17,7 @@
     "next": "^14.2.35",
     "next-auth": "^5.0.0-beta.32",
     "react": "^18",
-    "react-dom": "^18",
+    "react-dom": "^19",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
@@ -25,7 +25,7 @@
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^20",
     "@types/react": "^18",
-    "@types/react-dom": "^18",
+    "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "autoprefixer": "^10.6.2",
     "eslint": "^8",
