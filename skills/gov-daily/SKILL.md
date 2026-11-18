@@ -1,6 +1,6 @@
 ---
 name: gov-daily
-description: 복지알리미 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집" 같은 요청에 사용.
+description: 복지알리미 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고, 상황별 가이드·제도 비교 페이지(curated_pages)의 오래된 본문·연결 사업을 점검해 갱신하며 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집", "가이드 페이지 갱신해줘" 같은 요청에 사용.
 ---
 
 # gov-daily — 수집 → 1차 가공 → 2차 가공 → 저장
@@ -23,7 +23,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 
 `since` 없이 부르면 출처별 기준 날짜(정부24 수정일 · 복지로 지자체 최종 수정일 · 중앙부처 최초 등록일 · K-Startup 접수 시작일 · 온통청년 최초 등록일)가 **어제 이후**인 것만 온다. 처음 채울 때·전체를 다시 볼 때는 `since="2015-01-01"`.
 
-## 예약 작업 — 셋으로 나뉜다 (사람 확인 없이 끝까지)
+## 예약 작업 — 셋으로 나뉜다 (사람 확인 없이 끝까지) + ②에서 가이드·비교 페이지 2건
 
 설계 이유·프롬프트·만들 것은 `docs/daily-routine.md`. **한 글은 한 작업만 손댄다**: 새 수집은 공개 글을 고치지 않고, 공개 글은 점검만 고친다.
 
@@ -43,8 +43,9 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 3. `publish()`
 4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `{id, guide_patch: {reviews, tips, reviews_checked}}` (바꿀 칸만. 못 찾았으면 `reviews_checked` 만)
 5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save`
-6. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에
-7. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄
+6. `curated_stale(limit=5)` → **가이드·비교 페이지 2건**까지. 이유(`verified_old`·`linked_missing`·`linked_closed`·`no_category`)대로 지금 화면과 programs 값을 대조해 달라진 숫자·기한·연결 사업만 고쳐 `curated_save`. 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다 — 내용이 그대로면 `verified_at`(오늘)만 올린다
+7. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에
+8. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄, 고친 가이드·비교 페이지와 무엇이 달라졌는지
 
 ### ③ 리필 (세션을 여러 번) — 기준일·목표 건수
 
@@ -54,6 +55,17 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 
 - 규칙은 `staging_next`/`staging_pick`/`refine_spec` 결과의 `rules` 가 최신이다 (DB). 이 문서와 다르면 `rules` 를 따른다.
 - 세 작업을 동시에 돌리지 않는다.
+
+### ④ 가이드·비교 페이지 (curated_pages) — ② 의 6번에서 하루 2건
+
+웹의 `/guide`(상황별 가이드)·`/compare`(제도 비교) 본문은 이제 Supabase `curated_pages` 에서 읽는다.
+웹은 DB 를 먼저 보고, 비어 있거나 못 붙으면 `web/lib/guides.ts`·`lib/compares.ts` 의 정적 데이터로 돌아간다.
+그래서 **DB 에 넣은 본문이 있으면 그쪽이 화면에 뜬다** — 고치면 배포 없이 5분(캐시) 뒤 반영된다.
+
+- 점검: `curated_stale()` — ① 확인일(`verified_at`)이 30일 넘은 페이지 ② 걸어 둔 사업(`linked_program_slugs`)이 사라졌거나 모두 마감된 페이지
+- 갱신: `curated_save([{kind, slug, ...바꿀 칸}])` — 있는 페이지는 **보낸 칸만** 바뀐다. 본문은 `payload` 를 통째로 보낸다(일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합쳐서)
+- 연결 사업: `linked_program_slugs` 에 사업 slug 를 직접 걸면 그 사업이 먼저 나오고, 비어 있으면 `category_tags`(출산·육아·청년·주거·창업·기타복지) 분야에서 채운다. 페이지의 '지금 신청할 수 있는 지원사업' 칸은 이 값으로 programs 를 그때그때 읽는다 — 마감·모집 상태는 따로 손대지 않아도 수집 결과를 따라간다
+- 시드(처음 한 번): Supabase SQL Editor 에서 `pipeline/sql/migrations/020_curated_pages.sql` 을 실행한 뒤 `curated_seed(dry_run=True)` 로 건수를 보고 `curated_seed(dry_run=False)`. 시드는 `pipeline/sql/seed/curated_pages.json` 이고, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs` 로 다시 만든 뒤 시드한다
 
 ## 기간 지정 대량 적재 — 단계마다 확인
 
@@ -70,6 +82,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 2차 가공: N건 저장 / 저장 실패 K건
 programs 반영: 신규 N · 갱신 M(무엇이 바뀌었는지 한 줄씩) · 마감 정리 K
 후기 재확인: N건 (후기 추가 a · 팁 추가 b · 변동 없음 c)
+가이드·비교 점검: N건 고침 (페이지 이름 + 달라진 것) / 남은 오래된 페이지 M건
 남은 작업: pending_detail N건, 2차 가공 대기 N건
 확인 필요: (refine_notes 가 있는 건 이름 + 메모)
 오류: (실패한 출처와 메시지 — 다음 실행 때 자동 재시도됨)
