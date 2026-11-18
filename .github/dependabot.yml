@@ -1,0 +1,29 @@
+# Dependabot — 매일 의존성 업데이트·보안 취약점 확인 (한국 시간 오전 9시)
+# - web: Next.js 앱 (package.json / package-lock.json)
+# - mcp/gov_data: Python MCP 서버 (pyproject.toml / uv.lock)
+# - .github/workflows: GitHub Actions 버전
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "daily"
+      time: "09:00"
+      timezone: "Asia/Seoul"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "uv"
+    directory: "/mcp/gov_data"
+    schedule:
+      interval: "daily"
+      time: "09:00"
+      timezone: "Asia/Seoul"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "09:10"
+      timezone: "Asia/Seoul"
+    open-pull-requests-limit: 3
