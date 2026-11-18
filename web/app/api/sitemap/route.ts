@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { countProgramsByDistrict, listProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
 import { isThinListing, MIN_LISTING_ITEMS } from "@/lib/ad-policy";
 import { RULES_CHECKED_AT } from "@/lib/calc-rules";
+import { GUIDES } from "@/lib/guides";
+import { COMPARES } from "@/lib/compares";
 import { normalizeSido } from "@/lib/regions";
 import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } from "@/lib/site";
 
@@ -47,6 +49,11 @@ export async function GET() {
     { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly", lastmod: RULES_CHECKED_AT },
     { url: `${SITE_URL}/latest`, priority: "0.7", changefreq: "daily", lastmod: today },
     { url: `${SITE_URL}/glossary`, priority: "0.5", changefreq: "monthly", lastmod: RULES_CHECKED_AT },
+    // 상황별 가이드·제도 비교 — 검색 유입을 노리는 롱테일 랜딩
+    { url: `${SITE_URL}/guide`, priority: "0.7", changefreq: "weekly", lastmod: today },
+    { url: `${SITE_URL}/compare`, priority: "0.7", changefreq: "weekly", lastmod: today },
+    ...GUIDES.map((g) => ({ url: `${SITE_URL}/guide/${g.slug}`, priority: "0.8", changefreq: "monthly", lastmod: g.updatedAt })),
+    ...COMPARES.map((c) => ({ url: `${SITE_URL}/compare/${c.slug}`, priority: "0.8", changefreq: "monthly", lastmod: c.updatedAt })),
     // 계산기 각각 — "실업급여 계산기 2026" 같은 검색어의 입구. 수정일은 법정 기준 확인일
     ...CALCULATOR_SLUGS.map((slug) => ({ url: `${SITE_URL}/calculator/${slug}`, priority: "0.8", changefreq: "monthly", lastmod: RULES_CHECKED_AT })),
     // 소개·문의·약관·개인정보처리방침 — 운영 주체를 확인할 수 있게

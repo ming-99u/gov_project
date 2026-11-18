@@ -20,6 +20,7 @@
  *    첫 광고는 제목·요약·한눈에 보기를 읽은 뒤에 나온다 — 첫 화면은 여전히 콘텐츠.
  *  - 목록(메인·지역·분야): 왼쪽 사이드바 + 목록 아래 + 푸터 = 3
  *  - 계산기: 왼쪽 사이드바 + 결과↔해설 사이 + 해설 중간 + 푸터 = 4 (휴대폰 3)
+ *  - 상황별 가이드·제도 비교(상세): 왼쪽 사이드바 + 본문 중간 + 푸터 = 3
  *  - 목록: 3번째·12번째 카드 뒤 (LIST_AD_AFTER)
  *
  * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
@@ -72,6 +73,13 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   // ── 계산기: 입력 칸 사이에는 넣지 않고, 결과↔해설 사이 1개 + 해설 중간 1개 ──
   if (pathname === "/calculator") return ["side", "footer"];
   if (pathname.startsWith("/calculator/")) return ["in-article", "side", "footer"];
+
+  // ── 상황별 가이드·제도 비교 (2026-11-18 추가) ──────────
+  //    읽기 화면이므로 계산기와 같은 지면을 쓴다. 첫 화면은 콘텐츠로 시작하고(맨 위 광고 없음),
+  //    단계·비교표를 읽은 중간에 1개만. 외부 공식 사이트 링크·계산기 버튼과는 떨어뜨렸다.
+  //    인피드 단위는 쓰지 않고 상세와 같은 디스플레이 단위(post-mid)를 쓴다 — 전용 단위를 만들기 전까지.
+  if (pathname === "/guide" || pathname === "/compare") return ["side", "footer"];
+  if (pathname.startsWith("/guide/") || pathname.startsWith("/compare/")) return ["in-article", "side", "footer"];
 
   // ── 용어 사전: 근거 있는 정의 15개 — 중간에 1개 ──
   if (pathname === "/glossary") return ["in-article", "side", "footer"];

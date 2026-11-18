@@ -12,10 +12,17 @@
  *  - 국민연금 9.5%(2026~ 매년 0.5%p 인상), 기준소득월액 41만~659만 원: 보건복지부 고시 제2026-31호 (2026.7~2027.6)
  *  - 육아휴직 급여: 고용보험법 시행령 (2025.1.1 시행, 2026년 동일)
  *  - 퇴직소득세: 소득세법 제48조·제55조 (근속연수공제 2023.1.1 이후 퇴직분)
+ *
+ * 추가 (2026-11-18 확인)
+ *  - 근로장려금: 조세특례제한법 제100조의3·제100조의5·제100조의7, 시행령 별표(산정표), 국세청 2026.4.30 보도자료 (2025년 귀속분)
+ *  - 기초연금: 기초연금법 제5조~제8조, 시행령 제10조·제11조, 보건복지부고시 제2026-156호 (2026년 선정기준액 247만·395.2만 원, 기준연금액 349,700원)
+ *  - 전세대출: 주택도시기금 버팀목·청년·신혼부부·신생아 특례 상품안내 (2026.10 고시 변동금리), 국토교통부 2025.2.23 보도자료
  */
 
 export const RULES_YEAR = 2026;
 export const RULES_CHECKED_AT = "2026-11-05";
+/** 2026-11-18 추가한 계산기(근로장려금·기초연금·전세대출)의 법정 기준 확인일 */
+export const GROWTH_CHECKED_AT = "2026-11-18";
 
 // ── 실업급여(구직급여) ─────────────────────────────────────
 export const UNEMPLOYMENT = {
@@ -215,4 +222,361 @@ export function calcSeveranceTax(severance: number, workYears: number) {
   const incomeTax = Math.floor((basicIncomeTax(taxBase) / 12) * years);
   const localTax = Math.floor(incomeTax * 0.1);
   return { tax: incomeTax + localTax, incomeTax, localTax };
+}
+
+// ── 근로장려금 (2025년 귀속 = 2026년 신청분) ─────────────────
+/**
+ * 출처: 조세특례제한법 제100조의3(신청자격)·제100조의5(산정)·제100조의7(결정),
+ *       같은 법 시행령 별표(근로장려금산정표), 국세청 2026년 4월 30일 보도자료.
+ * 산정식은 점증(소득 × 최대액 / 점증 끝) → 평탄(최대액) → 점감(최대액 − (소득 − 평탄 끝) × 최대액 / 점감 길이).
+ * 실제 결정액은 시행령 산정표(10만 원 단위)를 쓰므로 구간 안에서 식보다 조금 높을 수 있다.
+ */
+export type EarnedIncomeHousehold = "single" | "singleEarner" | "dual";
+
+export const EARNED_INCOME = {
+  /** 총소득(부부합산) 기준금액 — 이 금액 미만이어야 신청 가능 */
+  incomeCap: { single: 22_000_000, singleEarner: 32_000_000, dual: 44_000_000 } as Record<EarnedIncomeHousehold, number>,
+  /** 최대 지급액 */
+  maxAmount: { single: 1_650_000, singleEarner: 2_850_000, dual: 3_300_000 } as Record<EarnedIncomeHousehold, number>,
+  /** 점증 구간 끝 */
+  riseEnd: { single: 4_000_000, singleEarner: 7_000_000, dual: 8_000_000 } as Record<EarnedIncomeHousehold, number>,
+  /** 평탄 구간 끝 (= 점감 시작) */
+  flatEnd: { single: 9_000_000, singleEarner: 14_000_000, dual: 17_000_000 } as Record<EarnedIncomeHousehold, number>,
+  /** 가구원 재산 합계 상한 — 이 금액 이상이면 대상 아님 (부채 차감 없음) */
+  assetCap: 240_000_000,
+  /** 재산 합계가 이 금액 이상이면 산정액의 50%만 지급 */
+  assetCutStart: 170_000_000,
+  assetCutRate: 0.5,
+  /** 기한 후 신청(6월 2일~12월 1일) 감액 */
+  lateRate: 0.95,
+  /** 결정액 최소 규칙 (제100조의7③) */
+  minAmount: 15_000,
+  riseFloor: 100_000,
+  fallFloor: 30_000,
+};
+
+/** 2024년 귀속 → 2025년 귀속에서 달라진 것 */
+export const EARNED_INCOME_PREV = {
+  year: 2024,
+  /** 맞벌이 총소득 기준금액이 3,800만 원에서 4,400만 원으로 올랐다 */
+  dualIncomeCap: 38_000_000,
+};
+
+export type EarnedIncomeStep = "rise" | "flat" | "fall" | "none";
+
+export interface EarnedIncomeInput {
+  household: EarnedIncomeHousehold;
+  /** 부부합산 총급여액 등 (연, 원) */
+  grossPay: number;
+  /** 가구원 전체 재산 합계 (원) */
+  assets?: number;
+  /** 기한 후 신청 여부 (결정액의 95%) */
+  late?: boolean;
+}
+
+export function calcEarnedIncome({ household, grossPay, assets = 0, late = false }: EarnedIncomeInput) {
+  const cap = EARNED_INCOME.incomeCap[household];
+  const max = EARNED_INCOME.maxAmount[household];
+  const riseEnd = EARNED_INCOME.riseEnd[household];
+  const flatEnd = EARNED_INCOME.flatEnd[household];
+
+  let step: EarnedIncomeStep = "none";
+  let raw = 0;
+  if (grossPay > 0 && grossPay < riseEnd) {
+    step = "rise";
+    raw = (grossPay * max) / riseEnd;
+  } else if (grossPay >= riseEnd && grossPay < flatEnd) {
+    step = "flat";
+    raw = max;
+  } else if (grossPay >= flatEnd && grossPay < cap) {
+    step = "fall";
+    raw = max - ((grossPay - flatEnd) * max) / (cap - flatEnd);
+  }
+
+  const incomeQualified = grossPay > 0 && grossPay < cap;
+  const assetQualified = assets < EARNED_INCOME.assetCap;
+  const assetCut = assets >= EARNED_INCOME.assetCutStart ? EARNED_INCOME.assetCutRate : 1;
+  const lateCut = late ? EARNED_INCOME.lateRate : 1;
+
+  // 10원 미만 버림 (돈표·실무 처리와 같게)
+  const floor10 = (n: number) => Math.floor(Math.round(n) / 10) * 10;
+  let amount = floor10(raw * assetCut * lateCut);
+  if (amount < EARNED_INCOME.minAmount) {
+    amount = 0;
+  } else if (step === "rise" && amount < EARNED_INCOME.riseFloor) {
+    amount = EARNED_INCOME.riseFloor;
+  } else if (step === "fall" && amount < EARNED_INCOME.fallFloor) {
+    amount = EARNED_INCOME.fallFloor;
+  }
+
+  return {
+    eligible: incomeQualified && assetQualified && amount > 0,
+    /** 대상이 아닐 때 이유 */
+    reason: !incomeQualified ? ("income" as const) : !assetQualified ? ("asset" as const) : amount === 0 ? ("amount" as const) : null,
+    step,
+    raw,
+    amount,
+    assetCut,
+    lateCut,
+    max,
+    cap,
+    /** 최대 지급액 대비 */
+    ratio: max > 0 ? amount / max : 0,
+  };
+}
+
+// ── 기초연금 (2026년) ─────────────────────────────────────────
+/**
+ * 출처: 기초연금법 제5조·제6조·제7조·제8조, 같은 법 시행령 제10조·제11조,
+ *       보건복지부고시 제2026-156호(2026년 선정기준액·기준연금액),
+ *       보건복지부 2026년 1월 1일 보도자료, 정부24 기초연금 안내.
+ *
+ * 2026년: 선정기준액 단독 247만 원 / 부부 395만 2천 원, 기준연금액 349,700원.
+ * 부부가 둘 다 받으면 각자 20% 감액 → 1인 279,760원, 부부 합계 559,520원.
+ * 소득인정액 = 소득평가액 + 재산의 소득환산액.
+ *  - 소득평가액 = 0.7 × (근로소득 − 116만 원) + 기타소득(국민연금·사업·이자 등)
+ *  - 재산의 소득환산액 = {(일반재산 − 기본재산액) + (금융재산 − 2,000만 원) − 부채} × 4% ÷ 12
+ * 소득역전방지 감액: 소득인정액 + 기초연금액이 선정기준액을 넘으면 (선정기준액 − 소득인정액)까지만,
+ *                      하한은 기준연금액의 10%(단독)·20%(부부 합산).
+ */
+export type PensionArea = "metro" | "city" | "rural";
+export type PensionHousehold = "single" | "couple";
+
+export const BASIC_PENSION = {
+  /** 2026년 기준연금액(단독 최대) */
+  baseAmount: 349_700,
+  /** 부부가구 1인 감액 후 금액 = 기준연금액 × 80% */
+  coupleRate: 0.8,
+  /** 2026년 선정기준액 */
+  selectSingle: 2_470_000,
+  selectCouple: 3_952_000,
+  /** 근로소득 기본공제(월) + 추가공제 30% → 소득평가액은 70% */
+  workDeduction: 1_160_000,
+  workRate: 0.7,
+  /** 금융재산 기본공제 */
+  financialDeduction: 20_000_000,
+  /** 재산의 소득환산율(연 4%) */
+  conversionRate: 0.04,
+  /** 지역별 기본재산액 */
+  baseProperty: { metro: 135_000_000, city: 85_000_000, rural: 72_500_000 } as Record<PensionArea, number>,
+  /** 소득역전방지 감액 하한 — 기준연금액의 10%(단독) / 20%(부부 합산) */
+  antiInversionSingle: 0.1,
+  antiInversionCouple: 0.2,
+  /** 국민연금 연계감액: 국민연금 급여액이 기준연금액의 150%를 넘으면 감액될 수 있다 */
+  pensionLinkStart: 1.5,
+};
+
+export interface BasicPensionInput {
+  household: PensionHousehold;
+  /** 월 근로소득 (세전) */
+  workIncome?: number;
+  /** 월 기타소득 — 국민연금·사업·이자·임대 등 */
+  otherIncome?: number;
+  /** 일반재산 (주택·전세보증금·토지 등) */
+  generalAssets?: number;
+  /** 금융재산 (예금·주식 등) */
+  financialAssets?: number;
+  /** 부채 */
+  debt?: number;
+  area?: PensionArea;
+  /** 국민연금 월 수령액 — 연계감액 가능성 안내에만 쓴다 */
+  nationalPension?: number;
+}
+
+export function calcBasicPension({
+  household,
+  workIncome = 0,
+  otherIncome = 0,
+  generalAssets = 0,
+  financialAssets = 0,
+  debt = 0,
+  area = "metro",
+  nationalPension = 0,
+}: BasicPensionInput) {
+  const select = household === "couple" ? BASIC_PENSION.selectCouple : BASIC_PENSION.selectSingle;
+  const base = household === "couple" ? BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate : BASIC_PENSION.baseAmount;
+  const full = household === "couple" ? base * 2 : base; // 부부 합계 상한
+
+  const workAssessed = Math.round(Math.max(0, workIncome - BASIC_PENSION.workDeduction) * BASIC_PENSION.workRate);
+  const generalRemain = Math.max(0, generalAssets - BASIC_PENSION.baseProperty[area]);
+  const financialRemain = Math.max(0, financialAssets - BASIC_PENSION.financialDeduction);
+  const propertyRemain = Math.max(0, generalRemain + financialRemain - Math.max(0, debt));
+  const propertyConverted = Math.round((propertyRemain * BASIC_PENSION.conversionRate) / 12);
+
+  const assessed = Math.round(workAssessed + otherIncome + propertyConverted);
+  const qualified = assessed <= select;
+
+  // 소득역전방지 감액 — 소득인정액 + 급여가 선정기준액을 넘지 않게
+  const room = Math.max(0, select - assessed);
+  const floor = full * (household === "couple" ? BASIC_PENSION.antiInversionCouple : BASIC_PENSION.antiInversionSingle);
+  const monthlyTotal = qualified ? Math.round(Math.min(full, Math.max(floor, room))) : 0;
+  const monthlyEach = household === "couple" ? Math.round(monthlyTotal / 2) : monthlyTotal;
+
+  return {
+    eligible: qualified,
+    select,             // 선정기준액
+    base,               // 1인 기준금액 (부부는 20% 감액 후)
+    full,               // 가구 합계 상한
+    assessed,           // 소득인정액
+    ratio: select > 0 ? assessed / select : 0,
+    workAssessed,
+    propertyConverted,
+    propertyRemain,
+    monthlyEach,        // 1인 월 수령액
+    monthlyTotal,       // 가구 월 합계
+    yearly: monthlyTotal * 12,
+    /** 소득역전방지 감액이 적용됐는지 */
+    antiInversion: qualified && room < full,
+    /** 국민연금 연계감액 가능성 (급여액이 기준연금액의 150% 초과) */
+    pensionLinkRisk: nationalPension > BASIC_PENSION.baseAmount * BASIC_PENSION.pensionLinkStart,
+    pensionLinkThreshold: Math.round(BASIC_PENSION.baseAmount * BASIC_PENSION.pensionLinkStart),
+  };
+}
+
+// ── 전세자금대출 (버팀목·신생아 특례, 2026년) ────────────────
+/**
+ * 출처: 주택도시기금 버팀목전세자금·청년전용 버팀목·신혼부부전용 전세자금·신생아 특례 버팀목 상품안내
+ *       (2026년 10월 고시 변동금리), 국토교통부 2025.2.23 보도자료(지방 0.2%p 인하).
+ * 한도 = min(호당 한도, 임차보증금 × 보증금 대비 비율). 지방 소재 주택은 금리 0.2%p 인하.
+ * 월 이자는 만기일시상환(이자만 납부) 기준이다.
+ */
+export type JeonseRegion = "capital" | "local";
+
+export const JEONSE = {
+  /** 지방 주택 금리 인하폭 */
+  localDiscount: 0.002,
+  /** 자산(순자산) 기준 — 버팀목·신생아 특례 공통 */
+  netAssetCap: 345_000_000,
+  /** 청년전용 나이 */
+  youthAgeMin: 19,
+  youthAgeMax: 34,
+  /** 상품별 조건 */
+  products: {
+    general:   { name: "버팀목 전세자금(일반)", incomeCap: 50_000_000, incomeCapTwoKids: 60_000_000, incomeCapNewlywed: 75_000_000,
+                 limit: { capital: 120_000_000, local: 80_000_000 }, limitNewlywed: { capital: 250_000_000, local: 160_000_000 },
+                 depositCap: { capital: 300_000_000, local: 200_000_000 }, depositCapNewlywed: { capital: 400_000_000, local: 300_000_000 },
+                 ltv: 0.7, ltvNewlywed: 0.8 },
+    youth:     { name: "청년전용 버팀목", incomeCap: 50_000_000, incomeCapTwoKids: 60_000_000, incomeCapNewlywed: 75_000_000,
+                 limit: { capital: 150_000_000, local: 150_000_000 }, limitNewlywed: null,
+                 depositCap: { capital: 300_000_000, local: 300_000_000 }, depositCapNewlywed: null,
+                 ltv: 0.8, ltvNewlywed: 0.8 },
+    newlywed:  { name: "신혼부부전용 전세자금", incomeCap: 75_000_000, incomeCapTwoKids: 75_000_000, incomeCapNewlywed: 75_000_000,
+                 limit: { capital: 250_000_000, local: 160_000_000 }, limitNewlywed: null,
+                 depositCap: { capital: 400_000_000, local: 300_000_000 }, depositCapNewlywed: null,
+                 ltv: 0.8, ltvNewlywed: 0.8 },
+    newborn:   { name: "신생아 특례 버팀목", incomeCap: 130_000_000, incomeCapTwoKids: 130_000_000, incomeCapNewlywed: 130_000_000,
+                 limit: { capital: 240_000_000, local: 240_000_000 }, limitNewlywed: null,
+                 depositCap: { capital: 500_000_000, local: 400_000_000 }, depositCapNewlywed: null,
+                 ltv: 0.8, ltvNewlywed: 0.8 },
+  },
+};
+
+/** 소득 구간 — 상한(원)과 그 구간의 기본금리 */
+const JEONSE_INCOME_BRACKETS: Record<"general" | "youth" | "newlywed" | "newborn", { upTo: number; base: number }[]> = {
+  general:  [{ upTo: 20_000_000, base: 2.5 }, { upTo: 40_000_000, base: 2.7 }, { upTo: 60_000_000, base: 3.0 }, { upTo: Infinity, base: 3.3 }],
+  youth:    [{ upTo: 20_000_000, base: 2.2 }, { upTo: 40_000_000, base: 2.5 }, { upTo: 60_000_000, base: 2.9 }, { upTo: Infinity, base: 3.3 }],
+  newlywed: [{ upTo: 20_000_000, base: 1.9 }, { upTo: 40_000_000, base: 2.2 }, { upTo: 60_000_000, base: 2.6 }, { upTo: Infinity, base: 3.0 }],
+  newborn:  [{ upTo: 20_000_000, base: 1.3 }, { upTo: 40_000_000, base: 1.6 }, { upTo: 60_000_000, base: 1.9 }, { upTo: 75_000_000, base: 2.2 },
+             { upTo: 100_000_000, base: 2.55 }, { upTo: 130_000_000, base: 2.9 }, { upTo: 150_000_000, base: 3.25 },
+             { upTo: 170_000_000, base: 3.6 }, { upTo: Infinity, base: 4.0 }],
+};
+
+/** 보증금 구간 — 기본금리에 0.1%p씩 더한다 (일반·청년 3칸, 신혼·신생아 4칸) */
+const JEONSE_DEPOSIT_BRACKETS: Record<"general" | "youth" | "newlywed" | "newborn", number[]> = {
+  general: [50_000_000, 100_000_000, Infinity],
+  youth: [Infinity],
+  newlywed: [50_000_000, 100_000_000, 150_000_000, Infinity],
+  newborn: [50_000_000, 100_000_000, 150_000_000, Infinity],
+};
+
+export function jeonseRate(product: "general" | "youth" | "newlywed" | "newborn", income: number, deposit: number, region: JeonseRegion = "capital"): number {
+  const bracket = JEONSE_INCOME_BRACKETS[product].find((b) => income <= b.upTo) ?? JEONSE_INCOME_BRACKETS[product].slice(-1)[0];
+  const idx = JEONSE_DEPOSIT_BRACKETS[product].findIndex((cap) => deposit <= cap);
+  const step = Math.max(0, idx);
+  const rate = bracket.base + step * 0.1;
+  return Math.round((rate - (region === "local" ? JEONSE.localDiscount * 100 : 0)) * 100) / 100;
+}
+
+export interface JeonseInput {
+  /** 임차보증금 */
+  deposit: number;
+  /** 부부합산 연소득 */
+  income: number;
+  region?: JeonseRegion;
+  /** 혼인 7년 이내 */
+  newlywed?: boolean;
+  /** 만 19~34세 */
+  youth?: boolean;
+  /** 2자녀 이상 */
+  twoKids?: boolean;
+  /** 출산·입양 2년 이내 (2023.1.1 이후 출생아) */
+  newborn?: boolean;
+  /** 맞벌이 (신생아 특례 소득 기준 2억 원) */
+  dualIncome?: boolean;
+}
+
+export interface JeonseProductResult {
+  id: "general" | "youth" | "newlywed" | "newborn";
+  name: string;
+  eligible: boolean;
+  /** 대상이 아닐 때 이유 */
+  reason: string | null;
+  limit: number;
+  rate: number;
+  monthlyInterest: number;
+}
+
+export function calcJeonse({ deposit, income, region = "capital", newlywed = false, youth = false, twoKids = false, newborn = false, dualIncome = false }: JeonseInput) {
+  const p = JEONSE.products;
+  const results: JeonseProductResult[] = [];
+
+  // 일반 버팀목 — 신혼·2자녀 이상이면 소득·한도·보증금·비율이 완화된다
+  {
+    const incomeCap = newlywed ? p.general.incomeCapNewlywed : twoKids ? p.general.incomeCapTwoKids : p.general.incomeCap;
+    const limitCap = (newlywed || twoKids ? p.general.limitNewlywed! : p.general.limit)[region];
+    const depCap = (newlywed || twoKids ? p.general.depositCapNewlywed! : p.general.depositCap)[region];
+    const ltv = newlywed || twoKids ? p.general.ltvNewlywed : p.general.ltv;
+    const limit = Math.min(limitCap, deposit * ltv);
+    const reason = income > incomeCap ? `부부합산 연소득 ${Math.round(incomeCap / 10_000)}만 원 초과`
+      : deposit > depCap ? `임차보증금 ${Math.round(depCap / 100_000_000 * 10) / 10}억 원 초과` : null;
+    const rate = jeonseRate("general", income, deposit, region);
+    results.push({ id: "general", name: p.general.name, eligible: reason === null && limit > 0, reason, limit, rate, monthlyInterest: Math.round((limit * rate) / 100 / 12) });
+  }
+
+  // 청년전용 — 만 19~34세
+  {
+    const limit = Math.min(p.youth.limit[region], deposit * p.youth.ltv);
+    const reason = !youth ? `만 ${JEONSE.youthAgeMin}~${JEONSE.youthAgeMax}세만 신청 가능`
+      : income > p.youth.incomeCap ? `부부합산 연소득 ${Math.round(p.youth.incomeCap / 10_000)}만 원 초과`
+      : deposit > p.youth.depositCap[region] ? `임차보증금 ${Math.round(p.youth.depositCap[region] / 100_000_000 * 10) / 10}억 원 초과` : null;
+    const rate = jeonseRate("youth", income, deposit, region);
+    results.push({ id: "youth", name: p.youth.name, eligible: reason === null && limit > 0, reason, limit, rate, monthlyInterest: Math.round((limit * rate) / 100 / 12) });
+  }
+
+  // 신혼부부전용 — 혼인 7년 이내
+  {
+    const limit = Math.min(p.newlywed.limit[region], deposit * p.newlywed.ltv);
+    const reason = !newlywed ? "혼인 7년 이내(또는 3개월 안에 결혼 예정)만 신청 가능"
+      : income > p.newlywed.incomeCap ? `부부합산 연소득 ${Math.round(p.newlywed.incomeCap / 10_000)}만 원 초과`
+      : deposit > p.newlywed.depositCap[region] ? `임차보증금 ${Math.round(p.newlywed.depositCap[region] / 100_000_000 * 10) / 10}억 원 초과` : null;
+    const rate = jeonseRate("newlywed", income, deposit, region);
+    results.push({ id: "newlywed", name: p.newlywed.name, eligible: reason === null && limit > 0, reason, limit, rate, monthlyInterest: Math.round((limit * rate) / 100 / 12) });
+  }
+
+  // 신생아 특례 버팀목 — 출산·입양 2년 이내
+  {
+    const incomeCap = dualIncome ? 200_000_000 : p.newborn.incomeCap;
+    const limit = Math.min(p.newborn.limit[region], deposit * p.newborn.ltv);
+    const reason = !newborn ? "출산·입양 2년 이내(2023.1.1 이후 출생아)만 신청 가능"
+      : income > incomeCap ? `부부합산 연소득 ${Math.round(incomeCap / 10_000)}만 원 초과`
+      : deposit > p.newborn.depositCap[region] ? `임차보증금 ${Math.round(p.newborn.depositCap[region] / 100_000_000 * 10) / 10}억 원 초과` : null;
+    const rate = jeonseRate("newborn", income, deposit, region);
+    results.push({ id: "newborn", name: p.newborn.name, eligible: reason === null && limit > 0, reason, limit, rate, monthlyInterest: Math.round((limit * rate) / 100 / 12) });
+  }
+
+  const eligible = results.filter((r) => r.eligible);
+  const best = eligible.length ? eligible.reduce((a, b) => (b.monthlyInterest < a.monthlyInterest ? b : a)) : null;
+  const worst = eligible.length ? eligible.reduce((a, b) => (b.monthlyInterest > a.monthlyInterest ? b : a)) : null;
+
+  return { results, best, worst, saving: best && worst ? worst.monthlyInterest - best.monthlyInterest : 0 };
 }

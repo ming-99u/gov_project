@@ -14,6 +14,9 @@ const TITLES: Record<string, string> = {
   severance: `퇴직금 계산기 ${CALC_BASE_YEAR} — 퇴직소득세·실수령액`,
   apartment: `청약 가점 계산기 ${CALC_BASE_YEAR} — 84점 만점 항목별 점수`,
   welfare: `${CALC_BASE_YEAR} 기준 중위소득 계산기 — 복지 자격 진단`,
+  "earned-income": `근로장려금 계산기 ${CALC_BASE_YEAR} — 가구유형별 지급액·재산 감액`,
+  "basic-pension": `기초연금 모의계산기 ${CALC_BASE_YEAR} — 단독 349,700원·부부 559,520원`,
+  "jeonse-loan": `전세대출 한도·이자 비교 계산기 ${CALC_BASE_YEAR} — 버팀목 vs 신생아 특례`,
 };
 
 export function calcMetadata(slug: string): Metadata {

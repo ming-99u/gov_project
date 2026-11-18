@@ -1,6 +1,8 @@
 import { countProgramsByDistrict, listProgramsForLlms } from "@/lib/db";
 import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plainText } from "@/lib/site";
 import { CALC_GUIDES } from "@/lib/calc-guides";
+import { GUIDES } from "@/lib/guides";
+import { COMPARES } from "@/lib/compares";
 import { GLOSSARY } from "@/lib/glossary";
 import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
@@ -36,11 +38,21 @@ export async function GET() {
     "",
     `- [전체 지원사업](${SITE_URL}/): 지역·분야별 검색`,
     `- [이번 주 새 지원·마감 임박](${SITE_URL}/latest): 최근 7일 새 공고와 7일 안에 마감하는 지원`,
+    `- [상황별 지원 가이드](${SITE_URL}/guide): 신혼·퇴사·전세·청년·육아 상황별 준비서류와 신청 순서`,
+    `- [제도 비교](${SITE_URL}/compare): 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도 등 중복 수혜 포함 비교`,
     `- [복지 용어 사전](${SITE_URL}/glossary): ${GLOSSARY.slice(0, 6).map((g) => g.term).join("·")} 등 ${GLOSSARY.length}개, 근거 법령 포함`,
     "",
     `## 생활 계산기 (${RULES_YEAR}년 법정 기준, 최종 확인 ${RULES_CHECKED_AT})`,
     "",
     ...Object.values(CALC_GUIDES).map((g) => `- [${g.name}](${SITE_URL}/calculator/${g.slug}): ${g.description}`),
+    "",
+    "## 상황별 지원 가이드",
+    "",
+    ...GUIDES.map((g) => `- [${g.title}](${SITE_URL}/guide/${g.slug}): ${g.short} — ${g.description}`),
+    "",
+    "## 제도 비교",
+    "",
+    ...COMPARES.map((c) => `- [${c.title}](${SITE_URL}/compare/${c.slug}): ${c.short} — ${c.description}`),
     "",
     "## 분야별",
     "",

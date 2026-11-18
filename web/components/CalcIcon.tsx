@@ -14,6 +14,12 @@ const PATHS: Record<string, string> = {
   "parental-leave": "M12 8a3 3 0 100-6 3 3 0 000 6zM7 22v-5a5 5 0 0110 0v5M9 22v-3M15 22v-3",
   // 막대 그래프 — 복지 진단
   welfare: "M4 20h16M7 20v-6M12 20V8M17 20v-9",
+  // 지폐 — 근로장려금
+  "earned-income": "M3 7h18a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V8a1 1 0 011-1zM12 15a3 3 0 100-6 3 3 0 000 6zM5.5 10h.01M18.5 14h.01",
+  // 지팡이와 사람 — 기초연금
+  "basic-pension": "M12 6a2 2 0 100-4 2 2 0 000 4zM8.5 21v-4.5A3.5 3.5 0 0112 13a3.5 3.5 0 013.5 3.5V21M17 12c1.5 0 2.5 1.4 2.5 3v6M6 9h12",
+  // 집과 열쇠 — 전세대출
+  "jeonse-loan": "M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5M15.5 13.5h.01",
 };
 
 export default function CalcIcon({

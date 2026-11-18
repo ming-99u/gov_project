@@ -160,6 +160,16 @@ export default async function RootLayout({
                         복지 용어 사전
                       </Link>
                     </li>
+                    <li>
+                      <Link href="/guide" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                        상황별 지원 가이드
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/compare" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                        제도 비교
+                      </Link>
+                    </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
                         <Link
