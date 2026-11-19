@@ -39,6 +39,22 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 
 staging 단계: `pending_detail` → `normalized` → `refined` → `published` (모집 조건 미달은 `filtered`)
 
+## GitHub Actions 파이프라인 (키가 없는 환경에서 2차 가공)
+
+키는 Actions Secrets 에만 두고, 피클은 대기열 JSON 으로만 참여한다. 설계: [`docs/github-actions-pipeline.md`](../docs/github-actions-pipeline.md)
+
+```bash
+uv run gov-data-pipeline collect --source all --max-details 40 --report /tmp/collect.json
+uv run gov-data-pipeline export-pending --limit 20 --guides 3 --out .queue/pending_refine.json
+uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --dry-run
+uv run gov-data-pipeline status
+```
+
+- `apply-refined` 는 건마다 `stage = normalized` · `content_hash` 일치를 조건으로 써서, 클로드 데스크톱이
+  먼저 처리한 건을 덮어쓰지 않는다(조용히 skip). 같은 파일을 몇 번 넣어도 결과가 같다.
+- 코드: `core/exchange.py` (대기열 모양·반영), `pipeline_cli.py` (CLI), 테스트: `tests/test_exchange.py`
+- 워크플로: `.github/workflows/daily-collect.yml` · `.github/workflows/apply-refined.yml`
+
 ### 후기 후보 `reviews_search(name, region?, limit=5)`
 네이버 검색 API(블로그)로 `"{사업명} 후기"` 등 3개 검색어를 돌리고, 글을 **실제로 열어 본문을 받아** 후보로 돌려준다 (`candidates[].text`).
 협찬·홍보·대행 표현, 2년 넘은 글, 공식·언론 사이트, 같은 작성자의 두 번째 글은 `excluded` 로 뺀다. 요약은 하지 않는다 — Claude 가 본문을 읽고

@@ -127,6 +127,44 @@ def staging_patch(source: str, source_id: str, fields: dict) -> None:
     )
 
 
+def staging_apply_refined(source: str, source_id: str, expected_hash: str, refined: dict) -> int:
+    """2차 가공 결과를 **조건부로** 쓴다 — 아직 normalized 이고 원문 지문이 그대로일 때만.
+
+    조건을 서버(PATCH 의 filter)에 걸어 한 번에 처리하므로, 확인과 쓰기 사이에 클로드 데스크톱이
+    먼저 가져간 건을 덮어쓸 수 없다. 반환값 0 = 누가 먼저 처리했거나 원문이 바뀌었다 → 조용히 건너뛴다.
+    """
+    if not expected_hash:
+        raise StoreError("content_hash 없이 2차 가공 결과를 쓸 수 없습니다 (어느 원문을 고친 것인지 알 수 없음)")
+    r = _check(
+        _c().patch(
+            "/program_staging",
+            params={
+                "source": f"eq.{source}",
+                "source_id": f"eq.{source_id}",
+                "stage": "eq.normalized",
+                "content_hash": f"eq.{expected_hash}",
+            },
+            headers={"Prefer": "return=representation"},
+            json={"refined": refined, "stage": "refined", "refined_at": now_iso()},
+        )
+    )
+    return len(r.json() or [])
+
+
+def staging_by_keys(pairs: list[tuple[str, str]], stage: str | None = None, select: str = "*") -> list[dict]:
+    """(source, source_id) 목록의 행 — 출처별로 묶어 source_id in (…) 으로 받는다."""
+    by_src: dict[str, list[str]] = {}
+    for src, sid in pairs:
+        by_src.setdefault(src, []).append(sid)
+    rows: list[dict] = []
+    for src, ids in by_src.items():
+        params: dict[str, str] = {"select": select, "source": f"eq.{src}", "source_id": _in(ids)}
+        if stage:
+            params["stage"] = f"eq.{stage}"
+        rows.extend(_check(_c().get("/program_staging", params=params)).json())
+    return rows
+
+
 def staging_counts() -> list[dict]:
     rows = []
     offset = 0
@@ -181,6 +219,13 @@ def program_guide(program_id: str) -> dict | None:
     r = _check(_c().get("/programs", params={"select": "guide", "id": f"eq.{program_id}", "limit": "1"}))
     rows = r.json()
     return rows[0].get("guide") if rows else None
+
+
+def program_get(program_id: str, select: str = "id,guide") -> dict | None:
+    """글 한 건 — 없으면 None. guide 가 비었는지(None)와 글이 없는지를 구분하려고 쓴다."""
+    r = _check(_c().get("/programs", params={"select": select, "id": f"eq.{program_id}", "limit": "1"}))
+    rows = r.json()
+    return rows[0] if rows else None
 
 
 def programs_live(source: str, ids: list[str]) -> dict[str, dict]:
