@@ -5,8 +5,8 @@ import CalcIcon from "@/components/CalcIcon";
 export const metadata: Metadata = {
   title: "계산기 모음",
   description:
-    "퇴직금, 실업급여, 청약 가점, 건강보험료, 육아휴직 급여, 복지 자격 진단까지 — 생활에 필요한 계산기를 한곳에서 이용하세요.",
-  keywords: ["퇴직금 계산기", "실업급여 계산기", "청약 가점", "건강보험료", "육아휴직 급여", "중위소득 계산기"],
+    "퇴직금, 실업급여, 근로장려금, 기초연금, 전세대출 이자, 청약 가점, 건강보험료, 육아휴직 급여, 복지 자격 진단까지 — 생활에 필요한 계산기를 한곳에서 이용하세요.",
+  keywords: ["퇴직금 계산기", "실업급여 계산기", "근로장려금 계산기", "기초연금 계산기", "전세대출 이자", "청약 가점", "건강보험료", "육아휴직 급여", "중위소득 계산기"],
 };
 
 /** 색은 카드 상단 얇은 선과 아이콘에만 쓴다 — 본문은 중립을 유지. */
@@ -58,6 +58,30 @@ const CALCULATORS = [
     desc: "소득·가구원 수로 받을 수 있는 정부 지원사업을 찾아드립니다",
     color: "#7A6656",
     tag: null,
+  },
+  {
+    slug: "earned-income",
+    href: "/calculator/earned-income",
+    title: "근로장려금 계산기",
+    desc: "가구유형·총급여액·재산으로 예상 근로장려금을 계산합니다",
+    color: "#2F7A63",
+    tag: "신규",
+  },
+  {
+    slug: "basic-pension",
+    href: "/calculator/basic-pension",
+    title: "기초연금 모의계산기",
+    desc: "소득·재산으로 2026년 예상 월 기초연금을 계산합니다",
+    color: "#94572F",
+    tag: "신규",
+  },
+  {
+    slug: "jeonse-loan",
+    href: "/calculator/jeonse-loan",
+    title: "전세대출 한도·이자 비교",
+    desc: "보증금·소득으로 버팀목·신생아 특례 한도와 월 이자를 비교합니다",
+    color: "#45608F",
+    tag: "신규",
   },
 ] as const;
 

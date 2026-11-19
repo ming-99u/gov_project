@@ -121,7 +121,9 @@ curl -H "Authorization: Bearer <CRON_SECRET>" "https://gov.mmiinngg.com/api/cron
 새 프로젝트의 **SQL Editor** 에서 이 순서로 붙여 넣고 실행한다:
 
 1. `pipeline/sql/schema.sql`
-2. `pipeline/sql/migrations/001_web_supabase.sql` 부터 `017_pii_encryption.sql` 까지 **번호순으로**
+2. `pipeline/sql/migrations/001_web_supabase.sql` 부터 `021_calc_rule.sql` 까지 **번호순으로**
+   (020 은 가이드·비교 페이지 본문 표, 021 은 거기에 계산기 법정 수치(`kind='calc_rule'`)를 허용하는 제약이다.
+   적용 전에도 사이트는 정적 데이터·기본 수치로 뜨고, 적용 뒤 `curated_seed(dry_run=False)` 로 채운다)
 
 중간에 `already exists` 류 경고는 무시해도 된다 (대부분 `IF NOT EXISTS` 다).
 

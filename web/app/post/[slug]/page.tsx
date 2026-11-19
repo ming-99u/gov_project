@@ -298,6 +298,16 @@ const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
   기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
 };
 
+/** 분야별 상황 가이드 — 외부 신청처로 나가기 전에 준비서류·순서로 이어 준다 */
+const RELATED_GUIDE: Record<string, { href: string; label: string; note: string }> = {
+  육아: { href: "/guide/childcare", label: "육아·돌봄 가구 패키지", note: "부모급여·보육료·육아휴직 순서" },
+  출산: { href: "/guide/newlywed-pregnancy", label: "신혼·임신 준비 패키지", note: "출생신고 때 한 번에 신청하는 것" },
+  청년: { href: "/guide/single-youth", label: "1인가구·청년 지원 패키지", note: "월세·자산형성·취업 지원" },
+  주거: { href: "/guide/jeonse-home", label: "전세·내집마련 준비 패키지", note: "계약 전 확인부터 대출까지" },
+  창업: { href: "/guide/after-quitting", label: "퇴사·구직 직후 패키지", note: "소득 공백에 쓸 수 있는 지원" },
+  기타복지: { href: "/guide", label: "상황별 지원 가이드", note: "내 상황에 맞는 신청 순서 찾기" },
+};
+
 export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const result = await getPost(slug);
@@ -322,6 +332,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
+  const guideCard = RELATED_GUIDE[post.카테고리] ?? RELATED_GUIDE.기타복지;
   // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
   const medianPercents = extractMedianPercents(post.지원대상, post.요약, post.본문_HTML);
   const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
@@ -565,11 +576,51 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             <ProgramChanges changes={changes} />
 
-            {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
+            {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
+                외부로 나가기 전에 계산기·상황 가이드·내 조건(/me)을 거치게 한다. 이 자리에는 광고를 두지 않는다(버튼 인접 금지). */}
             <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
-              <h2 className="mb-3 text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
-              <div className="flex flex-wrap gap-2">
-                {tools.map((t) => (
+              <h2 className="text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
+              <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">공식 사이트로 넘어가기 전에, 금액과 내 조건을 먼저 확인해 보세요.</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {tools.slice(0, 2).map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    className="group rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    <span className="block text-[13px] font-semibold text-[var(--text-subtle)]">예상 금액 계산</span>
+                    <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                      {t.label}
+                      <span aria-hidden="true" className="text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5">→</span>
+                    </span>
+                  </Link>
+                ))}
+                <Link
+                  href={guideCard.href}
+                  className="group rounded-xl border p-4 transition-colors hover:border-[var(--border-strong)]"
+                  style={{ borderColor: `${color}40`, backgroundColor: `${color}0d` }}
+                >
+                  <span className="block text-[13px] font-semibold" style={{ color }}>신청 순서</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                    {guideCard.label}
+                    <span aria-hidden="true" style={{ color }} className="transition-transform group-hover:translate-x-0.5">→</span>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--text-subtle)]">{guideCard.note}</span>
+                </Link>
+                <Link
+                  href="/me"
+                  className="group rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                >
+                  <span className="block text-[13px] font-semibold text-[var(--text-subtle)]">내 조건</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                    맞춤 지원 확인
+                    <span aria-hidden="true" className="text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5">→</span>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--text-subtle)]">지역·가구·소득 저장하고 한 번에 보기</span>
+                </Link>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {tools.slice(2).map((t) => (
                   <Link
                     key={t.href}
                     href={t.href}

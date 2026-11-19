@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from . import http, reviews, store
+from . import config, http, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
@@ -1378,3 +1379,316 @@ def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
                 {"stage": "normalized", "prev_normalized": {**st["normalized"], "_requeue": "rules"}},
             )
     return {"dry_run": dry_run, "current": version, "requeued": len(picked), "items": picked}
+
+
+# ── 큐레이션 페이지 (curated_pages) — 상황별 가이드 · 제도 비교 · 계산기 법정 수치 ─────────
+# 웹의 /guide·/compare 본문과 계산기 법정 수치가 DB 로 옮겨졌다(마이그레이션 020·021). 이 표도 수집 결과처럼 낡는다:
+# 제도 금액·기한이 바뀌고, 걸어 둔 지원사업이 마감되거나 사라진다. 그래서 매일 루틴이
+# curated_stale 로 오래된 페이지를 찾고, 내용을 확인한 뒤 curated_save 로 저장한다.
+CURATED_KINDS = ("guide", "compare", "calc_rule")
+CURATED_STATUS = ("published", "draft", "archived")
+CURATED_STALE_DAYS = 30
+CURATED_SEED_FILE = config.REPO_ROOT / "pipeline" / "sql" / "seed" / "curated_pages.json"
+CURATED_MAX_PAYLOAD = 200_000  # jsonb 한 행 상한 (넘으면 저장 거부 — 실수로 통짜 HTML 을 넣는 일 방지)
+_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+# 확인일은 DB date 칸 — 형식이 흐트러지면 웹의 '내용 확인일' 이 이상해진다 (ymd 는 2026/11/18 도 받아 준다)
+_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _str_list(value, cap: int, each: int) -> tuple[list[str], list[str]]:
+    """문자열 배열 검사 — 아닌 값은 버리고 오류를 모은다."""
+    if value is None:
+        return [], []
+    if not isinstance(value, list):
+        return [], ["목록(배열)이어야 합니다"]
+    out, errs = [], []
+    for v in value:
+        if not isinstance(v, str) or not v.strip():
+            errs.append("빈 값은 넣을 수 없습니다")
+            continue
+        if len(v) > each:
+            errs.append(f"{each}자를 넘는 값이 있습니다 ({v[:20]}…)")
+            continue
+        out.append(v.strip())
+    return out[:cap], errs
+
+
+def clean_curated(item: dict) -> tuple[dict, list[str]]:
+    """curated_save·curated_seed 가 받은 한 건을 검사해 저장할 칸만 남긴다.
+
+    보낸 칸만 돌려준다 — curated_save 는 이 차이로 '바꿀 칸만' 패치한다(본문 전체를 다시 보내지 않아도 됨).
+    """
+    out: dict = {}
+    errs: list[str] = []
+
+    kind = item.get("kind")
+    if kind is not None:
+        if kind in CURATED_KINDS:
+            out["kind"] = kind
+        else:
+            errs.append("kind 는 guide, compare, calc_rule")
+
+    if "slug" in item and item["slug"] is not None:
+        slug = str(item["slug"]).strip()
+        if _SLUG_RE.match(slug):
+            out["slug"] = slug
+        else:
+            errs.append(f"slug 형식이 잘못됨: {slug!r} (영소문자·숫자·하이픈)")
+
+    for key, cap in (("title", 160), ("short", 200), ("description", 300)):
+        if key in item and item[key] is not None:
+            value = str(item[key]).strip()
+            if not value:
+                errs.append(f"{key} 가 비었습니다")
+            elif len(value) > cap:
+                errs.append(f"{key} 는 {cap}자까지 ({len(value)}자)")
+            else:
+                out[key] = value
+
+    if "keywords" in item:
+        values, e = _str_list(item["keywords"], 12, 60)
+        errs += [f"keywords: {x}" for x in e]
+        out["keywords"] = values
+
+    for key, cap in (("linked_program_slugs", 30), ("category_tags", 6), ("source_urls", 8)):
+        if key in item:
+            values, e = _str_list(item[key], cap, 400)
+            errs += [f"{key}: {x}" for x in e]
+            out[key] = values
+
+    if out.get("category_tags"):
+        bad = [c for c in out["category_tags"] if c not in n.CATEGORIES]
+        if bad:
+            errs.append(f"category_tags 에 없는 분야: {', '.join(bad)} (허용: {', '.join(n.CATEGORIES)})")
+
+    if "source_urls" in item:
+        bad = [u for u in out.get("source_urls", []) if not u.startswith("https://")]
+        if bad:
+            errs.append(f"source_urls 는 https 주소만: {bad[0]}")
+
+    if "payload" in item and item["payload"] is not None:
+        payload = item["payload"]
+        if not isinstance(payload, dict):
+            errs.append("payload 는 객체(JSON)여야 합니다")
+        elif len(json.dumps(payload, ensure_ascii=False)) > CURATED_MAX_PAYLOAD:
+            errs.append(f"payload 가 너무 큽니다 ({CURATED_MAX_PAYLOAD}자 초과)")
+        else:
+            out["payload"] = payload
+
+    if "verified_at" in item and item["verified_at"] is not None:
+        raw_date = str(item["verified_at"]).strip()
+        d = n.ymd(raw_date) if _ISO_DATE_RE.match(raw_date) else None
+        if d:
+            out["verified_at"] = d.isoformat()
+        else:
+            errs.append("verified_at 은 YYYY-MM-DD")
+
+    if "status" in item and item["status"] is not None:
+        if item["status"] in CURATED_STATUS:
+            out["status"] = item["status"]
+        else:
+            errs.append(f"status 는 {'|'.join(CURATED_STATUS)}")
+
+    return out, errs
+
+
+def curated_seed(dry_run: bool = True, kind: str | None = None) -> dict:
+    """정적 데이터로 만든 시드(pipeline/sql/seed/curated_pages.json)를 curated_pages 에 넣는다.
+
+    기본은 미리보기(dry_run=True) — 새로 넣을 건수와 덮어쓸 건수를 보여준다.
+    같은 (kind, slug) 가 이미 있으면 시드 값으로 **덮어쓴다**(웹이 그동안 고친 본문이 있으면 사라지니 확인 후 실행).
+    시드에는 가이드·비교와 함께 계산기 법정 수치(kind=calc_rule, slug=/calculator/<slug>)도 들어 있다 —
+    이 행들은 웹 계산기의 기본값(lib/calc-rules.ts)과 같은 모양이다.
+    """
+    if not CURATED_SEED_FILE.exists():
+        return {"error": f"시드 파일이 없습니다: {CURATED_SEED_FILE} (node tools/export_curated_seed.mjs)"}
+    raw = json.loads(CURATED_SEED_FILE.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        return {"error": "시드 파일은 목록이어야 합니다"}
+
+    rows, errors = [], []
+    for item in raw:
+        if not isinstance(item, dict):
+            errors.append({"item": str(item)[:40], "error": "객체가 아님"})
+            continue
+        if kind and item.get("kind") != kind:
+            continue
+        fields, errs = clean_curated(item)
+        if errs:
+            errors.append({"item": f"{item.get('kind')}/{item.get('slug')}", "error": errs})
+            continue
+        if "title" not in fields:
+            errors.append({"item": f"{fields.get('kind')}/{fields.get('slug')}", "error": "title 필수"})
+            continue
+        rows.append(fields)
+
+    existing = {(r["kind"], r["slug"]) for r in store.curated_rows()}
+    new = [r for r in rows if (r.get("kind"), r.get("slug")) not in existing]
+    updated = [r for r in rows if (r.get("kind"), r.get("slug")) in existing]
+    if not dry_run:
+        if new:
+            store.curated_insert([{**r, "status": r.get("status", "published")} for r in new])
+        for r in updated:
+            store.curated_update(
+                str(r["kind"]), str(r["slug"]), {k: v for k, v in r.items() if k not in ("kind", "slug")}
+            )
+    return {
+        "dry_run": dry_run,
+        "total": len(rows),
+        "new": len(new),
+        "updated": len(updated),
+        "items": [{"kind": r.get("kind"), "slug": r.get("slug")} for r in rows],
+        "errors": errors,
+    }
+
+
+def curated_list(kind: str | None = None, status: str | None = None) -> dict:
+    """지금 DB 에 있는 가이드·비교 목록 (본문 제외)."""
+    if kind and kind not in CURATED_KINDS:
+        return {"error": f"kind 는 {'|'.join(CURATED_KINDS)}"}
+    if status and status not in CURATED_STATUS:
+        return {"error": f"status 는 {'|'.join(CURATED_STATUS)}"}
+    rows = store.curated_rows(kind, [status] if status else None)
+    by_kind = Counter(r["kind"] for r in rows)
+    return {
+        "count": len(rows),
+        "by_kind": dict(by_kind),
+        "items": [
+            {
+                "kind": r["kind"],
+                "slug": r["slug"],
+                "title": r.get("title"),
+                "status": r.get("status"),
+                "verified_at": (r.get("verified_at") or "")[:10],
+                "updated_at": r.get("updated_at"),
+                "linked_programs": len(r.get("linked_program_slugs") or []),
+                "category_tags": r.get("category_tags") or [],
+            }
+            for r in rows
+        ],
+    }
+
+
+def curated_get(kind: str, slug: str) -> dict:
+    """페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합쳐 보낼 때."""
+    if kind not in CURATED_KINDS:
+        return {"error": f"kind 는 {'|'.join(CURATED_KINDS)}"}
+    row = store.curated_get(kind, slug)
+    if not row:
+        return {"found": False, "kind": kind, "slug": slug}
+    return {"found": True, "page": row}
+
+
+def curated_stale(days: int = CURATED_STALE_DAYS, kind: str | None = None, limit: int = 20) -> dict:
+    """점검할 큐레이션 페이지 — 확인일이 오래된 것 + 연결 사업이 바뀐 것.
+
+    reasons: verified_missing(확인일 없음) / verified_old(days 초과) / linked_missing(걸어 둔 사업이 사라짐·
+    비공개) / linked_closed(걸어 둔 사업이 모두 마감) / no_category(분야가 비어 연결 사업을 못 찾음) /
+    category_empty(분야에 공개 사업이 하나도 없음 — 화면의 연결 사업 칸이 빈다).
+    계산기 법정 수치(kind=calc_rule)는 지원사업을 걸지 않고 분야도 없으므로 확인일(verified_missing·
+    verified_old)만 본다 — 분야·연결 사업 경고를 붙이지 않는다.
+    본문(payload)은 주지 않는다 — 고칠 페이지는 curated_get 대신 웹 데이터와 원문을 보고 다시 써서 저장한다.
+    """
+    rows = store.curated_rows(kind, ["published"])
+    today = n.today()
+    wanted = [s for r in rows for s in (r.get("linked_program_slugs") or [])]
+    linked = store.programs_by_slugs(wanted) if wanted else {}
+    # 연결 사업을 slug 로 안 걸고 분야로만 거는 페이지 — 그 분야에 사업이 남아 있는지 (분야별 1회만 센다)
+    cat_cache: dict[str, int] = {}
+
+    def category_count(tag: str) -> int:
+        if tag not in cat_cache:
+            cat_cache.update(store.programs_count_by_category([tag]))
+        return cat_cache.get(tag, 0)
+
+    counts: Counter[str] = Counter()
+    items = []
+    for r in rows:
+        reasons: list[str] = []
+        verified = n.ymd(str(r.get("verified_at"))[:10]) if r.get("verified_at") else None
+        age = (today - verified).days if verified else None
+        if age is None:
+            reasons.append("verified_missing")
+        elif age > days:
+            reasons.append("verified_old")
+        # 계산기 법정 수치(calc_rule)는 지원사업을 걸지 않고 분야도 없다 — 확인일만 본다
+        is_rule = r.get("kind") == "calc_rule"
+        slugs = [] if is_rule else [str(s) for s in (r.get("linked_program_slugs") or [])]
+        missing = [s for s in slugs if s not in linked]
+        offline = [s for s in slugs if s in linked and linked[s].get("status") not in ("published", "draft")]
+        if missing or offline:
+            reasons.append("linked_missing")
+        closed = [
+            s
+            for s in slugs
+            if s in linked
+            and (linked[s].get("application_end") or "")[:10]
+            and str(linked[s]["application_end"])[:10] < today.isoformat()
+        ]
+        if closed and len(closed) == len(slugs):
+            reasons.append("linked_closed")
+        tags = [] if is_rule else [str(t) for t in (r.get("category_tags") or [])]
+        cat_counts = {t: category_count(t) for t in tags} if tags and not slugs else {}
+        if not is_rule and not tags:
+            reasons.append("no_category")
+        elif cat_counts and not any(cat_counts.values()):
+            reasons.append("category_empty")  # 분야에 공개 사업이 하나도 없다 — 화면의 연결 사업 칸이 빈다
+        if not reasons:
+            continue
+        counts.update(reasons)
+        items.append(
+            {
+                "kind": r["kind"],
+                "slug": r["slug"],
+                "title": r.get("title"),
+                "verified_at": (r.get("verified_at") or "")[:10],
+                "days_since": age,
+                "reasons": reasons,
+                **({"linked_missing": [*missing, *offline]} if missing or offline else {}),
+                **({"category_programs": cat_counts} if cat_counts else {}),
+            }
+        )
+    # 확인일이 아예 없는 페이지가 가장 급하다 → 먼저, 그다음 오래된 순
+    items.sort(key=lambda x: (x["days_since"] is not None, -(x["days_since"] or 0)))
+    return {
+        "days": days,
+        "total": len(rows),
+        "stale": len(items),
+        "counts": dict(counts),
+        "items": items[: max(1, min(limit, 50))],
+    }
+
+
+def curated_save(items: list[dict]) -> dict:
+    """가이드·비교 페이지 저장 — 있는 페이지는 **보낸 칸만** 바꾸고, 없으면 새로 만든다.
+
+    각 item: {kind, slug, ...바꿀 칸} 또는 새 페이지면 title·payload 까지.
+    본문(payload)은 통째로 바뀐다 — 일부만 고치려면 지금 payload(curated_get)에 고칠 칸만 합쳐 보낸다.
+    kind=calc_rule 이면 payload 가 계산기 법정 수치다 — 웹은 **보낸 칸만** 기본값에 덮어쓴다(모양이 틀린 칸은 무시).
+    """
+    existing = {(r["kind"], r["slug"]) for r in store.curated_rows()}
+    saved, created, updated, errors = 0, 0, 0, []
+    for item in items:
+        fields, errs = clean_curated(item)
+        key = (fields.get("kind"), fields.get("slug"))
+        if "kind" not in fields or "slug" not in fields:
+            errors.append({"item": item.get("slug") or item.get("title"), "error": ["kind 와 slug 는 필수", *errs]})
+            continue
+        if errs:
+            errors.append({"item": f"{key[0]}/{key[1]}", "error": errs})
+            continue
+        if key in existing:
+            rest = {k: v for k, v in fields.items() if k not in ("kind", "slug")}
+            if not rest:
+                errors.append({"item": f"{key[0]}/{key[1]}", "error": "바꿀 칸이 없습니다"})
+                continue
+            store.curated_update(str(key[0]), str(key[1]), rest)
+            updated += 1
+        else:
+            if "title" not in fields:
+                errors.append({"item": f"{key[0]}/{key[1]}", "error": "새 페이지는 title 이 필요합니다"})
+                continue
+            store.curated_insert([{**fields, "status": fields.get("status", "published")}])
+            created += 1
+        saved += 1
+    return {"saved": saved, "created": created, "updated": updated, "errors": errors}

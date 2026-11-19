@@ -16,6 +16,7 @@ import { useAdsSuppressed } from "@/lib/ad-suppress";
 const CONTENT_WIDTH: { test: (p: string) => boolean; width: number }[] = [
   { test: (p) => p === "/", width: 1120 },
   { test: (p) => p.startsWith("/calculator/"), width: 672 }, // max-w-2xl
+  { test: (p) => p === "/guide" || p.startsWith("/guide/") || p === "/compare" || p.startsWith("/compare/"), width: 768 }, // max-w-3xl (허브는 5xl)
   { test: (p) => p === "/glossary" || p === "/latest", width: 768 }, // max-w-3xl (latest 는 5xl 이지만 레일 공간 넉넉)
   { test: () => true, width: 1024 }, // max-w-5xl 페이지들
 ];

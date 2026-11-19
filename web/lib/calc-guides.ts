@@ -5,15 +5,23 @@
  * 사실은 공식 고시·법령 기준으로 쓰고, 개인별로 달라지는 부분은 "달라질 수 있어요"로 남긴다.
  */
 import {
+  BASIC_PENSION,
   BENEFIT_DAYS,
+  EARNED_INCOME,
+  EARNED_INCOME_PREV,
+  GROWTH_CHECKED_AT,
   INSURANCE,
   INSURANCE_PREV,
+  JEONSE,
   LEAVE_BOTH,
   LEAVE_STANDARD,
   RULES_YEAR,
   UNEMPLOYMENT,
   UNEMPLOYMENT_PREV,
+  calcBasicPension,
+  calcEarnedIncome,
   calcInsurance,
+  calcJeonse,
   calcParentalLeave,
   calcSeverancePay,
   calcSeveranceTax,
@@ -24,6 +32,13 @@ import { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, YEAR as MEDIAN_YEAR } from "./
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const man = (n: number) => `${(Math.round(n / 1000) / 10).toLocaleString("ko-KR")}만 원`;
+/** 1억 이상은 억+만 단위로 — 재산·대출 한도를 읽기 쉽게 */
+const eok = (n: number) => {
+  if (n < 100_000_000) return won(n);
+  const e = Math.floor(n / 100_000_000);
+  const m = Math.round((n % 100_000_000) / 10_000);
+  return m ? `${e}억 ${m.toLocaleString("ko-KR")}만 원` : `${e}억 원`;
+};
 
 export interface CalcExample {
   title: string;
@@ -49,7 +64,9 @@ export interface CalcGuide {
   links: { href: string; label: string }[];
   official: { href: string; label: string };
   /** 표가 필요한 계산기 (복지 자격 진단의 가구원 수별 중위소득표) */
-  table?: { caption: string; head: string[]; rows: string[][] };
+  table?: { caption: string; head: string[]; rows: string[][]; note?: string };
+  /** 법정 기준 최종 확인일 — 없으면 RULES_CHECKED_AT */
+  checkedAt?: string;
 }
 
 // ── 실업급여 ───────────────────────────────────────────────
@@ -418,6 +435,211 @@ const welfare: CalcGuide = {
   official: { href: "https://www.bokjiro.go.kr", label: "복지로에서 모의계산·신청" },
 };
 
+// ── 근로장려금 ─────────────────────────────────────────────
+const e1 = calcEarnedIncome({ household: "single", grossPay: 12_000_000 });
+const e2 = calcEarnedIncome({ household: "singleEarner", grossPay: 20_000_000 });
+const e3 = calcEarnedIncome({ household: "dual", grossPay: 30_000_000 });
+const e4 = calcEarnedIncome({ household: "singleEarner", grossPay: 15_000_000, assets: 180_000_000 });
+
+const earnedIncome: CalcGuide = {
+  slug: "earned-income",
+  name: "근로장려금 계산기",
+  description: `가구유형과 부부합산 총급여액, 재산을 넣으면 2025년 귀속(2026년 신청) 근로장려금 예상액을 계산해요. 단독 최대 ${man(EARNED_INCOME.maxAmount.single)}, 홑벌이 ${man(EARNED_INCOME.maxAmount.singleEarner)}, 맞벌이 ${man(EARNED_INCOME.maxAmount.dual)}과 재산 50% 감액을 반영했어요.`,
+  keywords: ["근로장려금 계산기", "근로장려금 2026", "근로장려금 지급액", "근로장려금 재산 기준", "근로장려금 홑벌이 맞벌이", "근로장려금 신청 기간"],
+  lead: `근로장려금은 일은 하고 있지만 소득이 적은 가구에 국세청이 해마다 주는 돈이에요. 받을 수 있는지는 부부합산 총소득과 가구원 재산으로 정하고, 얼마를 받는지는 총급여액 등으로 정해요. 금액은 소득이 늘수록 오르다가(점증) 최대액에서 머물고(평탄), 그 뒤로는 줄어들어요(점감). 그래서 월급이 아주 적어도, 많아도 최대액을 다 받지는 못해요. ${EARNED_INCOME.maxAmount.single / 10_000}만 원(단독)~${EARNED_INCOME.maxAmount.dual / 10_000}만 원(맞벌이)이 1년치 상한이고, 재산이 ${eok(EARNED_INCOME.assetCutStart)} 이상이면 산정액의 절반만 받아요.`,
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      "① 가구유형을 고른다 — 배우자·부양자녀·70세 이상 직계존속이 모두 없으면 단독, 배우자 소득이 300만 원 미만이거나 부양가족이 있으면 홑벌이, 부부가 각각 300만 원 이상 벌면 맞벌이예요.",
+      `② 총급여액 등으로 산정액을 구한다 — 근로소득 + 사업소득(총수입금액 × 업종별 조정률) + 종교인소득이에요. 단독은 400만 원까지 소득 × 165/400, 400~900만 원은 ${man(EARNED_INCOME.maxAmount.single)}, 900만 원을 넘으면 ${man(EARNED_INCOME.maxAmount.single)} − (소득 − 900만 원) × 165/1,300이에요.`,
+      `③ 재산을 본다 — 가구원 전체 재산 합계(부채는 빼지 않아요)가 ${eok(EARNED_INCOME.assetCap)} 이상이면 받을 수 없고, ${eok(EARNED_INCOME.assetCutStart)} 이상이면 산정액의 50%만 받아요.`,
+      "④ 신청 시기를 본다 — 정기 신청(5월 1일~6월 1일)을 놓치고 12월 1일까지 기한 후 신청하면 95%만 받아요. 결정액이 1만 5천 원보다 적으면 0원, 점증 구간에서 10만 원보다 적으면 10만 원, 점감 구간에서 3만 원보다 적으면 3만 원으로 맞춰져요.",
+    ],
+  },
+  examples: [
+    {
+      title: "단독가구, 총급여 1,200만 원",
+      lines: ["점감 구간(900만~2,200만 원) → 165만 원 − 300만 원 × 165/1,300", "재산 1억 7천만 원 미만이라 감액 없음"],
+      result: `${won(e1.amount)} — 최대액의 ${Math.round(e1.ratio * 100)}%`,
+    },
+    {
+      title: "홑벌이, 총급여 2,000만 원, 재산 1억 8천만 원",
+      lines: ["산정액 285만 원 − 600만 원 × 285/1,800 = 190만 원", "재산이 1억 7천만 원 이상이라 산정액의 50%만"],
+      result: `${won(e2.amount)} (재산 감액이 없으면 ${won(e2.raw)})`,
+    },
+    {
+      title: "맞벌이, 부부합산 3,000만 원",
+      lines: ["점감 구간(1,700만~4,400만 원) → 330만 원 − 1,300만 원 × 330/2,700"],
+      result: `${won(e3.amount)} — 최대액의 ${Math.round(e3.ratio * 100)}%`,
+    },
+  ],
+  changes: {
+    title: `${EARNED_INCOME_PREV.year}년 귀속 → 2025년 귀속 달라진 점`,
+    rows: [
+      { item: "맞벌이 총소득 기준", prev: man(EARNED_INCOME_PREV.dualIncomeCap), now: man(EARNED_INCOME.incomeCap.dual) },
+      { item: "최대 지급액", prev: "단독 165만·홑벌이 285만·맞벌이 330만 원", now: "같음" },
+      { item: "재산 기준", prev: "2억 4천만 원 미만", now: "같음 (1억 7천만 원 이상은 50% 감액)" },
+    ],
+    note: "맞벌이 총소득 기준이 3,800만 원에서 4,400만 원으로 오르면서, 맞벌이 가구의 평탄 구간도 800만~1,700만 원으로 넓어졌어요. 2025년에 번 소득으로 2026년 5월에 신청하는 분부터 적용돼요.",
+  },
+  faq: [
+    { q: "신청은 언제 하나요?", a: "2025년에 번 소득은 2026년 5월 1일부터 6월 1일까지 정기 신청해요. 놓쳤다면 6월 2일부터 12월 1일까지 기한 후 신청할 수 있지만, 이때는 산정액의 95%만 받아요. 근로소득만 있는 가구는 3월·9월에 반기 신청을 해서 35%를 먼저 받을 수도 있어요." },
+    { q: "총소득과 총급여액 등은 무엇이 다른가요?", a: "총소득은 받을 자격이 있는지를 보는 기준으로 근로·사업·종교인 소득에 이자·배당·연금·기타소득까지 더해요. 총급여액 등은 얼마를 받는지를 정하는 기준으로 근로·사업·종교인 소득만 더해요. 그래서 예금 이자가 조금 있어도 자격 판단에만 쓰이고 금액 계산에는 들어가지 않아요." },
+    { q: "재산에는 무엇이 들어가나요?", a: "주택·토지·건축물(시가표준액), 승용자동차, 전세금, 예금·주식 같은 금융자산, 회원권이 들어가요. 부채는 차감하지 않아요. 주택 전세금은 실제 전세금과 기준시가의 55%(간주전세금) 중 적은 금액으로 봐요." },
+    { q: "맞벌이인데 배우자 소득이 적으면요?", a: "배우자의 총급여액 등이 300만 원 미만이면 맞벌이가 아니라 홑벌이 가구로 계산해요. 소득은 부부 합산으로 넣지만 최대액과 구간은 홑벌이 기준을 적용해요." },
+    { q: "자녀장려금도 같이 받을 수 있나요?", a: "네, 별개 제도라 함께 신청할 수 있어요. 자녀장려금은 18세 미만 부양자녀가 있는 홑벌이·맞벌이 가구가 부부합산 소득 7,000만 원 미만이면 받고, 자녀 1명당 50만 원에서 100만 원까지예요. 근로장려금과 신청서가 하나로 묶여 있어요." },
+    { q: "근로장려금에 세금이 붙나요?", a: "붙지 않아요. 근로장려금과 자녀장려금은 소득으로 보지 않아 비과세예요. 다만 다음 해 기초생활보장이나 기초연금 같은 복지 심사에서는 소득인정액에 영향을 줄 수 있어요." },
+    { q: "계산 결과와 실제 지급액이 다를 수 있나요?", a: "네. 실제 결정액은 시행령 별표의 산정표(10만 원 단위)로 정해서 이 계산보다 조금 높게 나올 수 있고, 금융재산 조사 결과나 가구원 구성 확인에 따라 달라질 수 있어요. 이 계산은 신청 전에 규모를 가늠하는 참고용이에요." },
+  ],
+  relatedCategories: ["기타복지", "청년"],
+  links: [
+    { href: "/calculator/welfare", label: "복지 자격 진단" },
+    { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
+    { href: "/guide/after-quitting", label: "퇴사·구직 직후 지원 패키지" },
+    { href: "/guide/single-youth", label: "1인가구·청년 지원 패키지" },
+  ],
+  official: { href: "https://www.hometax.go.kr", label: "홈택스에서 근로장려금 신청·조회" },
+  checkedAt: GROWTH_CHECKED_AT,
+};
+
+// ── 기초연금 ───────────────────────────────────────────────
+const bp1 = calcBasicPension({ household: "single", generalAssets: 300_000_000 });
+const bp2 = calcBasicPension({ household: "single", generalAssets: 800_000_000 });
+const bp3 = calcBasicPension({ household: "couple", generalAssets: 600_000_000 });
+const bp4 = calcBasicPension({ household: "single", workIncome: 1_500_000, generalAssets: 200_000_000 });
+
+const basicPension: CalcGuide = {
+  slug: "basic-pension",
+  name: "기초연금 모의계산기",
+  description: `만 65세 이상 단독·부부가구의 소득과 재산을 넣으면 2026년 기준 월 기초연금 예상액을 계산해요. 단독 최대 ${won(BASIC_PENSION.baseAmount)}, 부부 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate * 2)}을 반영했어요.`,
+  keywords: ["기초연금 계산기", "기초연금 2026", "기초연금 수령액", "기초연금 선정기준액", "기초연금 부부 감액", "기초연금 소득인정액"],
+  lead: `기초연금은 만 65세 이상인데 소득과 재산이 적은 어르신께 매달 드리는 돈이에요. 받을 수 있는지는 소득인정액이 선정기준액(2026년 단독 월 ${man(BASIC_PENSION.selectSingle)}, 부부 월 ${man(BASIC_PENSION.selectCouple)}) 이하인지로 정해요. 소득인정액은 실제 소득에 집·전세보증금·예금 같은 재산을 월 소득으로 바꾼 금액을 더한 값이라, 재산이 있어도 한 번에 다 소득으로 잡히지는 않아요. 받는 금액은 기준연금액 ${won(BASIC_PENSION.baseAmount)}이 상한이고, 부부가 둘 다 받으면 각자 20%씩 줄어 1인 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate)}이에요.`,
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      `① 소득평가액 = 0.7 × (월 근로소득 − ${man(BASIC_PENSION.workDeduction)}) + 기타소득. 근로소득은 ${man(BASIC_PENSION.workDeduction)}을 빼고 남은 금액의 70%만 반영해요. 국민연금·사업·이자·임대소득은 그대로 들어가요.`,
+      `② 재산의 소득환산액 = {(일반재산 − 기본재산액) + (금융재산 − ${man(BASIC_PENSION.financialDeduction)}) − 부채} × 4% ÷ 12. 기본재산액은 대도시 ${man(BASIC_PENSION.baseProperty.metro)}, 중소도시 ${man(BASIC_PENSION.baseProperty.city)}, 농어촌 ${man(BASIC_PENSION.baseProperty.rural)}이에요.`,
+      "③ 소득인정액 = 소득평가액 + 재산의 소득환산액. 이 값이 선정기준액을 넘으면 대상이 아니에요.",
+      `④ 지급액 = 기준연금액(단독 ${won(BASIC_PENSION.baseAmount)})에서 시작해, 소득인정액과 합쳐 선정기준액을 넘지 않도록 조정해요. 부부가 둘 다 받으면 각자 20%를 덜어요.`,
+    ],
+  },
+  examples: [
+    {
+      title: "단독, 다른 소득 없이 대도시 집 3억 원",
+      lines: [`일반재산 3억 원 − 기본재산액 ${man(BASIC_PENSION.baseProperty.metro)} = 1억 6,500만 원`, `× 4% ÷ 12 = 월 ${won(bp1.propertyConverted)}`],
+      result: `소득인정액 ${won(bp1.assessed)} → 월 ${won(bp1.monthlyEach)} (전액)`,
+    },
+    {
+      title: "단독, 대도시 집 8억 원",
+      lines: [`재산의 소득환산액 월 ${won(bp2.assessed)}`, `선정기준액까지 남은 금액이 ${won(bp2.select - bp2.assessed)}뿐`],
+      result: `월 ${won(bp2.monthlyEach)} — ${bp2.antiInversion ? "소득역전방지로 조정" : "전액"}`,
+    },
+    {
+      title: "부부, 다른 소득 없이 대도시 집 6억 원",
+      lines: [`재산의 소득환산액 월 ${won(bp3.assessed)}`, `부부 합계 상한 ${won(bp3.full)}`],
+      result: `두 분 합계 월 ${won(bp3.monthlyTotal)} (1인 ${won(bp3.monthlyEach)})`,
+    },
+  ],
+  changes: {
+    title: "2025 → 2026 달라진 점",
+    rows: [
+      { item: "기준연금액(단독 최대)", prev: "342,510원", now: won(BASIC_PENSION.baseAmount) },
+      { item: "선정기준액(단독)", prev: "228만 원", now: man(BASIC_PENSION.selectSingle) },
+      { item: "선정기준액(부부)", prev: "364만 8천 원", now: man(BASIC_PENSION.selectCouple) },
+      { item: "부부 감액", prev: "각 20%", now: "각 20% (같음)" },
+    ],
+    note: "선정기준액이 8.3% 오르면서 소득·재산이 조금 있는 가구도 새로 대상이 될 수 있어요. 반대로 국민연금 수령액이 기준연금액의 150%(2026년 524,550원)를 넘으면 연계감액으로 줄어들 수 있어요.",
+  },
+  faq: [
+    { q: "소득인정액은 어떻게 구하나요?", a: "월 소득평가액과 재산의 월 소득환산액을 더해요. 소득평가액은 근로소득에서 116만 원을 빼고 남은 금액의 70%에 국민연금·사업·이자소득을 더한 값이고, 재산은 지역별 기본재산액과 금융재산 2,000만 원을 뺀 뒤 부채를 차감하고 연 4%를 곱해 12개월로 나눠요." },
+    { q: "집이 있으면 못 받나요?", a: "아니에요. 대도시 단독가구라면 기본재산액 1억 3,500만 원이 공제돼서, 다른 소득과 재산이 없을 때 집값이 8억 7,600만 원 이하이면 대상이에요. 재산은 시세가 아니라 시가표준액(공시가격) 기준으로 봐요." },
+    { q: "부부가 둘 다 받으면 얼마인가요?", a: `각자 기준연금액의 80%를 받아서 2026년에는 1인 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate)}, 두 분 합계 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate * 2)}이 상한이에요. 부부 감액은 국민연금 수령과 상관없이 적용돼요.` },
+    { q: "국민연금을 받으면 기초연금이 깎이나요?", a: "국민연금 급여액이 기준연금액의 150%(2026년 524,550원) 이하이면 깎이지 않아요. 그보다 많으면 가입기간에 따라 정해지는 소득재분배급여금액(A급여)에 따라 일부 줄어들 수 있어요. 정확한 금액은 국민연금공단(1355)에서 A급여를 확인해야 알 수 있어요." },
+    { q: "신청은 언제, 어디서 하나요?", a: "만 65세 생일이 속한 달의 1개월 전부터 신청할 수 있어요. 주민센터를 방문하거나 복지로·정부24에서 신청하고, 소득·재산 조사를 거쳐 결정돼요. 늦게 신청하면 그 전 달 금액은 받을 수 없어요." },
+    { q: "계산 결과와 실제 금액이 다른 이유는요?", a: "이 계산기는 입력한 소득과 재산으로 소득인정액을 간단히 추정해요. 실제로는 공적자료로 확인한 재산가액, 인정되는 부채, 고급 자동차·회원권, 국민연금 A급여까지 반영해서 정해져요. 그래서 결과는 참고용으로만 봐 주세요." },
+  ],
+  relatedCategories: ["기타복지"],
+  links: [
+    { href: "/calculator/welfare", label: "복지 자격 진단" },
+    { href: "/guide/after-quitting", label: "퇴사·구직 직후 지원 패키지" },
+    { href: "/me", label: "내 조건 저장하고 맞춤 지원 받기" },
+    { href: "/category/welfare", label: "생활·복지 지원" },
+  ],
+  official: { href: "https://www.bokjiro.go.kr", label: "복지로에서 기초연금 모의계산·신청" },
+  checkedAt: GROWTH_CHECKED_AT,
+};
+
+// ── 전세대출 한도·이자 비교 ─────────────────────────────────
+const j1 = calcJeonse({ deposit: 300_000_000, income: 40_000_000, newlywed: true, newborn: true });
+const j2 = calcJeonse({ deposit: 200_000_000, income: 30_000_000 });
+const j3 = calcJeonse({ deposit: 400_000_000, income: 60_000_000, region: "local", youth: true });
+const line = (r: { name: string; eligible: boolean; limit: number; rate: number; monthlyInterest: number; reason: string | null }) =>
+  r.eligible
+    ? `${r.name} ${eok(r.limit)} · 연 ${r.rate}% · 월 ${won(r.monthlyInterest)}`
+    : `${r.name} 대상 아님 (${r.reason})`;
+
+const jeonseLoan: CalcGuide = {
+  slug: "jeonse-loan",
+  name: "전세대출 한도·이자 비교 계산기",
+  description: `임차보증금과 부부합산 연소득을 넣으면 2026년 버팀목·청년·신혼부부·신생아 특례 전세자금대출의 한도, 금리, 월 이자를 나란히 비교해요. 보증금의 70~80% 한도와 지방 0.2%p 인하를 반영했어요.`,
+  keywords: ["전세자금대출 계산기", "버팀목 전세대출 한도", "신생아 특례 버팀목", "전세대출 금리 비교", "신혼부부 전세자금", "청년 버팀목"],
+  lead: `전세자금대출은 보증금 전액을 빌려주지 않아요. 버팀목은 보증금의 70~80%와 호당 한도 중 작은 금액까지만 나오고, 소득 구간과 보증금 구간으로 금리가 정해져요. 같은 보증금이라도 신혼부부·청년·신생아 특례 상품을 쓸 수 있으면 금리가 1~2%p 낮아져 월 이자가 크게 달라져요. 이 계산기는 네 상품을 한 번에 놓고 내 조건에서 되는 것만 골라 비교해요.`,
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      `① 한도 = min(상품별 호당 한도, 임차보증금 × 보증금 대비 비율). 일반 버팀목은 보증금의 70%(신혼·2자녀 이상 80%), 청년·신혼·신생아 특례는 80%예요.`,
+      `② 금리 = 소득 구간과 보증금 구간으로 정해지는 변동금리(국토교통부 고시). 지방에 있는 집은 0.2%p 낮아져요. 일반 버팀목은 연 2.5~3.5%, 청년 연 2.2~3.3%, 신혼부부 연 1.9~3.3%, 신생아 특례 연 1.3~4.3%예요.`,
+      `③ 월 이자 = 대출금액 × 금리 ÷ 12. 버팀목은 만기에 원금을 갚고 그동안 이자만 내는 방식이라 이 계산도 이자만 세요.`,
+      "④ 자격은 소득·보증금 상한으로 먼저 걸러요. 신청인과 배우자 합산 순자산이 3억 4,500만 원 이하여야 하고, 세대주와 세대원 전원이 무주택이어야 해요.",
+    ],
+  },
+  examples: [
+    {
+      title: "보증금 3억 원, 부부합산 4,000만 원, 신혼+출산 2년 이내 (수도권)",
+      lines: [line(j1.results.find((r) => r.id === "general")!), line(j1.results.find((r) => r.id === "newlywed")!), line(j1.results.find((r) => r.id === "newborn")!)],
+      result: j1.best ? `가장 유리한 건 ${j1.best.name} — 월 ${won(j1.best.monthlyInterest)} (일반 버팀목보다 월 ${won(j1.saving)} 적어요)` : "대상 상품 없음",
+    },
+    {
+      title: "보증금 2억 원, 부부합산 3,000만 원, 해당 없음 (수도권)",
+      lines: [line(j2.results.find((r) => r.id === "general")!), "신혼·청년·출생 조건이 없으면 일반 버팀목만 남아요"],
+      result: j2.best ? `${j2.best.name} — 월 ${won(j2.best.monthlyInterest)}` : "대상 상품 없음",
+    },
+    {
+      title: "보증금 4억 원, 부부합산 6,000만 원, 만 34세 이하 (지방)",
+      lines: [line(j3.results.find((r) => r.id === "general")!), line(j3.results.find((r) => r.id === "youth")!)],
+      result: j3.best ? `${j3.best.name} — 월 ${won(j3.best.monthlyInterest)}` : "대상 상품 없음",
+    },
+  ],
+  changes: {
+    title: "2025년 6월 대책 이후 달라진 점",
+    rows: [
+      { item: "신생아 특례 버팀목 한도", prev: "3억 원", now: eok(JEONSE.products.newborn.limit.capital) },
+      { item: "신혼부부전용 한도(수도권)", prev: "3억 원", now: eok(JEONSE.products.newlywed.limit.capital) },
+      { item: "버팀목 금리", prev: "연 2.3~3.3%", now: "연 2.5~3.5% (지방 0.2%p 인하)" },
+      { item: "순자산 기준", prev: "3억 4,500만 원", now: "같음 (2026년)" },
+    ],
+    note: "2025년 6월 27일 가계부채 관리 강화 방안으로 신생아 특례와 신혼부부전용 한도가 줄었어요. 그 전에 임대차 계약을 맺었다면 종전 한도가 적용될 수 있으니 수탁은행에 확인해 주세요.",
+  },
+  faq: [
+    { q: "버팀목과 신생아 특례는 무엇이 다른가요?", a: "버팀목은 무주택 세대주면 신청할 수 있는 기본 상품이고, 신생아 특례는 대출 접수일 기준 2년 안에 아이를 낳거나 입양한 가구만 쓰는 상품이에요. 신생아 특례는 한도가 2.4억 원으로 더 크고 금리도 낮은 구간이 있지만, 소득·보증금 상한이 있어요." },
+    { q: "한도는 어떻게 정해지나요?", a: "상품별 호당 한도와 임차보증금의 70~80% 중 작은 금액이에요. 예를 들어 수도권 일반 버팀목은 1억 2,000만 원과 보증금의 70% 중 작은 값이라, 보증금 1억 5,000만 원이면 1억 500만 원까지 나와요." },
+    { q: "소득이 기준을 넘으면 아예 안 되나요?", a: "일반·청년 버팀목은 부부합산 5,000만 원(2자녀 이상 6,000만 원, 신혼 7,500만 원)이 기준이에요. 신혼부부전용은 7,500만 원, 신생아 특례는 1억 3,000만 원(맞벌이 2억 원)까지예요. 기준을 넘으면 다른 상품을 봐야 해요." },
+    { q: "월 이자만 계산하는 이유는요?", a: "버팀목 전세자금대출은 2년 단위로 기한을 연장하면서 만기에 원금을 한 번에 갚고, 그동안 이자만 내는 만기일시상환 방식이에요. 그래서 매달 나가는 돈은 이자예요. 원금을 조금씩 갚는 상환 방식과는 금액이 달라요." },
+    { q: "우대금리를 받으면 얼마나 줄어드나요?", a: "기초생활수급·차상위·한부모는 1.0%p, 다자녀 0.7%p, 2자녀 0.5%p, 1자녀 0.3%p, 장애인·다문화·고령자 0.2%p 가운데 하나를 받고, 부동산 전자계약 0.1%p·신청액이 한도의 30% 이하일 때 0.2%p 같은 추가 우대가 붙어요. 합계 상한은 0.5%p(수급·차상위·한부모 1.0%p, 다자녀 0.7%p)이고 최종 금리는 연 1.0% 아래로 내려가지 않아요." },
+    { q: "언제 신청해야 하나요?", a: "신규 계약은 임대차계약서상 잔금 지급일과 주민등록 전입일 중 빠른 날부터 3개월 안에 신청해야 해요. 갱신 계약은 갱신일부터 3개월 안이에요. 계약금 5% 이상을 먼저 내고 계약서를 갖춘 상태여야 해요." },
+    { q: "전세보증금 반환보증도 따로 드나요?", a: "네, 전세자금대출과 별개예요. HUG·HF 전세보증금반환보증은 집주인이 보증금을 돌려주지 못할 때를 대비하는 상품으로, 보증료를 내고 가입해요. 대출을 받으면 보증 가입이 조건인 경우가 많아요." },
+  ],
+  relatedCategories: ["주거", "청년"],
+  links: [
+    { href: "/calculator/apartment", label: "청약 가점 계산기" },
+    { href: "/compare/jeonse-loan", label: "버팀목 vs 신생아 특례 비교" },
+    { href: "/guide/jeonse-home", label: "전세·내집마련 준비 패키지" },
+    { href: "/category/housing", label: "주거 지원사업" },
+  ],
+  official: { href: "https://nhuf.molit.go.kr", label: "주택도시기금에서 한도·금리 확인" },
+  checkedAt: GROWTH_CHECKED_AT,
+};
+
 export const CALC_GUIDES: Record<string, CalcGuide> = {
   unemployment,
   "parental-leave": parentalLeave,
@@ -425,6 +647,9 @@ export const CALC_GUIDES: Record<string, CalcGuide> = {
   severance,
   apartment,
   welfare,
+  "earned-income": earnedIncome,
+  "basic-pension": basicPension,
+  "jeonse-loan": jeonseLoan,
 };
 
 export function calcGuide(slug: string): CalcGuide {

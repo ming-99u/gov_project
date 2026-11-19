@@ -1,0 +1,143 @@
+// lib/curated.ts · lib/curated-programs.ts — DB 행 → 페이지, 그리고 DB 가 없을 때의 fallback
+// (node tests/curated.test.cjs)
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+const fs = require("node:fs");
+const path = require("node:path");
+
+/** Supabase 없는 환경(빌드·마이그레이션 전)을 흉내낸다 — publicDb() 가 던진다 */
+const noDb = {
+  publicDb() {
+    throw new Error("SUPABASE_URL / SUPABASE_SERVICE_KEY 환경변수가 설정되지 않았습니다");
+  },
+};
+
+const cache = new Map();
+function load(file, stubs) {
+  const abs = path.join(__dirname, "..", `${file}.ts`);
+  if (cache.has(file)) return cache.get(file);
+  const code = ts.transpileModule(fs.readFileSync(abs, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const mod = { exports: {} };
+  cache.set(file, mod.exports);
+  const localRequire = (id) => {
+    if (id === "./supabase") return noDb;
+    if (id.startsWith("./")) return load(path.posix.join(path.posix.dirname(file), id.slice(2)), stubs);
+    return require(id);
+  };
+  new Function("exports", "require", "module", code)(mod.exports, localRequire, mod);
+  cache.set(file, mod.exports);
+  return mod.exports;
+}
+
+const curated = load("lib/curated");
+const tags = load("lib/curated-tags");
+const programs = load("lib/curated-programs");
+
+// ── 분야 짐작 (정적 데이터 → category_tags) ────────────────────
+assert.deepEqual(tags.guideCategoryTags({ programs: [{ href: "/category/childcare" }, { href: "/guide/x" }] }), ["육아"]);
+assert.deepEqual(tags.compareCategoryTags({ calculators: [{ href: "/calculator/jeonse-loan" }] }), ["주거"]);
+assert.deepEqual(tags.compareCategoryTags({ calculators: [{ href: "/calculator/unknown" }] }), []);
+
+// ── DB 행 → 가이드 ─────────────────────────────────────────────
+const guideRow = {
+  kind: "guide",
+  slug: "newlywed-pregnancy",
+  title: "DB 제목",
+  short: "한 줄",
+  description: "설명",
+  keywords: ["신혼"],
+  payload: {
+    who: ["결혼 7년 이내"],
+    intro: "소개",
+    steps: [{ phase: "1단계", items: ["할 일"] }, { phase: "", items: ["버린다"] }],
+    documents: ["주민등록등본"],
+    calculators: [{ href: "/calculator/welfare", label: "복지 자격 진단" }],
+    compares: [],
+    programs: [{ href: "/category/childcare", label: "육아", note: "부모급여" }],
+    faqs: [{ q: "질문", a: "답" }],
+    official: { href: "https://www.bokjiro.go.kr", label: "복지로" },
+    color: "#123456",
+  },
+  linked_program_slugs: ["parental-benefit"],
+  category_tags: ["육아", "없는분야"],
+  source_urls: ["https://www.bokjiro.go.kr", "http://insecure.example.com"],
+  verified_at: "2026-11-01",
+  status: "published",
+};
+const g = curated.rowToGuide(guideRow);
+assert.equal(g.slug, "newlywed-pregnancy");
+assert.equal(g.title, "DB 제목");
+assert.equal(g.steps.length, 1); // phase 가 빈 단계는 버린다
+assert.equal(g.updatedAt, "2026-11-01");
+assert.deepEqual(g.categoryTags, ["육아"]); // 모르는 분야는 버린다
+assert.deepEqual(g.sourceUrls, ["https://www.bokjiro.go.kr"]); // http 는 버린다
+assert.deepEqual(g.programSlugs, ["parental-benefit"]);
+assert.equal(g.color, "#123456");
+
+// 필수 칸이 빠지면 null — 페이지는 정적 데이터로 간다
+assert.equal(curated.rowToGuide({ ...guideRow, payload: { ...guideRow.payload, steps: [] } }), null);
+assert.equal(curated.rowToGuide({ ...guideRow, payload: { ...guideRow.payload, official: { href: "javascript:alert(1)" } } }), null);
+assert.equal(curated.rowToGuide({ ...guideRow, title: null }), null);
+assert.equal(curated.rowToGuide({ ...guideRow, payload: null }), null);
+
+// ── DB 행 → 비교 ───────────────────────────────────────────────
+const compareRow = {
+  kind: "compare",
+  slug: "jeonse-loan",
+  title: "A vs B",
+  short: "한 줄",
+  description: "설명",
+  keywords: [],
+  payload: {
+    intro: "소개",
+    a: { name: "A", href: "/calculator/jeonse-loan", summary: "설명 A" },
+    b: { name: "B", href: "/calculator/jeonse-loan", summary: "설명 B" },
+    verdict: "결론",
+    table: { head: ["항목", "A", "B"], rows: [["한도", "1억", "2억"], ["빈칸", "", "x"]] },
+    overlap: { title: "겹침", points: ["하나만"] },
+    choose: [{ when: "상황", pick: "A" }],
+    calculators: [{ href: "/calculator/jeonse-loan", label: "계산기" }],
+    guides: [],
+    faqs: [{ q: "질문", a: "답" }],
+    official: { href: "https://www.bokjiro.go.kr", label: "복지로" },
+    color: "#654321",
+  },
+  linked_program_slugs: [],
+  category_tags: ["주거"],
+  source_urls: [],
+  verified_at: null,
+  status: "published",
+};
+const c = curated.rowToCompare(compareRow);
+assert.equal(c.table.rows.length, 1); // 빈 칸이 있는 행은 버린다 (표가 어긋나 보이지 않게)
+assert.equal(c.updatedAt, "");
+assert.equal(c.overlap.title, "겹침");
+assert.equal(curated.rowToCompare({ ...compareRow, payload: { ...compareRow.payload, table: { head: ["a"], rows: [] } } }), null);
+
+// ── 정적 + DB 합치기 — 정적 순서 유지, 같은 slug 는 DB 가 이김 ────
+const base = [
+  { slug: "a", updatedAt: "2026-01-01", title: "정적 A" },
+  { slug: "b", updatedAt: "2026-01-01", title: "정적 B" },
+];
+const merged = curated.mergeGuides(base, [
+  { slug: "b", updatedAt: "2026-11-01", title: "DB B" },
+  { slug: "c", updatedAt: "2026-11-02", title: "DB C" },
+]);
+assert.deepEqual(merged.map((x) => x.slug), ["a", "b", "c"]);
+assert.equal(merged[1].title, "DB B");
+assert.equal(merged[1].updatedAt, "2026-11-01");
+assert.equal(merged[0].title, "정적 A");
+// DB 행에 확인일이 비어 있으면 정적 확인일을 남긴다
+assert.equal(curated.mergeGuides(base, [{ slug: "a", updatedAt: "", title: "DB A" }])[0].updatedAt, "2026-01-01");
+assert.deepEqual(curated.mergeCompares(base, []), base);
+
+// ── DB 가 없을 때: 목록은 빈 배열, 화면은 정적 데이터로 ────────────
+(async () => {
+  assert.deepEqual(await curated.guidesFromDb(), []);
+  assert.deepEqual(await curated.comparesFromDb(), []);
+  assert.deepEqual(await programs.listCuratedPrograms({ categories: ["육아"] }), []);
+  assert.deepEqual(await programs.listCuratedPrograms({ slugs: ["x"], categories: ["육아"], limit: 3 }), []);
+  console.log("Curated page checks passed");
+})();

@@ -231,6 +231,14 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       </div>
     </section>
 
+    {/* 상황으로 찾기 — 가이드·비교는 상세 페이지 하단에만 있던 진입점이라 첫 화면에도 둔다 */}
+    <section className="home-pathways">
+      <div className="section-heading"><div><h2>상황으로 찾아보세요</h2></div><Link href="/guide">가이드 전체 보기 →</Link></div>
+      <div className="pathway-links">
+        <Link href="/guide"><span className="pathway-symbol">☑</span><div><h3>상황별 지원 가이드</h3><p>신혼·퇴사·전세·청년·육아 — 준비서류와 신청 순서를 체크리스트로 정리했어요.</p></div><span>↗</span></Link>
+        <Link href="/compare"><span className="pathway-symbol">⇄</span><div><h3>제도 비교</h3><p>버팀목 vs 신생아 특례처럼 헷갈리는 제도를 조건·금액·중복 수혜로 비교했어요.</p></div><span>↗</span></Link>
+      </div>
+    </section>
     <section className="home-calculators"><div className="section-heading"><div><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
     <section className="home-alert"><div><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Link href="/latest" className="btn btn-secondary">이번 주 새 지원·마감 임박 <span>→</span></Link><Link href="/me" className="btn btn-primary">내 조건·알림 설정 <span>→</span></Link></div></section>
   </div>;
