@@ -5,6 +5,10 @@
     uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --report apply.json
     uv run gov-data-pipeline status
 
+export-pending 은 한 파일에 세 가지를 담는다 — 새 수집·원문 변경 items, 기존 공고의 해설 guides(없음·보강·
+후기 재확인), 가이드·비교·계산기 법정 수치 curated. apply-refined 가 그 셋을 모두 검증하고
+충돌방지(조건부 쓰기·content_hash·guide_hash·page_hash 비교)하여 DB 에 반영한다.
+워크플로는 그대로 둔다 — 같은 서브커맨드 안에서 함께 돈다.
 워크플로: `.github/workflows/daily-collect.yml`(수집·내보내기) · `apply-refined.yml`(반영).
 설계·시크릿 목록: `docs/github-actions-pipeline.md`.
 
@@ -73,19 +77,18 @@ def cmd_export_pending(args) -> int:
         guides=args.guides,
         with_evidence=not args.no_evidence,
         include_rules=not args.no_rules,
+        curated=args.curated,
+        curated_days=args.curated_days,
     )
     path = exchange.write_json(args.out, payload)
     summary = exchange.pending_summary_markdown(payload)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:
             f.write(summary)
-    print(
-        json.dumps(
-            {"out": str(path), **payload["counts"], "generated_at": payload["generated_at"]},
-            ensure_ascii=False,
-            indent=1,
-        )
-    )
+    printed = {"out": str(path), **payload["counts"], "generated_at": payload["generated_at"]}
+    if payload.get("curated_error"):
+        printed["curated_error"] = payload["curated_error"]
+    print(json.dumps(printed, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -132,6 +135,18 @@ def build_parser() -> argparse.ArgumentParser:
     e = sub.add_parser("export-pending", help="② 2차 가공 대기열 JSON 내보내기")
     e.add_argument("--limit", type=int, default=20)
     e.add_argument("--guides", type=int, default=3, help="해설 대상 건수 (0 이면 해설 없이)")
+    e.add_argument(
+        "--curated",
+        type=int,
+        default=2,
+        help="가이드·비교·계산기 법정 수치(curated_pages) 점검 대상 건수 (0 이면 내보내지 않음)",
+    )
+    e.add_argument(
+        "--curated-days",
+        type=int,
+        default=pipeline.CURATED_STALE_DAYS,
+        help="확인일이 이보다 오래된 큐레이션 페이지를 점검 대상으로",
+    )
     e.add_argument("--no-evidence", action="store_true", help="후기 후보·블로그 수집을 건너뛴다 (네이버 키 없이)")
     e.add_argument("--no-rules", action="store_true", help="규칙 본문을 빼고 버전만")
     e.add_argument("--out", default=".queue/pending_refine.json")

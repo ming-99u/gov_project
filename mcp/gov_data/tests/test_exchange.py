@@ -22,6 +22,9 @@ class FakeStaging:
         self.published: list[list[tuple[str, str]]] = []
         self.guide_writes: list[tuple[str, dict]] = []
         self.programs: dict[str, dict] = {}
+        self.curated: dict[tuple[str, str], dict] = {}
+        self.curated_writes: list[tuple[str, str, dict]] = []
+        self.linked: dict[str, dict] = {}
 
     # 조회
     def staging_select(self, stage, source=None, limit=10, order="collected_at.asc", select="*", recruit=None, extra=None):
@@ -78,8 +81,33 @@ class FakeStaging:
     def programs_review_due(self, limit, category=None):
         return []
 
+    def programs_with_guide(self, limit, category=None):
+        return [
+            {"id": pid, "name": "해설 있는 글", "source": "gov24", "source_id": "1", "guide": row.get("guide")}
+            for pid, row in list(self.programs.items())
+            if row.get("guide")
+        ][:limit]
+
     def staging_normalized(self, source, ids):
         return {sid: self.rows.get((source, sid), {}).get("normalized") or {} for sid in ids}
+
+    # curated_pages
+    def curated_get(self, kind, slug):
+        row = self.curated.get((kind, slug))
+        return {"kind": kind, "slug": slug, **row} if row is not None else None
+
+    def curated_update(self, kind, slug, fields):
+        self.curated.setdefault((kind, slug), {}).update(fields)
+        self.curated_writes.append((kind, slug, fields))
+
+    def curated_insert(self, rows):
+        return len(rows)
+
+    def programs_by_slugs(self, slugs):
+        return {s: self.linked[s] for s in slugs if s in self.linked}
+
+    def detail_columns_missing(self):
+        return False
 
 
 def _row(stage="normalized", content_hash="h1", **kw):
@@ -97,7 +125,13 @@ def _install(monkeypatch, fake: FakeStaging):
         "programs_update",
         "programs_without_guide",
         "programs_review_due",
+        "programs_with_guide",
         "staging_normalized",
+        "curated_get",
+        "curated_update",
+        "curated_insert",
+        "programs_by_slugs",
+        "detail_columns_missing",
     ):
         monkeypatch.setattr(exchange.store, name, getattr(fake, name))
     published: list[list[tuple[str, str]]] = []
@@ -112,6 +146,9 @@ def _install(monkeypatch, fake: FakeStaging):
 
     monkeypatch.setattr(pipeline, "publish_keys", publish_keys)
     monkeypatch.setattr(pipeline, "_rules_version", lambda: "rules-v1")
+    # 대기열을 비우는 기본값 — 큐레이션·보강 대상을 보는 시험은 각자 다시 바꾼다
+    monkeypatch.setattr(pipeline, "curated_stale", lambda days=30, kind=None, limit=20: {"items": []})
+    monkeypatch.setattr(pipeline, "guide_detail_next", lambda limit, category=None: {"items": []})
     return published
 
 
@@ -363,3 +400,307 @@ def test_staging_apply_refined_refuses_without_hash(monkeypatch):
         pass
     else:  # pragma: no cover - 방어
         raise AssertionError("content_hash 없이 썼다")
+
+
+# ── 기존 공고 보강 (detail_missing) ────────────────────────────────
+def test_guide_items_include_detail_gaps(monkeypatch):
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    monkeypatch.setattr(pipeline, "guide_next", lambda limit, category=None, refresh=False: {"items": []})
+    current = {"quick": {"who": "청년", "amount": "월 20만 원", "when": "상시"}}
+    monkeypatch.setattr(
+        pipeline,
+        "guide_detail_next",
+        lambda limit, category=None: {
+            "items": [
+                {
+                    "id": "p3",
+                    "name": "보강할 글",
+                    "guide": current,
+                    "refined": {},
+                    "original": {},
+                    "missing_details": ["pitfalls", "year_changes"],
+                }
+            ]
+        },
+    )
+
+    payload = exchange.build_pending(limit=1, guides=3, with_evidence=False, curated=0)
+
+    item = payload["guides"][0]
+    assert item["reason"] == "detail_missing" and item["reasons"] == ["detail_missing"]
+    assert item["missing_details"] == ["pitfalls", "year_changes"]
+    assert item["guide"] == current  # 이어 쓸 현재 해설
+    assert item["guide_hash"] == exchange.fingerprint(current)
+    assert payload["counts"]["curated"] == 0  # curated=0 이면 내보내지 않는다
+    # 상세 위젯 칸의 모양·상한도 함께 준다 — 피클이 규격을 짐작하지 않게
+    assert payload["detail_blocks"]["keys"] == ["pitfalls", "year_changes", "self_check_items", "checklist_docs"]
+    assert payload["detail_blocks"]["max"]["self_check_items"] == 6
+
+
+def test_guide_patch_writes_detail_columns(monkeypatch):
+    current = {"quick": {"who": "만 19~34세", "amount": "월 20만 원", "when": "상시"}}
+    fake = FakeStaging({})
+    fake.programs["p1"] = {"guide": current}
+    _install(monkeypatch, fake)
+    patch = {
+        "pitfalls": [{"title": "소득 기준을 총소득으로 오해", "detail": "소득인정액 기준입니다"}],
+        "year_changes": [{"item": "최저임금", "before": "10,030원", "after": "10,320원"}],
+        "self_check_items": ["만 19~34세인가요?", "무주택인가요?"],
+        "checklist_docs": ["주민등록등본 1통"],
+        "reviews_checked": "2026-11-19",
+    }
+
+    result = exchange.apply_payload(
+        {"guides": [{"program_id": "p1", "guide_hash": exchange.fingerprint(current), "guide_patch": patch}]}
+    )
+
+    assert result["counts"]["guides_applied"] == 1
+    assert result["counts"]["guides_errors"] == 0
+    saved = fake.programs["p1"]
+    assert saved["guide"]["pitfalls"] == patch["pitfalls"]
+    # 같은 값이 programs 의 상세 위젯 컬럼에도 들어간다 (migration 022)
+    assert saved["pitfalls"] == patch["pitfalls"]
+    assert saved["year_changes"] == patch["year_changes"]
+    assert saved["self_check_items"] == [{"question": q} for q in patch["self_check_items"]]
+    assert saved["checklist_docs"] == patch["checklist_docs"]
+    assert saved["guide"]["quick"] == current["quick"]  # 받지 않은 칸은 그대로
+
+
+# ── 큐레이션 페이지 (상황별 가이드 · 제도 비교 · 계산기 법정 수치) ──────────
+def _page(**kw):
+    page = {
+        "kind": "guide",
+        "slug": "newlywed-pregnancy",
+        "title": "신혼부부·임신 준비 가이드",
+        "short": "결혼과 출산을 앞두고 챙길 것",
+        "description": "",
+        "keywords": ["신혼", "출산"],
+        "payload": {"intro": "…", "steps": [{"phase": "신청", "items": []}]},
+        "linked_program_slugs": ["청년-월세-지원-abc12345"],
+        "category_tags": ["출산"],
+        "source_urls": ["https://www.bokjiro.go.kr/"],
+        "status": "published",
+        "verified_at": "2026-09-01",
+    }
+    page.update(kw)
+    return page
+
+
+def test_pending_exports_curated_pages_with_payload_and_page_hash(monkeypatch):
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    page = _page()
+    fake.curated[("guide", "newlywed-pregnancy")] = page
+    fake.linked["청년-월세-지원-abc12345"] = {"name": "청년 월세 지원", "status": "published", "application_end": None}
+    monkeypatch.setattr(
+        pipeline,
+        "curated_stale",
+        lambda days=30, kind=None, limit=20: {
+            "items": [
+                {
+                    "kind": "guide",
+                    "slug": "newlywed-pregnancy",
+                    "title": page["title"],
+                    "reasons": ["verified_old"],
+                    "days_since": 79,
+                }
+            ]
+        },
+    )
+
+    payload = exchange.build_pending(limit=1, guides=0, curated=2, with_evidence=False)
+
+    assert payload["counts"]["curated"] == 1
+    item = payload["curated"][0]
+    assert item["kind"] == "guide" and item["slug"] == "newlywed-pregnancy"
+    assert item["reason"] == "verified_old" and item["reasons"] == ["verified_old"]
+    # 피클은 DB 에 붙지 않는다 — 지금 본문(payload 포함)을 그대로 받아야 고칠 수 있다
+    assert item["page"]["payload"] == page["payload"]
+    assert item["page"]["linked_program_slugs"] == page["linked_program_slugs"]
+    assert item["page_hash"] == exchange.page_fingerprint(page)
+    assert item["linked_programs"] == [
+        {"slug": "청년-월세-지원-abc12345", "found": True, "name": "청년 월세 지원", "status": "published", "application_end": None}
+    ]
+    assert "curated" in payload["how_to"] and "payload_patch" in payload["how_to"]
+
+
+def test_curated_apply_patches_only_after_hash_matches(monkeypatch):
+    page = _page()
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    fake.curated[("guide", "newlywed-pregnancy")] = page
+
+    ok = exchange.apply_payload(
+        {
+            "curated": [
+                {
+                    "kind": "guide",
+                    "slug": "newlywed-pregnancy",
+                    "page_hash": exchange.page_fingerprint(page),
+                    "title": "신혼부부·임신 준비 가이드(2026)",
+                    "payload_patch": {"intro": "새 소개"},
+                }
+            ]
+        }
+    )
+
+    assert ok["counts"]["curated_applied"] == 1 and ok["counts"]["curated_errors"] == 0
+    saved = fake.curated[("guide", "newlywed-pregnancy")]
+    assert saved["title"].endswith("(2026)")
+    assert saved["payload"]["intro"] == "새 소개"
+    assert saved["payload"]["steps"] == page["payload"]["steps"]  # 받은 칸만 바뀐다
+    assert saved["verified_at"] == exchange.n.today().isoformat()  # 확인일을 안 보내면 오늘로
+
+    # 그사이 클로드 데스크톱이 고쳤으면(지문이 다르면) 덮어쓰지 않는다
+    stale = exchange.apply_payload(
+        {"curated": [{"kind": "guide", "slug": "newlywed-pregnancy", "page_hash": "옛 본문", "title": "덮어쓰기"}]}
+    )
+
+    assert stale["counts"]["curated_skipped"] == 1
+    assert "page_changed" in stale["curated"]["skipped"][0]["why"]
+    assert fake.curated[("guide", "newlywed-pregnancy")]["title"].endswith("(2026)")
+
+
+def test_curated_apply_is_idempotent_and_dry_run_writes_nothing(monkeypatch):
+    page = _page()
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    fake.curated[("guide", "newlywed-pregnancy")] = page
+    item = {
+        "kind": "guide",
+        "slug": "newlywed-pregnancy",
+        "page_hash": exchange.page_fingerprint(page),
+        "payload_patch": {"intro": "새 소개"},
+    }
+
+    dry = exchange.apply_payload({"curated": [item]}, dry_run=True)
+    assert dry["counts"]["curated_applied"] == 1 and fake.curated_writes == []
+
+    first = exchange.apply_payload({"curated": [item]})
+    second = exchange.apply_payload({"curated": [item]})  # 같은 파일을 다시 넣어도
+
+    assert first["counts"]["curated_applied"] == 1
+    assert second["counts"]["curated_skipped"] == 1  # 본문이 이미 바뀌었으니 지문이 다르다 → 조용히 건너뛴다
+    assert len(fake.curated_writes) == 1
+
+
+def test_curated_calc_rule_merges_only_sent_numbers(monkeypatch):
+    page = _page(
+        kind="calc_rule",
+        slug="unemployment",
+        title="실업급여 계산기",
+        payload={"year": 2026, "dailyUpper": 68100, "benefitDays": [[1, 120, 120]]},
+        linked_program_slugs=[],
+        category_tags=[],
+        keywords=[],
+    )
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    fake.curated[("calc_rule", "unemployment")] = page
+
+    result = exchange.apply_payload(
+        {
+            "curated": [
+                {
+                    "kind": "calc_rule",
+                    "slug": "unemployment",
+                    "page_hash": exchange.page_fingerprint(page),
+                    "payload": {"dailyUpper": 70000},
+                    "verified_at": "2026-11-19",
+                }
+            ]
+        }
+    )
+
+    assert result["counts"]["curated_applied"] == 1
+    saved = fake.curated[("calc_rule", "unemployment")]
+    assert saved["payload"]["dailyUpper"] == 70000
+    assert saved["payload"]["year"] == 2026  # 바뀐 칸만 보내도 나머지 수치는 남는다
+    assert saved["payload"]["benefitDays"] == [[1, 120, 120]]
+    assert saved["verified_at"] == "2026-11-19"
+
+
+def test_curated_apply_rejects_unknown_page_and_bad_input(monkeypatch):
+    page = _page()
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    fake.curated[("guide", "newlywed-pregnancy")] = page
+
+    result = exchange.apply_payload(
+        {
+            "curated": [
+                {  # 대기열에 없던 페이지는 만들지 않는다
+                    "kind": "guide",
+                    "slug": "없는-페이지",
+                    "page_hash": None,
+                    "title": "새 페이지",
+                    "payload": {},
+                },
+                {  # 지문 없이는 어느 본문을 고친 것인지 알 수 없다
+                    "kind": "guide",
+                    "slug": "newlywed-pregnancy",
+                    "title": "지문 없음",
+                },
+                {  # payload 가 객체가 아니다
+                    "kind": "guide",
+                    "slug": "newlywed-pregnancy",
+                    "page_hash": exchange.page_fingerprint(page),
+                    "payload": [1, 2],
+                },
+                {  # 바꿀 칸이 없다
+                    "kind": "guide",
+                    "slug": "newlywed-pregnancy",
+                    "page_hash": exchange.page_fingerprint(page),
+                },
+                {  # kind 가 목록에 없다
+                    "kind": "event",
+                    "slug": "something",
+                    "page_hash": "x",
+                    "title": "이벤트",
+                },
+            ]
+        }
+    )
+
+    assert result["counts"]["curated_applied"] == 0
+    assert result["counts"]["curated_errors"] == 5
+    assert fake.curated_writes == []
+    assert fake.curated[("guide", "newlywed-pregnancy")]["title"] == page["title"]
+
+
+def test_summaries_report_curated_and_detail_columns():
+    ready = exchange.ready_summary_markdown(
+        {
+            "counts": {"curated_applied": 2, "curated_skipped": 1, "curated_errors": 0},
+            "curated": {"skipped": [{"kind": "guide", "slug": "a", "why": "page_changed"}], "errors": []},
+            "detail_columns_skipped": True,
+        }
+    )
+    pending = exchange.pending_summary_markdown(
+        {"counts": {"curated": 1}, "curated": [{"kind": "calc_rule", "slug": "unemployment", "title": "실업급여", "reasons": ["verified_old"]}]}
+    )
+
+    assert "가이드·비교·계산기 수치: 반영 2" in ready
+    assert "page_changed" in ready
+    assert "022_detail_blocks.sql" in ready
+    assert "가이드·비교·계산기 수치 점검: 1건" in pending
+    assert "calc_rule/unemployment" in pending
+
+
+def test_pending_survives_missing_curated_table(monkeypatch):
+    """020 마이그레이션 전 DB(curated_pages 없음)여도 수집·가공 대기열은 나가야 한다."""
+    fake = FakeStaging({("gov24", "1"): _row(content_hash="h1")})
+    _install(monkeypatch, fake)
+    monkeypatch.setattr(exchange.reviews, "reviews_search", lambda *a, **k: {"candidates": []})
+    monkeypatch.setattr(exchange.reviews, "blog_total", lambda *a, **k: None)
+
+    def boom(days=30, kind=None, limit=20):
+        raise exchange.store.StoreError("Supabase 404: relation curated_pages does not exist")
+
+    monkeypatch.setattr(pipeline, "curated_stale", boom)
+    payload = exchange.build_pending(limit=2, guides=0, curated=2, with_evidence=False)
+
+    assert payload["counts"]["exported"] == 1 and payload["curated"] == []
+    assert "curated_pages" in payload["curated_error"]
+    assert payload["items"][0]["content_hash"] == "h1"

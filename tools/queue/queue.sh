@@ -56,8 +56,9 @@ try:
 except Exception:
     print("(읽지 못함)"); raise SystemExit
 items, guides = len(d.get("items") or []), len(d.get("guides") or [])
+curated = len(d.get("curated") or [])
 c = d.get("counts") or {}
-print(f"items={items} guides={guides} generated_at={d.get('generated_at', '-')} "
+print(f"items={items} guides={guides} curated={curated} generated_at={d.get('generated_at', '-')} "
       f"pending={c.get('pending_normalized', '-')}")
 PY
 }
@@ -84,11 +85,14 @@ case "$cmd" in
     python3 - "$src" <<'PY' || exit 1
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-n = len(d.get("items") or []) + len(d.get("guides") or [])
+n = sum(len(d.get(k) or []) for k in ("items", "guides", "curated"))
 if n == 0:
-    print("✗ 반영할 건이 없습니다 (items·guides 가 비었습니다)", file=sys.stderr); raise SystemExit(1)
+    print("✗ 반영할 건이 없습니다 (items·guides·curated 가 비었습니다)", file=sys.stderr); raise SystemExit(1)
 if any(not it.get("content_hash") for it in d.get("items") or []):
     print("✗ content_hash 가 없는 항목이 있습니다 — 대기열에서 받은 값을 그대로 달아야 동시 처리와 겹치지 않습니다", file=sys.stderr)
+    raise SystemExit(1)
+if any(not it.get("page_hash") for it in d.get("curated") or []):
+    print("✗ page_hash 가 없는 curated 항목이 있습니다 — 대기열의 page_hash 를 그대로 달아야 본문 충돌을 피합니다", file=sys.stderr)
     raise SystemExit(1)
 print(f"· 올릴 건 {n}개")
 PY
@@ -115,11 +119,18 @@ import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 c = d.get("counts") or {}
 print(f"반영 {c.get('applied', 0)} · 건너뜀 {c.get('skipped', 0)} · 오류 {c.get('errors', 0)} "
-      f"· 해설 {c.get('guides_applied', 0)} · 공개 {d.get('published', {})} · {d.get('applied_at')}")
+      f"· 해설 {c.get('guides_applied', 0)} · 페이지 {c.get('curated_applied', 0)} "
+      f"· 공개 {d.get('published', {})} · {d.get('applied_at')}")
+if d.get("detail_columns_skipped"):
+    print("  ! 상세 위젯 컬럼이 없는 DB 입니다 — 022_detail_blocks.sql 을 적용하세요")
 for s in (d.get("skipped") or [])[:10]:
     print(f"  skip {s.get('source')}/{s.get('source_id')}: {s.get('why')}")
 for e in (d.get("errors") or [])[:10]:
     print(f"  error {e.get('source')}/{e.get('source_id')}: {e.get('error')}")
+for s in ((d.get("curated") or {}).get("skipped") or [])[:10]:
+    print(f"  skip page {s.get('kind')}/{s.get('slug')}: {s.get('why')}")
+for e in ((d.get("curated") or {}).get("errors") or [])[:10]:
+    print(f"  error page {e.get('kind')}/{e.get('slug')}: {e.get('error')}")
 PY
     ;;
   init)
@@ -136,9 +147,9 @@ PY
 import json, sys, pathlib
 d = pathlib.Path(sys.argv[1])
 for name, payload in (
-    ("pending_refine.json", {"schema": "gov-data/refine-queue@1", "items": [], "guides": [],
+    ("pending_refine.json", {"schema": "gov-data/refine-queue@1", "items": [], "guides": [], "curated": [],
                              "note": "gov-data ① 워크플로가 매일 갱신합니다."}),
-    ("refined_ready.json", {"schema": "gov-data/refined-ready@1", "items": [], "guides": [],
+    ("refined_ready.json", {"schema": "gov-data/refined-ready@1", "items": [], "guides": [], "curated": [],
                             "note": "피클이 2차 가공 결과를 커밋하는 파일입니다."}),
 ):
     (d / name).write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

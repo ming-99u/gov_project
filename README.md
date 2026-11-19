@@ -295,9 +295,9 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 
 | 단계 | 어디서 | 무엇을 |
 |---|---|---|
-| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 |
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸 |
 | ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
-| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
+| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
 
 필요한 시크릿(레포 → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
 `GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, 그리고 후기 후보까지 쓰려면 `NAVER_SEARCH_CLIENT_ID`·`NAVER_SEARCH_CLIENT_SECRET`.
@@ -308,7 +308,7 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 ```bash
 cd mcp/gov_data
 uv run gov-data-pipeline status
-uv run gov-data-pipeline export-pending --limit 3 --out /tmp/pending.json
+uv run gov-data-pipeline export-pending --limit 3 --curated 1 --out /tmp/pending.json
 uv run gov-data-pipeline apply-refined --in /tmp/refined.json --dry-run
 ```
 

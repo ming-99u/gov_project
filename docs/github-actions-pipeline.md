@@ -4,6 +4,17 @@
 **JSON 파일 두 개**로만 2차 가공에 참여하는 구조입니다. 클로드 데스크톱이 같은 DB 를 동시에 다뤄도
 서로 덮어쓰지 않습니다.
 
+대기열이 다루는 일은 클로드 데스크톱(`gov-daily`)의 ①·②·④ 와 같습니다.
+
+| 대기열 칸 | 클로드 데스크톱 도구 | 하는 일 |
+|---|---|---|
+| `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
+| `guides` | `guide_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`) |
+| `curated` | `curated_stale` · `curated_save` | 상황별 가이드·제도 비교·계산기 법정 수치(`calc_rule`)의 오래된 본문·연결 사업·수치 |
+
+세 가지 모두 **한 파일(`pending_refine.json`)에 담겨 같은 실행 안에서 나가고**, 반영도 `apply-refined` 한 번에
+함께 처리됩니다 — 워크플로 파일(`.github/workflows/*.yml`)은 고칠 필요가 없습니다.
+
 ## 1. 왜 이렇게 나눴나
 
 | 제약 | 그래서 |
@@ -24,6 +35,9 @@
  │ ① daily-collect.yml  07:30 KST    │          │                              │
  │   collect() 수집 + 1차 가공        │          │                              │
  │   export-pending                  │          │                              │
+ │   ├ items  (새 수집·원문 바뀜)      │          │                              │
+ │   ├ guides (해설 없음·보강·후기)    │          │                              │
+ │   └ curated(가이드·비교·계산기 수치) │          │                              │
  │        │                          │          │                              │
  │        ▼ 커밋                     │          │                              │
  │  pipeline/queue 브랜치             │  ──────▶ │ tools/queue/queue.sh pull    │
@@ -31,7 +45,9 @@
  │                                   │  ◀────── │ tools/queue/queue.sh push    │
  │ ③ apply-refined.yml (dispatch)      │          │                              │
  │   건마다 DB 재확인 → 조건부 쓰기     │          └──────────────────────────────┘
- │   publish → programs              │
+ │   items → publish → programs      │
+ │   guides → programs.guide(+컬럼)   │
+ │   curated → curated_pages         │
  │        │                          │
  │        ▼                          │
  │  last_apply.json · applied/*.json │
@@ -67,7 +83,7 @@
   "schema": "gov-data/refine-queue@1",
   "generated_at": "2026-11-20T22:30:11+00:00",
   "db": "prod",
-  "counts": { "exported": 20, "updates": 2, "guides": 3, "pending_normalized": 132 },
+  "counts": { "exported": 20, "updates": 2, "guides": 3, "curated": 2, "pending_normalized": 132 },
   "rules": { "version": "a1b2c3d4", "text": "…2차 가공 규칙 본문(DB 현재 행)…" },
   "items": [
     {
@@ -97,21 +113,53 @@
     {
       "program_id": "0b0c…",
       "name": "…",
-      "reason": "missing_guide",           // missing_guide | stale_reviews
-      "guide": { "quick": { } },           // stale_reviews 일 때 지금 해설(이어 쓰기)
+      "reason": "missing_guide",           // missing_guide | detail_missing | stale_reviews
+      "reasons": ["missing_guide"],        // 한 글이 여러 이유로 걸리면 이유만 덧붙는다 (한 번만 일한다)
+      "guide": { "quick": { } },           // stale_reviews·detail_missing 일 때 지금 해설(이어 쓰기). missing_guide 면 null
       "guide_hash": "9a8b…",               // ← 해설 동시성 토큰(null = 아직 해설 없음)
       "refined": { "summary": "…", "target": "…", "amount": "…", "apply_method": "…", "deadline": "…" },
       "original": { "url": "…", "contact": "…" },
+      "missing_details": ["pitfalls", "year_changes"],  // detail_missing 일 때 비어 있는 상세 위젯 칸
       "evidence": { }
+    }
+  ],
+  "curated": [
+    {
+      "kind": "guide",                     // guide | compare | calc_rule
+      "slug": "newlywed-pregnancy",
+      "title": "신혼부부·임신 준비 가이드",
+      "reason": "verified_old",             // verified_missing | verified_old | linked_missing | linked_closed | no_category | category_empty
+      "reasons": ["verified_old"],
+      "days_since": 79,
+      "page_hash": "c4d5…",                 // ← 본문 동시성 토큰. 반영 전에 지금 DB 본문과 비교한다
+      "page": {                            // 지금 DB 본문 — 고칠 칸만 추려 돌려준다
+        "title": "…", "short": "…", "description": "…", "keywords": [],
+        "payload": { "intro": "…", "steps": [], "documents": [], "faqs": [], "official": {} },
+        "linked_program_slugs": ["청년-월세-지원-abc12345"],
+        "category_tags": ["출산"], "source_urls": ["https://…"], "status": "published"
+      },
+      "linked_programs": [                 // 걸어 둔 사업이 아직 있는지·모집 중인지 (slug 로 건 것만)
+        { "slug": "청년-월세-지원-abc12345", "found": true, "name": "청년 월세 지원", "status": "published", "application_end": null }
+      ]
+    },
+    {
+      "kind": "calc_rule",                 // 계산기 법정 수치 — payload 가 lib/calc-rules.ts 와 같은 모양의 수치다
+      "slug": "unemployment",
+      "title": "실업급여 계산기",
+      "reason": "verified_old", "reasons": ["verified_old"], "days_since": 35,
+      "page_hash": "e6f7…",
+      "page": { "payload": { "year": 2026, "minWageHourly": 10320, "dailyUpper": 68100, "rate": 0.6, "benefitDays": [] } }
     }
   ]
 }
 ```
 
-- `items[].content_hash` 와 `guides[].guide_hash` 는 **내보낸 그 순간의 버전**입니다. 결과에 그대로 달아야
-  "그사이 누가 먼저 고쳤는지"를 반영 단계가 알 수 있습니다.
+- `items[].content_hash`, `guides[].guide_hash`, `curated[].page_hash` 는 **내보낸 그 순간의 버전**입니다.
+  결과에 그대로 달아야 "그사이 누가 먼저 고쳤는지"를 반영 단계가 알 수 있습니다.
 - 가공하지 않을 건(원문이 얇음·수요 미달·마감 임박)은 결과에서 빼면 됩니다. 그 건은 `normalized` 로 남아
   다음 실행이 다시 내보내고, 12:00 클로드 데스크톱 작업도 그대로 볼 수 있습니다.
+- `curated` 는 `export-pending --curated`(기본 2, 0 이면 안 냄)로 건수를 정합니다. 가이드·비교 페이지와
+  계산기 수치가 섞여 나오며, 확인일(`verified_at`)이 없거나 오래된 순입니다.
 
 ### `pipeline/queue/refined_ready.json` (피클 → Actions)
 
@@ -135,10 +183,34 @@
     }
   ],
   "guides": [
-    { "program_id": "0b0c…", "guide_hash": "9a8b…", "guide_patch": { "reviews": [ ], "reviews_checked": "2026-11-21" } }
+    { "program_id": "0b0c…", "guide_hash": "9a8b…", "guide_patch": { "reviews": [ ], "reviews_checked": "2026-11-21" } },
+    { "program_id": "1d2e…", "guide_hash": "7f8e…", "guide_patch": {
+        "pitfalls": [{ "title": "소득 기준을 총소득으로 오해", "detail": "…" }],
+        "year_changes": [{ "item": "최저임금", "before": "10,030원", "after": "10,320원", "note": "2026년 고시" }],
+        "self_check_items": ["만 19~34세인가요?", "무주택인가요?"],
+        "checklist_docs": ["주민등록등본 1통"]
+    } }
+  ],
+  "curated": [
+    { "kind": "calc_rule", "slug": "unemployment", "page_hash": "e6f7…",
+      "payload": { "dailyUpper": 70000 }, "verified_at": "2026-11-21" },
+    { "kind": "guide", "slug": "newlywed-pregnancy", "page_hash": "c4d5…",
+      "payload_patch": { "intro": "2026년 기준으로 다듬은 소개" },
+      "linked_program_slugs": ["청년-월세-지원-abc12345", "신혼부부-주거자금-1234abcd"],
+      "verified_at": "2026-11-21" }
   ]
 }
 ```
+
+- `guides[]` 는 `reason` 이 `missing_guide` 면 `guide` 전체를, `detail_missing`·`stale_reviews` 면 `guide_patch` 로
+  **바꿀 칸만** 보냅니다(후기 재확인은 `reviews`·`tips`·`reviews_checked`, 보강은 `pitfalls`·`year_changes`·
+  `self_check_items`·`checklist_docs`). 받은 해설은 같은 검사(`pipeline.clean_guide`)를 통과해야 하며,
+  통과한 값은 `programs.guide` 와 상세 위젯 컬럼(`pitfalls`·`year_changes`·`self_check_items`·`checklist_docs`)에
+  함께 들어갑니다 — MCP `guide_save` 와 같은 처리입니다.
+- `curated[]` 는 `kind`·`slug`·`page_hash` 가 필수입니다. `payload_patch` 는 지금 본문(`page.payload`)에 받은 칸만
+  합치고, `payload` 는 통째로 바꿉니다. `calc_rule`(계산기 법정 수치)은 `payload` 에 바뀐 수치만 담아도
+  기존 값에 합쳐집니다(웹이 기본값 위에 덮어쓰는 구조라 나머지 수치를 잃지 않게). `verified_at` 을 비우면 오늘로 적습니다.
+- 이미 있는 페이지(`kind`·`slug`)만 고칩니다. 새 페이지를 만드는 것은 사람 몫입니다(`curated_save`).
 
 결과의 필수 필드·규격은 MCP `staging_save_refined` 와 **같은 검사**를 통과해야 합니다
 (`pipeline.validate_refined_item` — 필수 6칸, 요약 70자, `content_html` 허용 태그·원문 링크, guide·eligibility 규격).
@@ -171,7 +243,19 @@
 3. **공개** — 쓴 건만 `publish_keys` 로 `programs` 에 upsert. 공개도 `(source, source_id)` 기준이라
    두 번 해도 같고, 다른 세션이 같은 건을 먼저 공개했어도 결과가 같다.
 4. **해설(guide)** — `program_get` 으로 지금 해설을 읽어 `guide_hash` 와 비교한다. 다르면 `guide_changed` 로
-   건너뛴다(덮어쓰지 않음). 같으면 `guide` 는 통째로, `guide_patch` 는 받은 칸만 합쳐 저장한다.
+   건너뛴다(덮어쓰지 않음). 같으면 `guide` 는 통째로, `guide_patch` 는 받은 칸만 합쳐 저장한다 —
+   `programs.guide` 와 상세 위젯 컬럼(022)에 함께 쓰고, 022 이전 DB 면 컬럼만 빼고 저장한다
+   (`detail_columns_skipped: true` 로 보고).
+5. **큐레이션 페이지(curated)** — `curated_get` 으로 지금 본문을 읽어 `page_hash` 와 비교한다. 다르면
+   `page_changed` 로 건너뛴다(클로드 데스크톱의 `curated_save` 가 먼저 고쳤을 수 있다). 같으면
+   `payload`/`payload_patch` 를 검사(`clean_curated`)해 `curated_pages` 한 행을 고친다.
+
+   | `kind` · `why` | 뜻 |
+   |---|---|
+   | `page_changed — 그사이 본문이 바뀌었다` | 다른 세션이 먼저 고쳤다. 덮어쓰지 않는다. 정상 |
+   | `page_missing — 그 kind/slug 페이지가 없다` | 대기열에 없던 페이지다 — 새로 만들지 않는다(사람 몫) |
+   | `page_hash 필수` | 어느 본문을 고친 것인지 알 수 없다 — 대기열에서 받은 값을 그대로 단다 |
+   | `규격 오류` | `clean_curated` 검사에 걸렸다 (slug 형식·분야값·https·payload 크기 등). 결과의 이유를 보고 고친다 |
 
 그래서 "클로드 데스크톱과 절대 충돌하지 않는다"는 조건은 **반영 직전 재확인 + 조건부 쓰기**로 만족한다.
 반영 워크플로는 `concurrency: gov-data-apply` 로 자기들끼리도 겹치지 않는다.
@@ -184,6 +268,9 @@
 
 - 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
 - 하는 일: `collect()`(증분, `recruit=open`) → `export-pending --limit 20 --guides 3` → `pipeline/queue` 브랜치에 커밋
+- `export-pending` 이 `items`·`guides`·`curated` 를 함께 낸다 — `--guides`(기본 3)와 `--curated`(기본 2)로 하루 분량을 정한다.
+  워크플로는 `--guides 3` 만 넘기므로 `curated` 는 기본값 2 로 실린다. **워크플로 파일은 그대로 둔다**
+  (GitHub App 에 워크플로 쓰기 권한이 없어 푸시가 거절되는 문제도 피한다).
 - 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 07:30 실행이 다 쓰지 않고
   12:00 클로드 데스크톱 작업 몫을 남긴다. 하루 호출 수는 DB(`sync_state`)에 함께 적혀 두 작업이 같은 한도를 나눠 쓴다.
 - 수집이 일부 실패해도 **이미 쌓인 대기열은 내보낸다.** 실패는 마지막 단계에서 빨간 X 로 드러난다.
@@ -194,7 +281,7 @@
   ③ 매일 09:30 KST 안전망(dispatch 를 못 받았을 때. 대기열이 비었으면 1분 안에 끝난다)
 - 워크플로 파일은 **기본 브랜치**에 있어야 돈다(저장소 규칙). 그래서 트리거를 `pipeline/queue` push 로 걸지 않고,
   `tools/queue/queue.sh push` 가 파일을 올린 뒤 dispatch 로 깨운다.
-- 하는 일: 반영 → `last_apply.json`(피클이 읽는 결과) · `applied/refined_ready-<시각>.json`+`.result.json` 보관
+- 하는 일: 반영(items·guides·curated) → `last_apply.json`(피클이 읽는 결과) · `applied/refined_ready-<시각>.json`+`.result.json` 보관
   → `refined_ready.json` 비우기 → 커밋
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
@@ -222,6 +309,17 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 - `evidence.reviews.candidates` 의 `text` 를 실제로 읽고, 직접 신청·수령한 경험만 최대 3개 요약해
   `guide.reviews` 에 넣습니다(규칙 9항). 협찬·2년 초과·공식 재게시는 이미 빠져 있습니다.
 - `evidence.blog_posts`·`views` 로 규칙 8항 수요를 판단해, 못 미치는 건은 결과에서 뺍니다.
+- `guides[]` 는 `reason` 별로:
+  - `missing_guide` — `guide_next` 와 같은 근거(`refined`·`original`·`evidence`)로 해설을 새로 쓰고 `guide` 전체를 보낸다.
+    `pitfalls`(떨어지는 이유 TOP 3)·`year_changes`·`self_check_items`(2~6)·`checklist_docs` 도 함께 채운다(규칙 6항).
+  - `detail_missing` — 받은 `guide` 를 이어 쓰되 `missing_details` 에 적힌 칸만 채워 `guide_patch` 로 보낸다.
+  - `stale_reviews` — `reviews_search`(evidence) 로 후기를 다시 찾아 `reviews`·`tips`·`reviews_checked` 만 고친다.
+    받은 `guide` 의 다른 칸은 그대로 두려면 `guide_patch` 를 쓴다. 기준이 바뀐 해(예: 1월)에는 `year_changes` 만 고쳐 보낸다.
+- `curated[]` 는 `reasons` 대로 지금 화면·`programs`·법령 고시 값을 대조해 달라진 것만 고친다.
+  - `kind: guide` · `kind: compare` — `payload_patch` 로 바꿀 칸만(문단 하나·faq 하나·연결 사업) 보낸다. 구조가 많이 바뀌면 `payload` 전체를.
+  - `kind: calc_rule` — `page.payload` 의 지금 수치 중 법령·고시와 다른 칸만 `payload` 에 담는다(기존 값에 합쳐진다).
+  - `linked_missing`·`linked_closed` — `linked_program_slugs` 대신 지금 공개된 사업 slug 를 `linked_program_slugs` 로 보내고
+    `category_tags` 를 유지한다. 내용이 그대로면 `verified_at`(오늘)만 보낸다.
 - 스케줄 예시: 07:30 Actions → 08:10 피클(가공·push) → 반영 완료. 12:00·15:00 클로드 데스크톱 작업과
   대기열을 공유하지만, 조건부 쓰기 덕분에 같은 건을 두 번 써도 나중 것이 조용히 skip 된다.
 
@@ -232,7 +330,7 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 cd mcp/gov_data
 uv run gov-data-pipeline status
 uv run gov-data-pipeline collect --source kstartup --dry-run
-uv run gov-data-pipeline export-pending --limit 3 --guides 1 --out /tmp/pending.json --no-evidence
+uv run gov-data-pipeline export-pending --limit 3 --guides 1 --curated 1 --out /tmp/pending.json --no-evidence
 uv run gov-data-pipeline apply-refined --in /tmp/pending.json --dry-run   # 규격 검사만 (아직 결과 파일이 아님)
 
 # 워크플로를 Actions 에서 수동 실행
@@ -260,4 +358,5 @@ uv run ruff check src && uv run ruff format --check src && uv run pyright && uv 
 ```
 
 `tests/test_exchange.py` 가 이 문서의 약속을 고정한다 — 대기열 토큰, 조건부 쓰기 파라미터,
-`already_handled`/`source_changed` skip, 두 번 넣어도 한 번만 반영(idempotent), `guide_hash` 불일치 skip.
+`already_handled`/`source_changed` skip, 두 번 넣어도 한 번만 반영(idempotent), `guide_hash` 불일치 skip,
+해설 보강(`detail_missing`)과 상세 위젯 컬럼 동시 저장, 큐레이션 페이지(`page_hash` 불일치 skip·`calc_rule` 수치 합치기).

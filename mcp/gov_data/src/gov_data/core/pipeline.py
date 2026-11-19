@@ -1155,6 +1155,52 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     return {"count": len(items), "items": items}
 
 
+def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
+    """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
+
+    guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸 이름)를 더한다 — 보강 대기열이다.
+    해설 본문(guide)까지 읽어 코드에서 빈 칸을 판정하므로 022 이전 DB(컬럼 없음)에서도 그대로 돈다.
+    원문에 근거가 있는 칸만 채우게, 원문 조각(original)도 함께 준다 (지어낸 값은 표를 거짓말로 만든다).
+    """
+    n_items = min(max(limit, 1), 20)
+    # 빈 칸이 없는 글이 앞을 차지할 수 있으니 넉넉히 읽고 걸러 낸다 (해설 본문까지 읽으므로 200건으로 제한)
+    rows = store.programs_with_guide(min(max(n_items * 10, 40), 200), category)
+    picked: list[tuple[dict, list[str]]] = []
+    for r in rows:
+        missing = [k for k in DETAIL_KEYS if not (r.get("guide") or {}).get(k)]
+        if missing:
+            picked.append((r, missing))
+        if len(picked) >= n_items:
+            break
+    by_src: dict[str, list[str]] = {}
+    for r, _ in picked:
+        if r.get("source") and r.get("source_id"):
+            by_src.setdefault(r["source"], []).append(r["source_id"])
+    originals: dict[tuple[str, str], dict] = {}
+    for src, ids in by_src.items():
+        for sid, norm in store.staging_normalized(src, ids).items():
+            originals[(src, sid)] = norm
+    items = []
+    for r, missing in picked:
+        norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
+        items.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "category": r.get("category"),
+                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "guide": r.get("guide"),
+                "region": r.get("region"),
+                "district": r.get("district"),
+                "missing_details": missing,
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                },
+            }
+        )
+    return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
+
+
 def guide_save(items: list[dict]) -> dict:
     """guide_next 로 받은 사업의 해설 저장. 각 item: {id, guide}. 규격 오류가 있으면 저장하지 않는다."""
     ok, errors = 0, []
