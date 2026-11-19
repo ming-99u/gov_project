@@ -5,7 +5,7 @@ from __future__ import annotations
 import functools
 import logging
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 # httpx/httpcore 는 요청 URL(쿼리의 serviceKey 포함)을 INFO 로 찍는다 → 키 유출 방지
 for _name in ("httpx", "httpcore"):
@@ -33,7 +33,7 @@ _DB_NOTE = {
     ),
 }
 
-mcp = FastMCP("gov-data" if DB == "prod" else "gov-data-preview", instructions=_FLOW + _DB_NOTE[DB])
+mcp = MCPServer("gov-data" if DB == "prod" else "gov-data-preview", instructions=_FLOW + _DB_NOTE[DB])
 
 
 def tool(fn):

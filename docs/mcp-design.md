@@ -32,7 +32,7 @@ Claude Desktop에서 **수집 → 1차 가공 → 2차 가공 → Supabase 저�
 ```
 gov_project/
 ├─ mcp/gov_data/
-│   ├─ server.py              MCP 도구 정의 (FastMCP)
+│   ├─ server.py              MCP 도구 정의 (MCPServer)
 │   ├─ core/
 │   │   ├─ adapter.py         SourceAdapter 기본 클래스 + 레지스트리
 │   │   ├─ schema.py          NormalizedProgram (1차 가공 결과) / RefinedProgram (2차 가공 결과)
