@@ -5,7 +5,7 @@
 import Link from "next/link";
 import type { ProgramGuide } from "@/lib/program-guide";
 
-const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm";
+const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs";
 
 function Heading({ children, color, id }: { children: React.ReactNode; color: string; id?: string }) {
   return (

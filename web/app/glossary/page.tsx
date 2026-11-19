@@ -59,7 +59,7 @@ export default function GlossaryPage() {
       <div className="space-y-4 break-keep">
         {GLOSSARY.map((g, i) => (
           <Fragment key={g.slug}>
-          <section id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+          <section id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
             <h2 className="text-lg font-bold text-[var(--text)]">{g.term}</h2>
             <p className="mt-1 text-[15px] font-medium leading-relaxed text-[var(--text)]">{g.short}</p>
             <p className="mt-2 text-sm leading-[1.8] text-[var(--text-muted)]">{g.body}</p>

@@ -56,7 +56,7 @@ export default function ParentalLeavePage() {
         </div>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-5">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-5">
 
           {/* 통상임금 */}
           <div>
@@ -140,7 +140,7 @@ export default function ParentalLeavePage() {
             </div>
 
             {/* 구간별 상세 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
               <h2 className="text-sm font-bold text-[var(--text)] mb-3">
                 {isBoth ? "월별 급여 내역 (6+6 제도, 7개월째부터 일반 기준)" : "구간별 급여"}
               </h2>

@@ -190,7 +190,7 @@ export default function CalculatorPage() {
             Step 1: 기본 정보
         ───────────────────────────────────────────── */}
         {step === 1 && (
-          <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-7">
+          <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-7">
 
             {/* 가구원 수 */}
             <div>
@@ -204,7 +204,7 @@ export default function CalculatorPage() {
                     onClick={() => setUserInput((p) => ({ ...p, householdSize: n }))}
                     className={`w-11 h-11 rounded-[var(--r-md)] text-sm font-semibold transition-all ${
                       userInput.householdSize === n
-                        ? "bg-[var(--accent)] text-white shadow-sm"
+                        ? "bg-[var(--accent)] text-white shadow-xs"
                         : "bg-[var(--bg)] text-[var(--text-muted)] border border-[var(--border)] hover:border-[var(--accent)]"
                     }`}
                   >
@@ -282,7 +282,7 @@ export default function CalculatorPage() {
 
             <button
               onClick={() => setStep(2)}
-              className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
+              className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-xs"
             >
               다음 — 소득 확인 →
             </button>
@@ -296,7 +296,7 @@ export default function CalculatorPage() {
           <div className="space-y-4">
 
             {/* 방법 선택 탭 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-1.5 flex gap-1">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-1.5 flex gap-1">
               {([
                 { v: "direct",      label: "월 소득 입력" },
                 { v: "withholding", label: "원천징수영수증" },
@@ -307,7 +307,7 @@ export default function CalculatorPage() {
                   onClick={() => setIncomeInput((p) => ({ ...p, method: v }))}
                   className={`flex-1 py-2 rounded-[var(--r-md)] text-xs font-semibold transition-all ${
                     incomeInput.method === v
-                      ? "bg-[var(--accent)] text-white shadow-sm"
+                      ? "bg-[var(--accent)] text-white shadow-xs"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
                   }`}
                 >
@@ -318,7 +318,7 @@ export default function CalculatorPage() {
 
             {/* ── 방법 A: 월 소득 직접 입력 ── */}
             {incomeInput.method === "direct" && (
-              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
                 <h3 className="font-semibold text-[var(--text)] mb-1">월 소득 입력</h3>
                 <p className="text-xs text-[var(--text-subtle)] mb-5">
                   세전 총급여 기준 · 비과세 소득(식비 등) 제외
@@ -351,7 +351,7 @@ export default function CalculatorPage() {
 
             {/* ── 방법 B: 원천징수영수증 ── */}
             {incomeInput.method === "withholding" && (
-              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
                 <h3 className="font-semibold text-[var(--text)] mb-1">원천징수영수증으로 계산</h3>
                 <p className="text-xs text-[var(--text-subtle)] mb-5">
                   가장 정확한 방법 · 연간 총급여를 입력하면 월 소득으로 환산합니다
@@ -435,7 +435,7 @@ export default function CalculatorPage() {
 
             {/* ── 방법 C: 건강보험료 ── */}
             {incomeInput.method === "insurance" && (
-              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+              <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
                 <h3 className="font-semibold text-[var(--text)] mb-1">건강보험료로 소득 추정</h3>
                 <p className="text-xs text-[var(--text-subtle)] mb-5">
                   많은 지원사업이 건강보험료를 기준으로 사용 · 빠르게 확인 가능
@@ -551,7 +551,7 @@ export default function CalculatorPage() {
                   (incomeInput.method === "withholding" && incomeInput.annualIncome <= 0) ||
                   (incomeInput.method === "insurance" && incomeInput.workerInsurance <= 0)
                 }
-                className="flex-1 py-3 bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 py-3 bg-[var(--accent)] hover:bg-[var(--accent-dark)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 진단 결과 확인 →
               </button>
@@ -566,7 +566,7 @@ export default function CalculatorPage() {
           <div className="space-y-4">
 
             {/* 중위소득 게이지 카드 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <p className="text-xs text-[var(--text-subtle)] mb-1">
@@ -648,7 +648,7 @@ export default function CalculatorPage() {
             </div>
 
             {/* 매칭 결과 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-[var(--text)]">
                   받을 수 있는 지원사업
@@ -676,7 +676,7 @@ export default function CalculatorPage() {
                         href={p.applyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block border border-[var(--border)] rounded-[var(--r-md)] p-4 hover:border-[var(--border)] hover:shadow-sm transition-all group"
+                        className="block border border-[var(--border)] rounded-[var(--r-md)] p-4 hover:border-[var(--border)] hover:shadow-xs transition-all group"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">

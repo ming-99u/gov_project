@@ -72,7 +72,7 @@ export default function HealthInsurancePage() {
             { label: "고용보험", rate: `${(INSURANCE.employWorker * 100).toFixed(1)}%`,  color: "#0891b2" },
             { label: "국민연금", rate: `${((INSURANCE.pension / 2) * 100).toFixed(2)}%`,  color: "#6366f1" },
           ].map((b) => (
-            <span key={b.label} className="inline-flex items-center gap-1 text-[13px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-sm">
+            <span key={b.label} className="inline-flex items-center gap-1 text-[13px] font-semibold px-2.5 py-1 rounded-full bg-white border border-[var(--border)] shadow-xs">
               <span style={{ color: b.color }}>{b.label}</span>
               <span className="text-[var(--text-subtle)]">{b.rate}</span>
             </span>
@@ -80,7 +80,7 @@ export default function HealthInsurancePage() {
         </div>
 
         {/* 입력 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6">
           <label className="block text-xs font-semibold text-[var(--text)] mb-1">월 보수 (보수월액)</label>
           <p className="text-[13px] text-[var(--text-subtle)] mb-3">세전 월 급여 기준 · 식대 등 비과세 제외한 실질 보수</p>
           <div className="relative">
@@ -111,7 +111,7 @@ export default function HealthInsurancePage() {
             </div>
 
             {/* 항목별 상세 (근로자 vs 회사) */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm overflow-hidden">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs overflow-hidden">
               <table className="w-full text-sm">
                 <thead className="bg-[var(--bg)]">
                   <tr>
@@ -148,7 +148,7 @@ export default function HealthInsurancePage() {
             </div>
 
             {/* 연간 환산 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
               <h3 className="text-xs font-bold text-[var(--text)] mb-3">연간 납부 추정액</h3>
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--text-muted)]">근로자 연간 부담</span>

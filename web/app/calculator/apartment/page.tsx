@@ -101,7 +101,7 @@ export default function ApartmentPage() {
         </div>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-6">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-6">
 
           {/* 무주택 기간 */}
           <div>
@@ -216,7 +216,7 @@ export default function ApartmentPage() {
         </div>
 
         {/* 점수 상세 카드 */}
-        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
           <h2 className="text-sm font-bold text-[var(--text)] mb-3">항목별 점수</h2>
           {[
             { label: "무주택 기간",       score: result.noHomePt,    max: 32, color: "#059669" },
@@ -243,7 +243,7 @@ export default function ApartmentPage() {
         </div>
 
         {/* 지역별 당첨 커트라인 참고 */}
-        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
           <h2 className="text-sm font-bold text-[var(--text)] mb-3">지역별 평균 당첨 커트라인 (참고)</h2>
           <div className="space-y-2 text-xs">
             {[
