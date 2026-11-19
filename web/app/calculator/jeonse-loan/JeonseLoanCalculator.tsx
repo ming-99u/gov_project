@@ -74,7 +74,7 @@ export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) 
         </div>
 
         {/* 입력 카드 */}
-        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -156,7 +156,7 @@ export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) 
           <button
             onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "jeonse-loan" }); }}
             disabled={!canCalc}
-            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
+            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
           >
             한도·이자 비교하기
           </button>
@@ -179,7 +179,7 @@ export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) 
                 </p>
               </div>
             ) : (
-              <div className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+              <div className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
                 <p className="text-sm font-bold text-[var(--text)]">이 조건에서는 대상 상품이 없어요</p>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
                   소득이나 보증금이 상품별 기준을 넘었어요. 아래 표에서 어느 조건이 걸렸는지 확인해 보세요.
@@ -188,7 +188,7 @@ export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) 
             )}
 
             {/* 비교 표 */}
-            <div className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm">
+            <div className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-bold text-[var(--text)]">상품별 비교</h2>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-xs">

@@ -42,7 +42,7 @@ export default function BookmarkProvider({ children }: { children: React.ReactNo
   const { status } = useSession();
   const [ids, setIds] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const loggedIn = status === "authenticated";
 
   useEffect(() => {

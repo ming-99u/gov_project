@@ -1,9 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
-  // 외부 이미지 허용 도메인
+  // 외부 이미지 허용 도메인 (Next 16: images.domains 제거 → remotePatterns)
   images: {
-    domains: ["lh3.googleusercontent.com"],
+    remotePatterns: [{ protocol: "https", hostname: "lh3.googleusercontent.com" }],
   },
   // 환경변수 (클라이언트 노출 허용)
   env: {

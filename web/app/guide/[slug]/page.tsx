@@ -18,8 +18,9 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const g = await loadGuide(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const g = await loadGuide(slug);
   if (!g) return {};
   const url = `${SITE_URL}/guide/${g.slug}`;
   return {
@@ -38,8 +39,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function GuideDetailPage({ params }: { params: { slug: string } }) {
-  const g = await loadGuide(params.slug);
+export default async function GuideDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const g = await loadGuide(slug);
   if (!g) notFound();
 
   // 연결 지원사업 — 직접 지정(slug)이 있으면 그것부터, 없으면 분야(/category/<slug>)로 채운다.
@@ -82,7 +84,7 @@ export default async function GuideDetailPage({ params }: { params: { slug: stri
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm";
+  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
   const h2 = "mb-3 text-base font-bold text-[var(--text)]";
 
   return (

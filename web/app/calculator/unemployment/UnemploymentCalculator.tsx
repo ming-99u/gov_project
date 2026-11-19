@@ -84,7 +84,7 @@ export default function UnemploymentCalculator({ rules }: { rules: UnemploymentR
         </div>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-5">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-5">
 
           {/* 퇴직 전 월급 */}
           <div>
@@ -185,7 +185,7 @@ export default function UnemploymentCalculator({ rules }: { rules: UnemploymentR
           <button
             onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "unemployment" }); }}
             disabled={!canCalc}
-            className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
+            className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-xs"
           >
             실업급여 계산하기
           </button>
@@ -205,7 +205,7 @@ export default function UnemploymentCalculator({ rules }: { rules: UnemploymentR
             </div>
 
             {/* 상세 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5 space-y-3">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5 space-y-3">
               <h2 className="text-sm font-bold text-[var(--text)]">상세 내역</h2>
               {[
                 { label: "일 평균임금",       value: `${fmt(result.avgDailyWage)}원` },
@@ -228,7 +228,7 @@ export default function UnemploymentCalculator({ rules }: { rules: UnemploymentR
             </div>
 
             {/* 수급일수 표 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
               <h2 className="text-sm font-bold text-[var(--text)] mb-3">수급일수 기준표</h2>
               <table className="w-full text-xs">
                 <thead>

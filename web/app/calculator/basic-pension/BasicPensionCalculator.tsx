@@ -93,7 +93,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
         </div>
 
         {/* 입력 카드 */}
-        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
 
           {/* 가구유형 */}
           <div>
@@ -198,7 +198,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
 
           <button
             onClick={() => { setCalculated(true); track("calc_submit", { calc: "basic-pension" }); }}
-            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
+            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
           >
             기초연금 계산하기
           </button>
@@ -221,7 +221,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
                   </p>
                 </div>
 
-                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm">
+                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs">
                   <h2 className="text-sm font-bold text-[var(--text)]">소득인정액 계산</h2>
                   {[
                     { label: "소득평가액 (근로소득의 70% + 기타소득)", value: `${fmt(result.workAssessed + toNum(national) + toNum(other))}원` },
@@ -236,7 +236,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
                   ))}
                 </div>
 
-                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm">
+                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs">
                   <h2 className="text-sm font-bold text-[var(--text)]">지급액 계산</h2>
                   {[
                     { label: household === "couple" ? "1인 기준금액 (부부 20% 감액)" : "기준연금액", value: `${fmt(result.base)}원` },
@@ -273,7 +273,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
                 </div>
               </>
             ) : (
-              <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+              <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
                 <p className="text-sm font-bold text-[var(--text)]">소득인정액이 선정기준액을 넘어요</p>
                 <p className="text-sm text-[var(--text-muted)]">
                   소득인정액 {fmt(result.assessed)}원이 {household === "couple" ? "부부" : "단독"} 선정기준액 {fmt(result.select)}원을{" "}

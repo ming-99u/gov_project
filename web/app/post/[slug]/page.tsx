@@ -190,8 +190,9 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const result = await getPost(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) return { title: "페이지를 찾을 수 없어요" };
   const { data, source } = result;
   const description = postDescription(data);
@@ -307,8 +308,9 @@ const RELATED_GUIDE: Record<string, { href: string; label: string; note: string 
   기타복지: { href: "/guide", label: "상황별 지원 가이드", note: "내 상황에 맞는 신청 순서 찾기" },
 };
 
-export default async function PostPage({ params }: { params: { slug: string } }) {
-  const result = await getPost(params.slug);
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) notFound();
 
   const { data: post, source } = result;
@@ -403,7 +405,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 ── */}
           <article className="flex-1 min-w-0 space-y-4">
-            <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-sm">
+            <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-xs">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {dday && (
                   <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${dl.closed ? "bg-stone-100 text-stone-500" : dl.days !== null && dl.days <= 7 ? "bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger-border)]" : "bg-[var(--bg)] text-[var(--text)] border border-[var(--border)]"}`}>
@@ -505,7 +507,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             )}
 
             {post.가공본문 && post.본문_HTML ? (
-              <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
+              <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-xs prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
                 {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
                 <div className="not-prose -mx-6 sm:-mx-8">
@@ -516,13 +518,13 @@ export default async function PostPage({ params }: { params: { slug: string } })
             ) : post.본문_HTML ? (
               <>
                 <div
-                  className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-sm"
+                  className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-xs"
                   dangerouslySetInnerHTML={{ __html: legacyHtml ?? "" }}
                 />
                 <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
               </>
             ) : (
-              <div className="bg-white rounded-2xl p-6 space-y-5 border border-[var(--border)] shadow-sm">
+              <div className="bg-white rounded-2xl p-6 space-y-5 border border-[var(--border)] shadow-xs">
                 {post.지원대상 && (
                   <section>
                     <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
@@ -576,7 +578,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
                 외부로 나가기 전에 계산기·상황 가이드·내 조건(/me)을 거치게 한다. 이 자리에는 광고를 두지 않는다(버튼 인접 금지). */}
-            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
+            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
               <h2 className="text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
               <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">공식 사이트로 넘어가기 전에, 금액과 내 조건을 먼저 확인해 보세요.</p>
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -640,14 +642,14 @@ export default async function PostPage({ params }: { params: { slug: string } })
             </section>
 
             {primaryHref && (
-              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
+              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
                 {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
                 <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
                   href={primaryHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity shadow-sm"
+                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity shadow-xs"
                   style={{ backgroundColor: color }}
                 >
                   {cta.label}
@@ -717,7 +719,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
           {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}
           <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block max-h-[calc(100vh-92px)] overflow-y-auto">
-            <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
+            <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
               <p className="text-xs text-[var(--text-subtle)] mb-1">신청 기간</p>
               <p className={`text-sm font-semibold mb-4 ${dday ? (dl.closed ? "text-stone-500" : "text-[var(--danger)]") : "text-[var(--accent-dark)]"}`}>
                 {deadline}

@@ -23,9 +23,10 @@ export const revalidate = 300;
 export async function generateMetadata({
   params,
 }: {
-  params: { sido: string };
+  params: Promise<{ sido: string }>;
 }): Promise<Metadata> {
-  const sido = decodeURIComponent(params.sido);
+  const { sido: sidoParam } = await params;
+  const sido = decodeURIComponent(sidoParam);
   if (!SIDO_LIST.includes(sido)) return { title: "페이지를 찾을 수 없어요" };
   const siteUrl = SITE_URL;
   // ?cat= 과 무관하게 시도 전체로 판정·설명 (쿼리별로 noindex·설명이 바뀌지 않게). 5건 미만이면 얇은 페이지라 색인에서 뺀다
@@ -62,14 +63,15 @@ export default async function RegionPage({
   params,
   searchParams,
 }: {
-  params: { sido: string };
-  searchParams: { cat?: string };
+  params: Promise<{ sido: string }>;
+  searchParams: Promise<{ cat?: string }>;
 }) {
-  const sido = decodeURIComponent(params.sido);
+  const [{ sido: sidoParam }, sp] = await Promise.all([params, searchParams]);
+  const sido = decodeURIComponent(sidoParam);
   if (!SIDO_LIST.includes(sido)) notFound();
 
-  const activeCat = searchParams.cat && (CATEGORIES as readonly string[]).includes(searchParams.cat)
-    ? searchParams.cat
+  const activeCat = sp.cat && (CATEGORIES as readonly string[]).includes(sp.cat)
+    ? sp.cat
     : "전체";
 
   const programs = await listProgramsByRegion(

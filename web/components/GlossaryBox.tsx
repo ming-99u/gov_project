@@ -27,7 +27,7 @@ export default function GlossaryBox({ terms, variant }: { terms: GlossaryTerm[];
   if (!terms.length) return null;
   if (variant === "fold") {
     return (
-      <details className="rounded-2xl border border-[var(--border)] bg-white px-4 shadow-sm">
+      <details className="rounded-2xl border border-[var(--border)] bg-white px-4 shadow-xs">
         <summary className="cursor-pointer py-3 text-[14px] text-[var(--text-muted)]">
           <span className="font-semibold text-[var(--text)]">어려운 말 풀이</span> · {terms.map((t) => t.term).join(", ")}
         </summary>
@@ -36,7 +36,7 @@ export default function GlossaryBox({ terms, variant }: { terms: GlossaryTerm[];
     );
   }
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-4 shadow-sm" aria-label="어려운 말 풀이">
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-4 shadow-xs" aria-label="어려운 말 풀이">
       <h2 className="mb-2.5 text-sm font-semibold text-[var(--text)]">어려운 말 풀이</h2>
       <Terms terms={terms} />
       <p className="mt-2.5 text-xs text-[var(--text-subtle)]">

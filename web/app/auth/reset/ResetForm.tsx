@@ -65,14 +65,14 @@ export default function ResetForm() {
           <p className="text-[var(--text-muted)] text-sm mt-3">새 비밀번호를 정해 주세요</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-xs">
           {!token ? (
             <div className="space-y-4">
               <p className="text-sm leading-relaxed text-[var(--text)]">링크가 올바르지 않아요.</p>
               <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                 메일의 버튼을 다시 눌러 주세요. 주소가 잘려서 붙여진 걸 수도 있어요.
               </p>
-              <Link href="/auth/forgot" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-sm">
+              <Link href="/auth/forgot" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-xs">
                 링크 다시 받기
               </Link>
             </div>
@@ -81,7 +81,7 @@ export default function ResetForm() {
               <p className="text-sm leading-relaxed text-[var(--text)]">
                 비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.
               </p>
-              <Link href="/auth/login" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-sm">
+              <Link href="/auth/login" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-xs">
                 로그인하러 가기
               </Link>
             </div>
@@ -108,7 +108,7 @@ export default function ResetForm() {
               )}
 
               <button type="submit" disabled={loading}
-                className="w-full py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
+                className="w-full py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs mt-1">
                 {loading ? "바꾸는 중..." : "비밀번호 바꾸기"}
               </button>
             </form>

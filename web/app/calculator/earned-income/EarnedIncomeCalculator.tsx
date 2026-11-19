@@ -78,7 +78,7 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
         </div>
 
         {/* 입력 카드 */}
-        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+        <div className="space-y-5 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
 
           {/* 가구유형 */}
           <div>
@@ -165,7 +165,7 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
           <button
             onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "earned-income" }); }}
             disabled={!canCalc}
-            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
+            className="w-full rounded-[var(--r-md)] bg-[var(--accent)] py-3.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)]"
           >
             근로장려금 계산하기
           </button>
@@ -184,7 +184,7 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
                   </p>
                 </div>
 
-                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm">
+                <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs">
                   <h2 className="text-sm font-bold text-[var(--text)]">계산 내역</h2>
                   {[
                     { label: "산정액 (총급여액 등 기준)", value: `${fmt(result.raw)}원` },
@@ -199,7 +199,7 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
                   ))}
                 </div>
 
-                <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-white p-5 shadow-sm">
+                <div className="rounded-[var(--r-md)] border border-[var(--border)] bg-white p-5 shadow-xs">
                   <h2 className="mb-3 text-sm font-bold text-[var(--text)]">가구유형별 구간</h2>
                   <table className="w-full text-xs">
                     <thead>
@@ -237,7 +237,7 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
                 </div>
               </>
             ) : (
-              <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-sm">
+              <div className="space-y-3 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-6 shadow-xs">
                 <p className="text-sm font-bold text-[var(--text)]">이 조건으로는 근로장려금을 받기 어려워요</p>
                 <p className="text-sm text-[var(--text-muted)]">
                   {result.reason === "income"

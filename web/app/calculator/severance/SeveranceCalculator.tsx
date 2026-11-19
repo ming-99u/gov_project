@@ -70,7 +70,7 @@ export default function SeveranceCalculator({ rules }: { rules: CalcRules["sever
         </div>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-6 space-y-5">
+        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-5">
 
           {/* 근무 기간 */}
           <div className="grid grid-cols-2 gap-3">
@@ -158,7 +158,7 @@ export default function SeveranceCalculator({ rules }: { rules: CalcRules["sever
           <button
             onClick={() => { if (!canCalc) return; setCalculated(true); track("calc_submit", { calc: "severance" }); }}
             disabled={!canCalc}
-            className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-sm"
+            className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-dark)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--text-subtle)] text-white rounded-[var(--r-md)] font-semibold text-sm transition-colors shadow-xs"
           >
             퇴직금 계산하기
           </button>
@@ -178,7 +178,7 @@ export default function SeveranceCalculator({ rules }: { rules: CalcRules["sever
             </div>
 
             {/* 상세 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-sm p-5 space-y-3">
+            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5 space-y-3">
               <h2 className="text-sm font-bold text-[var(--text)]">상세 내역</h2>
               {[
                 { label: "퇴직금 (세전)", value: `${fmt(result.severance)}원` },

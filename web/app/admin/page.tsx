@@ -25,7 +25,7 @@ const fmtTs = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "—
 
 function Stat({ label, value, sub, href }: { label: string; value: string | number; sub?: string; href?: string }) {
   const body = (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
       <p className="text-xs text-[var(--text-subtle)]">{label}</p>
       <p className="mt-1 text-2xl font-bold text-[var(--text)]">{value}</p>
       {sub && <p className="mt-0.5 text-xs text-[var(--text-muted)]">{sub}</p>}
@@ -67,7 +67,7 @@ export default async function AdminHome() {
           </section>
 
           <section className="mt-6 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">분야별 공개 사업</h2>
               <ul className="space-y-1.5 text-sm">
                 {CATEGORY_PAGES.map((c) => {
@@ -82,7 +82,7 @@ export default async function AdminHome() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">수집 창고(staging) — 출처별 단계 <span className="font-normal text-[var(--text-subtle)]">총 {o.staging.total.toLocaleString()}건</span></h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-[14px]">
@@ -109,7 +109,7 @@ export default async function AdminHome() {
               <p className="mt-2 text-[13px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">마지막 수집</h2>
               {o.sync.length ? (
                 <ul className="space-y-1.5 text-[14px]">
@@ -128,7 +128,7 @@ export default async function AdminHome() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">회원 · 규칙</h2>
               <ul className="space-y-1.5 text-[14px] text-[var(--text-muted)]">
                 <li className="flex justify-between"><span>회원</span><span className="font-semibold text-[var(--text)]">{o.members.total}</span></li>
@@ -144,7 +144,7 @@ export default async function AdminHome() {
             </div>
           </section>
 
-          <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+          <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">최근 원문 변경 (publish 때 기록)</h2>
             {o.recentChanges.length ? (
               <ul className="divide-y divide-[var(--border)] text-[14px]">

@@ -16,8 +16,9 @@ export async function generateStaticParams() {
   return slugs.map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const c = await loadCompare(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const c = await loadCompare(slug);
   if (!c) return {};
   const url = `${SITE_URL}/compare/${c.slug}`;
   return {
@@ -36,8 +37,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function CompareDetailPage({ params }: { params: { slug: string } }) {
-  const c = await loadCompare(params.slug);
+export default async function CompareDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const c = await loadCompare(slug);
   if (!c) notFound();
 
   // 두 제도에 실제로 걸리는 지원사업 — programs 를 그때그때 읽는다 (마감·모집 상태가 수집 결과를 따라감)
@@ -79,7 +81,7 @@ export default async function CompareDetailPage({ params }: { params: { slug: st
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm";
+  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
   const h2 = "mb-3 text-base font-bold text-[var(--text)]";
 
   return (

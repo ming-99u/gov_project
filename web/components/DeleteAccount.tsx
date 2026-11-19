@@ -49,7 +49,7 @@ export default function DeleteAccount() {
   }
 
   return (
-    <section className="rounded-2xl border border-[var(--danger-border)] bg-white p-5 shadow-sm" aria-labelledby="delete-account-title">
+    <section className="rounded-2xl border border-[var(--danger-border)] bg-white p-5 shadow-xs" aria-labelledby="delete-account-title">
       <h2 id="delete-account-title" className="text-sm font-semibold text-[var(--text)]">회원 탈퇴</h2>
       <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
         탈퇴하면 아래 정보가 <strong className="text-[var(--danger)]">바로 지워지고 되돌릴 수 없어요.</strong>
