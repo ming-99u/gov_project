@@ -3,6 +3,8 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcInsurance, type InsuranceRules } from "@/lib/calc-rules";
 
@@ -10,7 +12,7 @@ import { calcInsurance, type InsuranceRules } from "@/lib/calc-rules";
 const fmt  = (n: number) => Math.round(n).toLocaleString("ko-KR");
 const fmtP = (r: number) => (r * 100).toFixed(3);
 
-export default function HealthInsuranceCalculator({ rules }: { rules: InsuranceRules }) {
+export default function HealthInsuranceCalculator({ rules, nextSteps }: { rules: InsuranceRules; nextSteps: CalcNextStep[] }) {
   const [monthly, setMonthly] = useState("");
 
   const tracked = useRef(false);
@@ -166,6 +168,7 @@ export default function HealthInsuranceCalculator({ rules }: { rules: InsuranceR
               <p>• 국민연금 기준소득월액: {fmt(rules.pensionFloor / 10000)}만~{fmt(rules.pensionCap / 10000)}만 원 (2026년 7월~2027년 6월). 이 범위를 벗어나면 상·하한으로 계산해요.</p>
               <p>• 건강보험 상한 보수월액: 별도 고시 기준 적용</p>
             </div>
+            <CalcNextSteps items={nextSteps} calc="health-insurance" />
           </div>
         )}
 

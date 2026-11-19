@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcSeverancePay, calcSeveranceTax, type CalcRules } from "@/lib/calc-rules";
 
@@ -11,7 +13,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 // 퇴직금·퇴직소득세 계산식은 lib/calc-rules.ts 한 곳에서 관리한다 (근속연수공제는 2023년 이후 퇴직분 기준)
 // 화면에 쓰는 기준연도는 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
 
-export default function SeveranceCalculator({ rules }: { rules: CalcRules["severance"] }) {
+export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcRules["severance"]; nextSteps: CalcNextStep[] }) {
   const [joinDate, setJoinDate]   = useState("");
   const [leaveDate, setLeaveDate] = useState("");
   const [monthly, setMonthly]     = useState("");
@@ -203,6 +205,7 @@ export default function SeveranceCalculator({ rules }: { rules: CalcRules["sever
               <p>• 정확한 금액은 HR 부서 또는 세무사에게 문의하세요.</p>
               <p>• 1주 15시간 미만 단기 근로자는 퇴직금이 다를 수 있습니다.</p>
             </div>
+            <CalcNextSteps items={nextSteps} calc="severance" />
           </div>
         )}
 

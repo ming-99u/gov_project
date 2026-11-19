@@ -5,6 +5,8 @@ import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
 import { track } from "@/lib/track";
 import { EARNED_INCOME_PREV, calcEarnedIncome, type EarnedIncomeHousehold, type EarnedIncomeRules } from "@/lib/calc-rules";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다 — 화면에 쓰는 값은 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
 /** 금액 표기 — 1억 이상은 억+만 단위로 */
@@ -30,7 +32,7 @@ const comma = (raw: string) => {
 };
 const toNum = (s: string) => Number((s || "0").replace(/,/g, ""));
 
-export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeRules }) {
+export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: EarnedIncomeRules; nextSteps: CalcNextStep[] }) {
   const [household, setHousehold] = useState<EarnedIncomeHousehold>("single");
   const [pay, setPay] = useState("");
   const [assets, setAssets] = useState("");
@@ -256,6 +258,9 @@ export default function EarnedIncomeCalculator({ rules }: { rules: EarnedIncomeR
                 </div>
               </div>
             )}
+
+            {/* 계산 결과 바로 아래 — 지금 접수 중인 지원사업·준비서류로 이어 준다 (lib/calc-next-steps.ts) */}
+            <CalcNextSteps items={nextSteps} calc="earned-income" />
           </div>
         )}
 

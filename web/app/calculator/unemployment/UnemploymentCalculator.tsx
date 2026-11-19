@@ -3,13 +3,15 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcUnemployment, type UnemploymentRules } from "@/lib/calc-rules";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다 — 화면에 쓰는 값은 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
-export default function UnemploymentCalculator({ rules }: { rules: UnemploymentRules }) {
+export default function UnemploymentCalculator({ rules, nextSteps }: { rules: UnemploymentRules; nextSteps: CalcNextStep[] }) {
   const MIN_WAGE_HOURLY = rules.minWageHourly;
   const DAILY_UPPER     = rules.dailyUpper;
 
@@ -259,6 +261,7 @@ export default function UnemploymentCalculator({ rules }: { rules: UnemploymentR
               <p>• 자발적 퇴사는 원칙적으로 수급 불가 (정당한 사유 제외).</p>
               <p>• 실제 수급액은 고용센터 심사 결과에 따라 달라질 수 있습니다.</p>
             </div>
+            <CalcNextSteps items={nextSteps} calc="unemployment" />
           </div>
         )}
 

@@ -25,6 +25,11 @@ import ShareButtons from "@/components/ShareButtons";
 import StickyApplyBar from "@/components/StickyApplyBar";
 import { deadlineDisplay } from "@/lib/deadline";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
+import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
+import SelfCheck from "@/components/SelfCheck";
+import DocChecklist from "@/components/DocChecklist";
+import PitfallsBlock from "@/components/PitfallsBlock";
+import YearChangesBlock from "@/components/YearChangesBlock";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
 
@@ -116,6 +121,8 @@ interface PostData {
   해설?: ProgramGuide | null;
   /** 출처의 지원 유형 — 제목 꼬리말(금액/내용) 판단 */
   지원유형?: string;
+  /** 자가진단·서류·함정·기준 변경의 재료 (programs row — 없으면 guide 로만 대체) */
+  상세?: DetailSource;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -181,6 +188,8 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         문의: program.contact ?? undefined,
         해설: parseGuide(program.guide),
         지원유형: program.benefit_type ?? undefined,
+        // migration 022 컬럼 + elig_* — 상세 페이지 위젯의 1순위 재료 (없으면 guide·target 으로 대체)
+        상세: program,
       },
       source: "program",
     };
@@ -333,6 +342,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
   const guideCard = RELATED_GUIDE[post.카테고리] ?? RELATED_GUIDE.기타복지;
+  // 자가진단·서류 체크리스트·함정·전년 대비 기준 — DB 컬럼 → guide → 원문 순으로 채운다 (lib/detail-blocks.ts)
+  const detail: DetailBlocks = resolveDetailBlocks(post.상세 ?? {}, post.해설);
   // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
   const medianPercents = extractMedianPercents(post.지원대상, post.요약, post.본문_HTML);
   const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
@@ -366,8 +377,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     post.가공본문 && /이런 분이/.test(bodyA) && { id: "who", label: "대상" },
     post.가공본문 && /이만큼/.test(bodyA) && { id: "amount", label: "금액" },
     bodyB && { id: "apply", label: "신청 방법" },
-    g?.checklist && g.checklist.length >= 2 && { id: "check", label: "자격 체크" },
-    g?.documents && { id: "docs", label: "서류" },
+    detail.selfChecks.length >= 2 && { id: "selfcheck", label: "내 조건" },
+    detail.docs.length > 0 && { id: "doccheck", label: "서류" },
+    detail.pitfalls.length > 0 && { id: "pitfalls", label: "함정" },
+    detail.yearChanges.length > 0 && { id: "year-changes", label: "바뀐 기준" },
     g?.tips && { id: "tips", label: "신청 팁" },
     g?.faq && { id: "faq", label: "자주 묻는 질문" },
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
@@ -474,6 +487,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
 
+            {/* 내 조건 3초 자가진단 — 공고의 핵심 조건을 예/아니오로 답하면 바로 판정 (저장 안 함) */}
+            {detail.selfChecks.length >= 2 && (
+              <SelfCheck items={detail.selfChecks} mode={detail.selfCheckMode} slug={post.슬러그} />
+            )}
+
             {/* 바로가기 — 휴대폰에서 9,000px 넘는 글이라 후기·FAQ 까지 한 번에 내려갈 길을 준다 */}
             {toc.length >= 3 && (
               <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
@@ -565,7 +583,18 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             <MedianIncomeBox percents={medianPercents} color={color} />
 
-            {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+            {/* 해설(guide)이 아직 없는 글 — 서류·함정·기준 변경은 원문에서 뽑은 값만으로도 보여 준다 */}
+            {!post.해설 && (detail.pitfalls.length > 0 || detail.docs.length > 0 || detail.yearChanges.length > 0) && (
+              <div className="space-y-4">
+                <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />
+                <YearChangesBlock changes={detail.yearChanges} color={color} />
+                {detail.docs.length > 0 && <DocChecklist docs={detail.docs} slug={post.슬러그} />}
+              </div>
+            )}
+
+            {post.해설 && (
+              <ProgramGuideSections guide={post.해설} color={color} name={post.제목} detail={detail} slug={post.슬러그} />
+            )}
 
             {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
                 두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}

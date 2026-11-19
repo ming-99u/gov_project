@@ -44,6 +44,30 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+# ── 상세 블록 컬럼 (migration 022) ─────────────────────────
+# 아직 022 를 적용하지 않은 DB 에서는 이 컬럼들이 없다. 그때는 **컬럼만 빼고** 저장하고 값은 guide(jsonb)
+# 안에 그대로 남긴다 — 웹은 컬럼 → guide 순으로 읽으므로(migration 022 주석) 화면은 그대로 뜬다.
+DETAIL_COLUMNS = ("pitfalls", "year_changes", "self_check_items", "checklist_docs")
+_detail_columns_missing = False
+
+
+def detail_columns_missing() -> bool:
+    """이번 프로세스에서 상세 블록 컬럼이 없다고 판명됐는지 — 결과(dict)에 남겨 사람이 마이그레이션을 알게 한다."""
+    return _detail_columns_missing
+
+
+def _is_unknown_column(exc: StoreError) -> bool:
+    """PostgREST 가 '없는 컬럼' 으로 거절했는지 (PGRST204 / column ... does not exist)."""
+    text = str(exc).lower()
+    if "pgrst204" in text or "does not exist" in text or "could not find the" in text:
+        return any(col in text for col in DETAIL_COLUMNS)
+    return False
+
+
+def _without_detail_columns(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if k not in DETAIL_COLUMNS}
+
+
 # ── staging ─────────────────────────────────────
 def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
     """수집 대상의 저장 상태. normalized 는 공개 중(published)인 행에만 붙여 온다 — 변경 이력 비교용이고, 전부 가져오면 응답이 너무 크다."""
@@ -296,6 +320,7 @@ def staging_candidates(
 
 
 def programs_insert(rows: list[dict]) -> None:
+    global _detail_columns_missing
     # PostgREST 는 한 요청의 모든 행이 같은 키여야 한다("All object keys must match").
     # guide·elig_* 는 있을 때만 넣으므로(_program_row) 키 모양이 같은 행끼리 묶어 보낸다.
     groups: dict[frozenset, list[dict]] = {}
@@ -303,13 +328,43 @@ def programs_insert(rows: list[dict]) -> None:
         groups.setdefault(frozenset(r), []).append(r)
     for g in groups.values():
         for i in range(0, len(g), 200):
-            _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=g[i : i + 200]))
+            chunk = g[i : i + 200]
+            try:
+                _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=chunk))
+            except StoreError as exc:
+                if not _is_unknown_column(exc):
+                    raise
+                # 022 이전 DB — 상세 블록 컬럼 없이 저장한다 (guide 안에는 남아 있다)
+                _detail_columns_missing = True
+                _check(
+                    _c().post(
+                        "/programs",
+                        headers={"Prefer": "return=minimal"},
+                        json=[_without_detail_columns(r) for r in chunk],
+                    )
+                )
 
 
 def programs_update(program_id: str, fields: dict) -> None:
-    _check(
-        _c().patch("/programs", params={"id": f"eq.{program_id}"}, headers={"Prefer": "return=minimal"}, json=fields)
-    )
+    global _detail_columns_missing
+    try:
+        _check(
+            _c().patch(
+                "/programs", params={"id": f"eq.{program_id}"}, headers={"Prefer": "return=minimal"}, json=fields
+            )
+        )
+    except StoreError as exc:
+        if not _is_unknown_column(exc):
+            raise
+        _detail_columns_missing = True
+        _check(
+            _c().patch(
+                "/programs",
+                params={"id": f"eq.{program_id}"},
+                headers={"Prefer": "return=minimal"},
+                json=_without_detail_columns(fields),
+            )
+        )
 
 
 def programs_expired(today_iso: str, sources: list[str]) -> list[dict]:

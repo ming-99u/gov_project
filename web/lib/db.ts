@@ -46,6 +46,23 @@ export interface ProgramRow {
   application_end?: string | null;
   /** 출처 포털 등록일 (YYYY-MM-DD 문자열) */
   registered_at?: string | null;
+  // 상세 페이지 인터랙티브 칸 (migration 022) — 컬럼이 없는 DB 에서는 그냥 undefined 다
+  /** 함정·탈락 사유 TOP 3 [{title, detail}] */
+  pitfalls?: unknown;
+  /** 전년 대비 바뀐 기준 [{item, before, after, note?}] */
+  year_changes?: unknown;
+  /** 자가진단 문항 (예/아니오) */
+  self_check_items?: unknown;
+  /** 서류 준비 체크리스트 */
+  checklist_docs?: unknown;
+  // 자격 요건(elig_*) — 2차 가공이 원문에서 뽑은 값. 자가진단 문항 fallback 에 쓴다
+  elig_age_min?: number | null;
+  elig_age_max?: number | null;
+  elig_income_max?: number | null;
+  elig_household_min?: number | null;
+  elig_household_max?: number | null;
+  elig_regions?: string[] | null;
+  elig_requires?: string[] | null;
 }
 
 export interface BlogPostRow {
@@ -283,6 +300,36 @@ export async function listFallbackPrograms(excludeSlugs: string[], limit = 4): P
   if (error) throw new Error(`programs 폴백 조회 실패: ${error.message}`);
   const skip = new Set(excludeSlugs);
   return ((data ?? []) as ProgramRow[]).filter((r) => r.slug && !skip.has(r.slug)).slice(0, limit).map(toProgramRecord);
+}
+
+/**
+ * 지금 접수 중인 사업 중 분야가 맞는 것 — 계산기 결과 아래 "확인해 볼 만한 지원사업" 에 쓴다.
+ * 마감이 지난 것·마감 문구가 지난 것은 빼고, 마감 임박 순(상시는 뒤)으로 돌려준다.
+ * guide(준비서류)를 함께 읽어 카드마다 서류 요약을 붙인다 — 3건만 읽으므로 부담이 작다.
+ */
+export async function listOpenProgramsByCategories(
+  categories: string[],
+  limit = 3
+): Promise<ProgramRow[]> {
+  const cats = categories.filter(Boolean);
+  if (!cats.length) return [];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(`${PROGRAM_LIST_COLUMNS},application_end,guide`)
+    .in("category", cats)
+    .in("status", VISIBLE_STATUS)
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit * 4);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as (ProgramRow & { application_end?: string | null })[];
+  return rows
+    .filter((r) => !!r.slug)
+    .filter((r) => {
+      const end = deadlineEnd(r.application_end, r.deadline);
+      return !end || daysUntil(end) >= 0;
+    })
+    .slice(0, limit);
 }
 
 export async function listRelatedPrograms(

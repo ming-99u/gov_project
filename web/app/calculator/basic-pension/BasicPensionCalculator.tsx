@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcBasicPension, type BasicPensionRules, type PensionArea, type PensionHousehold } from "@/lib/calc-rules";
 
@@ -31,7 +33,7 @@ const comma = (raw: string) => {
 };
 const toNum = (s: string) => Number((s || "0").replace(/,/g, ""));
 
-export default function BasicPensionCalculator({ rules }: { rules: BasicPensionRules }) {
+export default function BasicPensionCalculator({ rules, nextSteps }: { rules: BasicPensionRules; nextSteps: CalcNextStep[] }) {
   const [household, setHousehold] = useState<PensionHousehold>("single");
   const [work, setWork] = useState("");
   const [national, setNational] = useState("");
@@ -289,6 +291,7 @@ export default function BasicPensionCalculator({ rules }: { rules: BasicPensionR
                 </div>
               </div>
             )}
+            <CalcNextSteps items={nextSteps} calc="basic-pension" />
           </div>
         )}
 

@@ -1,6 +1,6 @@
 ---
 name: gov-daily
-description: 복지알리미 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고, 상황별 가이드·제도 비교 페이지와 계산기 법정 수치(curated_pages)의 오래된 본문·연결 사업·수치를 점검해 갱신하며 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집", "가이드 페이지 갱신해줘" 같은 요청에 사용.
+description: 복지알리미 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고, 상세 페이지의 함정·전년 대비 바뀐 기준·자가진단 문항·서류 체크리스트(pitfalls·year_changes·self_check_items·checklist_docs)를 점검·갱신하며, 상황별 가이드·제도 비교 페이지와 계산기 법정 수치(curated_pages)의 오래된 본문·연결 사업·수치를 점검해 갱신하고 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집", "가이드 페이지 갱신해줘" 같은 요청에 사용.
 ---
 
 # gov-daily — 수집 → 1차 가공 → 2차 가공 → 저장
@@ -42,10 +42,11 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 2. `verify_next(limit=5)` 두 번 → `changed` 가 있으면 `staging_next` 를 다시 불러 1번처럼 고친다. `source_missing`·`error`·죽은 링크는 보고에 적는다(자동으로 내리지 않는다)
 3. `publish()`
 4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `{id, guide_patch: {reviews, tips, reviews_checked}}` (바꿀 칸만. 못 찾았으면 `reviews_checked` 만)
-5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save`
+5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save` — `pitfalls`(함정 TOP 3)·`year_changes`(전년 대비 바뀐 기준)·`self_check_items`(예/아니오 문항)·`checklist_docs`(서류 체크리스트)까지 규칙 6항대로 함께 채운다
 6. `curated_stale(limit=5)` → **가이드·비교 페이지·계산기 법정 수치 합쳐 2건**까지. 이유(`verified_old`·`linked_missing`·`linked_closed`·`no_category`·`category_empty`)대로 지금 화면·programs·법령 고시 값을 대조해 달라진 숫자·기한·연결 사업만 고쳐 `curated_save`. 가이드·비교는 본문(payload)을 통째로, 계산기 수치(`kind="calc_rule"`)는 바뀐 칸만 보낸다 — 내용이 그대로면 `verified_at`(오늘)만 올린다
 7. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에
-8. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄, 고친 가이드·비교 페이지·계산기 수치와 무엇이 달라졌는지
+8. **매년 1월 첫 실행**에는 `guide_next(refresh=True, limit=5)` 로 받은 글의 `year_changes` 를 지금 법령·고시와 대조한다 — 작년 값이 그대로 적혀 있으면 `guide_patch` 로 `year_changes` 만 보내 고치고(같은 숫자가 `target`·`amount`·`quick`·`faq` 에도 있으면 그 글은 `staging_next` 로 다시 가공), 확인일을 갱신한다
+9. 보고 — 고친 글마다 무엇이 바뀌었는지 한 줄, 고친 가이드·비교 페이지·계산기 수치와 무엇이 달라졌는지. 함정·기준 변경을 새로 채웠거나 고쳤으면 그 건수도 적는다
 
 ### ③ 리필 (세션을 여러 번) — 기준일·목표 건수
 
@@ -82,6 +83,24 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 - 법령·고시가 바뀐 것만 `curated_save([{kind: "calc_rule", slug: "unemployment", payload: {"dailyUpper": 70000}, verified_at: "오늘"}])` 처럼 **바뀐 칸만** 보낸다. 웹은 기본값 위에 보낸 칸만 덮어쓴다(모양이 틀린 칸은 무시).
 - 상한이 없는 구간은 `null`. `curated_stale` 은 이 kind 에 대해 확인일만 본다.
 
+### ⑤ 상세 페이지 인터랙티브 칸 — 함정 · 기준 변경 · 자가진단 · 서류
+
+`/post/[slug]` 의 위젯은 `programs` 의 네 칸을 읽는다 (migration `022_detail_blocks.sql`, 규격 6항).
+값은 2차 가공(`staging_save_refined`)이나 해설 보충(`guide_save`)에서 `guide` 안에 같이 보내면 저장된다 —
+MCP 가 guide 에도 남기고 같은 이름 컬럼에도 나눠 넣는다. 컬럼이 없는 DB(022 이전)에서는 컬럼만 빼고 저장하고
+결과에 `detail_columns_skipped: true` 를 남기므로, 그때는 보고에 "022 마이그레이션 필요" 를 적는다.
+
+| 칸 | 채우는 때 | 화면 |
+|---|---|---|
+| `pitfalls` (최대 3) | 새 글·갱신 글의 해설을 쓸 때. 원문의 제외 조건·중복 불가·"신청일 현재" 요건 | 자주 막히는 함정 · 탈락 사유 TOP 3 |
+| `year_changes` (최대 5) | 매년 1월, 그리고 금액·기준이 바뀐 원문을 다시 가공할 때 | 전년 대비 바뀐 기준 표 |
+| `self_check_items` (2~6) | `checklist` 와 같은 조건으로 예/아니오 문항을 따로 둘 때 | 내 조건 3초 자가진단 |
+| `checklist_docs` (최대 12) | `documents` 의 서류를 실제로 챙기는 단위(사본 수·순서)로 적을 때 | 서류 준비 체크리스트(진행률) |
+
+- 비어 있으면 웹이 `guide.mistakes`·`guide.documents`·`elig_*`·원문 요약으로 대체하므로, 억지로 채우지 않는다.
+- 작년 값을 모르면 `year_changes` 를 넣지 않는다 (짐작한 값은 표를 거짓말로 만든다).
+- 후기 재확인 때는 건드리지 않는다 — `guide_patch` 로 `reviews`·`tips`·`reviews_checked` 만 보낸다.
+
 ## 기간 지정 대량 적재 — 단계마다 확인
 
 1. `collect(since=…, until=…, recruit=…, dry_run=True)` 로 미리보기 → 출처별 건수·샘플·예상 상세조회 수를 보여주고 진행 여부를 묻는다
@@ -98,6 +117,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 programs 반영: 신규 N · 갱신 M(무엇이 바뀌었는지 한 줄씩) · 마감 정리 K
 후기 재확인: N건 (후기 추가 a · 팁 추가 b · 변동 없음 c)
 가이드·비교 점검: N건 고침 (페이지 이름 + 달라진 것) / 남은 오래된 페이지 M건
+상세 위젯: 함정 N · 기준 변경 M · 자가진단 K · 서류 L건 채움 (022 미적용이면 '마이그레이션 필요')
 남은 작업: pending_detail N건, 2차 가공 대기 N건
 확인 필요: (refine_notes 가 있는 건 이름 + 메모)
 오류: (실패한 출처와 메시지 — 다음 실행 때 자동 재시도됨)
