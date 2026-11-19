@@ -286,6 +286,13 @@
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
   보관 파일은 최근 60쌍만 남긴다.
+- **알려진 제약 — `curated` 만 담긴 결과 파일** — "반영할 건이 있는지" 단계는 `items`+`guides` 만 세므로,
+  `curated` 만 올린 날은 반영 단계가 건너뛰어지고 그 갱신은 다음 파일에 덮여 사라진다. 고칠 곳은 한 줄이다:
+  `print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or [])))` 에
+  `+ len(data.get("curated") or [])` 를 더하면 된다. 워크플로 파일은 GitHub App 에 `workflows` 쓰기 권한이
+  없어 `feat/actions-pickle-pipeline` 에서 올릴 수 없었다(시도하면 remote rejected). 수정본은 이번 작업
+  핸드오프의 `workflow-files/apply-refined.yml` 에 있다 — 그전까지는 `curated` 를 `items`·`guides` 와 같은 파일에
+  함께 올리면 반영된다.
 
 ## 7. 피클 쪽 절차 (Stage 2)
 

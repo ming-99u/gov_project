@@ -94,6 +94,8 @@ if any(not it.get("content_hash") for it in d.get("items") or []):
 if any(not it.get("page_hash") for it in d.get("curated") or []):
     print("✗ page_hash 가 없는 curated 항목이 있습니다 — 대기열의 page_hash 를 그대로 달아야 본문 충돌을 피합니다", file=sys.stderr)
     raise SystemExit(1)
+if d.get("curated") and not (d.get("items") or d.get("guides")):
+    print("! curated 만 담겨 있습니다 — 기본 브랜치의 apply-refined.yml 은 items+guides 건수로 반영 여부를 정해 이 파일을 건너뛸 수 있습니다. items·guides 와 함께 올리거나 워크플로 한 줄을 고치세요 (docs/github-actions-pipeline.md 6장)", file=sys.stderr)
 print(f"· 올릴 건 {n}개")
 PY
     put_file "pipeline/queue/refined_ready.json" "$src" "chore(queue): 피클 2차 가공 결과 $(date -u +%Y-%m-%dT%H:%MZ)"
