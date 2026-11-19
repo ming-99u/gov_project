@@ -3,13 +3,15 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcParentalLeave, type ParentalLeaveRules } from "@/lib/calc-rules";
 
 // 상·하한과 지급률은 lib/calc-rules.ts 한 곳에서 관리한다 — 화면에 쓰는 값은 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 
-export default function ParentalLeaveCalculator({ rules }: { rules: ParentalLeaveRules }) {
+export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: ParentalLeaveRules; nextSteps: CalcNextStep[] }) {
   const { maxMonths, maxMonthsExtended } = rules;
   const [monthly, setMonthly]   = useState("");
   const [isBoth,  setIsBoth]    = useState(false);  // 6+6 부모육아휴직제
@@ -200,6 +202,7 @@ export default function ParentalLeaveCalculator({ rules }: { rules: ParentalLeav
               <p>• 만 8세 이하 또는 초등학교 2학년 이하 자녀</p>
               <p>• 휴직 기간 중 매달 전액 지급 (2025년부터 복직 후 25% 사후지급 폐지)</p>
             </div>
+            <CalcNextSteps items={nextSteps} calc="parental-leave" />
           </div>
         )}
 

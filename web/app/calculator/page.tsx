@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Metadata } from "next";
 import CalcIcon from "@/components/CalcIcon";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "계산기 모음",
@@ -86,8 +87,41 @@ const CALCULATORS = [
 ] as const;
 
 export default function CalculatorHubPage() {
+  // 모음 페이지 구조화 데이터 — 검색엔진에 계산기 목록을 ItemList 로 알린다 (각 계산기 페이지는 CalcGuide 가 WebApplication+FAQPage 를 낸다)
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${SITE_URL}/calculator#page`,
+        name: "생활 계산기 모음",
+        url: `${SITE_URL}/calculator`,
+        inLanguage: "ko-KR",
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: CALCULATORS.length,
+          itemListElement: CALCULATORS.map((c, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: c.title,
+            description: c.desc,
+            url: `${SITE_URL}${c.href}`,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "홈", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "생활 계산기", item: `${SITE_URL}/calculator` },
+        ],
+      },
+    ],
+  };
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="mx-auto max-w-5xl px-4 py-10">
 
         <div className="mb-8">

@@ -3,6 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
+import type { CalcNextStep } from "@/lib/detail-blocks";
+import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcJeonse, type JeonseRegion, type JeonseRules } from "@/lib/calc-rules";
 
@@ -16,7 +18,7 @@ const comma = (raw: string) => {
 };
 const toNum = (s: string) => Number((s || "0").replace(/,/g, ""));
 
-export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) {
+export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: JeonseRules; nextSteps: CalcNextStep[] }) {
   const [deposit, setDeposit] = useState("");
   const [income, setIncome] = useState("");
   const [region, setRegion] = useState<JeonseRegion>("capital");
@@ -243,6 +245,7 @@ export default function JeonseLoanCalculator({ rules }: { rules: JeonseRules }) 
                 전세·내집마련 준비 패키지 →
               </Link>
             </div>
+            <CalcNextSteps items={nextSteps} calc="jeonse-loan" />
           </div>
         )}
 

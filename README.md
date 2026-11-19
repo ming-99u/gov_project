@@ -211,7 +211,7 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `staging_requeue(source, recruit, limit, dry_run)` | filtered 로 걸러진 건을 가공 대기로 되돌림 (예: 상시 제도) |
 | `staging_inspect(source, source_id)` | 한 건의 raw·raw_detail 키와 값 — 상세 API 필드 확인 |
 | `publish(source, limit, dry_run)` | refined → programs upsert (신규 `published`, 기존은 내용 갱신 + 변경 이력 `program_changes`) |
-| `guide_next(limit, category)` / `guide_save(items)` | 공개된 사업의 상세 해설(`programs.guide`) 채우기 — 조회수 높은 순 |
+| `guide_next(limit, category, refresh)` / `guide_save(items)` | 공개된 사업의 상세 해설(`programs.guide`) 채우기 — 조회수 높은 순. `pitfalls`·`year_changes`·`self_check_items`·`checklist_docs` 도 같은 payload 로 검증해 guide·컬럼에 함께 저장 |
 | `curated_list(kind, status)` | 가이드·비교 페이지·계산기 법정 수치(`curated_pages`) 목록 — 본문 제외 |
 | `curated_get(kind, slug)` | 페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합칠 때 (`calc_rule` 은 slug=/calculator/<slug>) |
 | `curated_stale(days, kind, limit)` | 점검할 페이지 — 확인일 30일 경과 · 걸어 둔 사업이 사라짐/모두 마감 · 분야에 사업이 없음 (계산기 수치는 확인일만) |
@@ -304,12 +304,15 @@ npm run dev            # http://localhost:3001
 | 주소 | 내용 | 데이터 |
 |---|---|---|
 | `/calculator` (9종) | 복지 자격·실업급여·퇴직금·4대보험·청약가점·육아휴직 + **이번에 추가한 근로장려금·기초연금·전세대출** — 법정 기준으로 계산 | 기본값 `web/lib/calc-rules.ts` ← Supabase `curated_pages`(kind=`calc_rule`)가 덮어씀 |
+| `/post/[slug]` (지원사업 상세) | 본문 + **내 조건 3초 자가진단**(예/아니오 → 신청 가능성 높음·일부 확인 필요·대상 외) · **서류 준비 체크리스트**(진행률, 브라우저 localStorage) · **자주 막히는 함정 TOP 3** · **전년 대비 바뀐 기준** | `programs.pitfalls`·`year_changes`·`self_check_items`·`checklist_docs` ← 없으면 `guide.*`(mistakes·documents·checklist)·`elig_*`·원문 |
 | `/guide`, `/guide/[slug]` | 상황별 지원 가이드 5종 — 준비서류 → 신청 순서 체크리스트 → 계산기·비교로 연결 | Supabase `curated_pages`(kind=`guide`) → 없으면 `web/lib/guides.ts` |
 | `/compare`, `/compare/[slug]` | 제도 비교 3종 — 조건·금액·중복 수혜 표 + 상황별 선택 | Supabase `curated_pages`(kind=`compare`) → 없으면 `web/lib/compares.ts` |
 
 - 상단 탭(모바일 하단 메뉴)에 `상황별 가이드`·`제도 비교`를 넣고, 홈에도 "상황으로 찾아보세요" 카드를 두었습니다.
 - 가이드·비교 상세의 **"지금 신청할 수 있는 지원사업"** 은 `programs` 를 그때그때 읽어 제목·모집상태(D-day)·마감일·링크를 보여줍니다. 어떤 사업을 걸지는 `curated_pages.linked_program_slugs`(직접 지정) → `category_tags`(분야) 순으로 정합니다.
 - 본문은 ISR 5분(`revalidate = 300`) — DB 를 고치면 배포 없이 최대 5분 뒤 반영되고, DB 가 없으면 정적 데이터로 그대로 뜹니다(`web/lib/curated.ts`).
+- **계산 결과 → 지원사업·서류로 연결** — 모든 계산기(`/calculator/*` 9종)는 결과를 보여 준 바로 아래에 **"방금 조건으로 확인해 볼 만한 지원사업 · 준비서류"** 카드를 붙입니다(`web/lib/calc-next-steps.ts`, `components/CalcNextSteps.tsx`). 계산기마다 `lib/calc-guides.ts` 의 분야(`relatedCategories`)에서 `programs` 를 읽어 **지금 접수 중인**(마감이 지났거나 마감 문구가 지난 건 제외) 사업을 마감 임박 순으로 최대 3건 보여 주고, 카드마다 핵심 준비서류 3개를 함께 적습니다. 값은 서버 컴포넌트가 읽어 클라이언트 계산기에 prop 으로 넘기므로 계산기 번들에 DB 코드가 들어가지 않습니다.
+- **계산기 구조화 데이터** — 계산기 페이지마다 `CalcGuide` 가 `WebApplication` + `FAQPage`(화면에 보이는 FAQ 만) + `BreadcrumbList` JSON-LD 를 내고, `/calculator` 모음은 `CollectionPage` + `ItemList`(계산기 9종) 를 냅니다(`tests/calculators.test.cjs` 가 모든 계산기에 이 두 가지가 있는지 확인).
 - **계산기 법정 수치도 DB 로** — `/calculator/*` 7종(실업급여·육아휴직·4대보험·퇴직금·근로장려금·기초연금·전세대출)은 `curated_pages`(kind=`calc_rule`, slug=`unemployment`… )를 5분 캐시로 읽어 **기본값 위에 덮어쓴** 수치로 계산합니다(`web/lib/calc-config.ts`, 기본값 `web/lib/calc-rules.ts`). 페이지는 서버 컴포넌트(`page.tsx`, `revalidate = 300`)가 수치를 읽어 클라이언트 계산기에 prop 으로 넘깁니다 — 최저임금·보험료율·지원금 상한이 바뀌어도 배포 없이 고칠 수 있고, DB 가 비면 기본값으로 그대로 계산합니다.
 
 **캐시** — 공개 데이터(목록·상세·통계)는 `publicDb()`로 5분 캐시, 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다. 새로 저장한 지원사업은 사이트에 최대 5분 늦게 보입니다.
@@ -356,7 +359,7 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/
 
 ```
 pipeline/sql/schema.sql       현재 스키마 전체
-pipeline/sql/migrations/      001 … 021, 번호순으로 적용
+pipeline/sql/migrations/      001 … 022, 번호순으로 적용
 pipeline/sql/seed/            시드 데이터 — curated_pages.json (가이드·비교 본문 + 계산기 법정 수치)
 ```
 
@@ -367,6 +370,8 @@ pipeline/sql/seed/            시드 데이터 — curated_pages.json (가이드
 3. Claude Desktop 에서 `curated_seed(dry_run=True)` → 건수 확인 → `curated_seed(dry_run=False)`
 4. 적용 전·DB 미연결이어도 사이트는 정적 데이터·기본 수치로 정상 동작합니다.
 5. 수치 갱신은 `curated_save([{kind: "calc_rule", slug: "unemployment", payload: {바뀐 칸}, verified_at: "오늘"}])` — 웹이 기본값 위에 덮어쓰고 5분 뒤 반영됩니다.
+
+**022_detail_blocks.sql** — 상세 페이지 인터랙티브 칸 네 개를 `programs` 에 추가합니다 (`pitfalls`·`year_changes`·`self_check_items`·`checklist_docs`, 모두 JSONB 배열 + 배열만 허용하는 CHECK). Supabase SQL Editor 에서 **이 파일 하나만 실행**하면 되고(두 번 실행해도 안전), 적용 전에도 웹·MCP 는 그대로 동작합니다 — 웹은 컬럼 → `guide`(jsonb) → 원문 순으로 읽고(`web/lib/detail-blocks.ts`), MCP 는 컬럼이 없다는 오류를 만나면 컬럼만 빼고 저장한 뒤 결과에 `detail_columns_skipped: true` 를 남깁니다. 값은 `guide` 안에도 남으므로, 마이그레이션을 나중에 적용해도 화면은 이미 그대로이고 새 글부터 컬럼에도 채워집니다.
 
 Supabase 대시보드의 SQL Editor 에 붙여 실행합니다. 새 마이그레이션은 다음 번호로 파일을 추가합니다.
 
