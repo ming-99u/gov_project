@@ -52,7 +52,7 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
           <h1 className="text-[var(--text-muted)] text-sm mt-3 font-normal">로그인하여 맞춤 알림을 받으세요</h1>
         </div>
 
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-xs">
 
           <SocialButtons enabled={enabled} callbackUrl={callbackUrl} />
           {enabled.length > 0 && (
@@ -95,7 +95,7 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full py-3 bg-[var(--text)] hover:bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
+              className="w-full py-3 bg-[var(--text)] hover:bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs mt-1">
               {loading ? "로그인 중..." : "로그인"}
             </button>
           </form>

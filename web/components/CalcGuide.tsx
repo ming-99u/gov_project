@@ -38,7 +38,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         inLanguage: "ko-KR",
         offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
         publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-        dateModified: RULES_CHECKED_AT,
+        dateModified: g.checkedAt ?? RULES_CHECKED_AT,
       },
       {
         "@type": "FAQPage",
@@ -55,7 +55,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm";
+  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
   const h2 = "mb-3 text-base font-bold text-[var(--text)]";
 
   return (
@@ -148,7 +148,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[13px] text-[var(--text-subtle)]">출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요.</p>
+            <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{g.table.note ?? "출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요."}</p>
           </section>
         )}
 
@@ -197,7 +197,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               {g.official.label}
             </a>
           </p>
-          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
+          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {g.checkedAt ?? RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
         </section>
       </article>
     </div>

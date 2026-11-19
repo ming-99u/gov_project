@@ -39,7 +39,7 @@ export default function BookmarkList() {
     .sort((a, b) => rank(a.days) - rank(b.days));
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
       <div className="mb-1.5 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-[var(--text)]">찜한 지원</h2>
         {items && <span className="text-xs text-[var(--text-subtle)]">{items.length}건</span>}

@@ -44,6 +44,30 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+# ── 상세 블록 컬럼 (migration 022) ─────────────────────────
+# 아직 022 를 적용하지 않은 DB 에서는 이 컬럼들이 없다. 그때는 **컬럼만 빼고** 저장하고 값은 guide(jsonb)
+# 안에 그대로 남긴다 — 웹은 컬럼 → guide 순으로 읽으므로(migration 022 주석) 화면은 그대로 뜬다.
+DETAIL_COLUMNS = ("pitfalls", "year_changes", "self_check_items", "checklist_docs")
+_detail_columns_missing = False
+
+
+def detail_columns_missing() -> bool:
+    """이번 프로세스에서 상세 블록 컬럼이 없다고 판명됐는지 — 결과(dict)에 남겨 사람이 마이그레이션을 알게 한다."""
+    return _detail_columns_missing
+
+
+def _is_unknown_column(exc: StoreError) -> bool:
+    """PostgREST 가 '없는 컬럼' 으로 거절했는지 (PGRST204 / column ... does not exist)."""
+    text = str(exc).lower()
+    if "pgrst204" in text or "does not exist" in text or "could not find the" in text:
+        return any(col in text for col in DETAIL_COLUMNS)
+    return False
+
+
+def _without_detail_columns(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if k not in DETAIL_COLUMNS}
+
+
 # ── staging ─────────────────────────────────────
 def staging_existing(source: str, ids: list[str]) -> dict[str, dict]:
     """수집 대상의 저장 상태. normalized 는 공개 중(published)인 행에만 붙여 온다 — 변경 이력 비교용이고, 전부 가져오면 응답이 너무 크다."""
@@ -341,6 +365,7 @@ def staging_candidates(
 
 
 def programs_insert(rows: list[dict]) -> None:
+    global _detail_columns_missing
     # PostgREST 는 한 요청의 모든 행이 같은 키여야 한다("All object keys must match").
     # guide·elig_* 는 있을 때만 넣으므로(_program_row) 키 모양이 같은 행끼리 묶어 보낸다.
     groups: dict[frozenset, list[dict]] = {}
@@ -348,13 +373,43 @@ def programs_insert(rows: list[dict]) -> None:
         groups.setdefault(frozenset(r), []).append(r)
     for g in groups.values():
         for i in range(0, len(g), 200):
-            _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=g[i : i + 200]))
+            chunk = g[i : i + 200]
+            try:
+                _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=chunk))
+            except StoreError as exc:
+                if not _is_unknown_column(exc):
+                    raise
+                # 022 이전 DB — 상세 블록 컬럼 없이 저장한다 (guide 안에는 남아 있다)
+                _detail_columns_missing = True
+                _check(
+                    _c().post(
+                        "/programs",
+                        headers={"Prefer": "return=minimal"},
+                        json=[_without_detail_columns(r) for r in chunk],
+                    )
+                )
 
 
 def programs_update(program_id: str, fields: dict) -> None:
-    _check(
-        _c().patch("/programs", params={"id": f"eq.{program_id}"}, headers={"Prefer": "return=minimal"}, json=fields)
-    )
+    global _detail_columns_missing
+    try:
+        _check(
+            _c().patch(
+                "/programs", params={"id": f"eq.{program_id}"}, headers={"Prefer": "return=minimal"}, json=fields
+            )
+        )
+    except StoreError as exc:
+        if not _is_unknown_column(exc):
+            raise
+        _detail_columns_missing = True
+        _check(
+            _c().patch(
+                "/programs",
+                params={"id": f"eq.{program_id}"},
+                headers={"Prefer": "return=minimal"},
+                json=_without_detail_columns(fields),
+            )
+        )
 
 
 def programs_expired(today_iso: str, sources: list[str]) -> list[dict]:
@@ -440,3 +495,95 @@ def rules_history(limit: int = 10) -> list[dict]:
         )
     )
     return r.json()
+
+
+# ── curated_pages (상황별 가이드 · 제도 비교) ───────────────────
+# 본문(payload)은 무거워서 목록 조회에서 뺀다 — curated_list·curated_stale 은 필요한 칸만 읽는다.
+CURATED_COLUMNS = "kind,slug,title,short,description,keywords,linked_program_slugs,category_tags,source_urls,verified_at,status,updated_at"
+
+
+def curated_rows(kind: str | None = None, statuses: list[str] | None = None, limit: int = 500) -> list[dict]:
+    """큐레이션 페이지 목록 (payload 제외). kind/statuses 로 좁힌다."""
+    params: dict[str, str] = {"select": CURATED_COLUMNS, "order": "kind.asc,slug.asc", "limit": str(limit)}
+    if kind:
+        params["kind"] = f"eq.{kind}"
+    if statuses:
+        params["status"] = _in(statuses)
+    return _check(_c().get("/curated_pages", params=params)).json()
+
+
+def curated_get(kind: str, slug: str) -> dict | None:
+    """한 페이지 전체 (payload 포함) — 저장 전 현재 본문을 보거나 갱신분을 합칠 때."""
+    r = _check(
+        _c().get(
+            "/curated_pages",
+            params={"select": f"{CURATED_COLUMNS},payload", "kind": f"eq.{kind}", "slug": f"eq.{slug}", "limit": "1"},
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
+
+
+def curated_insert(rows: list[dict]) -> int:
+    if not rows:
+        return 0
+    # PostgREST 는 한 요청의 모든 행이 같은 키여야 한다 → 키 모양이 같은 행끼리 묶는다 (programs_insert 와 같은 이유)
+    groups: dict[frozenset, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(frozenset(r), []).append(r)
+    for g in groups.values():
+        for i in range(0, len(g), 100):
+            _check(
+                _c().post(
+                    "/curated_pages",
+                    params={"on_conflict": "kind,slug"},
+                    headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+                    json=g[i : i + 100],
+                )
+            )
+    return len(rows)
+
+
+def curated_update(kind: str, slug: str, fields: dict) -> None:
+    _check(
+        _c().patch(
+            "/curated_pages",
+            params={"kind": f"eq.{kind}", "slug": f"eq.{slug}"},
+            headers={"Prefer": "return=minimal"},
+            json=fields,
+        )
+    )
+
+
+def programs_by_slugs(slugs: list[str]) -> dict[str, dict]:
+    """연결 사업이 아직 있는지·모집 중인지 — slug → {name,status,application_end,deadline}."""
+    out: dict[str, dict] = {}
+    clean = [s for s in {str(x).strip() for x in slugs} if s]
+    for i in range(0, len(clean), 150):
+        r = _check(
+            _c().get(
+                "/programs",
+                params={
+                    "select": "slug,name,status,application_end,deadline",
+                    "slug": _in(clean[i : i + 150]),
+                },
+            )
+        )
+        out.update({row["slug"]: row for row in r.json() if row.get("slug")})
+    return out
+
+
+def programs_count_by_category(categories: list[str]) -> dict[str, int]:
+    """분야별 공개 사업 수 — 연결 사업이 분야로 충분한지 볼 때 (head 요청이라 본문은 안 받는다)."""
+    out: dict[str, int] = {}
+    for cat in categories:
+        r = _check(
+            _c().get(
+                "/programs",
+                params={"select": "id", "category": f"eq.{cat}", "status": "in.(published,draft)", "limit": "1"},
+                headers={"Prefer": "count=exact"},
+            )
+        )
+        total = str(r.headers.get("content-range", "")).rsplit("/", 1)[-1]
+        out[cat] = int(total) if total.isdigit() else 0
+    return out

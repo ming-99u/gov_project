@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Metadata } from "next";
 import CalcIcon from "@/components/CalcIcon";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "계산기 모음",
   description:
-    "퇴직금, 실업급여, 청약 가점, 건강보험료, 육아휴직 급여, 복지 자격 진단까지 — 생활에 필요한 계산기를 한곳에서 이용하세요.",
-  keywords: ["퇴직금 계산기", "실업급여 계산기", "청약 가점", "건강보험료", "육아휴직 급여", "중위소득 계산기"],
+    "퇴직금, 실업급여, 근로장려금, 기초연금, 전세대출 이자, 청약 가점, 건강보험료, 육아휴직 급여, 복지 자격 진단까지 — 생활에 필요한 계산기를 한곳에서 이용하세요.",
+  keywords: ["퇴직금 계산기", "실업급여 계산기", "근로장려금 계산기", "기초연금 계산기", "전세대출 이자", "청약 가점", "건강보험료", "육아휴직 급여", "중위소득 계산기"],
 };
 
 /** 색은 카드 상단 얇은 선과 아이콘에만 쓴다 — 본문은 중립을 유지. */
@@ -59,11 +60,68 @@ const CALCULATORS = [
     color: "#7A6656",
     tag: null,
   },
+  {
+    slug: "earned-income",
+    href: "/calculator/earned-income",
+    title: "근로장려금 계산기",
+    desc: "가구유형·총급여액·재산으로 예상 근로장려금을 계산합니다",
+    color: "#2F7A63",
+    tag: "신규",
+  },
+  {
+    slug: "basic-pension",
+    href: "/calculator/basic-pension",
+    title: "기초연금 모의계산기",
+    desc: "소득·재산으로 2026년 예상 월 기초연금을 계산합니다",
+    color: "#94572F",
+    tag: "신규",
+  },
+  {
+    slug: "jeonse-loan",
+    href: "/calculator/jeonse-loan",
+    title: "전세대출 한도·이자 비교",
+    desc: "보증금·소득으로 버팀목·신생아 특례 한도와 월 이자를 비교합니다",
+    color: "#45608F",
+    tag: "신규",
+  },
 ] as const;
 
 export default function CalculatorHubPage() {
+  // 모음 페이지 구조화 데이터 — 검색엔진에 계산기 목록을 ItemList 로 알린다 (각 계산기 페이지는 CalcGuide 가 WebApplication+FAQPage 를 낸다)
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${SITE_URL}/calculator#page`,
+        name: "생활 계산기 모음",
+        url: `${SITE_URL}/calculator`,
+        inLanguage: "ko-KR",
+        isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: CALCULATORS.length,
+          itemListElement: CALCULATORS.map((c, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: c.title,
+            description: c.desc,
+            url: `${SITE_URL}${c.href}`,
+          })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "홈", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "생활 계산기", item: `${SITE_URL}/calculator` },
+        ],
+      },
+    ],
+  };
   return (
     <div className="min-h-screen bg-[var(--bg)]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="mx-auto max-w-5xl px-4 py-10">
 
         <div className="mb-8">

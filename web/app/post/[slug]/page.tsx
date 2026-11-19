@@ -25,6 +25,11 @@ import ShareButtons from "@/components/ShareButtons";
 import StickyApplyBar from "@/components/StickyApplyBar";
 import { deadlineDisplay } from "@/lib/deadline";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
+import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
+import SelfCheck from "@/components/SelfCheck";
+import DocChecklist from "@/components/DocChecklist";
+import PitfallsBlock from "@/components/PitfallsBlock";
+import YearChangesBlock from "@/components/YearChangesBlock";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
 
@@ -116,6 +121,8 @@ interface PostData {
   해설?: ProgramGuide | null;
   /** 출처의 지원 유형 — 제목 꼬리말(금액/내용) 판단 */
   지원유형?: string;
+  /** 자가진단·서류·함정·기준 변경의 재료 (programs row — 없으면 guide 로만 대체) */
+  상세?: DetailSource;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -181,6 +188,8 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         문의: program.contact ?? undefined,
         해설: parseGuide(program.guide),
         지원유형: program.benefit_type ?? undefined,
+        // migration 022 컬럼 + elig_* — 상세 페이지 위젯의 1순위 재료 (없으면 guide·target 으로 대체)
+        상세: program,
       },
       source: "program",
     };
@@ -190,8 +199,9 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const result = await getPost(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) return { title: "페이지를 찾을 수 없어요" };
   const { data, source } = result;
   const description = postDescription(data);
@@ -297,8 +307,19 @@ const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
   기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
 };
 
-export default async function PostPage({ params }: { params: { slug: string } }) {
-  const result = await getPost(params.slug);
+/** 분야별 상황 가이드 — 외부 신청처로 나가기 전에 준비서류·순서로 이어 준다 */
+const RELATED_GUIDE: Record<string, { href: string; label: string; note: string }> = {
+  육아: { href: "/guide/childcare", label: "육아·돌봄 가구 패키지", note: "부모급여·보육료·육아휴직 순서" },
+  출산: { href: "/guide/newlywed-pregnancy", label: "신혼·임신 준비 패키지", note: "출생신고 때 한 번에 신청하는 것" },
+  청년: { href: "/guide/single-youth", label: "1인가구·청년 지원 패키지", note: "월세·자산형성·취업 지원" },
+  주거: { href: "/guide/jeonse-home", label: "전세·내집마련 준비 패키지", note: "계약 전 확인부터 대출까지" },
+  창업: { href: "/guide/after-quitting", label: "퇴사·구직 직후 패키지", note: "소득 공백에 쓸 수 있는 지원" },
+  기타복지: { href: "/guide", label: "상황별 지원 가이드", note: "내 상황에 맞는 신청 순서 찾기" },
+};
+
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) notFound();
 
   const { data: post, source } = result;
@@ -320,6 +341,9 @@ export default async function PostPage({ params }: { params: { slug: string } })
   const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
   const catPage = categoryPageByCategory(post.카테고리);
   const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
+  const guideCard = RELATED_GUIDE[post.카테고리] ?? RELATED_GUIDE.기타복지;
+  // 자가진단·서류 체크리스트·함정·전년 대비 기준 — DB 컬럼 → guide → 원문 순으로 채운다 (lib/detail-blocks.ts)
+  const detail: DetailBlocks = resolveDetailBlocks(post.상세 ?? {}, post.해설);
   // 원문 속 '기준 중위소득 N%' 를 원화로, 본문에 나온 어려운 말은 공용 사전으로 풀이
   const medianPercents = extractMedianPercents(post.지원대상, post.요약, post.본문_HTML);
   const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
@@ -353,8 +377,10 @@ export default async function PostPage({ params }: { params: { slug: string } })
     post.가공본문 && /이런 분이/.test(bodyA) && { id: "who", label: "대상" },
     post.가공본문 && /이만큼/.test(bodyA) && { id: "amount", label: "금액" },
     bodyB && { id: "apply", label: "신청 방법" },
-    g?.checklist && g.checklist.length >= 2 && { id: "check", label: "자격 체크" },
-    g?.documents && { id: "docs", label: "서류" },
+    detail.selfChecks.length >= 2 && { id: "selfcheck", label: "내 조건" },
+    detail.docs.length > 0 && { id: "doccheck", label: "서류" },
+    detail.pitfalls.length > 0 && { id: "pitfalls", label: "함정" },
+    detail.yearChanges.length > 0 && { id: "year-changes", label: "바뀐 기준" },
     g?.tips && { id: "tips", label: "신청 팁" },
     g?.faq && { id: "faq", label: "자주 묻는 질문" },
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
@@ -392,7 +418,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 ── */}
           <article className="flex-1 min-w-0 space-y-4">
-            <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-sm">
+            <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-xs">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {dday && (
                   <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${dl.closed ? "bg-stone-100 text-stone-500" : dl.days !== null && dl.days <= 7 ? "bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger-border)]" : "bg-[var(--bg)] text-[var(--text)] border border-[var(--border)]"}`}>
@@ -461,6 +487,11 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
 
+            {/* 내 조건 3초 자가진단 — 공고의 핵심 조건을 예/아니오로 답하면 바로 판정 (저장 안 함) */}
+            {detail.selfChecks.length >= 2 && (
+              <SelfCheck items={detail.selfChecks} mode={detail.selfCheckMode} slug={post.슬러그} />
+            )}
+
             {/* 바로가기 — 휴대폰에서 9,000px 넘는 글이라 후기·FAQ 까지 한 번에 내려갈 길을 준다 */}
             {toc.length >= 3 && (
               <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
@@ -494,7 +525,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
             )}
 
             {post.가공본문 && post.본문_HTML ? (
-              <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-sm prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
+              <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-xs prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
                 {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
                 <div className="not-prose -mx-6 sm:-mx-8">
@@ -505,13 +536,13 @@ export default async function PostPage({ params }: { params: { slug: string } })
             ) : post.본문_HTML ? (
               <>
                 <div
-                  className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-sm"
+                  className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-xs"
                   dangerouslySetInnerHTML={{ __html: legacyHtml ?? "" }}
                 />
                 <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
               </>
             ) : (
-              <div className="bg-white rounded-2xl p-6 space-y-5 border border-[var(--border)] shadow-sm">
+              <div className="bg-white rounded-2xl p-6 space-y-5 border border-[var(--border)] shadow-xs">
                 {post.지원대상 && (
                   <section>
                     <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
@@ -552,7 +583,18 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             <MedianIncomeBox percents={medianPercents} color={color} />
 
-            {post.해설 && <ProgramGuideSections guide={post.해설} color={color} name={post.제목} />}
+            {/* 해설(guide)이 아직 없는 글 — 서류·함정·기준 변경은 원문에서 뽑은 값만으로도 보여 준다 */}
+            {!post.해설 && (detail.pitfalls.length > 0 || detail.docs.length > 0 || detail.yearChanges.length > 0) && (
+              <div className="space-y-4">
+                <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />
+                <YearChangesBlock changes={detail.yearChanges} color={color} />
+                {detail.docs.length > 0 && <DocChecklist docs={detail.docs} slug={post.슬러그} />}
+              </div>
+            )}
+
+            {post.해설 && (
+              <ProgramGuideSections guide={post.해설} color={color} name={post.제목} detail={detail} slug={post.슬러그} />
+            )}
 
             {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
                 두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}
@@ -563,11 +605,51 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
             <ProgramChanges changes={changes} />
 
-            {/* 신청 전에 같이 보면 좋은 계산기·제도 — 공식 신청 링크보다 먼저 */}
-            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm">
-              <h2 className="mb-3 text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
-              <div className="flex flex-wrap gap-2">
-                {tools.map((t) => (
+            {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
+                외부로 나가기 전에 계산기·상황 가이드·내 조건(/me)을 거치게 한다. 이 자리에는 광고를 두지 않는다(버튼 인접 금지). */}
+            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
+              <h2 className="text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
+              <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">공식 사이트로 넘어가기 전에, 금액과 내 조건을 먼저 확인해 보세요.</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {tools.slice(0, 2).map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    className="group rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    <span className="block text-[13px] font-semibold text-[var(--text-subtle)]">예상 금액 계산</span>
+                    <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                      {t.label}
+                      <span aria-hidden="true" className="text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5">→</span>
+                    </span>
+                  </Link>
+                ))}
+                <Link
+                  href={guideCard.href}
+                  className="group rounded-xl border p-4 transition-colors hover:border-[var(--border-strong)]"
+                  style={{ borderColor: `${color}40`, backgroundColor: `${color}0d` }}
+                >
+                  <span className="block text-[13px] font-semibold" style={{ color }}>신청 순서</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                    {guideCard.label}
+                    <span aria-hidden="true" style={{ color }} className="transition-transform group-hover:translate-x-0.5">→</span>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--text-subtle)]">{guideCard.note}</span>
+                </Link>
+                <Link
+                  href="/me"
+                  className="group rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--border-strong)]"
+                >
+                  <span className="block text-[13px] font-semibold text-[var(--text-subtle)]">내 조건</span>
+                  <span className="mt-0.5 flex items-center justify-between gap-2 text-[14.5px] font-semibold text-[var(--text)]">
+                    맞춤 지원 확인
+                    <span aria-hidden="true" className="text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5">→</span>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--text-subtle)]">지역·가구·소득 저장하고 한 번에 보기</span>
+                </Link>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {tools.slice(2).map((t) => (
                   <Link
                     key={t.href}
                     href={t.href}
@@ -589,14 +671,14 @@ export default async function PostPage({ params }: { params: { slug: string } })
             </section>
 
             {primaryHref && (
-              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
+              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
                 {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
                 <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
                   href={primaryHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity shadow-sm"
+                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity shadow-xs"
                   style={{ backgroundColor: color }}
                 >
                   {cta.label}
@@ -666,7 +748,7 @@ export default async function PostPage({ params }: { params: { slug: string } })
 
           {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}
           <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block max-h-[calc(100vh-92px)] overflow-y-auto">
-            <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-sm" style={{ borderTop: `3px solid ${color}` }}>
+            <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
               <p className="text-xs text-[var(--text-subtle)] mb-1">신청 기간</p>
               <p className={`text-sm font-semibold mb-4 ${dday ? (dl.closed ? "text-stone-500" : "text-[var(--danger)]") : "text-[var(--accent-dark)]"}`}>
                 {deadline}

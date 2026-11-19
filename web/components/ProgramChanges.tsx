@@ -19,7 +19,7 @@ const clip = (s: string | null) => {
 export default function ProgramChanges({ changes }: { changes: ProgramChange[] }) {
   if (!changes.length) return null;
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm" aria-labelledby="changes">
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs" aria-labelledby="changes">
       <h2 id="changes" className="mb-3 text-base font-semibold text-[var(--text)]">공고에서 바뀐 내용</h2>
       <ul className="space-y-2.5">
         {changes.map((c, i) => (

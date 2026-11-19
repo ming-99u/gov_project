@@ -1,0 +1,69 @@
+/**
+ * 계산기 결과 → \"방금 조건으로 확인해 볼 만한 지원사업 · 준비서류\".
+ *
+ * 계산기마다 lib/calc-guides.ts 의 relatedCategories(분야)를 쓰고, programs 에서 **지금 접수 중인** 사업만
+ * 마감 임박 순으로 최대 3건 골라 카드로 만든다. 준비서류는 그 사업의 checklist_docs → guide.documents →
+ * 원문(대상·요약)에 적힌 서류 이름 순으로 채운다 (lib/detail-blocks.ts).
+ *
+ * 서버 컴포넌트(계산기 page.tsx)에서만 쓴다. 계산기 클라이언트 컴포넌트에는 결과 값만 prop 으로 넘긴다.
+ */
+import { calcGuide } from "./calc-guides";
+import { listOpenProgramsByCategories } from "./db";
+import { deadlineDisplay } from "./deadline";
+import { resolveDetailBlocks, type CalcNextStep } from "./detail-blocks";
+import { parseGuide } from "./program-guide";
+import { plainText } from "./site";
+
+/** 지원 내용은 카드 한 줄에 맞게 자른다 — 금액 문장이 길면 첫 문장만 */
+function amountLine(raw: string | null | undefined): string {
+  const text = plainText(raw ?? "");
+  if (!text) return "";
+  const cut = text.search(/(?:다|[.!?])\s/);
+  const first = cut > 0 ? text.slice(0, cut + 1) : text;
+  const line = first.length > 60 ? `${first.slice(0, 59).trim()}…` : first;
+  return line;
+}
+
+/**
+ * 해설에 분야(relatedCategories)가 비어 있는 계산기의 기본 분야.
+ * 실업급여·4대보험·퇴직금은 지원사업 분야(육아·출산·청년·주거·창업·기타복지)에 딱 맞는 칸이 없다 —
+ * 청년·육아를 억지로 붙이지 않고, 생활·생계 지원(기타복지) 중 지금 접수 중인 것만 보여 준다.
+ */
+const FALLBACK_CATEGORIES: Record<string, string[]> = {
+  unemployment: ["기타복지"],
+  "health-insurance": ["기타복지"],
+  severance: ["기타복지"],
+};
+
+export async function loadCalcNextSteps(slug: string, limit = 3): Promise<CalcNextStep[]> {
+  let categories: string[] = [];
+  try {
+    categories = calcGuide(slug).relatedCategories;
+  } catch {
+    return []; // 해설이 없는 계산기 — 연결할 분야를 모르면 섹션을 내지 않는다
+  }
+  if (!categories.length) categories = FALLBACK_CATEGORIES[slug] ?? [];
+  if (!categories.length) return [];
+  const rows = await listOpenProgramsByCategories(categories, limit).catch(() => []);
+  return rows.map((row) => {
+    const dl = deadlineDisplay(row.deadline, row.application_end ?? null);
+    const blocks = resolveDetailBlocks(
+      {
+        ...row,
+        target: row.target,
+        summary: row.summary,
+      },
+      parseGuide(row.guide)
+    );
+    return {
+      slug: row.slug ?? "",
+      name: row.name,
+      category: row.category ?? "",
+      amount: amountLine(row.amount),
+      deadlineText: dl.text,
+      dday: dl.dday,
+      closed: dl.closed,
+      docs: blocks.docs.slice(0, 3),
+    } satisfies CalcNextStep;
+  });
+}

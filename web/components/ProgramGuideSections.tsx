@@ -4,8 +4,12 @@
  */
 import Link from "next/link";
 import type { ProgramGuide } from "@/lib/program-guide";
+import type { DetailBlocks } from "@/lib/detail-blocks";
+import DocChecklist from "./DocChecklist";
+import PitfallsBlock from "./PitfallsBlock";
+import YearChangesBlock from "./YearChangesBlock";
 
-const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm";
+const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs";
 
 function Heading({ children, color, id }: { children: React.ReactNode; color: string; id?: string }) {
   return (
@@ -39,12 +43,34 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
   );
 }
 
-/** 본문 아래 — 자격 체크리스트 · 필요 서류 · 자주 하는 실수 · 유사 제도 비교 · 자주 묻는 질문 */
-export default function ProgramGuideSections({ guide, color, name }: { guide: ProgramGuide; color: string; name: string }) {
+/**
+ * 본문 아래 — 자격 체크리스트 · 필요 서류 · 자주 하는 실수 · 유사 제도 비교 · 자주 묻는 질문
+ *
+ * detail(상세 블록)이 오면 같은 내용을 **인터랙티브 위젯**으로 바꿔 그린다 (상세 페이지):
+ * checklist 는 자가진단(위쪽 SelfCheck), documents 는 서류 체크리스트, mistakes 는 함정 블록이 맡는다.
+ * 그래서 detail 이 있을 때는 정적 목록을 그리지 않는다 — 같은 말이 두 번 보이지 않게.
+ */
+export default function ProgramGuideSections({
+  guide,
+  color,
+  name,
+  detail,
+  slug,
+}: {
+  guide: ProgramGuide;
+  color: string;
+  name: string;
+  detail?: DetailBlocks;
+  slug?: string;
+}) {
+  // 자가진단은 상세 페이지 위쪽(SelfCheck)에 크게 한 번 — 여기서는 2개 미만이면 그쪽도 안 그리므로 정적 목록을 남긴다
+  const interactiveCheck = !!detail && detail.selfChecks.length >= 2;
+  const interactiveDocs = !!detail && detail.docs.length > 0 && !!slug;
+  const interactivePitfalls = !!detail && detail.pitfalls.length > 0;
   return (
     <>
       {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
-      {guide.checklist && guide.checklist.length >= 2 && (
+      {guide.checklist && guide.checklist.length >= 2 && !interactiveCheck && (
         <section className={card}>
           <Heading color={color} id="check">나도 받을 수 있을까? 체크해 보세요</Heading>
           {guide.checklistMode === "any" && (
@@ -88,7 +114,9 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
         </section>
       )}
 
-      {guide.documents && (
+      {interactiveDocs && detail && slug && <DocChecklist docs={detail.docs} slug={slug} />}
+
+      {guide.documents && !interactiveDocs && (
         <section className={card}>
           <Heading color={color} id="docs">준비할 서류</Heading>
           <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--text-muted)]">
@@ -122,7 +150,10 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
         </section>
       )}
 
-      {guide.mistakes && (
+      {/* 함정·탈락 사유 — programs.pitfalls 가 있으면 그걸, 없으면 guide.mistakes 를 같은 모양으로 */}
+      {interactivePitfalls && detail ? (
+        <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />
+      ) : guide.mistakes && (
         <section className={card}>
           <Heading color={color}>이런 점을 많이 놓쳐요</Heading>
           <ul className="space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
@@ -132,6 +163,8 @@ export default function ProgramGuideSections({ guide, color, name }: { guide: Pr
           </ul>
         </section>
       )}
+
+      {detail && detail.yearChanges.length > 0 && <YearChangesBlock changes={detail.yearChanges} color={color} />}
 
       {guide.compare && (
         <section className={card}>

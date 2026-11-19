@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS programs (
   source_updated_at DATE,
   slug           TEXT,
   embedding      vector(384),             -- paraphrase-multilingual-MiniLM-L12-v2
+  -- 상세 페이지 인터랙티브 칸 (migrations/022_detail_blocks.sql). 웹은 없으면 guide·원문으로 대체한다
+  pitfalls         JSONB,                -- 함정·탈락 사유 TOP 3 [{title, detail}]
+  year_changes     JSONB,                -- 전년 대비 바뀐 기준 [{item, before, after, note?}]
+  self_check_items JSONB,                -- 자가진단 문항 (예/아니오)
+  checklist_docs   JSONB,                -- 서류 준비 체크리스트
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -150,3 +155,30 @@ CREATE INDEX IF NOT EXISTS idx_alert_active       ON alert_settings(active);
 -- CREATE INDEX idx_programs_embedding
 --   ON programs USING ivfflat (embedding vector_cosine_ops)
 --   WITH (lists = 100);
+
+-- ============================================================
+-- 5) 큐레이션 페이지 (migrations/020_curated_pages.sql)
+--    /guide · /compare 본문과 계산기 법정 수치(kind='calc_rule')를 DB 에서 읽고 갱신한다.
+--    웹은 비어 있으면 정적 데이터(기본값)로 돌아간다.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS curated_pages (
+  id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind                  TEXT NOT NULL CHECK (kind IN ('guide', 'compare', 'calc_rule')),
+  slug                  TEXT NOT NULL,
+  title                 TEXT NOT NULL,
+  short                 TEXT,
+  description           TEXT,
+  keywords              TEXT[] NOT NULL DEFAULT '{}',
+  payload               JSONB NOT NULL DEFAULT '{}'::jsonb,
+  linked_program_slugs  TEXT[] NOT NULL DEFAULT '{}',
+  category_tags         TEXT[] NOT NULL DEFAULT '{}',
+  source_urls           TEXT[] NOT NULL DEFAULT '{}',
+  verified_at           DATE,
+  status                TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published', 'draft', 'archived')),
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT curated_pages_kind_slug_key UNIQUE (kind, slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_curated_pages_kind_status ON curated_pages (kind, status);
+CREATE INDEX IF NOT EXISTS idx_curated_pages_verified ON curated_pages (verified_at ASC NULLS FIRST);

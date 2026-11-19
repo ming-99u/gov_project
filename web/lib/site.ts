@@ -102,4 +102,14 @@ export const TRUST_PAGES = [
 export const POLICY_EFFECTIVE_DATE = "2026-11-05";
 
 /** 생활 계산기 주소 — 사이트맵·내부 링크가 같은 목록을 쓴다 */
-export const CALCULATOR_SLUGS = ["severance", "unemployment", "apartment", "health-insurance", "parental-leave", "welfare"] as const;
+export const CALCULATOR_SLUGS = [
+  "severance",
+  "unemployment",
+  "apartment",
+  "health-insurance",
+  "parental-leave",
+  "welfare",
+  "earned-income",
+  "basic-pension",
+  "jeonse-loan",
+] as const;

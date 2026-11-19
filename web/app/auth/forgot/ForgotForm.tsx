@@ -49,7 +49,7 @@ export default function ForgotForm() {
           <p className="text-[var(--text-muted)] text-sm mt-3">비밀번호를 새로 정할 링크를 보내 드려요</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-sm">
+        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-xs">
           {sent ? (
             // 가입 여부를 알려주지 않기 위해, 가입된 메일이든 아니든 같은 문구를 보여 준다
             <div className="space-y-4" role="status">
@@ -61,7 +61,7 @@ export default function ForgotForm() {
                 링크는 30분 동안만 열려요. 메일이 안 보이면 스팸함도 확인해 주세요.
                 가입된 이메일일 때만 메일이 갑니다.
               </p>
-              <Link href="/auth/login" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm">
+              <Link href="/auth/login" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold transition-colors shadow-xs">
                 로그인으로 돌아가기
               </Link>
             </div>
@@ -80,7 +80,7 @@ export default function ForgotForm() {
               )}
 
               <button type="submit" disabled={loading}
-                className="w-full py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-sm mt-1">
+                className="w-full py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs mt-1">
                 {loading ? "보내는 중..." : "재설정 링크 받기"}
               </button>
             </form>
