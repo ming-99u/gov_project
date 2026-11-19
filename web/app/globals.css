@@ -322,10 +322,11 @@ select { color-scheme: light; }
 /* 광고가 채워지지 않으면 자리를 접는다 — 빈칸이 남으면 사이트가 깨져 보인다 */
 ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .ad-slot:has(ins[data-ad-status="unfilled"]),
-/* 휴대폰 반응형 광고는 보통 250~300px 로 채워진다 — 읽는 중 밀리지 않게 미리 비워 둔다 (데스크톱은 90~100px 가로형) */
-@media (max-width: 767px) { .ad-banner-wrap { min-height: 280px; } }
 .ad-banner-wrap:has(ins[data-ad-status="unfilled"]),
 .left-rail-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+
+/* 휴대폰 반응형 광고는 보통 250~300px 로 채워진다 — 읽는 중 밀리지 않게 미리 비워 둔다 (데스크톱은 90~100px 가로형) */
+@media (max-width: 767px) { .ad-banner-wrap { min-height: 280px; } }
 
 /* 왼쪽 고정 사이드바 광고 */
 .left-rail-ad {

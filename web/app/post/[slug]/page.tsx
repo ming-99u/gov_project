@@ -190,8 +190,9 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const result = await getPost(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) return { title: "페이지를 찾을 수 없어요" };
   const { data, source } = result;
   const description = postDescription(data);
@@ -297,8 +298,9 @@ const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
   기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
 };
 
-export default async function PostPage({ params }: { params: { slug: string } }) {
-  const result = await getPost(params.slug);
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const result = await getPost(slug);
   if (!result) notFound();
 
   const { data: post, source } = result;

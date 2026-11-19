@@ -36,8 +36,10 @@ function hubIsThin(localCount: number, total: number): boolean {
 const hubUrl = (sido: string, sigungu: string) =>
   `${SITE_URL}/region/${encodeURIComponent(sido)}/${encodeURIComponent(sigungu)}`;
 
-export async function generateMetadata({ params }: { params: { sido: string; sigungu: string } }): Promise<Metadata> {
-  const r = resolve(params);
+type Params = { sido: string; sigungu: string };
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const r = resolve(await params);
   if (!r) return { title: "페이지를 찾을 수 없어요" };
   const { sido, sigungu } = r;
   const data = await listProgramsBySigungu(sido, sigungu).catch(() => null);
@@ -58,8 +60,8 @@ export async function generateMetadata({ params }: { params: { sido: string; sig
   };
 }
 
-export default async function SigunguHub({ params }: { params: { sido: string; sigungu: string } }) {
-  const r = resolve(params);
+export default async function SigunguHub({ params }: { params: Promise<Params> }) {
+  const r = resolve(await params);
   if (!r) notFound();
   const { sido, sigungu } = r;
   const { local, sidoWide } = await listProgramsBySigungu(sido, sigungu);

@@ -58,7 +58,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
   };
 }
 
-export default async function HomePage({ searchParams }: { searchParams: SP }) {
-  const initial = await loadInitial(searchParams);
+export default async function HomePage({ searchParams }: { searchParams: Promise<SP> }) {
+  const initial = await loadInitial(await searchParams);
   return <HomeClient initial={initial} />;
 }

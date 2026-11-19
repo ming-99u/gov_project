@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>복지알리미 — 새 정부지원사업</title>
+    <link>https://gov.mmiinngg.com</link>
+    <atom:link href="https://gov.mmiinngg.com/rss.xml" rel="self" type="application/rss+xml" />
+    <description>복지로·정부24·K-Startup 등 여러 곳에 흩어진 출산·육아·청년·주거·창업 정부지원사업을 한곳에 모아 쉽게 정리했어요.</description>
+    <language>ko</language>
+    <lastBuildDate>Thu, 19 Nov 2026 02:21:38 GMT</lastBuildDate>
+
+  </channel>
+</rss>
