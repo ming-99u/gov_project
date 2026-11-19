@@ -153,11 +153,12 @@ CREATE INDEX IF NOT EXISTS idx_alert_active       ON alert_settings(active);
 
 -- ============================================================
 -- 5) 큐레이션 페이지 (migrations/020_curated_pages.sql)
---    /guide · /compare 본문을 DB 에서 읽고 갱신한다. 웹은 비어 있으면 정적 데이터로 돌아간다.
+--    /guide · /compare 본문과 계산기 법정 수치(kind='calc_rule')를 DB 에서 읽고 갱신한다.
+--    웹은 비어 있으면 정적 데이터(기본값)로 돌아간다.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS curated_pages (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  kind                  TEXT NOT NULL CHECK (kind IN ('guide', 'compare')),
+  kind                  TEXT NOT NULL CHECK (kind IN ('guide', 'compare', 'calc_rule')),
   slug                  TEXT NOT NULL,
   title                 TEXT NOT NULL,
   short                 TEXT,

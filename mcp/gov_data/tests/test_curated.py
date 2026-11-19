@@ -200,3 +200,70 @@ def test_stale_flags_a_category_with_no_programs(monkeypatch):
     out = pipeline.curated_stale(30)
     assert out["items"][0]["reasons"] == ["category_empty"]
     assert out["items"][0]["category_programs"] == {"출산": 0}
+
+
+# ── 계산기 법정 수치 (kind='calc_rule') ─────────────────────────
+def _rule_row(**kw):
+    base = {
+        "kind": "calc_rule",
+        "slug": "unemployment",
+        "title": "실업급여(구직급여) 법정 수치",
+        "short": "최저임금·상한·하한·수급일수",
+        "description": "계산기가 쓰는 법정 수치",
+        "payload": {"year": 2026, "minWageHourly": 10320, "dailyUpper": 68100},
+        "linked_program_slugs": [],
+        "category_tags": [],
+        "source_urls": ["https://www.work24.go.kr"],
+        "verified_at": "2026-11-05",
+        "status": "published",
+    }
+    base.update(kw)
+    return base
+
+
+def test_clean_accepts_calc_rule_kind():
+    fields, errs = pipeline.clean_curated(
+        {"kind": "calc_rule", "slug": "health-insurance", "payload": {"health": 0.0719}}
+    )
+    assert errs == [] and fields["kind"] == "calc_rule" and fields["payload"] == {"health": 0.0719}
+    # 모르는 kind 는 여전히 막는다 (세 칸이 허용 목록)
+    assert pipeline.clean_curated({"kind": "blog"})[1]
+
+
+def test_seed_includes_calc_rule_rows(tmp_path, monkeypatch):
+    writes = _seed(tmp_path, monkeypatch, [_rule_row(), _row(kind="guide", slug="childcare", title="육아")])
+    out = pipeline.curated_seed(dry_run=True)
+    assert out["total"] == 2 and out["new"] == 1 and out["updated"] == 1 and out["errors"] == []
+    assert writes["insert"] == []
+    assert {i["kind"] for i in out["items"]} == {"calc_rule", "guide"}
+
+
+def test_stale_checks_only_verified_date_for_calc_rule(monkeypatch):
+    rows = [
+        _rule_row(slug="unemployment", verified_at="2026-01-01"),  # 오래됨
+        _rule_row(slug="basic-pension", verified_at=pipeline.n.today().isoformat()),  # 최근 확인
+    ]
+    monkeypatch.setattr(store, "curated_rows", lambda *a, **k: rows)
+    monkeypatch.setattr(store, "programs_by_slugs", lambda slugs: {})
+    monkeypatch.setattr(store, "programs_count_by_category", lambda cats: {c: 0 for c in cats})
+    out = pipeline.curated_stale(30)
+    by_slug = {i["slug"]: i for i in out["items"]}
+    assert set(by_slug) == {"unemployment"}
+    # 분야·연결 사업이 없는 것이 정상 — no_category·category_empty·linked_* 를 붙이지 않는다
+    assert by_slug["unemployment"]["reasons"] == ["verified_old"]
+    assert "linked_missing" not in by_slug["unemployment"]
+    assert "category_programs" not in by_slug["unemployment"]
+
+
+def test_stale_flags_calc_rule_without_verified_date(monkeypatch):
+    monkeypatch.setattr(store, "curated_rows", lambda *a, **k: [_rule_row(verified_at=None)])
+    monkeypatch.setattr(store, "programs_by_slugs", lambda slugs: {})
+    monkeypatch.setattr(store, "programs_count_by_category", lambda cats: {c: 0 for c in cats})
+    out = pipeline.curated_stale(30)
+    assert out["items"][0]["reasons"] == ["verified_missing"]
+
+
+def test_list_counts_calc_rule(monkeypatch):
+    monkeypatch.setattr(store, "curated_rows", lambda *a, **k: [_rule_row(), _row()])
+    out = pipeline.curated_list(kind="calc_rule")
+    assert out["by_kind"] == {"calc_rule": 1, "guide": 1}

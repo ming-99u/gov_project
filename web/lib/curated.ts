@@ -6,12 +6,13 @@
  *    마이그레이션(020)·시드 전이거나 빌드처럼 DB 환경변수가 없는 곳에서는 정적 데이터로 그대로 뜬다.
  *  - DB 행이 조금 깨져 있어도 페이지를 죽이지 않는다. 규격에 못 미치는 행은 건너뛰고 정적 데이터를 쓴다.
  *  - 모양(payload)은 lib/guides.ts 의 SituationGuide, lib/compares.ts 의 ComparePage 와 같다 — 화면 코드는 둘을 구분하지 않는다.
+ *  - kind='calc_rule' 은 계산기 법정 수치다(lib/calc-config.ts 가 읽는다). 화면 본문이 아니라 payload 만 쓴다.
  */
 import { publicDb } from "./supabase";
 import type { SituationGuide } from "./guides";
 import type { ComparePage } from "./compares";
 
-export type CuratedKind = "guide" | "compare";
+export type CuratedKind = "guide" | "compare" | "calc_rule";
 
 export interface CuratedRow {
   kind: CuratedKind;

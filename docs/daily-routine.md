@@ -1,7 +1,7 @@
 # 데이터 운영 설계 — 새 수집 · 기존 글 점검 · 리필
 
 Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **같은 대기열(staging)을 쓰되 손대는 글이 겹치지 않게** 나눴다.
-넷째(가이드·비교 페이지)는 대기열이 아니라 `curated_pages` 를 보므로 ② 안에서 따로 돈다.
+넷째(가이드·비교 페이지, 계산기 법정 수치)는 대기열이 아니라 `curated_pages` 를 보므로 ② 안에서 따로 돈다.
 가공 규칙은 DB `refine_rules`(사본 `docs/refine-rules.md`), 단계표는 `skills/gov-daily/SKILL.md`.
 
 | 작업 | 언제 | 손대는 글 | 하루 분량 |
@@ -9,7 +9,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | **① 새 수집** | 매일 12:00 | 아직 안 올린 글만 | 새 글 8건 |
 | **② 기존 글 점검** | 매일 15:00 | 이미 올린 글만 | 갱신 10 · 원문 재확인 10 · 후기 3 · 링크 10 |
 | **③ 리필** | 필요할 때, 세션을 여러 번 | 새 글(채우기) 또는 올린 글(재가공) | 세션당 12건 |
-| **④ 가이드·비교 페이지** | ② 안에서 (매일 15:00) | `curated_pages` 만 (`/guide`·`/compare` 본문) | 2건 |
+| **④ 가이드·비교 페이지 + 계산기 수치** | ② 안에서 (매일 15:00) | `curated_pages` 만 (`/guide`·`/compare` 본문, `/calculator` 법정 수치) | 2건 |
 | 사람 | 월요일 10분 | — | 점검 현황 읽기, 확인 필요 처리, 표본 3건 읽기 |
 
 ## 출처마다 다른 점 — 세 작업을 이 표에 맞춰 짰다 (2026-11-11 코드 대조)
@@ -125,7 +125,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 3 | 공개 | `publish()` (1·2에서 고친 글 반영, 변경 이력 기록) | |
 | 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `guide_patch`(`reviews`·`tips`·`reviews_checked` 만) | 3건 (글이 200건을 넘으면 10건) |
 | 5 | 해설 없는 글 | `guide_next(limit=2)` → `guide_save` | 2건 |
-| 6 | **가이드·비교 페이지** | `curated_stale(limit=5)` → 지금 화면·programs 와 대조 → `curated_save` (내용이 같으면 `verified_at` 만) | 2건 |
+| 6 | **가이드·비교·계산기 수치** | `curated_stale(limit=5)` → 지금 화면·programs·법령 고시와 대조 → `curated_save` (내용이 같으면 `verified_at` 만) | 2건 |
 | 7 | 보고 | 고친 글마다 무엇이 바뀌었는지 한 줄, 원문이 사라진 글, 죽은 링크, 후기 변동, 고친 가이드·비교, 확인 필요 | |
 
 **월요일에만 추가**
@@ -145,7 +145,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 3. publish()
 4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, guide_save 에 {id, guide_patch: {reviews, tips, reviews_checked}} 로 바꿀 칸만 보낸다 (후기를 못 찾았으면 reviews_checked 만)
 5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
-6. curated_stale(limit=5) 로 오래된 가이드·비교 페이지(확인일 30일 경과, 걸어 둔 사업이 사라짐·모두 마감)를 받아 최대 2건을 고친다. 지금 화면의 숫자·기한과 programs 의 최신 마감일을 대조해 달라진 칸만 고쳐 curated_save({kind, slug, payload(본문 통째로), linked_program_slugs, verified_at: 오늘}) 로 저장. 바뀐 것이 없으면 verified_at 만 올린다
+6. curated_stale(limit=5) 로 오래된 가이드·비교 페이지와 계산기 법정 수치(확인일 30일 경과, 걸어 둔 사업이 사라짐·모두 마감)를 받아 최대 2건을 고친다. 지금 화면의 숫자·기한과 programs 의 최신 마감일을 대조해 달라진 칸만 고쳐 curated_save({kind, slug, payload(본문 통째로), linked_program_slugs, verified_at: 오늘}) 로 저장. 바뀐 것이 없으면 verified_at 만 올린다
 7. 오늘이 월요일이면: collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01") 을 실행하고(공개 글의 변경이 잡히면 1번처럼 고쳐 publish), audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
 8. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·limit·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), 고친 가이드·비교 페이지와 달라진 것, list_sources 의 출처별 used_today / daily_limit, 사람이 확인할 것
 
@@ -248,10 +248,10 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 ---
 
-# ④ 가이드·비교 페이지 (curated_pages)
+# ④ 가이드·비교 페이지 + 계산기 법정 수치 (curated_pages)
 
-`/guide`(상황별 가이드)·`/compare`(제도 비교) 본문이 정적 파일에서 Supabase `curated_pages` 로 옮겨졌다(`020_curated_pages.sql`).
-웹은 DB 를 먼저 읽고(5분 캐시), 비어 있거나 못 붙으면 `web/lib/guides.ts`·`lib/compares.ts` 로 돌아간다 — 배포 없이 본문을 고칠 수 있다.
+`/guide`(상황별 가이드)·`/compare`(제도 비교) 본문과 `/calculator` 계산기의 **법정 수치**가 정적 파일에서 Supabase `curated_pages` 로 옮겨졌다(`020_curated_pages.sql`, 계산기 수치는 `021_calc_rule.sql`).
+웹은 DB 를 먼저 읽고(5분 캐시), 비어 있거나 못 붙으면 `web/lib/guides.ts`·`lib/compares.ts`·`lib/calc-rules.ts` 기본값으로 돌아간다 — 배포 없이 본문과 수치를 고칠 수 있다.
 
 | 무엇이 낡나 | 어떻게 잡나 | 도구 |
 |---|---|---|
@@ -262,9 +262,29 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 그 분야에 공개 사업이 하나도 없음 | 화면의 연결 사업 칸이 빈다 — 분야를 바꾸거나 사업을 걸어 준다 (`category_empty`) | 같음 |
 | 마감·모집 상태 | **손대지 않는다** — 페이지의 '지금 신청할 수 있는 지원사업' 은 렌더할 때 programs 를 읽는다 | (자동) |
 
-- 하루 2건. 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.
+### 계산기 법정 수치 (kind = `calc_rule`)
+
+계산기가 쓰는 숫자(최저임금·구직급여 상한·보험료율·지원금 상한·금리 구간 등)도 같은 표에 있다. slug 는 계산기 주소 그대로다.
+
+| slug | 계산기 | payload 에 든 것 |
+|---|---|---|
+| `unemployment` | 실업급여 | 최저시급·하루 상한·지급률 60%·하한률 80%·피보험기간별 수급일수 |
+| `parental-leave` | 육아휴직 급여 | 구간별 지급률·상한·하한, 6+6 부모육아휴직제 상한, 최대 기간 |
+| `health-insurance` | 4대 보험료 | 건강보험·장기요양·고용보험·국민연금 요율, 기준소득월액 상·하한 |
+| `earned-income` | 근로장려금 | 가구유형별 소득·재산 기준, 최대 지급액, 점증/평탄/점감 구간, 감액률 |
+| `basic-pension` | 기초연금 | 기준연금액·선정기준액·공제·소득환산율·지역별 기본재산액 |
+| `jeonse-loan` | 전세대출 | 상품별 조건·한도·LTV, 소득·보증금 구간별 금리, 지방 인하폭 |
+| `severance` | 퇴직금 | 기준연도만 (공제·세율표는 소득세법 개정 시 코드 수정) |
+
+- 고치는 법: `curated_get(kind="calc_rule", slug="unemployment")` 로 지금 값을 보고 **바뀐 칸만** `curated_save` 로 보낸다(예: `payload: {"dailyUpper": 70000}`). 웹이 기본값 위에 덮어쓰므로 나머지 칸은 그대로다.
+- 모양이 틀린 칸(문자열·없는 키·길이가 다른 배열)은 웹이 무시한다. 배열은 기본값과 같은 길이·모양일 때만 반영된다.
+- 상한이 없는 구간은 `null` — JSON 에서 `Infinity` 를 쓰지 않는다.
+- `curated_stale` 은 이 kind 에 대해 **확인일(30일)** 만 본다(분야·연결 사업이 없는 것이 정상).
+- 해설 문구(`web/lib/calc-guides.ts` 의 계산 예시)는 코드에 있으므로, 수치를 크게 바꿨다면 배포 때 함께 손보는 것이 좋다.
+
+- 하루 2건. 가이드·비교의 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.
 - 내용이 그대로면 `verified_at` 만 오늘로 올린다 — 안 올리면 내일 또 같은 페이지가 올라온다.
-- 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql` 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json`, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
+- 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql`(계산기 수치까지 쓰려면 `021_calc_rule.sql` 도) 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json` — 가이드 5·비교 3·계산기 수치 7건, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
 - 정적 데이터와 시드가 어긋나면 `web/tests/curated-seed.test.cjs` 가 CI 에서 잡는다.
 
 # 시간표와 겹침
@@ -287,7 +307,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | `audit_status()` | 점검 현황 — 원문 확인 30일 넘긴 글, 후기 안 찾아본 글·오래된 글, 죽은 링크, 옛 규칙 글, 이름 겹치는 글, 본문 400자 미만 글 |
 | `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
 | `staging_next` | 갱신 건에 `update_of.reason`(source / rules) |
-| `curated_stale(days)` | 확인일이 오래된 가이드·비교 페이지 + 연결 사업이 사라졌거나 모두 마감된 페이지 (본문 없이) |
+| `curated_stale(days)` | 확인일이 오래된 가이드·비교 페이지 + 연결 사업이 사라졌거나 모두 마감된 페이지 (본문 없이). 계산기 수치(calc_rule)는 확인일만 본다 |
 | `curated_get(kind, slug)` | 페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합칠 때 |
 | `curated_save(items)` | 페이지 저장 — 있는 페이지는 보낸 칸만, 없으면 새로 |
 | `curated_seed(dry_run)` / `curated_list` | 정적 데이터로 처음 채우기 / 지금 목록(본문 제외) |
@@ -295,7 +315,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 2026-11-11 실제 DB·출처로 한 번 검증했다(결과는 `docs/todo-2026-11-07.md` B-0). `verify_next` 는 상세 응답에 있는 칸만 비교한다.
 수집은 공개 글의 목록 지문만 달라지고 내용이 같으면(출처가 수정일만 올림) 갱신 대기로 돌리지 않는다(`touched_only`).
 프리뷰 DB 에는 `pipeline/sql/migrations/018_program_audit.sql` 을 따로 적용해야 한다.
-가이드·비교 페이지는 `020_curated_pages.sql` 을 적용해야 DB 판으로 뜬다 — 적용 전에는 정적 데이터로 그대로 돈다.
+가이드·비교 페이지와 계산기 수치는 `020_curated_pages.sql`·`021_calc_rule.sql` 을 적용해야 DB 판으로 뜬다 — 적용 전에는 정적 데이터(기본값)로 그대로 돈다.
 
 # 걸기 전에 한 번 할 일
 

@@ -4,8 +4,9 @@
  *
  *   node tools/export_curated_seed.mjs
  *
- * web/lib/guides.ts · lib/compares.ts 를 그대로 읽어 pipeline/sql/seed/curated_pages.json 을 만든다.
+ * web/lib/guides.ts · lib/compares.ts · lib/calc-rules.ts 를 그대로 읽어 pipeline/sql/seed/curated_pages.json 을 만든다.
  * gov-data MCP 의 `curated_seed` 가 이 파일을 curated_pages 에 넣는다(마이그레이션 020).
+ * calc_rule 은 계산기 법정 수치의 **기본값**(lib/calc-rules.ts DEFAULT_CALC_RULES)이다 — DB 에서 고치기 전 상태를 그대로 담는다.
  * 정적 데이터를 고쳤는데 시드가 낡는 일을 막으려고 web/tests/curated-seed.test.cjs 가 같은 계산을 해서 비교한다.
  */
 import fs from "node:fs";
@@ -44,6 +45,7 @@ export function buildSeed() {
   const { GUIDES } = loadTs(path.join(web, "lib", "guides.ts"));
   const { COMPARES } = loadTs(path.join(web, "lib", "compares.ts"));
   const { guideCategoryTags, compareCategoryTags } = loadTs(path.join(web, "lib", "curated-tags.ts"));
+  const { DEFAULT_CALC_RULES, CALC_RULE_META } = loadTs(path.join(web, "lib", "calc-rules.ts"));
 
   const guides = GUIDES.map((g) => {
     const { slug, title, short, description, keywords, updatedAt, ...rest } = g;
@@ -81,7 +83,28 @@ export function buildSeed() {
     };
   });
 
-  return [...guides, ...compares];
+  return [...guides, ...compares, ...buildCalcRules(DEFAULT_CALC_RULES, CALC_RULE_META)];
+}
+
+/** 계산기 법정 수치(calc_rule) — slug 는 /calculator/<slug>. payload = 기본값 그대로 */
+function buildCalcRules(defaults, metaMap) {
+  return Object.entries(defaults).map(([slug, payload]) => {
+    const meta = metaMap[slug];
+    return {
+      kind: "calc_rule",
+      slug,
+      title: meta.title,
+      short: meta.short,
+      description: meta.description,
+      keywords: [],
+      payload, // 숫자·배열·객체만 (계산기가 쓰는 모양 그대로)
+      linked_program_slugs: [],
+      category_tags: [], // 계산기는 분야와 무관 — curated_stale 도 이 kind 는 분야를 보지 않는다
+      source_urls: meta.sourceUrls,
+      verified_at: meta.verifiedAt,
+      status: "published",
+    };
+  });
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -94,5 +117,6 @@ if (isMain && process.env.CURATED_SEED_STDOUT === "1") {
   fs.writeFileSync(outFile, `${JSON.stringify(rows, null, 2)}\n`, "utf8");
   const guides = rows.filter((r) => r.kind === "guide").length;
   const compares = rows.filter((r) => r.kind === "compare").length;
-  console.log(`[curated] ${outFile} — 가이드 ${guides} · 비교 ${compares} (${rows.length}건)`);
+  const calcRules = rows.filter((r) => r.kind === "calc_rule").length;
+  console.log(`[curated] ${outFile} — 가이드 ${guides} · 비교 ${compares} · 계산기 수치 ${calcRules} (${rows.length}건)`);
 }
