@@ -185,9 +185,19 @@
 | `faq` | `[{q, a}]` (최대 10) | 실제로 궁금해할 질문 4~8개. 답은 원문 내용으로만, 해요체 2~3문장. 원문으로 답할 수 없는 질문은 만들지 않는다 |
 | `examples` | `[{case, eligible, reason}]` (최대 4) | 가상의 사람에게 **원문 조건을 그대로 적용한 결과**. 대상(`eligible: true`) 2개 + 대상 아님(`false`) 1개를 권장. case="만 30세, 중증으로 등록, 혼자 살고 소득인정액 월 90만 원", reason="혼자 사는 경우 기준(140만 원) 안이라 대상이에요." 원문에 없는 금액 합산·추정("최대 월 78만 원") 금지 |
 | `sources` | `[{label, url}]` (최대 6) | 원문 밖 사실을 넣었을 때만 (7항). https 공공기관 주소(go.kr·or.kr)만 저장된다 |
+| `pitfalls` | `[{title, detail}]` (최대 3) | **자주 막히는 함정 · 탈락 사유 TOP 3.** 상세 페이지에 번호를 붙여 보여 준다. title 80자(짧은 한 줄), detail 220자(왜 떨어지는지·어떻게 피하는지). 원문의 제외 조건·중복 불가·"신청일 현재" 요건처럼 **놓치면 탈락하는 것**부터. 일반론("서류를 꼼꼼히") 금지 — 없으면 `mistakes` 만 쓰고 이 칸은 뺀다 |
+| `year_changes` | `[{item, before, after, note?}]` (최대 5) | **전년 대비 바뀐 기준.** item 40자(항목: "최저임금"·"선정기준액"), before/after 80자(작년 값 → 지금 값, 원문 표기 그대로), note 200자(시행일·근거). 작년 값을 모르면 넣지 않는다 — 짐작한 값은 표를 거짓말로 만든다. 바뀐 게 없으면 칸을 뺀다 |
+| `self_check_items` | `[{question, hint?}]` 또는 문자열 (최대 6, 2개 이상) | **내 조건 자가진단 문항.** 예/아니오로 답할 수 있는 질문만 ("만 19~34세인가요?"). `checklist` 와 같은 조건을 쓰되, 화면에서 따로 답하게 하려면 이 칸에 둔다. 2개 미만이면 저장이 거부된다 |
+| `checklist_docs` | 문자열 배열 (최대 12) | **서류 준비 체크리스트.** `documents` 와 같은 원문 근거를 쓰되, 실제로 챙겨야 하는 순서·사본 수까지 원문에 있으면 그대로 ("주민등록등본 1통", "통장 사본 1부"). 원문에 없는 서류 금지 |
 
 - 모든 문자열은 **평문**(HTML·마크다운 금지), 해요체, 1항 문체 규칙을 따른다.
 - 서버가 길이·형식을 검사하고, 어긋나면 그 건을 저장하지 않고 오류로 돌려준다 → 고쳐서 다시 저장.
+- `pitfalls`·`year_changes`·`self_check_items`·`checklist_docs` 는 `programs` 의 같은 이름 컬럼에도 함께 저장된다
+  (migration `022_detail_blocks.sql`). 컬럼이 없는 DB 에서는 guide 안에만 남고 저장은 그대로 된다 —
+  웹은 컬럼 → guide → 원문 순으로 읽으므로 어느 쪽이든 화면에 뜬다(`web/lib/detail-blocks.ts`).
+- `guide_save` 는 통째로 바꾸므로, 이 칸들을 유지하려면 받은 `guide` 를 그대로 이어 쓰거나 `guide_patch` 로 보낸다.
+- **해마다 1월**(법령·고시가 바뀌는 시기)에는 공개 글의 `year_changes` 를 먼저 본다. 작년 값이 그대로 적혀 있으면
+  지금 기준과 대조해 `before`/`after` 를 고치고, `target`·`amount`·`quick`·`faq` 안의 같은 숫자도 함께 고친다.
 - 다 쓴 뒤 원문과 대조: checklist 가 target 과 같은 조건인지, documents·mistakes·faq 의 모든 사실이 원문에 있는지.
 
 ---
@@ -219,7 +229,7 @@
 - 사업명이 너무 일반적이라 글 수가 부풀려진 경우("생계급여", "장학금")는 지역명·기관명을 붙여 다시 판단한다. 뺀 건은 보고에 이름과 수치를 적는다. 이미 공개된 건은 `programs.status='held'` 로 내린다. 그런 글이 늘면 사이트 전체 품질 평가가 내려간다.
 
 **칸을 채우는 순서** (원문이 허락하는 만큼):
-`summary` → `target`·`amount`·`apply_method`·`deadline` → `guide.quick` → `guide.checklist` → `guide.examples` → `guide.mistakes` → `guide.documents` → `guide.faq` → `guide.compare` → `guide.reviews`(9항)
+`summary` → `target`·`amount`·`apply_method`·`deadline` → `guide.quick` → `guide.checklist`(또는 `self_check_items`) → `guide.examples` → `guide.mistakes`(또는 `pitfalls`) → `guide.documents`(또는 `checklist_docs`) → `guide.faq` → `guide.compare` → `guide.year_changes` → `guide.reviews`(9항)
 
 **저장 전 자체 점검** — 하나라도 아니면 고친 뒤 저장한다.
 - [ ] 모든 숫자(금액·나이·비율·날짜·전화번호)가 원문과 글자 그대로 같은가

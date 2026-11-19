@@ -124,7 +124,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 2 | **원문 재확인** | `verify_next(limit=5)` 두 번 — 원문 확인일이 오래된 글부터. 달라진 글은 `update_of` 로 대기열에 들어가므로 1번을 한 번 더 돌려 바로 고친다 | 10건 |
 | 3 | 공개 | `publish()` (1·2에서 고친 글 반영, 변경 이력 기록) | |
 | 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `guide_patch`(`reviews`·`tips`·`reviews_checked` 만) | 3건 (글이 200건을 넘으면 10건) |
-| 5 | 해설 없는 글 | `guide_next(limit=2)` → `guide_save` | 2건 |
+| 5 | 해설 없는 글 | `guide_next(limit=2)` → `guide_save` (함정·기준 변경·자가진단·서류 포함) | 2건 |
 | 6 | **가이드·비교·계산기 수치** | `curated_stale(limit=5)` → 지금 화면·programs·법령 고시와 대조 → `curated_save` (내용이 같으면 `verified_at` 만) | 2건 |
 | 7 | 보고 | 고친 글마다 무엇이 바뀌었는지 한 줄, 원문이 사라진 글, 죽은 링크, 후기 변동, 고친 가이드·비교, 확인 필요 | |
 
@@ -144,7 +144,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 2. verify_next(limit=5) 를 두 번 실행한다(한 번에 많이 부르면 시간 초과가 날 수 있다). result 가 changed 인 글이 있으면 staging_next 를 다시 불러 그 갱신 건을 1번과 같은 방법으로 고친다
 3. publish()
 4. guide_next(refresh=True, limit=3) 으로 받은 공개 글 3건의 후기를 reviews_search 로 다시 찾아, guide_save 에 {id, guide_patch: {reviews, tips, reviews_checked}} 로 바꿀 칸만 보낸다 (후기를 못 찾았으면 reviews_checked 만)
-5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save
+5. guide_next(limit=2) 에 대상이 있으면 해설을 써서 guide_save — pitfalls(함정 TOP 3)·year_changes(전년 대비 기준)·self_check_items(예/아니오 문항)·checklist_docs(서류 체크리스트)까지 규칙 6항대로 (022_detail_blocks.sql 적용 뒤에는 같은 이름 컬럼에도 함께 저장된다)
 6. curated_stale(limit=5) 로 오래된 가이드·비교 페이지와 계산기 법정 수치(확인일 30일 경과, 걸어 둔 사업이 사라짐·모두 마감)를 받아 최대 2건을 고친다. 지금 화면의 숫자·기한과 programs 의 최신 마감일을 대조해 달라진 칸만 고쳐 curated_save({kind, slug, payload(본문 통째로), linked_program_slugs, verified_at: 오늘}) 로 저장. 바뀐 것이 없으면 verified_at 만 올린다
 7. 오늘이 월요일이면: collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01") 을 실행하고(공개 글의 변경이 잡히면 1번처럼 고쳐 publish), audit_status() 결과를 "점검 현황" 으로 보고에 넣는다
 8. 보고: 고친 글마다 무엇이 바뀌었는지 한 줄, verify_next 결과 건수(unchanged·changed·closed·source_missing·limit·error)와 죽은 링크, 후기 재확인 결과(추가·팁·변동 없음), 고친 가이드·비교 페이지와 달라진 것, list_sources 의 출처별 used_today / daily_limit, 사람이 확인할 것

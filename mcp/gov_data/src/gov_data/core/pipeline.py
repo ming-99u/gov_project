@@ -26,6 +26,139 @@ GUIDE_QUICK_KEYS = ("who", "amount", "when", "where")
 GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": (5, 250)}
 
 
+# ── 상세 페이지 인터랙티브 칸 (programs.pitfalls·year_changes·self_check_items·checklist_docs) ──
+# 규격: docs/refine-rules.md 6항, 웹 web/lib/detail-blocks.ts. guide 안에 같이 담아 보내면
+# 저장할 때 컬럼으로도 나눠 넣는다(_program_row·guide_save). 컬럼이 없는 DB(022 이전)에서도 guide 에는 남는다.
+DETAIL_KEYS = ("pitfalls", "year_changes", "self_check_items", "checklist_docs")
+DETAIL_LIMITS = {"pitfalls": 3, "year_changes": 5, "self_check_items": 6, "checklist_docs": 12}
+
+
+def _detail_text(v, limit: int, where: str, errs: list[str]) -> str | None:
+    """상세 블록의 한 칸 — 평문·길이 제한 (guide.text 와 같은 기준, 길이만 다르다)."""
+    if not isinstance(v, str) or not v.strip():
+        return None
+    v = v.strip()
+    if len(v) > limit:
+        errs.append(f"{where} 가 {limit}자를 넘음({len(v)}자)")
+        return None
+    if re.search(r"<[a-zA-Z/!]", v) or "**" in v:
+        errs.append(f"{where} 에 HTML·마크다운 기호 금지")
+        return None
+    return v
+
+
+def clean_detail_blocks(raw: dict) -> tuple[dict | None, list[str]]:
+    """함정·기준 변경·자가진단·서류 체크리스트를 규격대로 거른다. (정리된 dict 또는 None, 문제 목록)
+
+    - pitfalls         [{title(80), detail(220)}] 최대 3 — 탈락 사유 TOP 3. 제목만 있어도 된다
+    - year_changes     [{item(40), before(80), after(80), note?(200)}] 최대 5 — 무엇이 어떻게 바뀌었는지 하나는 있어야
+    - self_check_items [{question(150), hint?(120)}] 최대 6 — 예/아니오로 답할 수 있는 문항
+    - checklist_docs   ["서류 이름"(120)] 최대 12 — 원문에 적힌 서류만
+    문자열 하나로 보내도 받아 준다(웹 파서가 두 모양을 모두 읽는다)."""
+    errs: list[str] = []
+    out: dict = {}
+
+    def each(key: str):
+        v = raw.get(key)
+        if v is None:
+            return None
+        if not isinstance(v, list):
+            errs.append(f"guide.{key} 는 배열이어야 함")
+            return None
+        if len(v) > DETAIL_LIMITS[key]:
+            errs.append(f"guide.{key} 는 최대 {DETAIL_LIMITS[key]}개")
+            return None
+        return v
+
+    items = each("pitfalls")
+    if items:
+        got = []
+        for i, x in enumerate(items):
+            if isinstance(x, str):
+                title = _detail_text(x, 80, f"pitfalls[{i}]", errs)
+                if title:
+                    got.append({"title": title, "detail": ""})
+                continue
+            if not isinstance(x, dict):
+                errs.append(f"pitfalls[{i}] 는 {{title, detail}} 또는 문자열")
+                continue
+            title = _detail_text(x.get("title"), 80, f"pitfalls[{i}].title", errs)
+            detail = _detail_text(x.get("detail"), 220, f"pitfalls[{i}].detail", errs)
+            if title:
+                got.append({"title": title, "detail": detail or ""})
+        if got:
+            out["pitfalls"] = got
+
+    items = each("year_changes")
+    if items:
+        got = []
+        for i, x in enumerate(items):
+            if isinstance(x, str):
+                item = _detail_text(x, 120, f"year_changes[{i}]", errs)
+                if item:
+                    got.append({"item": item, "before": "", "after": ""})
+                continue
+            if not isinstance(x, dict):
+                errs.append(f"year_changes[{i}] 는 {{item, before, after, note?}} 또는 문자열")
+                continue
+            item = _detail_text(x.get("item"), 40, f"year_changes[{i}].item", errs)
+            before = _detail_text(x.get("before"), 80, f"year_changes[{i}].before", errs)
+            after = _detail_text(x.get("after"), 80, f"year_changes[{i}].after", errs)
+            note = _detail_text(x.get("note"), 200, f"year_changes[{i}].note", errs)
+            if not item:
+                continue
+            if not (before or after or note):
+                errs.append(f"year_changes[{i}] 에 무엇이 어떻게 바뀌었는지(before·after·note)가 없음")
+                continue
+            got.append({"item": item, "before": before or "", "after": after or "", **({"note": note} if note else {})})
+        if got:
+            out["year_changes"] = got
+
+    items = each("self_check_items")
+    if items:
+        got = []
+        for i, x in enumerate(items):
+            if isinstance(x, str):
+                q = _detail_text(x, 150, f"self_check_items[{i}]", errs)
+                if q:
+                    got.append({"question": q})
+                continue
+            if not isinstance(x, dict):
+                errs.append(f"self_check_items[{i}] 는 {{question, hint?}} 또는 문자열")
+                continue
+            q = _detail_text(x.get("question"), 150, f"self_check_items[{i}].question", errs)
+            hint = _detail_text(x.get("hint"), 120, f"self_check_items[{i}].hint", errs)
+            if q:
+                got.append({"question": q, **({"hint": hint} if hint else {})})
+        if len(got) < 2:
+            # 문항이 하나뿐이면 화면이 숨긴다(웹 selfChecks 2개 미만) — 저장해 두지 않는다
+            if got:
+                errs.append("self_check_items 는 2개 이상 (하나뿐이면 자가진단으로 보여 줄 게 없음)")
+        else:
+            out["self_check_items"] = got
+
+    items = each("checklist_docs")
+    if items:
+        got = []
+        for i, x in enumerate(items):
+            if isinstance(x, dict):
+                x = x.get("name")
+            doc = _detail_text(x, 120, f"checklist_docs[{i}]", errs)
+            if doc and doc not in got:
+                got.append(doc)
+        if got:
+            out["checklist_docs"] = got
+
+    return (out or None), errs
+
+
+def detail_columns(guide) -> dict:
+    """guide 에 담긴 상세 블록을 programs 컬럼 값으로. 없으면 키를 빼서 이미 채운 칸을 지우지 않는다."""
+    if not isinstance(guide, dict):
+        return {}
+    return {k: guide[k] for k in DETAIL_KEYS if guide.get(k)}
+
+
 # ── 자격 요건(programs.elig_*) — 선택 필드. 규격: web/lib/eligibility.ts
 # 조건 키·시도 약칭은 웹과 글자까지 같아야 한다. 다르면 /me 진단이 조용히 어긋난다
 # (지역은 regions.ts SIDO_ALIASES 의 키 — 제주는 "제주", normalize 의 "제주도" 가 아니다).
@@ -281,6 +414,11 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 errs.append("guide.tips 는 최대 5개")
             elif items:
                 out["tips"] = items
+    # 상세 페이지 인터랙티브 칸 — 같은 payload 안에서 함께 받아 검사한다 (022 컬럼으로도 나눠 저장)
+    details, detail_errs = clean_detail_blocks(raw)
+    errs.extend(detail_errs)
+    if details:
+        out.update(details)
     # 후기를 마지막으로 찾아본 날 — 후기 재확인 순번(guide_next(refresh=True))에 쓴다. 후기가 없어도 적는다
     v = raw.get("reviews_checked")
     if v is not None:
@@ -877,6 +1015,8 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         "views": views,
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
         **({"guide": ref["guide"]} if ref.get("guide") else {}),
+        # 상세 블록은 컬럼에도 (migration 022). 컬럼이 없는 DB 면 store 가 컬럼만 빼고 저장한다
+        **detail_columns(ref.get("guide")),
         **({"rules_version": ref["rules_version"]} if ref.get("rules_version") else {}),
         **elig_cols,
     }
@@ -932,7 +1072,11 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
                     g["source_id"],
                     {"stage": "published", "published_at": store.now_iso(), "prev_normalized": None},
                 )
-    return {"dry_run": dry_run, "counts": dict(result), "preview": preview}
+    out = {"dry_run": dry_run, "counts": dict(result), "preview": preview}
+    if store.detail_columns_missing():
+        # 022 를 아직 적용하지 않은 DB — 값은 guide 안에 있으니 화면은 뜬다. 사람이 마이그레이션을 실행하면 컬럼도 채워진다
+        out["detail_columns_skipped"] = True
+    return out
 
 
 def cleanup_expired(dry_run: bool = True) -> dict:
@@ -1006,9 +1150,9 @@ def guide_save(items: list[dict]) -> dict:
         elif not guide:
             errors.append({"id": pid, "error": "guide 가 비어 있음"})
         else:
-            store.programs_update(pid, {"guide": guide})
+            store.programs_update(pid, {"guide": guide, **detail_columns(guide)})
             ok += 1
-    return {"saved": ok, "errors": errors}
+    return {"saved": ok, "errors": errors, "detail_columns_skipped": store.detail_columns_missing()}
 
 
 # ── 개발·품질 시험용: 출처마다 N건 고르기 (docs/content-quality.md 7항) ─────────

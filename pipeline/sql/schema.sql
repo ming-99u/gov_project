@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS programs (
   source_updated_at DATE,
   slug           TEXT,
   embedding      vector(384),             -- paraphrase-multilingual-MiniLM-L12-v2
+  -- 상세 페이지 인터랙티브 칸 (migrations/022_detail_blocks.sql). 웹은 없으면 guide·원문으로 대체한다
+  pitfalls         JSONB,                -- 함정·탈락 사유 TOP 3 [{title, detail}]
+  year_changes     JSONB,                -- 전년 대비 바뀐 기준 [{item, before, after, note?}]
+  self_check_items JSONB,                -- 자가진단 문항 (예/아니오)
+  checklist_docs   JSONB,                -- 서류 준비 체크리스트
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
