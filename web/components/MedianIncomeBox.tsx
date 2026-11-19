@@ -10,7 +10,7 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
   if (!percents.length) return null;
   const rows = medianTable(percents);
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-sm" aria-labelledby="median-box">
+    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs" aria-labelledby="median-box">
       <h2 id="median-box" className="mb-1 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
         <span className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
         소득 기준, 원으로 보면

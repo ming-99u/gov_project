@@ -55,7 +55,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-sm";
+  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
   const h2 = "mb-3 text-base font-bold text-[var(--text)]";
 
   return (

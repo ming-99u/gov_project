@@ -39,7 +39,7 @@ export default function NotifySettings() {
   if (!loaded) return <div className="skeleton-shimmer h-24 w-full rounded-[var(--r-lg)]" />;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
       <h2 className="mb-1.5 text-sm font-semibold text-[var(--text)]">알림 받는 방법</h2>
 
       <p className="mb-4 text-xs leading-relaxed text-[var(--text-subtle)]">

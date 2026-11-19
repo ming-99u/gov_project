@@ -35,7 +35,7 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
 
 function Stat({ label, value, cur, prev, k }: { label: string; value: string; cur: GaSummary; prev: GaSummary; k: keyof GaSummary }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
       <p className="text-xs text-[var(--text-subtle)]">{label}</p>
       <p className="mt-1 text-2xl font-bold text-[var(--text)]">{value}</p>
       <p className="mt-0.5 text-xs"><Delta cur={cur[k]} prev={prev[k]} /></p>
@@ -45,7 +45,7 @@ function Stat({ label, value, cur, prev, k }: { label: string; value: string; cu
 
 function Card({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
       <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{title}</h2>
       {children}
       {note && <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{note}</p>}
@@ -121,7 +121,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         return (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="최근 7일 요약">
-              <div className="col-span-2 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5 shadow-sm sm:col-span-4">
+              <div className="col-span-2 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5 shadow-xs sm:col-span-4">
                 <p className="text-xs text-[var(--accent-dark)]">지금 접속 중 (최근 30분)</p>
                 <p className="mt-1 text-2xl font-bold text-[var(--text)]">{r.realtimeUsers === null ? "—" : `${fmt(r.realtimeUsers)}명`}</p>
               </div>

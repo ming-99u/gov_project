@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+/* Tailwind v4 — 기존 tailwind.config.ts(색·폰트 크기·typography 플러그인)를 그대로 쓴다 */
+@config "../tailwind.config.ts";
 
 /* ── Pretendard ─────────────────────────────── */
 /* Pretendard 는 app/layout.tsx 의 <link rel=stylesheet> 로 싣는다 (CSS @import 는 렌더를 막고 로드가 늦다) */

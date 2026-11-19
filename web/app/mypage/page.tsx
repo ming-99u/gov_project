@@ -119,7 +119,7 @@ export default function MyPage() {
               </button>
               <button
                 onClick={() => setShowWelcome(false)}
-                className="flex-1 py-2.5 bg-[var(--accent)] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
+                className="flex-1 py-2.5 bg-[var(--accent)] text-white rounded-xl text-sm font-semibold transition-colors shadow-xs"
               >
                 지금 설정하기 →
               </button>
@@ -141,7 +141,7 @@ export default function MyPage() {
         <NotifySettings />
 
         {/* 새 지원사업 알림 조건 — 맞춤 혜택 조건을 그대로 쓴다 */}
-        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
             <h2 className="text-sm font-semibold text-[var(--text)]">새 지원사업 알림 조건</h2>
             <Link href="/me" className="shrink-0 text-xs font-semibold text-[var(--accent)]">
