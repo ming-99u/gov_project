@@ -1,0 +1,27 @@
+User-Agent: *
+Allow: /
+Disallow: /api/
+Disallow: /me
+Disallow: /mypage
+Disallow: /auth/
+Disallow: /admin/
+
+User-Agent: GPTBot
+User-Agent: OAI-SearchBot
+User-Agent: ChatGPT-User
+User-Agent: ClaudeBot
+User-Agent: Claude-SearchBot
+User-Agent: Claude-User
+User-Agent: PerplexityBot
+User-Agent: Perplexity-User
+User-Agent: Google-Extended
+User-Agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /me
+Disallow: /mypage
+Disallow: /auth/
+Disallow: /admin/
+
+Host: https://gov.mmiinngg.com
+Sitemap: https://gov.mmiinngg.com/sitemap.xml

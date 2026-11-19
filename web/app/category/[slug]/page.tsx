@@ -26,8 +26,9 @@ export function generateStaticParams() {
   return CATEGORY_PAGES.map((c) => ({ slug: c.slug }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const page = categoryPageBySlug(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const page = categoryPageBySlug(slug);
   if (!page) return { title: "페이지를 찾을 수 없어요" };
   const url = `${SITE_URL}/category/${page.slug}`;
   // 사업이 MIN_LISTING_ITEMS 건 미만인 분야는 얇은 페이지라 검색 색인에서 뺀다 (채워지면 자동으로 다시 색인)
@@ -52,8 +53,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function CategoryPage({ params }: { params: { slug: string } }) {
-  const page = categoryPageBySlug(params.slug);
+export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const page = categoryPageBySlug(slug);
   if (!page) notFound();
 
   const programs = await listProgramsByCategory(page.category, 100);
