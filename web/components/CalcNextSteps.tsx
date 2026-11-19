@@ -19,10 +19,10 @@ export default function CalcNextSteps({
   if (!items.length) return null;
   return (
     <section
-      aria-labelledby="calc-next"
+      aria-labelledby={`calc-next-${calc}`}
       className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs"
     >
-      <h2 id="calc-next" className="text-sm font-bold text-[var(--text)]">
+      <h2 id={`calc-next-${calc}`} className="text-sm font-bold text-[var(--text)]">
         방금 조건으로 확인해 볼 만한 지원사업 · 준비서류
       </h2>
       <p className="mt-1 text-[13px] text-[var(--text-subtle)]">지금 접수 중인 사업만 골랐어요. 마감이 가까운 순서예요.</p>
@@ -36,7 +36,6 @@ export default function CalcNextSteps({
             <div className="flex items-start justify-between gap-2">
               <Link
                 href={`/post/${encodeURIComponent(p.slug)}`}
-                data-calc-next={calc}
                 className="min-w-0 text-[14.5px] font-semibold leading-snug text-[var(--text)] underline-offset-2 hover:underline"
               >
                 {p.name}

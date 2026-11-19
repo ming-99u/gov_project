@@ -266,7 +266,8 @@ export function selfChecksFromTarget(target: string | null | undefined, limit = 
     .flatMap((l) => l.split(/다\.\s+/).map((s, i, arr) => (i < arr.length - 1 ? `${s}다.` : s)))
     .map((s) => s.replace(BULLET, "").replace(/[.。]\s*$/, "").trim())
     .filter((s) => s.length >= 4 && s.length <= 120);
-  return [...new Set(lines)].slice(0, limit).map((question) => ({ question }));
+  // 원문에 태그·엔티티가 섞여 있어도 화면에 그대로 나가지 않게 한 번 더 정리한다
+  return [...new Set(lines.map((l) => line(l, 120)).filter(Boolean))].slice(0, limit).map((question) => ({ question }));
 }
 
 // ── 판정 ────────────────────────────────────────────────────
