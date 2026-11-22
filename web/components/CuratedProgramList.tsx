@@ -6,8 +6,12 @@ import type { CuratedProgram } from "@/lib/curated-programs";
  * 가이드·비교 상세의 연결 지원사업 — programs 를 그때그때 읽은 값이라
  * 제목·모집상태(마감 D-day)·마감일이 gov_data 수집 결과를 따라간다.
  * (ProgramCard 처럼 찜·광고 없이 읽기만 하는 가벼운 목록)
+ *
+ * 목록이 비면 아무것도 그리지 않는다. 부모가 `related.length > 0` 로 감싸고 있지만,
+ * DB 조회가 흔들려 0건이 된 날에도 제목·설명만 남은 빈 칸이 생기지 않도록 여기서도 막는다.
  */
 export default function CuratedProgramList({ items }: { items: CuratedProgram[] }) {
+  if (!items.length) return null;
   return (
     <ul className="divide-y divide-[var(--border)]">
       {items.map((p) => {

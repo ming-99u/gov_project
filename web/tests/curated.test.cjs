@@ -40,6 +40,23 @@ assert.deepEqual(tags.guideCategoryTags({ programs: [{ href: "/category/childcar
 assert.deepEqual(tags.compareCategoryTags({ calculators: [{ href: "/calculator/jeonse-loan" }] }), ["주거"]);
 assert.deepEqual(tags.compareCategoryTags({ calculators: [{ href: "/calculator/unknown" }] }), []);
 
+// ── 낱말 단서 (관련 지원사업) ──────────────────────────────────
+assert.ok(tags.compareMatchKeywords("jeonse-loan").includes("버팀목"));
+assert.ok(tags.guideMatchKeywords("after-quitting").includes("구직"));
+assert.deepEqual(tags.compareMatchKeywords("nope"), []);
+assert.deepEqual(tags.guideMatchKeywords("nope"), []);
+// 페이지마다 낱말을 빠짐없이 적어 둠 — 분야만으로는 '기타복지'가 섞인다
+for (const c of ["jeonse-loan", "unemployment-vs-national", "parental-vs-child-allowance"]) {
+  assert.ok(tags.compareMatchKeywords(c).length > 0, `비교 낱말 없음: ${c}`);
+}
+for (const g of ["newlywed-pregnancy", "after-quitting", "jeonse-home", "single-youth", "childcare"]) {
+  assert.ok(tags.guideMatchKeywords(g).length > 0, `가이드 낱말 없음: ${g}`);
+}
+// 낱말 목록은 두 글자 이상 — 짧은 낱말은 DB ilike 가 너무 넓게 잡는다
+for (const k of [...Object.values(tags.COMPARE_MATCH_KEYWORDS).flat(), ...Object.values(tags.GUIDE_MATCH_KEYWORDS).flat()]) {
+  assert.ok(k.length >= 2, `짧은 낱말: ${k}`);
+}
+
 // ── DB 행 → 가이드 ─────────────────────────────────────────────
 const guideRow = {
   kind: "guide",
@@ -139,5 +156,6 @@ assert.deepEqual(curated.mergeCompares(base, []), base);
   assert.deepEqual(await curated.comparesFromDb(), []);
   assert.deepEqual(await programs.listCuratedPrograms({ categories: ["육아"] }), []);
   assert.deepEqual(await programs.listCuratedPrograms({ slugs: ["x"], categories: ["육아"], limit: 3 }), []);
+  assert.deepEqual(await programs.listCuratedPrograms({ keywords: ["전세", "버팀목"], categories: ["주거"], limit: 5 }), []);
   console.log("Curated page checks passed");
 })();
