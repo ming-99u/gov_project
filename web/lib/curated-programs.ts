@@ -3,8 +3,12 @@
  *
  * 정적 가이드는 "출산 지원사업 모아 보기" 같은 분야 링크만 걸 수 있었다. 그래서 gov_data 가
  * 마감일을 갱신해도 그 페이지에는 반영되지 않았다. 여기서는 curated_pages 의
- * linked_program_slugs(직접 지정) → category_tags(분야) 순으로 programs 를 조회해
- * 제목·모집상태(마감 D-day)·마감일·링크를 최신으로 보여준다.
+ * linked_program_slugs(직접 지정) → 낱말(keywords) → category_tags(분야) 순으로 programs 를
+ * 조회해 제목·모집상태(마감 D-day)·마감일·링크를 최신으로 보여준다.
+ *
+ * 분야만 쓰면 '기타복지' 칸에 모인 사업(장애인연금·푸드뱅크 등)이 전세대출 비교 같은 페이지에
+ * 붙어 관련도가 떨어졌다. 페이지마다 맞는 낱말(curated-tags.ts)을 먼저 걸어
+ * 버팀목전세자금대출·아동수당처럼 실제로 관련된 사업이 나오게 한다.
  *
  * DB 에 못 붙으면 빈 배열 — 화면은 분야 링크만 남기고 그대로 뜬다(빌드·마이그레이션 전).
  */
@@ -12,8 +16,8 @@ import { publicDb } from "./supabase";
 import { daysUntil, deadlineEnd } from "./deadline";
 import { uniqTags as uniq } from "./curated-tags";
 
-// 분야 짐작은 curated-tags.ts 가 소유한다 (시드 생성 스크립트도 같은 규칙을 쓴다)
-export { guideCategoryTags, compareCategoryTags } from "./curated-tags";
+// 분야·낱말 집합은 curated-tags.ts 가 소유한다 (시드 생성 스크립트도 같은 규칙을 쓴다)
+export { guideCategoryTags, compareCategoryTags, guideMatchKeywords, compareMatchKeywords } from "./curated-tags";
 
 export interface CuratedProgram {
   id: string;
@@ -75,6 +79,8 @@ function toCuratedProgram(row: ProgramRow): CuratedProgram | null {
 interface Query {
   slugs?: string[];
   categories?: string[];
+  /** 이름·요약에서 찾을 낱말 — 분야만으로는 안 걸리는 사업을 잡는다 */
+  keywords?: string[];
   limit?: number;
 }
 
@@ -88,39 +94,65 @@ async function select(query: Query, limit: number): Promise<ProgramRow[]> {
   return (data ?? []) as unknown as ProgramRow[];
 }
 
+/** 이름·요약에 낱말이 들어간 사업 — '버팀목'·'아동수당'처럼 분야로는 안 잡히는 것 */
+async function selectByKeywords(keywords: string[], limit: number): Promise<ProgramRow[]> {
+  const terms = keywords
+    .map((k) => k.replace(/[(),%"\\]/g, "").trim())
+    .filter((k) => k.length >= 2)
+    .slice(0, 6);
+  if (!terms.length) return [];
+  const or = terms.map((k) => `name.ilike.%${k}%,summary.ilike.%${k}%`).join(",");
+  const { data, error } = await publicDb().from("programs").select(COLUMNS).in("status", VISIBLE).or(or).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as ProgramRow[];
+}
+
+/** 마감 가까운 순 (상시·일정 미정은 뒤) */
+function byDeadline(rows: ProgramRow[]): ProgramRow[] {
+  return [...rows].sort((a, b) => {
+    const ea = deadlineEnd(a.application_end, a.deadline) ?? "9999-12-31";
+    const eb = deadlineEnd(b.application_end, b.deadline) ?? "9999-12-31";
+    return ea.localeCompare(eb);
+  });
+}
+
 /**
- * 연결 지원사업 — 직접 지정(slug)을 먼저, 모자라면 분야로 채운다.
+ * 연결 지원사업 — 직접 지정(slug) → 낱말(keywords) → 분야(category) 순으로 채운다.
  * 마감이 지난 건 빼고, 마감 가까운 순(상시는 뒤)으로 정렬.
+ *
+ * 분야는 '기타복지'처럼 넓은 칸에 온갖 사업이 모여 있어, 낱말 단서가 있는 페이지에서는
+ * 기타복지 분야 조회를 쓰지 않는다 (장애인연금·푸드뱅크가 전세대출 비교에 붙던 문제).
  */
 export async function listCuratedPrograms(query: Query): Promise<CuratedProgram[]> {
   const limit = Math.max(1, Math.min(query.limit ?? 6, 12));
   const slugs = uniq(query.slugs ?? []).slice(0, 30);
   const categories = uniq(query.categories ?? []);
-  let rows: ProgramRow[] = [];
-  try {
-    if (slugs.length) rows = await select({ slugs }, slugs.length);
-    if (rows.length < limit && categories.length) {
-      const have = new Set(rows.map((r) => r.id));
-      const more = await select({ categories }, limit * 3);
-      rows = rows.concat(more.filter((r) => !have.has(r.id)));
-    }
-  } catch (err) {
-    console.warn("[curated] 연결 지원사업 조회 실패:", (err as Error)?.message ?? err);
-    return [];
-  }
+  const keywords = uniq(query.keywords ?? []).slice(0, 8);
 
-  const bySlug = new Map(rows.map((r) => [r.slug ?? "", r]));
-  const ordered = slugs.length
-    ? [...slugs.map((s) => bySlug.get(s)).filter((r): r is ProgramRow => !!r), ...rows.filter((r) => !slugs.includes(r.slug ?? ""))]
-    : [...rows].sort((a, b) => {
-        const ea = deadlineEnd(a.application_end, a.deadline) ?? "9999-12-31";
-        const eb = deadlineEnd(b.application_end, b.deadline) ?? "9999-12-31";
-        return ea.localeCompare(eb);
-      });
+  // 우선순위 묶음 — 앞 묶음부터 채우고, 모자라면 다음 묶음으로 내려간다.
+  // 묶음마다 따로 잃어 본다: 낱말 조회가 실패해도 분야 조회로 화면은 채워진다 (반대로도).
+  const safe = async (run: () => Promise<ProgramRow[]>): Promise<ProgramRow[]> => {
+    try {
+      return await run();
+    } catch (err) {
+      console.warn("[curated] 연결 지원사업 조회 실패:", (err as Error)?.message ?? err);
+      return [];
+    }
+  };
+  const groups: ProgramRow[][] = [];
+  if (slugs.length) {
+    const order = new Map(slugs.map((s, i) => [s, i]));
+    const picked = await safe(() => select({ slugs }, Math.min(slugs.length, 30)));
+    groups.push(picked.sort((a, b) => (order.get(a.slug ?? "") ?? 99) - (order.get(b.slug ?? "") ?? 99)));
+  }
+  if (keywords.length) groups.push(byDeadline(await safe(() => selectByKeywords(keywords, limit * 3))));
+  // '기타복지'는 온갖 사업이 모인 칸이라, 낱말 단서가 있으면 분야 조회에서 뺀다
+  const cats = keywords.length ? categories.filter((c) => c !== "기타복지") : categories;
+  if (cats.length) groups.push(byDeadline(await safe(() => select({ categories: cats }, limit * 3))));
 
   const seen = new Set<string>();
   const out: CuratedProgram[] = [];
-  for (const row of ordered) {
+  for (const row of groups.flat()) {
     if (seen.has(row.id)) continue;
     seen.add(row.id);
     const item = toCuratedProgram(row);

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
 import CuratedProgramList from "@/components/CuratedProgramList";
 import { GUIDES, loadGuide, loadGuideSlugs } from "@/lib/guides";
-import { guideCategoryTags, listCuratedPrograms } from "@/lib/curated-programs";
+import { guideCategoryTags, guideMatchKeywords, listCuratedPrograms } from "@/lib/curated-programs";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // 본문은 Supabase curated_pages 에서 읽는다 — 5분마다 다시 그려 DB 수정이 배포 없이 반영된다.
@@ -44,10 +44,11 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
   const g = await loadGuide(slug);
   if (!g) notFound();
 
-  // 연결 지원사업 — 직접 지정(slug)이 있으면 그것부터, 없으면 분야(/category/<slug>)로 채운다.
+  // 연결 지원사업 — 직접 지정(slug) → 이 상황의 낱말(전세·육아휴직…) → 분야(/category/<slug>) 순.
   // programs 를 그때그때 읽으므로 마감·모집 상태가 수집 결과를 따라간다.
   const related = await listCuratedPrograms({
     slugs: g.programSlugs ?? [],
+    keywords: guideMatchKeywords(g.slug),
     categories: g.categoryTags?.length ? g.categoryTags : guideCategoryTags(g),
     limit: 6,
   });

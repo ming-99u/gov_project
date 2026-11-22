@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
 import { COMPARES, loadCompare, loadCompareSlugs } from "@/lib/compares";
-import { compareCategoryTags, listCuratedPrograms } from "@/lib/curated-programs";
+import { compareCategoryTags, compareMatchKeywords, listCuratedPrograms } from "@/lib/curated-programs";
 import CuratedProgramList from "@/components/CuratedProgramList";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -43,8 +43,10 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
   if (!c) notFound();
 
   // 두 제도에 실제로 걸리는 지원사업 — programs 를 그때그때 읽는다 (마감·모집 상태가 수집 결과를 따라감)
+  // 낱말(전세·버팀목·보증금…)을 먼저 걸어 분야만으로는 안 잡히는 사업까지 붙인다
   const related = await listCuratedPrograms({
     slugs: c.programSlugs ?? [],
+    keywords: compareMatchKeywords(c.slug),
     categories: c.categoryTags?.length ? c.categoryTags : compareCategoryTags(c),
     limit: 5,
   });

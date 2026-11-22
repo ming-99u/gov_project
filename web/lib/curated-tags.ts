@@ -42,6 +42,37 @@ export function guideCategoryTags(guide: {
   return uniqTags(out);
 }
 
+// ── 낱말 단서 (관련 지원사업 고르기) ─────────────────────────────
+// 분야(category)만으로는 '기타복지' 같은 넓은 칸에 온갖 사업이 섞여 관련도가 떨어진다.
+// 페이지마다 실제로 걸리는 낱말을 적어 두고, programs 의 이름·요약에서 그 낱말을 찾는다.
+// (예: 전세대출 비교 → 버팀목전세자금대출처럼 DB 에 전국 사업으로 들어 있는 것)
+
+/** 제도 비교 페이지가 걸리는 낱말 */
+export const COMPARE_MATCH_KEYWORDS: Record<string, string[]> = {
+  "jeonse-loan": ["전세", "보증금", "버팀목", "디딤돌", "전월세", "월세", "임대"],
+  "unemployment-vs-national": ["실업", "구직", "고용", "취업", "퇴직", "생계"],
+  "parental-vs-child-allowance": ["육아휴직", "아동수당", "부모급여", "양육", "보육", "출산"],
+};
+
+/** 상황별 가이드가 걸리는 낱말 */
+export const GUIDE_MATCH_KEYWORDS: Record<string, string[]> = {
+  "newlywed-pregnancy": ["난임", "임신", "출산", "신혼", "배우자"],
+  "after-quitting": ["실업", "구직", "퇴직", "퇴사", "고용", "생계"],
+  "jeonse-home": ["전세", "보증금", "버팀목", "디딤돌", "청약", "임대"],
+  "single-youth": ["청년", "1인가구", "월세", "주거", "취업"],
+  childcare: ["육아", "보육", "아동", "어린이집", "부모급여", "양육"],
+};
+
+/** 비교 페이지 낱말 — 없으면 빈 배열 (분야 조회만 쓴다) */
+export function compareMatchKeywords(slug: string): string[] {
+  return COMPARE_MATCH_KEYWORDS[slug] ?? [];
+}
+
+/** 가이드 낱말 — 없으면 빈 배열 (분야 조회만 쓴다) */
+export function guideMatchKeywords(slug: string): string[] {
+  return GUIDE_MATCH_KEYWORDS[slug] ?? [];
+}
+
 /** 비교 페이지의 계산기·제도 링크에서 연결 분야를 뽑는다 */
 export function compareCategoryTags(page: {
   calculators?: { href: string }[];
