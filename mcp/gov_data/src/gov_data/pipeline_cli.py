@@ -3,7 +3,13 @@
     uv run gov-data-pipeline collect --source all --max-details 40 --report collect.json
     uv run gov-data-pipeline export-pending --limit 20 --out .queue/pending_refine.json
     uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --report apply.json
+    uv run gov-data-pipeline cleanup --apply
     uv run gov-data-pipeline status
+
+collect 는 **마감 정리(cleanup_expired)를 먼저** 돌린 뒤 수집한다 — 클로드 데스크톱 ①(12:00)의 첫 단계와
+같은 순서다. 워크플로(`daily-collect.yml`)는 그대로 두고 같은 실행 안에서 같이 돌린다(`--no-cleanup` 으로 끌 수 있다).
+
+실행 환경이 UTC 인 Actions 에서도 날짜 판정은 KST 로 한다 — 마감 정리 기준일이 데스크톱과 하루 어긋나지 않게.
 
 export-pending 은 한 파일에 세 가지를 담는다 — 새 수집·원문 변경 items, 기존 공고의 해설 guides(없음·보강·
 후기 재확인), 가이드·비교·계산기 법정 수치 curated. apply-refined 가 그 셋을 모두 검증하고
@@ -21,8 +27,17 @@ import argparse
 import json
 import sys
 from collections import Counter
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from .core import exchange, pipeline
+
+KST = ZoneInfo("Asia/Seoul")
+
+
+def kst_today_iso() -> str:
+    """KST 기준 오늘 (YYYY-MM-DD). Actions 러너(UTC)에서도 데스크톱과 같은 날을 보게 한다."""
+    return datetime.now(KST).date().isoformat()
 
 
 def _collect_summary(report: dict) -> dict:
@@ -43,16 +58,31 @@ def _collect_summary(report: dict) -> dict:
                 "remaining_today": s.get("remaining_today"),
             }
         )
-    return {
+    summary = {
         "mode": report.get("mode"),
         "recruit": report.get("recruit"),
         "dry_run": report.get("dry_run"),
         "sources": sources,
         "totals": dict(total),
     }
+    if "cleanup" in report:
+        summary["cleanup"] = report["cleanup"]
+    return summary
+
+
+def run_cleanup(dry_run: bool) -> dict:
+    """수집 전 마감 정리 — 데스크톱 ①(12:00)의 첫 단계와 같다.
+
+    마감 정리가 실패해도 수집은 계속한다(삭제는 부수 작업, 수집이 본 작업). 결과에 오류를 남긴다.
+    """
+    try:
+        return pipeline.cleanup_expired(dry_run=dry_run, today_iso=kst_today_iso())
+    except Exception as e:  # noqa: BLE001 — 정리 실패로 수집을 멈추지 않는다
+        return {"dry_run": dry_run, "as_of": kst_today_iso(), "error": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
 def cmd_collect(args) -> int:
+    cleanup = None if args.no_cleanup else run_cleanup(dry_run=args.dry_run)
     report = pipeline.collect(
         source=args.source,
         since=args.since,
@@ -61,13 +91,28 @@ def cmd_collect(args) -> int:
         dry_run=args.dry_run,
         max_details=args.max_details,
     )
+    if cleanup is not None:
+        report = {**report, "cleanup": cleanup}
     summary = _collect_summary(report)
     if args.report:
         exchange.write_json(args.report, report)
     print(json.dumps(summary, ensure_ascii=False, indent=1))
+    if cleanup is not None:
+        if cleanup.get("error"):
+            print(f"! 마감 정리 실패 (수집은 계속): {cleanup['error']}", file=sys.stderr)
+        elif cleanup.get("expired"):
+            print(f"· 마감 정리: 종료일 지난 사업 {cleanup['expired']}건 삭제", file=sys.stderr)
     failed = [s["source"] for s in summary["sources"] if s["ok"] is False]
     if failed:
         print(f"! 출처 실패: {', '.join(str(f) for f in failed)} (나머지는 계속 진행)", file=sys.stderr)
+    return 0
+
+
+def cmd_cleanup(args) -> int:
+    result = pipeline.cleanup_expired(dry_run=not args.apply, today_iso=kst_today_iso())
+    if args.report:
+        exchange.write_json(args.report, result)
+    print(json.dumps(result, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -129,6 +174,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-details", type=int, default=40, help="출처별 상세조회 상한 — 남은 하루 한도를 피클용으로 나눈다"
     )
     c.add_argument("--dry-run", action="store_true")
+    c.add_argument(
+        "--no-cleanup", action="store_true", help="수집 전 마감 정리를 건너뛴다 (기본은 데스크톱 ①처럼 먼저 정리)"
+    )
     c.add_argument("--report", default=None, help="전체 보고서를 남길 파일")
     c.set_defaults(func=cmd_collect)
 
@@ -160,6 +208,11 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--report", default=None)
     a.add_argument("--summary", default=None)
     a.set_defaults(func=cmd_apply_refined)
+
+    d = sub.add_parser("cleanup", help="마감 정리 — 종료일 지난 공개 사업 삭제 (기본 미리보기)")
+    d.add_argument("--apply", action="store_true", help="실제로 지운다 (없으면 미리보기만)")
+    d.add_argument("--report", default=None)
+    d.set_defaults(func=cmd_cleanup)
 
     s = sub.add_parser("status", help="staging 단계별 건수")
     s.set_defaults(func=cmd_status)

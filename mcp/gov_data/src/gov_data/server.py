@@ -163,6 +163,7 @@ def refine_spec() -> dict:
         "guide": {
             "quick": "{who, amount, when, where} 중 3개 이상, 각 200자",
             "checklist": "질문형 문자열 최대 8개, 각 150자",
+            "checklist_mode": 'checklist 의 관계 — "all"(모두 해당, 기본) | "any"(이 중 하나). 서로 다른 대상을 나열한 사업은 any',
             "documents": "문자열 최대 10개, 각 120자",
             "mistakes": "문자열 최대 5개, 각 250자",
             "compare": "[{name ≤60, diff ≤300, slug?}] 최대 4개",
@@ -170,6 +171,18 @@ def refine_spec() -> dict:
             "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
             "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
             "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
+            "tips": "[{text ≤200, url}] 최대 5개 — 후기에서 확인한 실무 정보(규칙 12항). url 은 guide.reviews 에 실린 후기 주소만",
+            "reviews_checked": "후기를 마지막으로 찾아본 날 YYYY-MM-DD — 후기가 없어도 적는다",
+            # 상세 페이지 인터랙티브 칸 — 저장하면 programs 컬럼(pitfalls·year_changes·self_check_items·
+            # checklist_docs)에도 함께 들어간다. 022 이전 DB 에서도 guide 안에는 남는다
+            "pitfalls": "[{title ≤80, detail ≤220}] 최대 3개 — 탈락·반려 사유 TOP 3",
+            "year_changes": "[{item ≤40, before ≤80, after ≤80, note? ≤200}] 최대 5개 — 무엇이 어떻게 바뀌었는지(before·after·note) 하나는 필수",
+            "self_check_items": "[{question ≤150, hint? ≤120}] 최대 6개 — 예/아니오로 답하는 자가진단 문항",
+            "checklist_docs": "문자열(서류 이름) 최대 12개, 각 120자 — 원문에 적힌 서류만",
+        },
+        "detail_blocks": {
+            "keys": list(pipeline.DETAIL_KEYS),
+            "max": dict(pipeline.DETAIL_LIMITS),
         },
         "eligibility": {
             "income_max / income_min": "기준 중위소득 대비 % (예: 140). 소득 무관이면 비운다",
@@ -222,6 +235,15 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     reviews_search 로 다시 찾아 guide.reviews·guide.tips 를 고치고 guide.reviews_checked 에 오늘 날짜를 적어
     guide_save 로 저장한다 (guide 는 통째로 바뀌므로 받은 guide 의 다른 칸은 그대로 다시 보낸다)."""
     return pipeline.guide_next(limit, category, refresh)
+
+
+@tool
+def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
+    """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
+    guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸)를 더한다 — 빈 칸이 있는 글만 골라 준다.
+    원문 근거(original)를 보고 근거가 있는 칸만 채운 뒤 guide_save 에 {"id", "guide_patch": {그 칸들}} 로 보낸다.
+    """
+    return pipeline.guide_detail_next(limit, category)
 
 
 @tool

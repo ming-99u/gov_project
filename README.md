@@ -77,6 +77,10 @@ gov_project/
    마감 정리(cleanup_expired) · 결과 보고
 ```
 
+마감 정리는 이제 **양쪽이 같은 함수로** 돌립니다 — 클로드 데스크톱은 ①의 첫 단계, GitHub Actions 는
+`gov-data-pipeline collect` 안에서(07:30) 수집 앞에. '종료일이 KST 기준 오늘보다 이전'인 공개 사업을
+`blog_posts` 와 함께 지우며, 한 쪽이 먼저 지우면 다른 쪽은 0건입니다(같은 조건·idempotent).
+
 - 대량 원문은 Claude 대화를 거치지 않고 **staging 테이블**에 저장됩니다. 중간에 끊겨도 이어서 진행됩니다.
 - staging 단계: `pending_detail`(상세조회 대기) → `normalized`(2차 가공 대기) → `refined` → `published`
   · 모집 조건에 안 맞는 건은 `filtered`
@@ -295,7 +299,7 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 
 | 단계 | 어디서 | 무엇을 |
 |---|---|---|
-| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸 |
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸 |
 | ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
 | ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
 
@@ -308,6 +312,7 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 ```bash
 cd mcp/gov_data
 uv run gov-data-pipeline status
+uv run gov-data-pipeline cleanup            # 마감 정리 미리보기 (--apply 로 실제 삭제)
 uv run gov-data-pipeline export-pending --limit 3 --curated 1 --out /tmp/pending.json
 uv run gov-data-pipeline apply-refined --in /tmp/refined.json --dry-run
 ```
