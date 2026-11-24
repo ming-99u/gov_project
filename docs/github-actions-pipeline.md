@@ -84,7 +84,8 @@
   "schema": "gov-data/refine-queue@1",
   "generated_at": "2026-11-20T22:30:11+00:00",
   "db": "prod",
-  "counts": { "exported": 20, "updates": 2, "guides": 3, "curated": 2, "pending_normalized": 132 },
+  "counts": { "exported": 80, "updates": 2, "guides": 3, "curated": 2, "expired_skipped": 12,
+              "pending_normalized": 2612 },   // pending_normalized 는 count=exact — 1,000 으로 잘리지 않는다
   "rules": { "version": "a1b2c3d4", "text": "…2차 가공 규칙 본문(DB 현재 행)…" },
   "items": [
     {
@@ -268,13 +269,27 @@
 ### `.github/workflows/daily-collect.yml` — ① 수집 · ② 대기열
 
 - 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
-- 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `export-pending --limit 20 --guides 3` → `pipeline/queue` 브랜치에 커밋
+- 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `export-pending --limit 80 --guides 3` → `pipeline/queue` 브랜치에 커밋
   - 마감 정리는 두 단계다. ① **소프트 딜리트** — 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 글을 `status='expired'` + `deleted_at` 으로 내린다. 웹은 `published/draft` 만 읽으므로 목록·검색·추천·비교·사이트맵에서 바로 빠지고, 상세 주소는 "마감된 지원사업" 안내로 남는다 (출처가 기간을 연장하면 `publish` 가 다시 올린다). ② **영구 삭제** — 내린 지 유예(기본 30일, `--grace-days`)가 지난 글만 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
   - 반영은 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 소프트 딜리트·영구 삭제 각각 최대 1000건. `deleted_at` 컬럼(023)이 없는 DB 에선 `status` 만 바꾸고 결과에 `deleted_at_skipped` 를 남긴다 — 마이그레이션을 실행하면 된다.
   - 정리에서 오류가 나도 수집은 계속하고, 결과(`cleanup`)를 보고서·로그에 남긴다. `--no-cleanup` 으로 건너뛴다.
 - `export-pending` 이 `items`·`guides`·`curated` 를 함께 낸다 — `--guides`(기본 3)와 `--curated`(기본 2)로 하루 분량을 정한다.
   워크플로는 `--guides 3` 만 넘기므로 `curated` 는 기본값 2 로 실린다. **워크플로 파일은 그대로 둔다**
   (GitHub App 에 워크플로 쓰기 권한이 없어 푸시가 거절되는 문제도 피한다).
+- **하루 분량 `--limit` 기본 80** (2026-11-24 에 20 → 80). 20건 순차 실행이 5분 24초였는데, 그 시간의 대부분은
+  건마다 하는 증거 수집(네이버 검색 3회 + 글 열기 10여 회, 건당 약 12.5초)이다. 지금은 증거를 건 단위로
+  **4건씩 동시에** 받아(`--evidence-workers`, 기본 4) 80건이 예전 20건과 비슷한 시간에 나간다
+  (가짜 DB 로 잰 값: 20건 순차 20.1초 vs 80건 동시 20.0초). 수집·의존성까지 넣어도 워크플로 40분에
+  7배 넘게 여유가 있다.
+- **마감된 건은 대기열에 싣지 않는다.** 증분 수집은 원문이 안 바뀐 건을 다시 보지 않아, 한 번 대기로 들어간 건이
+  마감 뒤에도 `recruit_status=open` 으로 남는다(2026-11-24 K-Startup 12건: 11-09~11-20 마감).
+  세 곳에서 같은 기준(신청 종료일 < 오늘)으로 막는다 — ① 수집 의 `_expire_pending` 이 대기(`normalized`·`pending_detail`)를
+  `filtered`/`closed` 로 내리고(공개 글과 달리 지우지 않는다), ② `export-pending` 이 그래도 남은 건을 빼고
+  `expired_skipped` 로 센다, ③ 반영 중에 마감된 건은 `_insert_status` 가 `status='expired'` 로 넣는다.
+  '상시'(always)와 종료일을 못 읽은 건은 건드리지 않는다. 양쪽 파이프라인 모두 같은 함수를 쓰므로
+  클로드 데스크톱(collect)에서도 같이 돈다.
+- `pending_normalized` 는 **count=exact** 로 센다 — 예전엔 1,000건에서 잘려 백로그가 늘어난 것을 볼 수 없었다
+  (2026-11-24 에 1,000 으로 보였지만 실제는 2,600건이 넘었다).
 - 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 07:30 실행이 다 쓰지 않고
   12:00 클로드 데스크톱 작업 몫을 남긴다. 하루 호출 수는 DB(`sync_state`)에 함께 적혀 두 작업이 같은 한도를 나눠 쓴다.
 - 수집이 일부 실패해도 **이미 쌓인 대기열은 내보낸다.** 실패는 마지막 단계에서 빨간 X 로 드러난다.

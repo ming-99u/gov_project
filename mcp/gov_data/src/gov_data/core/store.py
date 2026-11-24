@@ -202,6 +202,24 @@ def staging_by_keys(pairs: list[tuple[str, str]], stage: str | None = None, sele
     return rows
 
 
+def staging_count(stage: str, source: str | None = None) -> int | None:
+    """단계별 **정확한** 건수 — PostgREST 의 count=exact 헤더만 쓴다(본문은 한 행).
+
+    `staging_select(limit=1000)` 의 길이로 세면 그보다 많이 밀렸을 때 늘 1000 으로 잘려
+    백로그가 늘어난 것을 알 수 없다(2026-11-24 실제로 1,000건으로 보였지만 2,600건이 넘었다).
+    세지 못하면 None — 부르는 쪽이 예전 방식으로 물러선다.
+    """
+    params = {"select": "source_id", "stage": f"eq.{stage}", "limit": "1"}
+    if source:
+        params["source"] = f"eq.{source}"
+    try:
+        r = _check(_c().get("/program_staging", params=params, headers={"Prefer": "count=exact"}))
+    except StoreError:
+        return None
+    total = str(r.headers.get("content-range", "")).rsplit("/", 1)[-1]
+    return int(total) if total.isdigit() else None
+
+
 def staging_counts() -> list[dict]:
     rows = []
     offset = 0
