@@ -1,0 +1,56 @@
+/**
+ * 게시판 화면용 타입 — 클라이언트 컴포넌트가 쓰는 것만 모은 곳.
+ *
+ * lib/community.ts(supabase 클라이언트 보유)를 클라이언트에서 임포트하면 서버 키 안내 주석이
+ * 번들에 섞이고, 실수로 값까지 넘어갈 수 있다. 그래서 타입만 이 파일에 둔다.
+ */
+import type { CommunityCategory } from "./community-rules";
+
+export type { CommunityCategory } from "./community-rules";
+
+export interface CommunityPost {
+  id: string;
+  category: CommunityCategory;
+  title: string;
+  /** 읽을 수 있는 본문 — 잠긴 글은 빈 문자열 */
+  body: string;
+  locked: boolean;
+  /** 목록용 앞 2줄 — 잠긴 글에서는 빈 문자열 */
+  excerpt: string;
+  author: string;
+  mine: boolean;
+  programId: string | null;
+  programName: string | null;
+  programSlug: string | null;
+  tips: { outcome: string | null; duration: string | null; docs: string | null };
+  commentCount: number;
+  createdAt: string;
+}
+
+export interface CommunityComment {
+  id: string;
+  body: string;
+  author: string;
+  mine: boolean;
+  createdAt: string;
+  replies: CommunityComment[];
+}
+
+export interface PostList {
+  items: CommunityPost[];
+  /** 로그인하면 더 볼 수 있는 글 수 */
+  lockedCount: number;
+  total: number;
+  /** false = 025 마이그레이션 전(테이블 없음) — 화면은 "준비 중" 안내 */
+  ready: boolean;
+}
+
+/** 작성 폼이 서버로 보내는 값 — 검증은 서버(lib/community-rules.ts)가 다시 한다 */
+export interface PostDraft {
+  category: CommunityCategory;
+  title: string;
+  content: string;
+  tipOutcome?: string | null;
+  tipDuration?: string | null;
+  tipDocs?: string | null;
+}

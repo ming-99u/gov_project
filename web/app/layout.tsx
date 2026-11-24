@@ -170,6 +170,11 @@ export default async function RootLayout({
                         제도 비교
                       </Link>
                     </li>
+                    <li>
+                      <Link href="/community" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
+                        회원 후기·꿀팁 &amp; 질문
+                      </Link>
+                    </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
                         <Link

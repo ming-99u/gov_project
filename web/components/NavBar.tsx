@@ -15,6 +15,7 @@ const links = [
   { href: "/guide", label: "상황별 가이드", short: "가이드", icon: "M9 6h11M9 12h11M9 18h11M4 6l1.4 1.4L8 5M4 12l1.4 1.4L8 11M4 18l1.4 1.4L8 17" },
   { href: "/compare", label: "제도 비교", short: "비교", icon: "M4 8h7M4 8l2.5-2.5M4 8l2.5 2.5M20 16h-7M20 16l-2.5-2.5M20 16l-2.5 2.5" },
   { href: "/calculator", label: "계산기", short: "계산기", icon: "M6 3h12v18H6zM9 7h6M9 11h1m4 0h1m-6 4h1m4 0h1" },
+  { href: "/community", label: "회원 후기·질문", short: "후기", icon: "M21 12a8 8 0 01-8 8H8l-5 3 1.4-4.2A8 8 0 1121 12z" },
   { href: "/mypage", label: "찜·알림", short: "찜", icon: "M18 8a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" },
 ];
 export default function NavBar() {
