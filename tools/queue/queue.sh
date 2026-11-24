@@ -85,9 +85,13 @@ case "$cmd" in
     python3 - "$src" <<'PY' || exit 1
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-n = sum(len(d.get(k) or []) for k in ("items", "guides", "curated"))
+n = sum(len(d.get(k) or []) for k in ("items", "guides", "curated", "skipped"))
 if n == 0:
-    print("✗ 반영할 건이 없습니다 (items·guides·curated 가 비었습니다)", file=sys.stderr); raise SystemExit(1)
+    print("✗ 반영할 건이 없습니다 (items·guides·curated·skipped 가 비었습니다)", file=sys.stderr); raise SystemExit(1)
+if any(not (it.get("source") and it.get("source_id") and it.get("content_hash")) for it in d.get("skipped") or []):
+    print("✗ skipped 항목에 source·source_id·content_hash 중 빠진 것이 있습니다 — 대기열의 값을 그대로 달아야 합니다",
+          file=sys.stderr)
+    raise SystemExit(1)
 if any(not it.get("content_hash") for it in d.get("items") or []):
     print("✗ content_hash 가 없는 항목이 있습니다 — 대기열에서 받은 값을 그대로 달아야 동시 처리와 겹치지 않습니다", file=sys.stderr)
     raise SystemExit(1)
@@ -96,6 +100,10 @@ if any(not it.get("page_hash") for it in d.get("curated") or []):
     raise SystemExit(1)
 if d.get("curated") and not (d.get("items") or d.get("guides")):
     print("· curated 만 담겨 있습니다 — apply-refined.yml 이 items+guides+curated 건수로 반영 여부를 정하므로 그대로 처리됩니다")
+if d.get("skipped") and not (d.get("items") or d.get("guides") or d.get("curated")):
+    print("! skipped 만 담겨 있습니다 — apply-refined.yml 의 '반영할 건이 있는지' 단계가 아직 skipped 를 세지 않아"
+          " 이 파일로는 반영이 시작되지 않습니다. 스킵은 가공분과 함께 보내거나, 워크플로에 skipped 를 더해야 합니다"
+          " (docs/github-actions-pipeline.md 6절).", file=sys.stderr)
 print(f"· 올릴 건 {n}개")
 PY
     put_file "pipeline/queue/refined_ready.json" "$src" "chore(queue): 피클 2차 가공 결과 $(date -u +%Y-%m-%dT%H:%MZ)"
@@ -122,13 +130,15 @@ d = json.load(open(sys.argv[1], encoding="utf-8"))
 c = d.get("counts") or {}
 print(f"반영 {c.get('applied', 0)} · 건너뜀 {c.get('skipped', 0)} · 오류 {c.get('errors', 0)} "
       f"· 해설 {c.get('guides_applied', 0)} · 페이지 {c.get('curated_applied', 0)} "
-      f"· 공개 {d.get('published', {})} · {d.get('applied_at')}")
+      f"· 영구 스킵 {c.get('skips_applied', 0)} · 공개 {d.get('published', {})} · {d.get('applied_at')}")
 if d.get("detail_columns_skipped"):
     print("  ! 상세 위젯 컬럼이 없는 DB 입니다 — 022_detail_blocks.sql 을 적용하세요")
 for s in (d.get("skipped") or [])[:10]:
     print(f"  skip {s.get('source')}/{s.get('source_id')}: {s.get('why')}")
 for e in (d.get("errors") or [])[:10]:
     print(f"  error {e.get('source')}/{e.get('source_id')}: {e.get('error')}")
+for s in ((d.get("skips") or {}).get("skipped") or [])[:10]:
+    print(f"  skip {s.get('source')}/{s.get('source_id')}: {s.get('why')}")
 for s in ((d.get("curated") or {}).get("skipped") or [])[:10]:
     print(f"  skip page {s.get('kind')}/{s.get('slug')}: {s.get('why')}")
 for e in ((d.get("curated") or {}).get("errors") or [])[:10]:

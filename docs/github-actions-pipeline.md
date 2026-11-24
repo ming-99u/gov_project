@@ -11,6 +11,7 @@
 | `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
 | `guides` | `guide_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`) |
 | `curated` | `curated_stale` · `curated_save` | 상황별 가이드·제도 비교·계산기 법정 수치(`calc_rule`)의 오래된 본문·연결 사업·수치 |
+| `skipped` (결과 쪽) | `staging_skip` | 2차 가공에서 빼 영구 스킵한 건 — `stage='skipped'` 로 내려 다음 대기열에 나오지 않는다 |
 
 세 가지 모두 **한 파일(`pending_refine.json`)에 담겨 같은 실행 안에서 나가고**, 반영도 `apply-refined` 한 번에
 함께 처리됩니다 — 워크플로 파일(`.github/workflows/*.yml`)은 고칠 필요가 없습니다.
@@ -86,6 +87,7 @@
   "db": "prod",
   "counts": { "exported": 80, "updates": 2, "guides": 3, "curated": 2, "expired_skipped": 12,
               "pending_normalized": 2612 },   // pending_normalized 는 count=exact — 1,000 으로 잘리지 않는다
+  "order": "priority — 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
   "rules": { "version": "a1b2c3d4", "text": "…2차 가공 규칙 본문(DB 현재 행)…" },
   "items": [
     {
@@ -99,6 +101,7 @@
       "deadline": "상시",
       "url": "https://www.gov.kr/…",
       "views": 243000,
+      "priority": { "score": 0.97, "posted_at": "2026-11-23", "age_days": 1, "views": 243000 },  // 왜 이 순서인지
       "original": { "name": "…", "benefit_raw": "…", "target_raw": "…", "truncated": ["select_criteria_raw"] },
       "update_of": {                       // 공개 글의 원문이 바뀐 건(없으면 새 건)
         "reason": "source",                // source | rules
@@ -158,8 +161,15 @@
 
 - `items[].content_hash`, `guides[].guide_hash`, `curated[].page_hash` 는 **내보낸 그 순간의 버전**입니다.
   결과에 그대로 달아야 "그사이 누가 먼저 고쳤는지"를 반영 단계가 알 수 있습니다.
+- **순서** — `items` 는 ① 원문이 바뀐 공개 글이 먼저(사이트에 낡은 글이 남지 않게), ② 그 안에서
+  **최근 등록·수정 공고 먼저 + 수요(정부24 조회수) 높은 것 먼저**입니다(`core/priority.py`).
+  예전처럼 `collected_at` 오름차순(FIFO)으로 뽑으면 몇 달 전 백로그가 하루 분량을 다 먹고 새 공고가 뒤로 밀립니다.
+  MCP `staging_next` 도 같은 함수를 써서 같은 순서를 냅니다. 점수 근거는 항목의 `priority` 에 실립니다.
 - 가공하지 않을 건(원문이 얇음·수요 미달·마감 임박)은 결과에서 빼면 됩니다. 그 건은 `normalized` 로 남아
   다음 실행이 다시 내보내고, 12:00 클로드 데스크톱 작업도 그대로 볼 수 있습니다.
+- **다시는 보고 싶지 않은 건은 `skipped[]` 에 담아 보냅니다**(아래 `refined_ready.json`). 빼기만 하면
+  다음 대기열에 또 나옵니다 — 2026-11-24 한 배치에서 80건 중 31건을 뺐는데 다음 배치에 그대로 섞여
+  실효 처리량이 62%로 떨어졌습니다.
 - `curated` 는 `export-pending --curated`(기본 2, 0 이면 안 냄)로 건수를 정합니다. 가이드·비교 페이지와
   계산기 수치가 섞여 나오며, 확인일(`verified_at`)이 없거나 오래된 순입니다.
 
@@ -193,6 +203,14 @@
         "checklist_docs": ["주민등록등본 1통"]
     } }
   ],
+  "skipped": [
+    {
+      "source": "kstartup",
+      "source_id": "178…",
+      "content_hash": "6f3c…",             // 대기열에서 받은 값 그대로 — 그사이 원문이 바뀌었으면 스킵하지 않는다
+      "reason": "신규신청 불가 — 2015-01-31 기준 기존 수급자만"   // 사람이 읽을 이유 (선택)
+    }
+  ],
   "curated": [
     { "kind": "calc_rule", "slug": "unemployment", "page_hash": "e6f7…",
       "payload": { "dailyUpper": 70000 }, "verified_at": "2026-11-21" },
@@ -213,6 +231,12 @@
   합치고, `payload` 는 통째로 바꿉니다. `calc_rule`(계산기 법정 수치)은 `payload` 에 바뀐 수치만 담아도
   기존 값에 합쳐집니다(웹이 기본값 위에 덮어쓰는 구조라 나머지 수치를 잃지 않게). `verified_at` 을 비우면 오늘로 적습니다.
 - 이미 있는 페이지(`kind`·`slug`)만 고칩니다. 새 페이지를 만드는 것은 사람 몫입니다(`curated_save`).
+- `skipped[]` 는 `source`·`source_id`·`content_hash` 가 필수입니다. 반영하면 `program_staging.stage` 가
+  `skipped` 로 내려가 **다음 `export-pending`·`staging_next` 에 나오지 않습니다**(025 마이그레이션 전에도
+  `stage` 만 바뀌어 동작하고 사유만 기록되지 않습니다). `filtered` 와 구분됩니다 — `filtered` 는 모집 상태로
+  걸러진 것이라 접수 시작일에 수집이 다시 올리고 `staging_requeue` 로 되살릴 수 있지만, `skipped` 는
+  "이 원문은 가공하지 않는다"는 판단이라 **출처가 원문을 고쳐 `content_hash` 가 바뀔 때만** 다시 올라옵니다.
+  이미 가공·발행한 글은 스킵할 수 없습니다(공개 글은 `cleanup_expired`·`status` 로 다룹니다).
 
 결과의 필수 필드·규격은 MCP `staging_save_refined` 와 **같은 검사**를 통과해야 합니다
 (`pipeline.validate_refined_item` — 필수 6칸, 요약 70자, `content_html` 허용 태그·원문 링크, guide·eligibility 규격).
@@ -244,11 +268,15 @@
 
 3. **공개** — 쓴 건만 `publish_keys` 로 `programs` 에 upsert. 공개도 `(source, source_id)` 기준이라
    두 번 해도 같고, 다른 세션이 같은 건을 먼저 공개했어도 결과가 같다.
-4. **해설(guide)** — `program_get` 으로 지금 해설을 읽어 `guide_hash` 와 비교한다. 다르면 `guide_changed` 로
+4. **영구 스킵(skipped)** — `source`·`source_id`·`content_hash` 일치를 조건으로 `stage='skipped'` 로 내린다.
+   이미 다른 곳이 처리했으면(`stage != normalized`) `already_handled` 로 조용히 건너뛴다. MCP `staging_skip` 과
+   같은 `store.staging_skip` 을 쓴다. 스킵은 가공분을 쓴 **뒤에** 처리하므로, 같은 건이 `items` 와 `skipped` 에
+   모두 있으면 가공이 이깁니다.
+5. **해설(guide)** — `program_get` 으로 지금 해설을 읽어 `guide_hash` 와 비교한다. 다르면 `guide_changed` 로
    건너뛴다(덮어쓰지 않음). 같으면 `guide` 는 통째로, `guide_patch` 는 받은 칸만 합쳐 저장한다 —
    `programs.guide` 와 상세 위젯 컬럼(022)에 함께 쓰고, 022 이전 DB 면 컬럼만 빼고 저장한다
    (`detail_columns_skipped: true` 로 보고).
-5. **큐레이션 페이지(curated)** — `curated_get` 으로 지금 본문을 읽어 `page_hash` 와 비교한다. 다르면
+6. **큐레이션 페이지(curated)** — `curated_get` 으로 지금 본문을 읽어 `page_hash` 와 비교한다. 다르면
    `page_changed` 로 건너뛴다(클로드 데스크톱의 `curated_save` 가 먼저 고쳤을 수 있다). 같으면
    `payload`/`payload_patch` 를 검사(`clean_curated`)해 `curated_pages` 한 행을 고친다.
 
@@ -290,6 +318,10 @@
   클로드 데스크톱(collect)에서도 같이 돈다.
 - `pending_normalized` 는 **count=exact** 로 센다 — 예전엔 1,000건에서 잘려 백로그가 늘어난 것을 볼 수 없었다
   (2026-11-24 에 1,000 으로 보였지만 실제는 2,600건이 넘었다).
+- **순서** — `export-pending` 은 `collected_at` 오름차순(FIFO)이 아니라 **최근 등록·수정 공고 먼저 + 수요
+  (정부24 조회수) 높은 것 먼저**로 뽑는다(`core/priority.py`). 2026-11-24 백로그 10,721건에서 FIFO 는 몇 달 전
+  상시 사업이 하루 80건을 다 먹었다. 후보는 넓게(`limit × 4`) 훑어 그 안에서 점수를 매기고, 마감 지난 건은
+  예전처럼 빼고 건수를 `expired_skipped` 로 센다. MCP `staging_next` 도 같은 함수를 쓴다.
 - 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 07:30 실행이 다 쓰지 않고
   12:00 클로드 데스크톱 작업 몫을 남긴다. 하루 호출 수는 DB(`sync_state`)에 함께 적혀 두 작업이 같은 한도를 나눠 쓴다.
 - 수집이 일부 실패해도 **이미 쌓인 대기열은 내보낸다.** 실패는 마지막 단계에서 빨간 X 로 드러난다.
@@ -307,6 +339,12 @@
   보관 파일은 최근 60쌍만 남긴다.
 - **`curated` 만 담긴 결과 파일도 반영된다** — "반영할 건이 있는지" 단계가 `items`+`guides`+`curated` 를 모두 센다(2026-11-24 고침).
   예전에는 `items`+`guides` 만 세서 `curated` 만 올린 날은 반영이 건너뛰겼다. `tools/queue/queue.sh push` 의 경고도 그에 맞춰 없앴다.
+- ⚠️ **`skipped` 만 담긴 파일은 아직 반영되지 않는다.** 위 "반영할 건이 있는지" 단계가 `items`+`guides`+`curated` 만
+  세기 때문이다(워크플로 파일은 GitHub App 권한 때문에 이 PR 에서 고칠 수 없다). 스킵은 보통 가공분과 함께 오므로
+  실제로는 드물지만, 스킵만 보낸 날은 다음 09:30 안전망도 같은 이유로 건너뛰어 `normalized` 로 남는다.
+  고치려면 `.github/workflows/apply-refined.yml` 의 그 단계를 한 줄만 바꾼다 — `github.com` 웹 편집기에서
+  `len(data.get("items") or []) + len(data.get("guides") or []) + len(data.get("curated") or [])` 뒤에
+  ` + len(data.get("skipped") or [])` 를 붙이면 된다.
 
 ## 7. 피클 쪽 절차 (Stage 2)
 

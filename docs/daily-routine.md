@@ -100,7 +100,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 1. list_sources, staging_status 로 상태 확인 (list_sources 의 remaining_today 가 0 인 출처는 오늘 건너뛴다)
 2. cleanup_expired(dry_run=False)
 3. collect() 증분 수집 (recruit="open")
-4. staging_pick(per_source=3, min_views=10000) 로 새 글 후보를 받는다(얇은 원문은 도구가 skipped_thin 으로 거른다). 후보마다 붙은 demand 를 보고 규칙 8항의 수요 기준(정부24 조회수 1만 이상 또는 블로그 글 500건 이상)에 못 미치는 건, 마감이 7일 안 남은 건, 조기 마감·예산 소진인 건은 빼고 최대 8건 가공. 분야가 적은 것과 전국 단위 제도를 먼저. 건마다 reviews_search 로 후기를 찾아 reviews·tips(규칙 12항)·reviews_checked 를 채워 staging_save_refined
+4. staging_pick(per_source=3, min_views=10000) 로 새 글 후보를 받는다(얇은 원문은 도구가 skipped_thin 으로 거른다). 후보마다 붙은 demand 를 보고 규칙 8항의 수요 기준(정부24 조회수 1만 이상 또는 블로그 글 500건 이상)에 못 미치는 건, 마감이 7일 안 남은 건, 조기 마감·예산 소진인 건은 빼고 최대 8건 가공. 뺀 건은 staging_skip([{source, source_id, reason}]) 으로 영구 스킵한다(빼기만 하면 다음 대기열에 또 나온다) 분야가 적은 것과 전국 단위 제도를 먼저. 건마다 reviews_search 로 후기를 찾아 reviews·tips(규칙 12항)·reviews_checked 를 채워 staging_save_refined
 5. publish()
 6. 보고: 신규 N건(분야·시도, 건마다 조회수·블로그 글 수), 뺀 건과 이유(얇음 / 수요 미달 수치 / 마감 임박), collect 가 알린 changed_published 건수, 남은 대기 건수, 출처별 API 호출 수와 남은 한도(used_today / daily_limit), 출처별 오류. "한도 보호" 오류는 고장이 아니라 내일 이어진다는 뜻이다
 
@@ -319,7 +319,8 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | `verify_next(limit)` | 원문 확인일이 오래된 공개 글부터. 복지로 글은 원문을 다시 받아 비교 — 같으면 확인일만 오늘로, 다르면 갱신 대기로, 모집 종료면 종료일을 채움. 모든 글의 원문 링크 응답 확인 |
 | `audit_status()` | 점검 현황 — 원문 확인 30일 넘긴 글, 후기 안 찾아본 글·오래된 글, 죽은 링크, 옛 규칙 글, 이름 겹치는 글, 본문 400자 미만 글 |
 | `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
-| `staging_next` | 갱신 건에 `update_of.reason`(source / rules) |
+| `staging_next` | 갱신 건에 `update_of.reason`(source / rules). 순서는 최근 등록·수정 + 수요(조회수) 우선 |
+| `staging_skip(items, reason)` / `staging_unskip(source, source_id)` | 2차 가공에서 뺀 건을 영구 스킵(`stage='skipped'`) — 다음 대기열에 다시 나오지 않는다. 잘못 뺐으면 되돌린다 |
 | `curated_stale(days)` | 확인일이 오래된 가이드·비교 페이지 + 연결 사업이 사라졌거나 모두 마감된 페이지 (본문 없이). 계산기 수치(calc_rule)는 확인일만 본다 |
 | `curated_get(kind, slug)` | 페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합칠 때 |
 | `curated_save(items)` | 페이지 저장 — 있는 페이지는 보낸 칸만, 없으면 새로 |

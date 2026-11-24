@@ -8,7 +8,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from . import config, http, reviews, store
+from . import config, http, priority, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
@@ -904,25 +904,31 @@ def _item_for_refine(p: dict) -> dict:
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
     """공개 중인 글의 원문이 바뀐 건(update_of 가 붙는다)을 먼저, 그 다음 새 건을 돌려준다.
     update_of.changes 는 무엇이 바뀌었는지, update_of.previous_refined 는 지금 사이트에 실린 가공본 —
-    바뀐 칸만 고치고 guide(후기·팁 포함)는 이어 쓴다."""
+    바뀐 칸만 고치고 guide(후기·팁 포함)는 이어 쓴다.
+
+    각 묶음 안의 순서는 Actions `export-pending` 과 같다 — **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**
+    (core/priority.py). 한 대기열을 두 곳에서 볼 때 같은 순서가 되게 하려고 같은 함수를 쓴다."""
     limit = max(1, min(limit, 30))
     rc = None if recruit == "all" else sorted(RECRUIT_MODES[recruit])
-    cols = "source,source_id,normalized,prev_normalized,refined"
-    changed = store.staging_select(
-        "normalized", source, limit=limit, recruit=rc, select=cols, extra={"prev_normalized": "not.is.null"}
-    )
-    fresh = (
-        store.staging_select(
-            "normalized",
-            source,
-            limit=limit - len(changed),
-            recruit=rc,
-            select=cols,
-            extra={"prev_normalized": "is.null"},
+    cols = "source,source_id,normalized,prev_normalized,refined,item_date,collected_at"
+    # 순서를 매긴 뒤에 limit 만큼만 고른다 — 서버에서 먼저 limit 으로 자르면 그 안에서만 정렬하게 된다
+    scan = max(limit * 3, limit + 20)
+
+    def fetch(extra: dict[str, str]) -> list[dict]:
+        return priority.sort(
+            store.staging_select(
+                "normalized",
+                source,
+                limit=scan,
+                recruit=rc,
+                select=cols,
+                order="item_date.desc.nullslast,collected_at.desc",
+                extra=extra,
+            )
         )
-        if len(changed) < limit
-        else []
-    )
+
+    changed = fetch({"prev_normalized": "not.is.null"})[:limit]
+    fresh = fetch({"prev_normalized": "is.null"})[: limit - len(changed)] if len(changed) < limit else []
     # 이어 쓸 기준은 staging 의 옛 가공본이 아니라 **지금 사이트에 실린 글**(programs)이다.
     # 재수집이 staging.refined 를 비우고(_staging_row), guide_save 는 programs 만 고치기 때문 — staging 쪽은 비었거나 낡았다.
     live: dict[tuple[str, str], dict] = {}
@@ -1487,6 +1493,81 @@ def staging_pick(
         )
     _usage_save()
     return {"dry_run": dry_run, "sources": report, "count": len(items), "items": items}
+
+
+# ── 영구 스킵 — 2차 가공에서 뺀 건이 다음 대기열에 다시 나오지 않게 ──────────
+def staging_skip_items(items: list[dict], reason: str | None = None, dry_run: bool = False) -> dict:
+    """2차 가공에서 뺀 건을 **영구 스킵**한다 — 다음 `staging_next`·`export-pending` 에 다시 나오지 않는다.
+
+    items: [{source, source_id, content_hash?, name?, reason?}] — content_hash 를 비우면 지금 DB 값을 쓴다.
+    건별 reason 이 함수 인자보다 우선한다. 스킵은 `stage='skipped'` 로 내리고(025 컬럼에 사유·시각 보관),
+    `filtered`(모집 상태로 걸러진 건)와 구분해 수집의 `_reopen_upcoming` 이 다시 올리지 않는다.
+
+    지금 `normalized` 인 건만 스킵한다 — 이미 가공·발행된 건은 공개 글이라 `cleanup_expired`·`status` 로 다룬다.
+    원문이 바뀌면 다음 수집이 다시 `normalized` 로 올린다(스킵은 그 원문에 대한 판단이다).
+    스킵을 풀려면 `staging_unskip`. dry_run=True 면 저장 없이 대상만 보여 준다.
+    """
+    ok, applied, already, errors = 0, [], [], []
+    for it in items:
+        src, sid = it.get("source"), it.get("source_id")
+        label = {"source": src, "source_id": sid, "name": it.get("name")}
+        if not (src and sid):
+            errors.append({**label, "error": "source, source_id 필수"})
+            continue
+        row = store.staging_get(src, sid)
+        if not row:
+            errors.append({**label, "error": "staging 에 그 건이 없다"})
+            continue
+        stage = row.get("stage")
+        if stage == "skipped":
+            already.append({**label, "why": "이미 스킵된 건"})
+            continue
+        if stage != "normalized":
+            errors.append(
+                {**label, "error": f"{stage} 단계라 스킵할 수 없다 — 스킵은 아직 가공하지 않은(normalized) 건에만 한다"}
+            )
+            continue
+        h = str(it.get("content_hash") or row.get("content_hash") or "")
+        if not h:
+            errors.append({**label, "error": "content_hash 가 없다 — 어느 원문에 대한 판단인지 알 수 없다"})
+            continue
+        if row.get("content_hash") != h:
+            already.append({**label, "why": "content_hash 가 지금 DB 와 다르다 — 원문이 바뀌었으니 다시 판단해야 한다"})
+            continue
+        why = it.get("reason") or reason
+        if not dry_run and not store.staging_skip(src, sid, h, reason=why):
+            already.append({**label, "why": "그사이 다른 곳이 먼저 처리했다"})
+            continue
+        ok += 1
+        applied.append({**label, "reason": why, "dry_run": dry_run})
+    return {
+        "dry_run": dry_run,
+        "skipped": ok,
+        "items": applied,
+        "already": already,
+        "errors": errors,
+        "skip_columns_skipped": store.skip_columns_missing(),
+    }
+
+
+def staging_unskip(source: str, source_id: str | None = None, limit: int = 100, dry_run: bool = True) -> dict:
+    """스킵을 풀어 2차 가공 대기(normalized)로 되돌린다 — 기본은 미리보기(dry_run=True).
+
+    source_id 를 주면 그 한 건, 비우면 그 출처의 스킵된 건을 limit 만큼. 규칙이 바뀌어 다시 볼 때 쓴다.
+    """
+    limit = max(1, min(limit, 500))
+    if source_id:
+        row = store.staging_get(source, source_id)
+        rows = [row] if row else []
+    else:
+        rows = store.staging_select("skipped", source, limit=limit, select="source_id,normalized,stage")
+    rows = [r for r in rows if r and r.get("stage") == "skipped"]
+    done = []
+    for r in rows:
+        if not dry_run:
+            store.staging_unskip(source, r["source_id"])
+        done.append({"source_id": r["source_id"], "name": (r.get("normalized") or {}).get("name")})
+    return {"dry_run": dry_run, "source": source, "restored": len(done), "items": done[:50]}
 
 
 # ── 걸러진 건 되돌리기 / 원본 응답 들여다보기 ────────────────────────

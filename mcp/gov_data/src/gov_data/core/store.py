@@ -188,6 +188,79 @@ def staging_apply_refined(source: str, source_id: str, expected_hash: str, refin
     return len(r.json() or [])
 
 
+# ── 영구 스킵 (migration 025) ─────────────────────────────
+# 2차 가공에서 뺀 건은 `stage='skipped'` 로 내린다 — `filtered`(모집 상태로 걸러진 건)와 구분해야
+# 수집의 `_reopen_upcoming` 이나 `staging_requeue` 가 다시 올리지 않는다. 사유·시각은 025 컬럼에 남기고,
+# 025 이전 DB 에서는 stage 만 바꾼다(스킵은 마이그레이션 없이도 동작).
+SKIP_COLUMNS = ("skipped_at", "skipped_reason")
+_skip_columns_missing = False
+
+
+def skip_columns_missing() -> bool:
+    """이번 프로세스에서 스킵 사유 컬럼이 없다고 판명됐는지 (025 마이그레이션 전)."""
+    return _skip_columns_missing
+
+
+def staging_skip(source: str, source_id: str, expected_hash: str, reason: str | None = None) -> int:
+    """2차 가공에서 뺀 건을 **조건부로** 영구 스킵한다 — 아직 normalized 이고 원문 지문이 그대로일 때만.
+
+    반환값 0 = 누가 먼저 처리했거나(이미 skipped·refined·published) 원문이 바뀌었다 → 조용히 건너뛴다.
+    원문이 바뀌면 `collect` 가 새 지문으로 stage 를 다시 정하므로, 스킵은 '그 원문에 대한 판단' 이 된다.
+    """
+    global _skip_columns_missing
+    if not expected_hash:
+        raise StoreError("content_hash 없이 스킵할 수 없습니다 (어느 원문에 대한 판단인지 알 수 없음)")
+    params = {
+        "source": f"eq.{source}",
+        "source_id": f"eq.{source_id}",
+        "stage": "eq.normalized",
+        "content_hash": f"eq.{expected_hash}",
+    }
+    fields: dict = {"stage": "skipped", "skipped_at": now_iso(), "skipped_reason": (reason or "")[:500] or None}
+    try:
+        r = _check(
+            _c().patch("/program_staging", params=params, headers={"Prefer": "return=representation"}, json=fields)
+        )
+    except StoreError as exc:
+        if not _is_unknown_column(exc, SKIP_COLUMNS):
+            raise
+        # 025 이전 DB — stage 만 바꾼다
+        _skip_columns_missing = True
+        r = _check(
+            _c().patch(
+                "/program_staging",
+                params=params,
+                headers={"Prefer": "return=representation"},
+                json={"stage": "skipped"},
+            )
+        )
+    return len(r.json() or [])
+
+
+def staging_unskip(source: str, source_id: str) -> int:
+    """스킵을 푼다 — `skipped` 인 행만 `normalized` 로 되돌린다(사유·시각은 지운다). 반환값 0 = 스킵 상태가 아니다."""
+    global _skip_columns_missing
+    params = {"source": f"eq.{source}", "source_id": f"eq.{source_id}", "stage": "eq.skipped"}
+    fields: dict = {"stage": "normalized", "skipped_at": None, "skipped_reason": None}
+    try:
+        r = _check(
+            _c().patch("/program_staging", params=params, headers={"Prefer": "return=representation"}, json=fields)
+        )
+    except StoreError as exc:
+        if not _is_unknown_column(exc, SKIP_COLUMNS):
+            raise
+        _skip_columns_missing = True
+        r = _check(
+            _c().patch(
+                "/program_staging",
+                params=params,
+                headers={"Prefer": "return=representation"},
+                json={"stage": "normalized"},
+            )
+        )
+    return len(r.json() or [])
+
+
 def staging_by_keys(pairs: list[tuple[str, str]], stage: str | None = None, select: str = "*") -> list[dict]:
     """(source, source_id) 목록의 행 — 출처별로 묶어 source_id in (…) 으로 받는다."""
     by_src: dict[str, list[str]] = {}

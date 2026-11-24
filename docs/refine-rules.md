@@ -221,12 +221,14 @@
 원문이 얇아 목표에 못 미치면 억지로 늘리지 말고 `refine_notes` 에 "원문 얇음: 서류·신청 경로 없음"처럼 적는다.
 
 **공개 보류 기준**: 대상·지원 내용·신청 방법 셋 중 **둘 이상이 한 문장 이하**라 원문보다 더 알려 줄 것이 없으면 **가공하지 않는다 (저장도 하지 않는다 — `publish` 는 저장된 가공본을 전부 올린다).** `staging_pick` 이 이런 건을 `skipped_thin` 으로 미리 걸러 준다(대상 40자·지원 내용 15자·신청 방법 30자 미만인 칸이 둘 이상).
+**뺀 건은 `staging_skip` 으로 영구 스킵한다** — 빼기만 하면 다음 `staging_next`·`export-pending` 에 또 나와 하루 분량을 잡아먹는다. `staging_skip([{source, source_id, reason}])` 로 사유를 남기고, 잘못 뺐으면 `staging_unskip` 으로 되돌린다.
 
 **검색 수요 기준 — 수요가 확인된 주제만 올린다.** `staging_pick` 이 후보마다 `demand` 를 붙여 준다: `views`(정부24 조회수), `blog_posts`(네이버 블로그에 사업명으로 걸리는 글 수 — 정확한 검색량이 아니라 가늠값).
 - 올린다: 정부24 조회수 **1만 이상**, 또는 블로그 글 수 **500건 이상**.
 - 올리지 않는다: 둘 다 못 미치는 건. 조회수를 주지 않는 출처(복지로·K-Startup·온통청년)는 블로그 글 수만으로 본다. `blog_posts` 가 비어 있으면(검색 실패) 수요를 모르는 것이니 그 건은 다음으로 미룬다.
 - 예외는 **마감이 있는 지금 모집 중 공고**(신청 기간이 14일 넘게 남은 것)뿐 — 수요 수치가 낮아도 시의성이 있으면 올릴 수 있다. 상시 제도에는 예외가 없다.
 - 사업명이 너무 일반적이라 글 수가 부풀려진 경우("생계급여", "장학금")는 지역명·기관명을 붙여 다시 판단한다. 뺀 건은 보고에 이름과 수치를 적는다. 이미 공개된 건은 `programs.status='held'` 로 내린다. 그런 글이 늘면 사이트 전체 품질 평가가 내려간다.
+- 수요 기준으로 뺀 건도 `staging_skip` 에 사유와 함께 남긴다(예: `"블로그 412건 · 상시 제도"`). 나중에 기준을 낮추면 `staging_unskip` 으로 한 번에 되살린다.
 
 **칸을 채우는 순서** (원문이 허락하는 만큼):
 `summary` → `target`·`amount`·`apply_method`·`deadline` → `guide.quick` → `guide.checklist`(또는 `self_check_items`) → `guide.examples` → `guide.mistakes`(또는 `pitfalls`) → `guide.documents`(또는 `checklist_docs`) → `guide.faq` → `guide.compare` → `guide.year_changes` → `guide.reviews`(9항)

@@ -29,7 +29,8 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 | `list_sources` | 출처 상태 |
 | `collect(source, since, until, recruit, dry_run, max_details)` | 수집 + 1차 가공 → staging |
 | `staging_status` | 단계별 건수 |
-| `staging_next` / `staging_save_refined` | 2차 가공 입출력 (`staging_next` 결과에 규칙 `rules` 포함) |
+| `staging_next` / `staging_save_refined` | 2차 가공 입출력 (`staging_next` 결과에 규칙 `rules` 포함). 순서는 최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저 — Actions `export-pending` 과 같다 |
+| `staging_skip` / `staging_unskip` | 2차 가공에서 뺀 건을 영구 스킵(`stage='skipped'`) · 되돌리기. 스킵한 건은 다음 `staging_next`·`export-pending` 에 나오지 않는다 (원문이 바뀌면 다시 올라온다) |
 | `guide_next` / `guide_detail_next` / `guide_save` | 공개 글 해설 채우기 — 없는 글 · 상세 위젯 칸이 빈 글 · 후기 재확인 |
 | `publish` | staging(refined) → programs |
 | `cleanup_expired(dry_run, grace_days)` | 마감 정리 — 종료일 지난 글을 지우지 않고 내리고(`status='expired'`, 웹 비노출) 유예(기본 30일) 지난 건만 `blog_posts` 와 함께 삭제 (기본 미리보기). Actions `collect` 도 같은 함수를 먼저 돌린다 |
@@ -38,7 +39,13 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 
 `recruit`: `open`(모집중+상시+기간불명, 기본) · `dated`(기간 명시 모집중) · `open_upcoming` · `all`
 
-staging 단계: `pending_detail` → `normalized` → `refined` → `published` (모집 조건 미달은 `filtered`)
+staging 단계: `pending_detail` → `normalized` → `refined` → `published`
+(모집 조건 미달은 `filtered`, 2차 가공에서 뺀 건은 `skipped` — `filtered` 는 접수 시작일에 수집이 다시 올리지만
+`skipped` 는 출처가 원문을 고칠 때만 다시 올라온다)
+
+`staging_skip` 은 **영구**에 가깝다 — 규칙 8항(수요)·7항(원문 근거)·신규신청 불가로 뺄 근거가 있을 때만 쓰고,
+사유를 `reason` 에 남긴다. 잘못 스킵했으면 `staging_unskip(source, source_id, dry_run=False)` 로 되돌린다.
+025 마이그레이션 전 DB 에서도 `stage` 만 바뀌어 동작한다(사유 컬럼은 없음).
 
 신청이 이미 끝난 건(종료일 < 오늘)은 가공 단계에 오지 않는다 — 수집의 `_expire_pending` 이 `normalized`·
 `pending_detail` 에서 `filtered`/`closed` 로 내리고, `export-pending` 이 한 번 더 거르며(`expired_skipped`),
