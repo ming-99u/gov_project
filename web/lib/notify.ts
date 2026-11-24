@@ -9,7 +9,7 @@
  * 화면에 보여주는 판정이 같은 코드를 쓰게 된다. 두 벌로 나뉘면
  * "화면엔 떴는데 알림은 안 온다"가 생긴다.
  */
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { db } from "./supabase";
 
 // ── 웹푸시 ────────────────────────────────────────────────
@@ -22,7 +22,7 @@ function initVapid(): boolean {
   const priv = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT || "mailto:noreply@example.com";
   if (!pub || !priv) return false;
-  webpush.setVapidDetails(subject, pub, priv);
+  setVapidDetails(subject, pub, priv);
   vapidReady = true;
   return true;
 }
@@ -53,7 +53,7 @@ export async function sendPush(
   if (!initVapid()) return "failed";
 
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       {
         endpoint: sub.endpoint,
         keys: { p256dh: sub.p256dh, auth: sub.auth },
