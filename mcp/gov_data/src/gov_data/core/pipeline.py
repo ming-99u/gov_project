@@ -21,6 +21,10 @@ RECRUIT_MODES = {
 TEXT_LIMIT = 8000  # Claude 에 넘기는 원문 칸 상한 — 정부24 선정기준이 3,000자를 넘는 경우가 있어 올렸다
 REFINED_REQUIRED = ("summary", "target", "amount", "apply_method", "deadline", "content_html")
 
+# 마감 정리의 영구 삭제 유예 (일). 마감된 글은 이 기간 동안 status='expired' 로 남아 상세 주소가 살아 있고,
+# 이 기간이 지나야 programs·blog_posts 에서 지운다. cleanup_expired(grace_days=...) 로 실행할 때 바꿀 수 있다.
+SOFT_DELETE_GRACE_DAYS = 30
+
 # ── 상세 해설(programs.guide) — 선택 필드. 규격: docs/refine-rules.md 6항, 웹 lib/program-guide.ts
 GUIDE_QUICK_KEYS = ("who", "amount", "when", "where")
 GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": (5, 250)}
@@ -1067,7 +1071,13 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                 result["would_update" if old else "would_insert"] += 1
                 continue
             if old:
-                store.programs_update(old["id"], row)  # status·slug 는 건드리지 않음 (elig_* 는 가공이 뽑았을 때만)
+                fields = row
+                if (old.get("status") or "") == "expired":
+                    # 마감 정리가 내려 둔 글의 원문이 다시 열렸다(기간 연장·재공고) — 다시 공개로 되돌린다.
+                    # 되돌리지 않으면 한 번 내려간 글이 영구 삭제될 때까지 숨은 재로 남는다.
+                    fields = {**row, "status": "published", "deleted_at": None}
+                    result["restored"] += 1
+                store.programs_update(old["id"], fields)  # status·slug 는 건드리지 않음 (elig_* 는 가공이 뽑았을 때만)
                 result["updated"] += 1
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
@@ -1103,28 +1113,54 @@ def publish_keys(keys: list[tuple[str, str]], dry_run: bool = False) -> dict:
     return {**_publish_rows(rows, dry_run), "requested": len(keys), "matched": len(rows)}
 
 
-def cleanup_expired(dry_run: bool = True, today_iso: str | None = None) -> dict:
-    """마감 정리 — 신청 종료일(application_end)이 지난 공개 사업을 programs·blog_posts 에서 지운다.
+def cleanup_expired(dry_run: bool = True, today_iso: str | None = None, grace_days: int | None = None) -> dict:
+    """마감 정리 — 신청 종료일(application_end)이 지난 공개 사업을 **지우지 않고 내리고**, 유예가 지난 것만 영구 삭제.
+
+    ① 소프트 딜리트: status='expired' + deleted_at. 웹은 status 가 published/draft 인 글만 읽으므로
+       목록·검색·추천·비교·사이트맵에서 바로 빠지고, 상세 주소는 "마감된 지원사업" 안내로 남는다.
+       출처가 기간을 연장·재공고하면 publish 가 status='published' 로 되돌린다(_publish_rows).
+    ② 영구 삭제: 내린 지 유예(기본 30일, grace_days 로 조절)가 지난 건만 programs·blog_posts 에서 지운다.
+       기준은 deleted_at 이고, 값이 없는 행(023 이전)은 신청 종료일로 같은 유예를 센다.
 
     클로드 데스크톱(①의 첫 단계)과 GitHub Actions(`gov-data-pipeline collect`)가 **같은 함수**를 쓴다.
-    row 를 지우는 일이라 기본은 미리보기(dry_run=True) — 실제 삭제는 호출하는 쪽이 dry_run=False 로 정한다.
+    기본은 미리보기(dry_run=True) — 실제 반영은 호출하는 쪽이 dry_run=False 로 정한다.
     today_iso 를 주면 그 날짜를 기준으로 본다 (Actions 러너는 UTC 라, KST 날짜를 넘겨 데스크톱과 같은 날을 본다).
-    한 번에 최대 1000건(PostgREST limit) — 그보다 많이 밀렸으면 다음 실행이 이어서 지운다.
+    한 번에 소프트 딜리트·영구 삭제 각각 최대 1000건(PostgREST limit) — 그보다 많이 밀렸으면 다음 실행이 이어서 한다.
     """
     day = today_iso or n.today().isoformat()
+    grace = SOFT_DELETE_GRACE_DAYS if grace_days is None else max(0, int(grace_days))
+    purge_before = (date.fromisoformat(day) - timedelta(days=grace)).isoformat()
     sources = list(load_sources())
     rows = store.programs_expired(day, sources)
-    if not dry_run and rows:
-        store.programs_delete([r["id"] for r in rows])
-    return {
+    purge_rows = store.programs_purgeable(purge_before)
+    if not dry_run:
+        if rows:
+            store.programs_soft_delete([r["id"] for r in rows])
+        if purge_rows:
+            store.programs_delete([r["id"] for r in purge_rows])
+    out = {
         "dry_run": dry_run,
         "as_of": day,
+        "grace_days": grace,
+        "purge_before": purge_before,
+        # 이번에 내릴 건수 (미리보기에도 보인다 — 예전 이름 'expired' 유지)
         "expired": len(rows),
-        "deleted": 0 if dry_run else len(rows),
+        "soft_deleted": 0 if dry_run else len(rows),
+        # 지울(지운) 건수 — 미리보기에서는 대상, 반영하면 실제 영구 삭제
+        "purged": len(purge_rows),
+        # 'deleted' 는 **실제로 지운** 건수다 (지우면 되돌릴 수 없다 — 보고에서 내린 건수와 구분해 쓴다)
+        "deleted": 0 if dry_run else len(purge_rows),
         "examples": [
             {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]
         ],
+        "purge_examples": [
+            {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in purge_rows[:5]
+        ],
     }
+    if store.soft_delete_columns_missing():
+        # 023 이전 DB — 숨김은 status 로 되었고, 내린 시각만 기록되지 않았다 (유예는 종료일로 대체)
+        out["deleted_at_skipped"] = True
+    return out
 
 
 # ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────

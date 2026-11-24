@@ -56,11 +56,24 @@ def detail_columns_missing() -> bool:
     return _detail_columns_missing
 
 
-def _is_unknown_column(exc: StoreError) -> bool:
+# ── 소프트 딜리트 컬럼 (migration 023) ─────────────────────
+# 마감 정리는 글을 지우지 않고 status='expired' 로 내린다. deleted_at 은 **언제 내렸는지**로, 영구 삭제
+# 유예(기본 30일)를 이 값으로 센다. 023 이전 DB 에는 이 컬럼이 없다 — 그때는 status 만 바꿔 숨기고
+# (영구 삭제 기준은 신청 종료일로 대체) 결과에 남겨 사람이 마이그레이션을 실행하게 한다.
+SOFT_DELETE_COLUMN = "deleted_at"
+_soft_delete_columns_missing = False
+
+
+def soft_delete_columns_missing() -> bool:
+    """이번 프로세스에서 deleted_at 컬럼이 없다고 판명됐는지 (023 마이그레이션 전)."""
+    return _soft_delete_columns_missing
+
+
+def _is_unknown_column(exc: StoreError, columns: tuple[str, ...] = DETAIL_COLUMNS) -> bool:
     """PostgREST 가 '없는 컬럼' 으로 거절했는지 (PGRST204 / column ... does not exist)."""
     text = str(exc).lower()
     if "pgrst204" in text or "does not exist" in text or "could not find the" in text:
-        return any(col in text for col in DETAIL_COLUMNS)
+        return any(col in text for col in columns)
     return False
 
 
@@ -409,7 +422,7 @@ def programs_insert(rows: list[dict]) -> None:
 
 
 def programs_update(program_id: str, fields: dict) -> None:
-    global _detail_columns_missing
+    global _detail_columns_missing, _soft_delete_columns_missing
     try:
         _check(
             _c().patch(
@@ -417,20 +430,30 @@ def programs_update(program_id: str, fields: dict) -> None:
             )
         )
     except StoreError as exc:
-        if not _is_unknown_column(exc):
+        if not _is_unknown_column(exc, (*DETAIL_COLUMNS, SOFT_DELETE_COLUMN)):
             raise
-        _detail_columns_missing = True
+        # 022·023 이전 DB — 없는 컬럼만 빼고 같은 값을 쓴다 (guide 안에는 남아 있고, 숨김은 status 로 된다)
+        if SOFT_DELETE_COLUMN in fields and not _is_unknown_column(exc, DETAIL_COLUMNS):
+            _soft_delete_columns_missing = True
+        else:
+            _detail_columns_missing = True
+        rest = {k: v for k, v in _without_detail_columns(fields).items() if k != SOFT_DELETE_COLUMN}
         _check(
             _c().patch(
                 "/programs",
                 params={"id": f"eq.{program_id}"},
                 headers={"Prefer": "return=minimal"},
-                json=_without_detail_columns(fields),
+                json=rest,
             )
         )
 
 
 def programs_expired(today_iso: str, sources: list[str]) -> list[dict]:
+    """마감 정리가 내릴 글 — 신청 종료일이 지난 글 중 아직 내리지 않은 것(status != 'expired').
+
+    이미 내린 글은 빼야 매일 같은 행을 다시 쓰지 않고, 결과의 건수도 '이번에 내린 건수' 가 된다.
+    (status 가 NULL 인 옛 행도 내릴 대상이다 — neq 만 쓰면 NULL 이 빠진다.)
+    """
     r = _check(
         _c().get(
             "/programs",
@@ -438,11 +461,69 @@ def programs_expired(today_iso: str, sources: list[str]) -> list[dict]:
                 "select": "id,name,source,application_end",
                 "application_end": f"lt.{today_iso}",
                 "source": _in(sources),
+                "or": "(status.is.null,status.neq.expired)",
                 "limit": "1000",
             },
         )
     )
     return r.json()
+
+
+def programs_soft_delete(ids: list[str]) -> None:
+    """마감된 글을 지우지 않고 내린다 — status='expired' + deleted_at(내린 시각).
+
+    웹은 status 가 published/draft 인 글만 읽으므로 바로 목록·검색·사이트맵에서 빠지고,
+    상세 주소는 "마감된 지원사업" 안내로 남는다. 유예가 지나면 programs_purgeable 이 골라 영구 삭제한다.
+    deleted_at 컬럼(023)이 없는 DB 에서는 status 만 바꾼다 — 숨는 결과는 같고, 유예 계산만 종료일로 대체된다.
+    """
+    global _soft_delete_columns_missing
+    for i in range(0, len(ids), 100):
+        where = {"id": _in(ids[i : i + 100])}
+        try:
+            _check(
+                _c().patch(
+                    "/programs",
+                    params=where,
+                    headers={"Prefer": "return=minimal"},
+                    json={"status": "expired", SOFT_DELETE_COLUMN: now_iso()},
+                )
+            )
+        except StoreError as exc:
+            if not _is_unknown_column(exc, (SOFT_DELETE_COLUMN,)):
+                raise
+            _soft_delete_columns_missing = True
+            _check(
+                _c().patch(
+                    "/programs",
+                    params=where,
+                    headers={"Prefer": "return=minimal"},
+                    json={"status": "expired"},
+                )
+            )
+
+
+def programs_purgeable(purge_before: str, limit: int = 1000) -> list[dict]:
+    """유예가 지나 영구 삭제할 글 — status='expired' 이면서 내린 지 purge_before 를 넘긴 것.
+
+    기준은 deleted_at(내린 시각)이다. 값이 비어 있는 행(023 이전에 내렸거나 컬럼이 없는 DB)은
+    신청 종료일(application_end)로 같은 유예를 센다 — 마감 직후 정리가 돌면 두 값은 사실상 같은 날이다.
+    """
+    global _soft_delete_columns_missing
+    params = {
+        "select": "id,name,source,application_end",
+        "status": "eq.expired",
+        "or": f"(deleted_at.lt.{purge_before},and(deleted_at.is.null,application_end.lt.{purge_before}))",
+        "limit": str(limit),
+    }
+    try:
+        return _check(_c().get("/programs", params=params)).json()
+    except StoreError as exc:
+        if not _is_unknown_column(exc, (SOFT_DELETE_COLUMN,)):
+            raise
+        _soft_delete_columns_missing = True
+        fallback = {k: v for k, v in params.items() if k != "or"}
+        fallback["application_end"] = f"lt.{purge_before}"
+        return _check(_c().get("/programs", params=fallback)).json()
 
 
 def programs_delete(ids: list[str]) -> None:

@@ -224,7 +224,7 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `curated_stale(days, kind, limit)` | 점검할 페이지 — 확인일 30일 경과 · 걸어 둔 사업이 사라짐/모두 마감 · 분야에 사업이 없음 (계산기 수치는 확인일만) |
 | `curated_save(items)` | 페이지 저장 — 있는 페이지는 **보낸 칸만**, 없으면 새로 (규격 검증) |
 | `curated_seed(dry_run, kind)` | `pipeline/sql/seed/curated_pages.json` → DB (처음 한 번, 기본 미리보기) |
-| `cleanup_expired(dry_run)` | 신청 마감 지난 programs 정리 (기본 미리보기) |
+| `cleanup_expired(dry_run, grace_days)` | 마감 정리 — 종료일 지난 글을 **지우지 않고 내리고**(`status='expired'`, 웹 비노출), 유예(기본 30일)가 지난 건만 `blog_posts` 와 함께 영구 삭제 (기본 미리보기). Actions `collect` 도 같은 함수를 먼저 돌린다 |
 | `refine_spec()` | 필수 필드·허용 카테고리 + 규칙 본문 |
 | `update_refine_rules(old_str, new_str \| new_text, note)` | 규칙 수정 → DB 에 새 버전 행 (이전 버전은 이력) |
 | `refine_rules_history(limit)` | 규칙 버전 이력 (버전·메모·시각) |
@@ -312,7 +312,8 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 ```bash
 cd mcp/gov_data
 uv run gov-data-pipeline status
-uv run gov-data-pipeline cleanup            # 마감 정리 미리보기 (--apply 로 실제 삭제)
+uv run gov-data-pipeline cleanup            # 마감 정리 미리보기 (내릴 건수·유예 지나 지울 건수만 보여 준다)
+uv run gov-data-pipeline cleanup --apply    # 실제로 반영 (내리기 + 유예 지난 건만 삭제)
 uv run gov-data-pipeline export-pending --limit 3 --curated 1 --out /tmp/pending.json
 uv run gov-data-pipeline apply-refined --in /tmp/refined.json --dry-run
 ```
