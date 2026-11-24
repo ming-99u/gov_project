@@ -1,0 +1,100 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-24T10:44:06+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 9,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 3,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0
+ },
+ "published": {
+  "updated": 2,
+  "changes_recorded": 2,
+  "inserted": 7
+ },
+ "detail_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "999000000008",
+   "name": "육아휴직급여"
+  },
+  {
+   "source": "gov24",
+   "source_id": "SD0000015536",
+   "name": "구직급여"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006324",
+   "name": "무료법률구조"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006309",
+   "name": "법률구조"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006308",
+   "name": "무료법률상담"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006294",
+   "name": "장애인 등록 신청"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006315",
+   "name": "가족전용상담전화"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006318",
+   "name": "경계선지능청년지원 사업"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006335",
+   "name": "유아 단계적 무상교육·보육 실현"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "b81f2d0d-1423-49ae-a78a-35348505a5c1",
+    "name": null,
+    "reason": null,
+    "dry_run": false
+   },
+   {
+    "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
+    "name": null,
+    "reason": null,
+    "dry_run": false
+   },
+   {
+    "program_id": "78c83f3b-e001-44d2-a172-37f93c10a076",
+    "name": null,
+    "reason": null,
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ }
+}
