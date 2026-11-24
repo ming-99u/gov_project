@@ -40,13 +40,17 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 
 staging 단계: `pending_detail` → `normalized` → `refined` → `published` (모집 조건 미달은 `filtered`)
 
+신청이 이미 끝난 건(종료일 < 오늘)은 가공 단계에 오지 않는다 — 수집의 `_expire_pending` 이 `normalized`·
+`pending_detail` 에서 `filtered`/`closed` 로 내리고, `export-pending` 이 한 번 더 거르며(`expired_skipped`),
+반영 중에 마감된 건은 `status='expired'` 로 들어간다. '상시'(always)와 종료일이 없는 건은 그대로 둔다.
+
 ## GitHub Actions 파이프라인 (키가 없는 환경에서 2차 가공)
 
 키는 Actions Secrets 에만 두고, 피클은 대기열 JSON 으로만 참여한다. 설계: [`docs/github-actions-pipeline.md`](../docs/github-actions-pipeline.md)
 
 ```bash
 uv run gov-data-pipeline collect --source all --max-details 40 --report /tmp/collect.json
-uv run gov-data-pipeline export-pending --limit 20 --guides 3 --out .queue/pending_refine.json
+uv run gov-data-pipeline export-pending --limit 80 --guides 3 --out .queue/pending_refine.json
 uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --dry-run
 uv run gov-data-pipeline status
 ```

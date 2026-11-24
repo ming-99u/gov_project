@@ -25,7 +25,8 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import UTC, datetime
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from . import config, pipeline, reviews, store
@@ -34,6 +35,14 @@ from . import normalize as n
 PENDING_SCHEMA = "gov-data/refine-queue@1"
 READY_SCHEMA = "gov-data/refined-ready@1"
 QUEUE_FILES = ("pending_refine.json", "refined_ready.json")
+
+# 기본 대기열 크기(새 수집·원문 변경 건수). 2026-11-24 20건·5분 24초 실행을 기준으로 정했다.
+#   · 건당 증거 수집(네이버 검색 3회 + 글 열기 약 16회)이 약 12.5초 — 30건이면 순차로 6분이 넘는다.
+#   · 그래서 증거 수집을 건 단위로 나눠(EVIDENCE_WORKERS) 동시에 받는다 → 80건도 약 6분.
+#   · 워크플로 타임아웃(40분)에 수집·의존성까지 넣고도 7배 여유가 남는다.
+DEFAULT_LIMIT = 80
+# 한 번에 증거(검색·글 열기)를 받는 건수 — 네이버 API 하루 25,000회 한도와 블로그 서버 부담을 같이 본다
+EVIDENCE_WORKERS = 4
 
 # 대기열 행을 고를 때 쓰는 칸 — content_hash 는 '어느 원문을 고쳤는지' 를 잇는 동시성 토큰이다
 _QUEUE_SELECT = "source,source_id,normalized,prev_normalized,refined,content_hash,recruit_status"
@@ -74,29 +83,61 @@ def page_fingerprint(row: dict | None) -> str | None:
 
 
 # ── Stage 1: 내보내기 ───────────────────────────────────────────
-def _refine_items(limit: int) -> list[dict]:
+def deadline_passed(norm: dict, today: date | None = None) -> bool:
+    """신청이 이미 끝난 원문인가 — '상시'(마감 없음)와 종료일을 못 읽은 건은 False.
+
+    마감 정리(cleanup_expired)는 **공개 글**만 보므로, 대기 단계에서는 이 판정이 따로 필요하다.
+    (2026-11-24 K-Startup 12건: 11-09~11-20 마감인데 recruit_status 가 open 인 채로 대기열에 나왔다)
+    """
+    if (norm.get("recruit_status") or "") == "always":
+        return False
+    end = n.ymd(norm.get("application_end"))
+    return bool(end and end < (today or n.today()))
+
+
+def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
-    순서·모양은 MCP `staging_next` 와 같게 맞춘다 (한 대기열을 두 곳에서 쓸 때 헷갈리지 않게)."""
+    순서·모양은 MCP `staging_next` 와 같게 맞춘다 (한 대기열을 두 곳에서 쓸 때 헷갈리지 않게).
+
+    신청이 끝난 건은 대기열에 싣지 않는다(가공해도 공개되지 않는다 — 넣지 않고 건수만 돌려준다).
+    걸러내도 limit 을 채우도록 두 배쯤 넉넉히 본다(걸러진 건은 수집의 _expire_pending 이 대기에서 내린다).
+    """
+    scan = max(limit * 2, limit + 20)
     changed = store.staging_select(
-        "normalized", None, limit=limit, select=_QUEUE_SELECT, extra={"prev_normalized": "not.is.null"}
+        "normalized", None, limit=scan, select=_QUEUE_SELECT, extra={"prev_normalized": "not.is.null"}
     )
-    fresh = (
-        store.staging_select(
-            "normalized", None, limit=limit - len(changed), select=_QUEUE_SELECT, extra={"prev_normalized": "is.null"}
+    picked: list[dict] = []
+    expired = 0
+
+    def pick(rows: list[dict]) -> None:
+        """순서를 지키며 limit 을 채운다 — 마감 지난 건은 빼고 센다."""
+        nonlocal expired
+        for r in rows:
+            if len(picked) >= limit:
+                return
+            if deadline_passed(r.get("normalized") or {}, today):
+                expired += 1
+                continue
+            picked.append(r)
+
+    pick(changed)
+    if len(picked) < limit:  # 원문이 바뀐 건만으로 못 채우면 새 건을 보태다
+        pick(
+            store.staging_select(
+                "normalized", None, limit=scan, select=_QUEUE_SELECT, extra={"prev_normalized": "is.null"}
+            )
         )
-        if len(changed) < limit
-        else []
-    )
+    picked_changed = [r for r in picked if r.get("prev_normalized")]
     # 이어 쓸 기준은 지금 사이트에 실린 글(programs)이다 — staging.refined 는 재수집이 비운다
     live: dict[tuple[str, str], dict] = {}
     by_src: dict[str, list[str]] = {}
-    for r in changed:
+    for r in picked_changed:
         by_src.setdefault(r["source"], []).append(r["source_id"])
     for src, ids in by_src.items():
         for sid, row in store.programs_live(src, ids).items():
             live[(src, sid)] = {("title" if k == "name" else k): v for k, v in row.items() if k != "source_id"}
     items: list[dict] = []
-    for r in changed + fresh:
+    for r in picked:
         norm = r.get("normalized") or {}
         item = {
             "source": r["source"],
@@ -118,7 +159,7 @@ def _refine_items(limit: int) -> list[dict]:
                 "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
             }
         items.append(item)
-    return items
+    return items, expired
 
 
 def _guide_items(limit: int) -> list[dict]:
@@ -239,20 +280,41 @@ def _evidence(item: dict) -> dict:
     return out
 
 
+def attach_evidence(items: list[dict], workers: int = EVIDENCE_WORKERS) -> None:
+    """증거(후기 후보·검색 수요)를 건 단위로 **나누어** 받는다.
+
+    건당 3번의 검색과 글 열기를 순차로 하면 20건에 5분이 넘게 걸렸다(2026-11-24). 건끼리는 서로를
+    기다릴 이유가 없어 동시에 받는다 — 한 건 안의 순서는 그대로다(검색 → 중복 제거 → 글 열기 → 거르기).
+    한 건이 실패해도(_evidence 가 안에서 잡는다) 나머지는 그대로 간다.
+    """
+    if not items:
+        return
+    workers = max(1, min(workers, len(items)))
+    if workers == 1:
+        for it in items:
+            it["evidence"] = _evidence(it)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(_evidence, items))  # map 은 입력 순서대로 돌려준다
+    for it, ev in zip(items, results, strict=True):
+        it["evidence"] = ev
+
+
 def build_pending(
-    limit: int = 20,
+    limit: int = DEFAULT_LIMIT,
     guides: int = 3,
     with_evidence: bool = True,
     include_rules: bool = True,
     curated: int = 2,
     curated_days: int = pipeline.CURATED_STALE_DAYS,
+    evidence_workers: int = EVIDENCE_WORKERS,
 ) -> dict:
     """Stage 1 이 커밋할 대기열. DB 를 읽기만 한다.
 
     items(새 수집·원문이 바뀜) · guides(해설 없음·보강·후기 재확인) · curated(가이드·비교·계산기 수치 점검)를
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
-    items = _refine_items(max(1, limit))
+    items, expired_skipped = _refine_items(max(1, limit))
     guide_items = _guide_items(max(0, guides))
     curated_items: list[dict] = []
     curated_error: str | None = None
@@ -260,9 +322,11 @@ def build_pending(
         curated_items = _curated_items(max(0, curated), curated_days)
     except Exception as e:  # noqa: BLE001 — curated_pages 표가 없는 DB(020 전)여도 수집·가공 대기열은 내보낸다
         curated_error = f"curated_pages 를 읽지 못해 이번에는 건너뜀 — {str(e)[:200]} (020·021 마이그레이션 확인)"
+    pending_normalized = store.staging_count("normalized")
+    if pending_normalized is None:  # count=exact 를 못 쓰는 환경 — 예전처럼 1,000 까지만 센다
+        pending_normalized = len(store.staging_select("normalized", None, limit=1000, select="source_id"))
     if with_evidence:
-        for it in items + guide_items:
-            it["evidence"] = _evidence(it)
+        attach_evidence(items + guide_items, evidence_workers)
     payload: dict = {
         "schema": PENDING_SCHEMA,
         "generated_at": _now_utc(),
@@ -272,7 +336,9 @@ def build_pending(
             "updates": sum(1 for it in items if it.get("update_of")),
             "guides": len(guide_items),
             "curated": len(curated_items),
-            "pending_normalized": len(store.staging_select("normalized", None, limit=1000, select="source_id")),
+            # 마감이 지나 대기열에서 뺀 건수 — 수집의 _expire_pending 이 다음 실행에서 대기에서 내린다
+            "expired_skipped": expired_skipped,
+            "pending_normalized": pending_normalized,
         },
         "items": items,
         "guides": guide_items,
@@ -548,6 +614,8 @@ def pending_summary_markdown(payload: dict) -> str:
         f"- 가이드·비교·계산기 수치 점검: {c.get('curated', 0)}건",
         f"- 대기 전체(normalized): {c.get('pending_normalized', 0)}건",
     ]
+    if c.get("expired_skipped"):
+        lines.append(f"- 신청이 끝나 뺄 건: {c['expired_skipped']}건 (다음 수집의 마감 정리가 대기에서 내린다)")
     for it in (payload.get("items") or [])[:10]:
         flag = " · 갱신" if it.get("update_of") else ""
         lines.append(f"- `{it.get('source')}/{it.get('source_id')}` {it.get('name')}{flag}")

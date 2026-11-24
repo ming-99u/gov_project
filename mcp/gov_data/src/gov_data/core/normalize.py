@@ -7,6 +7,11 @@ import html
 import json
 import re
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+# 공고 마감·접수 시작 판정은 한국 시간 기준이다. Actions 러너는 UTC 라, 로컬 날짜를 그냥 쓰면
+# 07:30 KST(= 22:30 UTC 전날) 실행이 하루 뒤 날짜로 판정해 어제 마감된 글이 하루 더 'open' 으로 남는다.
+KST = ZoneInfo("Asia/Seoul")
 
 # 웹앱(lib/regions.ts)이 쓰는 시도 약칭으로 통일
 _SIDO = {
@@ -149,7 +154,8 @@ def slug(name: str, source: str, source_id: str) -> str:
 
 
 def today() -> date:
-    return datetime.now().date()
+    """오늘(KST) — 실행 환경 시간대와 상관없이 데스크톱·Actions 가 같은 날을 본다."""
+    return datetime.now(KST).date()
 
 
 def recruit_status(start: date | None, end: date | None, always: bool = False, today_: date | None = None) -> str:

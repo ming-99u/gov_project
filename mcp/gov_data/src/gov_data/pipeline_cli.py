@@ -1,7 +1,7 @@
 """키가 필요한 작업만 GitHub Actions 안에서 돌리는 CLI.
 
     uv run gov-data-pipeline collect --source all --max-details 40 --report collect.json
-    uv run gov-data-pipeline export-pending --limit 20 --out .queue/pending_refine.json
+    uv run gov-data-pipeline export-pending --limit 80 --out .queue/pending_refine.json
     uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --report apply.json
     uv run gov-data-pipeline cleanup --apply
     uv run gov-data-pipeline status
@@ -141,6 +141,7 @@ def cmd_export_pending(args) -> int:
         include_rules=not args.no_rules,
         curated=args.curated,
         curated_days=args.curated_days,
+        evidence_workers=args.evidence_workers,
     )
     path = exchange.write_json(args.out, payload)
     summary = exchange.pending_summary_markdown(payload)
@@ -204,7 +205,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=cmd_collect)
 
     e = sub.add_parser("export-pending", help="② 2차 가공 대기열 JSON 내보내기")
-    e.add_argument("--limit", type=int, default=20)
+    e.add_argument(
+        "--limit",
+        type=int,
+        default=exchange.DEFAULT_LIMIT,
+        help=f"하루 분량 — 새 수집·원문 변경 건수 (기본 {exchange.DEFAULT_LIMIT})",
+    )
     e.add_argument("--guides", type=int, default=3, help="해설 대상 건수 (0 이면 해설 없이)")
     e.add_argument(
         "--curated",
@@ -219,6 +225,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="확인일이 이보다 오래된 큐레이션 페이지를 점검 대상으로",
     )
     e.add_argument("--no-evidence", action="store_true", help="후기 후보·블로그 수집을 건너뛴다 (네이버 키 없이)")
+    e.add_argument(
+        "--evidence-workers",
+        type=int,
+        default=exchange.EVIDENCE_WORKERS,
+        help=f"증거(후기·검색 수요)를 동시에 받는 건수 (기본 {exchange.EVIDENCE_WORKERS}, 1이면 순차)",
+    )
     e.add_argument("--no-rules", action="store_true", help="규칙 본문을 빼고 버전만")
     e.add_argument("--out", default=".queue/pending_refine.json")
     e.add_argument("--summary", default=None, help="$GITHUB_STEP_SUMMARY 같은 마크다운 요약 파일")

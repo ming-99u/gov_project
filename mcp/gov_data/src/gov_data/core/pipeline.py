@@ -575,6 +575,53 @@ def _close_published(source: str, source_id: str, end: date | None) -> bool:
     return True
 
 
+def _expire_pending(source: str, limit: int = 1000) -> int:
+    """가공 대기(normalized·pending_detail) 중 **신청이 이미 끝난** 건을 대기에서 내린다(status='closed').
+
+    증분 수집은 원문이 안 바뀐 건을 다시 보지 않으므로, 마감된 뒤에도 `normalized` 에 'open' 으로 남는다
+    — 2026-11-24 K-Startup 12건이 11-09~11-20 마감인데 open 인 채로 2차 가공 대기열에 나왔다.
+    `cleanup_expired` 는 **공개 글(programs)** 만 보므로 대기 단계는 아무도 손대지 않았다.
+
+    공개 글과 **같은 기준**(신청 종료일 < 오늘)으로 내리되, 지우지 않고 stage 만 `filtered` 로 바꿔 둔다.
+    '상시'(always)와 종료일을 못 읽은 건은 건드리지 않는다 — 잘못 내리면 다시 올라올 길이 없다.
+    출처가 기간을 연장하면 원문이 바뀌어 다음 수집이 다시 `normalized` 로 올린다.
+
+    서버에서 종료일로 먼저 걸러(JSON 칸 조건) 내릴 건만 받는다 — 대기가 1,000건을 넘어도 한 번에 된다.
+    """
+    today, count = n.today(), 0
+    cutoff = today.isoformat()
+    for stage in ("normalized", "pending_detail"):
+        try:
+            rows = store.staging_select(
+                stage,
+                source,
+                limit=limit,
+                select="source_id,normalized,recruit_status",
+                extra={"normalized->>application_end": f"lt.{cutoff}"},
+            )
+        except store.StoreError:
+            # JSON 칸 조건을 못 쓰는 환경 — 많이 볼 수 없지만(limit) 같은 판정으로 이어서 처리한다
+            rows = store.staging_select(stage, source, limit=limit, select="source_id,normalized,recruit_status")
+        for r in rows:
+            norm = r.get("normalized") or {}
+            end = n.ymd(norm.get("application_end"))
+            if not end or end >= today or norm.get("recruit_status") == "always":
+                continue
+            if r.get("recruit_status") == "closed":  # 이미 내려 둔 건
+                continue
+            store.staging_patch(
+                source,
+                r["source_id"],
+                {
+                    "normalized": {**norm, "recruit_status": "closed"},
+                    "recruit_status": "closed",
+                    "stage": "filtered",
+                },
+            )
+            count += 1
+    return count
+
+
 def _reopen_upcoming(source: str) -> int:
     """'접수 예정' 이라 걸러 둔 건 중 접수 시작일이 된 것을 가공 대기로 되돌린다.
     증분 수집은 원문이 안 바뀐 건을 다시 보지 않아서, 그냥 두면 접수가 시작돼도 영영 걸러진 채다."""
@@ -717,6 +764,8 @@ def collect(
                     res[f"→{stage}"] += 1
 
             if not dry_run and "open" in allowed:
+                # 마감된 건을 대기에서 먼저 내린 다음, 접수가 시작된 건을 다시 올린다
+                res["expired_pending"] += _expire_pending(ad.name)
                 res["reopened_upcoming"] += _reopen_upcoming(ad.name)
 
             # 1) 목록 수집 + 기간 필터
@@ -1044,6 +1093,19 @@ def _rules_version() -> str | None:
         return None
 
 
+def _insert_status(norm: dict) -> str:
+    """처음 공개하는 글의 상태 — 신청이 이미 끝났으면 'expired'(내린 상태)로 넣어 목록에 뜨지 않게 한다.
+
+    평소에는 대기 단계에서 걸러지지만(_expire_pending·export-pending), 내보낸 뒤 반영 사이에 마감된 건은
+    여기까지 온다. 그대로 'published' 로 넣으면 다음 날 마감 정리가 돌 때까지 마감 글이 사이트에 노출된다.
+    deleted_at 은 넣지 않는다 — 영구 삭제 유예는 종료일로 세도록 두고, 023 이전 DB 에서도 insert 가 깨지지 않게.
+    """
+    end = n.ymd(norm.get("application_end"))
+    if end and end < n.today() and (norm.get("recruit_status") or "") != "always":
+        return "expired"
+    return "published"
+
+
 PUBLISH_SELECT = "source,source_id,normalized,refined,prev_normalized,raw"
 
 
@@ -1081,7 +1143,9 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                 result["updated"] += 1
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
-                inserts.append({**row, "status": "published", "slug": n.slug(row["name"], src, g["source_id"])})
+                inserts.append(
+                    {**row, "status": _insert_status(g["normalized"]), "slug": n.slug(row["name"], src, g["source_id"])}
+                )
         if inserts:
             store.programs_insert(inserts)
             result["inserted"] += len(inserts)

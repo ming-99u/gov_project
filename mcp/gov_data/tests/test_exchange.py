@@ -46,6 +46,11 @@ class FakeStaging:
         row = self.rows.get((source, source_id))
         return {"source": source, "source_id": source_id, **row} if row else None
 
+    def staging_count(self, stage, source=None):
+        return sum(
+            1 for (src, _sid), row in self.rows.items() if row.get("stage") == stage and (not source or src == source)
+        )
+
     def programs_live(self, source, ids):
         return {
             sid: {"name": f"지금 실린 {sid}", "summary": "이전 가공"}
@@ -119,6 +124,7 @@ def _install(monkeypatch, fake: FakeStaging):
     for name in (
         "staging_select",
         "staging_get",
+        "staging_count",
         "programs_live",
         "staging_apply_refined",
         "program_get",

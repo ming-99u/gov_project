@@ -299,7 +299,7 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 
 | 단계 | 어디서 | 무엇을 |
 |---|---|---|
-| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸 |
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `export-pending`(기본 80건, 증거는 4건씩 동시 수집) → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸. 마감일이 지난 건은 수집이 대기에서 내리고 내보내기에서도 뺀다 |
 | ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
 | ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
 
@@ -315,6 +315,7 @@ uv run gov-data-pipeline status
 uv run gov-data-pipeline cleanup            # 마감 정리 미리보기 (내릴 건수·유예 지나 지울 건수만 보여 준다)
 uv run gov-data-pipeline cleanup --apply    # 실제로 반영 (내리기 + 유예 지난 건만 삭제)
 uv run gov-data-pipeline export-pending --limit 3 --curated 1 --out /tmp/pending.json
+uv run gov-data-pipeline export-pending --limit 80 --no-evidence --out /tmp/pending.json  # 증거 없이 빠르게
 uv run gov-data-pipeline apply-refined --in /tmp/refined.json --dry-run
 ```
 
