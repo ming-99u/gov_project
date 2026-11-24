@@ -418,6 +418,24 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 errs.append("guide.tips 는 최대 5개")
             elif items:
                 out["tips"] = items
+    # 사이트 회원 후기에서 확인한 실전 팁 (선순환) — 네이버 후기(tips)는 근거 글 주소가 필수지만,
+    # 회원 후기는 사이트 안에 있으므로 주소 대신 문장만 담는다. 화면에는 "회원 후기에서 확인한 점" 으로 나간다.
+    v = raw.get("site_tips")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.site_tips 는 배열이어야 함")
+        else:
+            items = []
+            for i, x in enumerate(v):
+                # 문자열도 받는다 — 피클이 문장만 보내는 쪽이 더 자연스러울 때가 있다
+                raw_text = x.get("text") if isinstance(x, dict) else x
+                t = text(raw_text, 200, f"site_tips[{i}]")
+                if t:
+                    items.append({"text": t})
+            if len(items) > 4:
+                errs.append("guide.site_tips 는 최대 4개")
+            elif items:
+                out["site_tips"] = items
     # 상세 페이지 인터랙티브 칸 — 같은 payload 안에서 함께 받아 검사한다 (022 컬럼으로도 나눠 저장)
     details, detail_errs = clean_detail_blocks(raw)
     errs.extend(detail_errs)
@@ -430,6 +448,14 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
             out["reviews_checked"] = v.strip()
         else:
             errs.append("guide.reviews_checked 는 YYYY-MM-DD")
+    # 사이트 회원 후기를 마지막으로 해설에 반영한 기준일 — 그 뒤에 쌓인 후기가 있으면 대기열에 다시 올라온다
+    # (community_review_next). 반영한 회원 후기 중 **가장 최근 작성·수정일**을 적는다.
+    v = raw.get("community_reviews_checked")
+    if v is not None:
+        if isinstance(v, str) and re.match(r"^20\d{2}-\d{2}-\d{2}$", v.strip()):
+            out["community_reviews_checked"] = v.strip()
+        else:
+            errs.append("guide.community_reviews_checked 는 YYYY-MM-DD")
     return (out or None), errs
 
 
@@ -1263,6 +1289,120 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
                     if refresh
                     else {}
                 ),
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                },
+            }
+        )
+    return {"count": len(items), "items": items}
+
+
+# ── 회원 후기(사이트 게시판) → 해설 갱신 (선순환) ──────────────────────────
+# 네이버 검색으로 처음 채운 후기·팁은 시간이 지나면 낡는다. 사이트에 회원 후기가 쌓이면 그 글이
+# 다시 대기열에 올라와 해설의 후기·팁·함정을 **지금 경험**으로 갱신한다. 마지막 반영 기준일은
+# guide.community_reviews_checked 이고, 그 뒤에 쌓인(또는 고친) 후기가 있는 글만 고른다.
+COMMUNITY_REVIEW_LIMIT = 5  # 대기열에 실을 회원 후기 수(사업당)
+COMMUNITY_BODY_CHARS = 600  # 후기 본문에서 해설로 넘길 최대 글자 수
+
+
+def _site_review(row: dict) -> dict:
+    """community_posts 행 → 대기열용 회원 후기. 회원 id·가린 이름은 넘기지 않는다(필요 없는 개인정보)."""
+
+    def cut(v, n: int) -> str | None:
+        s = (v or "").strip()
+        return s[:n] if isinstance(s, str) and s else None
+
+    return {
+        "title": cut(row.get("title"), 80),
+        "body": cut(row.get("content"), COMMUNITY_BODY_CHARS),
+        "outcome": cut(row.get("tip_outcome"), 120),
+        "duration": cut(row.get("tip_duration"), 120),
+        "docs": cut(row.get("tip_docs"), 120),
+        "date": (row.get("created_at") or "")[:10] or None,
+        "updated_at": row.get("updated_at") or row.get("created_at"),
+    }
+
+
+def community_reviews_by_program(
+    program_ids: list[str], per_program: int = COMMUNITY_REVIEW_LIMIT
+) -> dict[str, list[dict]]:
+    """사업 id → 최신 회원 후기(대기열 모양). 표가 없거나(025 전) 실패하면 빈 객체 — 해설은 있는 근거로만 고친다."""
+    try:
+        rows = store.community_reviews_for(program_ids, per_program)
+    except Exception:  # noqa: BLE001 — 표가 없는 DB 에서도 수집·가공 대기열은 나간다
+        return {}
+    return {pid: [_site_review(r) for r in revs] for pid, revs in rows.items() if revs}
+
+
+def community_review_next(limit: int = 10) -> dict:
+    """회원 후기·꿀팁이 새로 쌓였거나 바뀐 공개 글 — 해설의 후기·팁·함정을 갱신할 대상.
+
+    guide_next(refresh=True) 는 '후기를 찾아본 지 오래된' 글을 네이버에서 다시 찾게 하지만,
+    사이트에 쌓인 회원 후기는 그 순서에 끼지 못했다. 이 대기열은 **사이트 후기가 바뀐 글**만 따로 올린다.
+    item 은 guide_detail_next 와 같은 모양에 site_reviews(회원이 남긴 결과·소요기간·서류·본문)와
+    community_reviews(건수·최근 작성일·마지막 반영일)를 더한다 — 네이버 증거(evidence)는 export-pending 이 붙인다.
+    """
+    n_items = min(max(limit, 1), 20)
+    try:
+        rows = store.community_reviews_recent(limit=max(n_items * 40, 200))
+    except Exception as e:  # noqa: BLE001 — 025 이전 DB(표 없음)에서도 대기열은 나간다
+        return {
+            "count": 0,
+            "items": [],
+            "error": f"community_posts 를 읽지 못했습니다 — {str(e)[:200]} (025_community_reviews.sql 확인)",
+        }
+    grouped: dict[str, list[dict]] = {}
+    for r in rows:
+        pid = r.get("program_id")
+        if pid:
+            grouped.setdefault(pid, []).append(r)
+    if not grouped:
+        return {"count": 0, "items": []}
+    try:
+        programs = store.programs_guides(list(grouped))
+    except Exception as e:  # noqa: BLE001
+        return {"count": 0, "items": [], "error": f"programs 를 읽지 못했습니다 — {str(e)[:200]}"}
+
+    picked: list[tuple[str, list[dict], dict, str]] = []  # (최근 후기일, 후기들, programs 행, id)
+    for pid, revs in grouped.items():
+        prog = programs.get(pid)
+        if not prog or prog.get("status") not in ("published", "draft"):
+            continue  # 지워졌거나 내려간 글 — 반영할 해설이 없다
+        newest = max(((r.get("updated_at") or r.get("created_at") or "")[:10] for r in revs), default="")
+        checked = str((prog.get("guide") or {}).get("community_reviews_checked") or "").strip()
+        if checked and newest and newest <= checked:
+            continue  # 마지막 반영일 이후에 새 후기가 없다
+        picked.append((newest, revs, prog, pid))
+    picked.sort(key=lambda x: x[0], reverse=True)
+    picked = picked[:n_items]
+
+    by_src: dict[str, list[str]] = {}
+    for _, _, prog, _pid in picked:
+        if prog.get("source") and prog.get("source_id"):
+            by_src.setdefault(prog["source"], []).append(prog["source_id"])
+    originals: dict[tuple[str, str], dict] = {}
+    for src, sids in by_src.items():
+        for sid, norm in store.staging_normalized(src, sids).items():
+            originals[(src, sid)] = norm
+
+    items = []
+    for newest, revs, prog, pid in picked:
+        norm = originals.get((prog.get("source") or "", prog.get("source_id") or "")) or {}
+        items.append(
+            {
+                "id": pid,
+                "name": prog.get("name"),
+                "category": prog.get("category"),
+                "region": prog.get("region"),
+                "district": prog.get("district"),
+                "refined": {k: prog.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "guide": prog.get("guide"),
+                "site_reviews": [_site_review(r) for r in revs[:COMMUNITY_REVIEW_LIMIT]],
+                "community_reviews": {
+                    "total": len(revs),
+                    "newest": newest or None,
+                    "last_synced": (prog.get("guide") or {}).get("community_reviews_checked") or None,
+                },
                 "original": {
                     k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
                 },

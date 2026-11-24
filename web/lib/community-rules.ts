@@ -94,6 +94,26 @@ export function isMissingTable(error: { code?: string; message?: string; details
 }
 
 /**
+ * "보여 줄 글이 없는 구간" 인가 — offset 이 총 건수 이상이면 목록 조회는 빈 결과다.
+ * Supabase(PostgREST)는 그런 range 요청을 PGRST103(416 Range Not Satisfiable) 오류로 돌려주므로,
+ * 조회 전에 이 함수로 걸러 500 이 아니라 빈 목록(`더 보기` 끝)으로 끝낸다.
+ */
+export function isEmptyRange(offset: number, total: number | null | undefined): boolean {
+  return Number.isFinite(offset) && offset > 0 && typeof total === "number" && Number.isFinite(total) && offset >= total;
+}
+
+/**
+ * range 요청이 만족될 수 없어 생긴 오류인지 — PGRST103 / HTTP 416.
+ * 경합(그사이 글이 지워짐)으로도 날 수 있어 조회 뒤에도 한 번 더 본다.
+ */
+export function isRangeNotSatisfiable(error: { code?: string; message?: string; details?: string } | null | undefined): boolean {
+  if (!error) return false;
+  if ((error.code ?? "") === "PGRST103") return true;
+  const msg = `${error.message ?? ""} ${error.details ?? ""}`;
+  return /range not satisfiable/i.test(msg) || /\b416\b/.test(msg);
+}
+
+/**
  * 목록 게이팅 — 앞에서 limit 개까지는 전문, 그 뒤는 **본문을 지우고 locked** 로 표시한다.
  * 로그인 회원에게는 전부 전문. 반환 항목의 content 는 잠근 글에서 빈 문자열이다(유출 방지).
  */

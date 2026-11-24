@@ -6,6 +6,7 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, publicDb, sanitizeSearchTerm } from "./supabase";
+import { countReviewsByProgram } from "./community";
 import { DETAIL_STATUS, VISIBLE_STATUS } from "./program-status";
 import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtAliases, sigunguListFor } from "./sigungu";
@@ -105,6 +106,18 @@ export interface ProgramRecord {
     본문HTML?: string;
     발행상태?: string;
   };
+  /** 공개된 회원 후기·꿀팁 수 — 목록 카드의 `💬 후기 N` 배지 (0 이면 배지를 숨긴다) */
+  reviewCount?: number;
+}
+
+/**
+ * 카드 목록에 회원 후기 수를 붙인다 — 지원사업 id 를 모아 **한 번** 센다(lib/community.ts).
+ * 집계가 실패해도 목록은 그대로 돌려준다 (배지만 빠지고 화면은 뜬다).
+ */
+async function withReviewCounts<T extends { id: string }>(records: T[]): Promise<T[]> {
+  if (!records.length) return records;
+  const counts = await countReviewsByProgram(records.map((r) => r.id)).catch(() => ({} as Record<string, number>));
+  return records.map((r) => ({ ...r, reviewCount: counts[r.id] ?? 0 }));
 }
 
 export function toProgramRecord(row: ProgramRow): ProgramRecord {
@@ -231,7 +244,7 @@ export async function listPrograms(
   const page = hasNext ? rows.slice(0, pageSize) : rows;
 
   return {
-    records: page.map(toProgramRecord),
+    records: await withReviewCounts(page.map(toProgramRecord)),
     ...(hasNext ? { offset: String(from + pageSize) } : {}),
   };
 }
@@ -299,7 +312,7 @@ export async function listSameRegionPrograms(
   });
   const d = (district ?? "").trim();
   const same = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
-  return same.slice(0, limit).map(toProgramRecord);
+  return withReviewCounts(same.slice(0, limit).map(toProgramRecord));
 }
 
 /**
@@ -316,7 +329,9 @@ export async function listFallbackPrograms(excludeSlugs: string[], limit = 4): P
     .limit(limit + excludeSlugs.length);
   if (error) throw new Error(`programs 폴백 조회 실패: ${error.message}`);
   const skip = new Set(excludeSlugs);
-  return ((data ?? []) as ProgramRow[]).filter((r) => r.slug && !skip.has(r.slug)).slice(0, limit).map(toProgramRecord);
+  return withReviewCounts(
+    ((data ?? []) as ProgramRow[]).filter((r) => r.slug && !skip.has(r.slug)).slice(0, limit).map(toProgramRecord)
+  );
 }
 
 /**
@@ -362,7 +377,7 @@ export async function listRelatedPrograms(
     .in("status", VISIBLE_STATUS)
     .limit(limit);
   if (error) return [];
-  return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
+  return withReviewCounts(((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord));
 }
 
 export async function listProgramsByRegion(
@@ -379,7 +394,7 @@ export async function listProgramsByRegion(
 
   const { data, error } = await query.order("deadline", { ascending: true }).limit(limit);
   if (error) throw new Error(`지역별 programs 조회 실패: ${error.message}`);
-  return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
+  return withReviewCounts(((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord));
 }
 
 /** 분야 페이지 목록 — 마감 임박·최신 순 */
@@ -392,7 +407,7 @@ export async function listProgramsByCategory(category: string, limit = 100): Pro
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(`분야별 programs 조회 실패: ${error.message}`);
-  return ((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord);
+  return withReviewCounts(((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord));
 }
 
 // ── bookmarks (찜) — 개인 데이터라 캐시 없는 db() 만 쓴다 ─────────
@@ -433,13 +448,14 @@ export async function listBookmarkedPrograms(memberId: string): Promise<Bookmark
     .order("created_at", { ascending: false });
   if (error) throw new Error(`찜 목록 조회 실패: ${error.message}`);
   type Row = { created_at: string; programs: (ProgramRow & { application_end: string | null }) | null };
-  return ((data ?? []) as unknown as Row[])
+  const records = ((data ?? []) as unknown as Row[])
     .filter((r) => r.programs)
     .map((r) => ({
       ...toProgramRecord(r.programs!),
       applicationEnd: r.programs!.application_end,
       bookmarkedAt: r.created_at,
     }));
+  return withReviewCounts(records);
 }
 
 /** 비회원 찜 — 브라우저에 저장된 id 로 카드 정보를 가져온다 (공개 컬럼만, 공개 상태만) */
@@ -455,9 +471,11 @@ export async function listProgramsByIds(ids: string[]): Promise<BookmarkedProgra
   const rows = (data ?? []) as unknown as (ProgramRow & { application_end: string | null })[];
   // 저장한 순서(최근 찜이 앞)를 지킨다
   const order = new Map(clean.map((id, i) => [id, i]));
-  return rows
-    .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
-    .map((r) => ({ ...toProgramRecord(r), applicationEnd: r.application_end, bookmarkedAt: "" }));
+  return withReviewCounts(
+    rows
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
+      .map((r) => ({ ...toProgramRecord(r), applicationEnd: r.application_end, bookmarkedAt: "" }))
+  );
 }
 
 /** 지역 페이지의 카테고리별 건수 */
@@ -634,10 +652,11 @@ export async function listProgramsBySigungu(
     const end = deadlineEnd(r.application_end, r.deadline);
     return !end || daysUntil(end) >= 0;
   });
-  return {
-    local: open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord),
-    sidoWide: open.filter((r) => isSidoWide(r.district)).map(toProgramRecord),
-  };
+  // 두 목록에 id 가 겹치지 않는다(같은 행을 두 번 넣지 않는다) — 한 번에 세어 나눠 담는다
+  const local = open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord);
+  const sidoWide = open.filter((r) => isSidoWide(r.district)).map(toProgramRecord);
+  const counted = await withReviewCounts([...local, ...sidoWide]);
+  return { local: counted.slice(0, local.length), sidoWide: counted.slice(local.length) };
 }
 
 /** 시군구 없이 시도 전체 대상 — 빈 값·null·"전체" (lib/regions.ts regionalScope 와 같은 뜻) */
@@ -728,7 +747,14 @@ export async function listLatestAndClosing(days = 7): Promise<{
   const closing = closingAll
     .slice(0, 30)
     .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
-  return { fresh, closing, freshTotal: freshAll.length, closingTotal: closingAll.length };
+  // 카드의 `💬 후기 N` 배지 — 두 목록을 한 번에 세어 나눠 담는다(마감 임박·새 소식 목록에는 겹칠 수 있어 id 로 센다)
+  const counted = await withReviewCounts([...fresh, ...closing]);
+  return {
+    fresh: counted.slice(0, fresh.length) as (ProgramRecord & { kind: FreshKind })[],
+    closing: counted.slice(fresh.length) as (ProgramRecord & { dday: number })[],
+    freshTotal: freshAll.length,
+    closingTotal: closingAll.length,
+  };
 }
 
 // ── 변경 이력 (gov-data publish/collect 가 기록) ─────────────────

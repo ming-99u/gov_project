@@ -41,6 +41,8 @@ export interface PostList {
   /** 로그인하면 더 볼 수 있는 글 수 */
   lockedCount: number;
   total: number;
+  /** 지원사업 상세에서만 — 그 사업의 공개 후기·꿀팁 수(질문·건의 제외). 상단 메타의 "회원 후기 N" */
+  reviewTotal?: number;
   /** false = 025 마이그레이션 전(테이블 없음) — 화면은 "준비 중" 안내 */
   ready: boolean;
 }

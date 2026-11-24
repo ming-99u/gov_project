@@ -180,6 +180,8 @@ def refine_spec() -> dict:
             "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
             "tips": "[{text ≤200, url}] 최대 5개 — 후기에서 확인한 실무 정보(규칙 12항). url 은 guide.reviews 에 실린 후기 주소만",
             "reviews_checked": "후기를 마지막으로 찾아본 날 YYYY-MM-DD — 후기가 없어도 적는다",
+            "site_tips": "[{text ≤200}] 최대 4개 — **사이트 회원 후기**에서 확인한 실전 팁(출처 주소 없음). 회원 후기는 community_reviews_next 로 받는다",
+            "community_reviews_checked": "사이트 회원 후기를 마지막으로 반영한 기준일 YYYY-MM-DD — 반영한 후기 중 가장 최근 작성·수정일",
             # 상세 페이지 인터랙티브 칸 — 저장하면 programs 컬럼(pitfalls·year_changes·self_check_items·
             # checklist_docs)에도 함께 들어간다. 022 이전 DB 에서도 guide 안에는 남는다
             "pitfalls": "[{title ≤80, detail ≤220}] 최대 3개 — 탈락·반려 사유 TOP 3",
@@ -187,6 +189,12 @@ def refine_spec() -> dict:
             "self_check_items": "[{question ≤150, hint? ≤120}] 최대 6개 — 예/아니오로 답하는 자가진단 문항",
             "checklist_docs": "문자열(서류 이름) 최대 12개, 각 120자 — 원문에 적힌 서류만",
         },
+        "community_reviews": (
+            "사이트 회원 후기·꿀팁(community_posts, category=review, 공개)이 쌓인 글은 community_reviews_next 가 "
+            "site_reviews 와 함께 준다. 네이버 후기(evidence)와 함께 읽고 후기(reviews)·팁(tips·site_tips)·함정(pitfalls)을 "
+            "지금 경험으로 갱신한 뒤 community_reviews_checked 에 반영한 후기의 가장 최근 날짜를 적는다 "
+            "(그 날짜 뒤에 새 후기가 쌓이면 다시 대기열에 온다 — 선순환)"
+        ),
         "detail_blocks": {
             "keys": list(pipeline.DETAIL_KEYS),
             "max": dict(pipeline.DETAIL_LIMITS),
@@ -272,6 +280,19 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
 
 
 @tool
+def community_reviews_next(limit: int = 10) -> dict:
+    """사이트에 회원 후기·꿀팁이 새로 쌓였거나 바뀐 공개 글 — 해설을 지금 경험으로 갱신할 대상(최대 20건).
+
+    네이버에서 처음 채운 후기·팁은 시간이 지나면 낡는다. 이 대기열은 사이트 게시판(community_posts)의
+    후기(review, 공개)가 마지막 반영일(guide.community_reviews_checked) 뒤에 쌓인 글만 골라,
+    items[].site_reviews(회원이 남긴 결과·소요기간·막혔던 서류·본문)와 community_reviews(건수·최근 작성일)를 준다.
+    reviews_search 로 네이버 후기도 다시 찾아 guide_save 에 guide_patch 로 후기(reviews)·팁(tips)·회원 후기 팁(site_tips),
+    함정(pitfalls)을 함께 고치고, 반영한 회원 후기의 가장 최근 날짜를 guide.community_reviews_checked 에 적는다.
+    025 마이그레이션 전 DB(표 없음)에서는 빈 목록과 error 를 돌려준다."""
+    return pipeline.community_review_next(limit)
+
+
+@tool
 def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
     guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸)를 더한다 — 빈 칸이 있는 글만 골라 준다.
@@ -284,7 +305,8 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
 def guide_save(items: list[dict]) -> dict:
     """guide_next 로 받은 사업의 상세 해설 저장. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다.
     각 item: {id, guide} — guide 전체를 바꾼다. 또는 {id, guide_patch} — **바꿀 칸만** 보내면 지금 guide 에 합쳐 저장한다
-    (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로)."""
+    (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "site_tips": [...], "reviews_checked": "YYYY-MM-DD",
+    "community_reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로)."""
     return pipeline.guide_save(items)
 
 

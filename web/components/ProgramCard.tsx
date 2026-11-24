@@ -22,6 +22,8 @@ interface ProgramCardProps {
       시도?: string;
       시군구?: string;
     };
+    /** 공개된 회원 후기·꿀팁 수 — 0·없음이면 배지를 그리지 않는다 */
+    reviewCount?: number;
   };
 }
 
@@ -34,6 +36,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const region = [f.시도, f.시군구].filter(Boolean).join(" ");
   const summary = f.요약 ? plainText(f.요약) : "";
   const target = plainText(f.지원대상);
+  const reviewCount = typeof data.reviewCount === "number" && data.reviewCount > 0 ? data.reviewCount : 0;
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
   const deadline = !f.마감일 ? (
@@ -57,7 +60,15 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
           {categoryLabel(f.카테고리)}
         </span>
-        {deadline}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
+          {reviewCount > 0 && (
+            <span className="badge badge-accent" title={`회원 후기·꿀팁 ${reviewCount}건`}>
+              💬 후기 {reviewCount}
+            </span>
+          )}
+          {deadline}
+        </span>
       </div>
 
       {/* 사업명이 카드의 주인공 */}

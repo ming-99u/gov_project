@@ -46,3 +46,12 @@ assert.equal(pg.parseGuide({ faq: [{ q: 'q', a: 'a' }] }).checklistMode, undefin
 assert.deepEqual(parsed.reviews.map((r) => r.site), ['네이버 블로그', '티스토리', '티스토리']);
 assert.equal(parsed.reviews[1].date, '2025-12');
 console.log('Review parsing checks passed');
+
+// 회원 후기 팁(site_tips) — 사이트 후기에서 정리한 문장만, 최대 4개, 문자열·{text} 둘 다 받는다
+const siteTips = pg.parseGuide({
+  site_tips: ['등본은 미리 떼어 두세요', { text: '신청부터 입금까지 3주 걸렸어요' }, { text: '  ' }, '다섯'],
+});
+assert.deepEqual(siteTips.siteTips, ['등본은 미리 떼어 두세요', '신청부터 입금까지 3주 걸렸어요', '다섯']);
+assert.equal(pg.parseGuide({ site_tips: [1, null, {}] }), null); // 쓸 만한 문장이 없으면 칸도 없다
+assert.equal(pg.parseGuide({ site_tips: Array.from({ length: 6 }, (_, i) => `팁 ${i}`) }).siteTips.length, 4);
+console.log('Site tip parsing checks passed');

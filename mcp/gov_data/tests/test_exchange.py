@@ -22,6 +22,7 @@ class FakeStaging:
         self.published: list[list[tuple[str, str]]] = []
         self.guide_writes: list[tuple[str, dict]] = []
         self.programs: dict[str, dict] = {}
+        self.community: list[dict] = []  # community_posts 행(회원 후기)
         self.curated: dict[tuple[str, str], dict] = {}
         self.curated_writes: list[tuple[str, str, dict]] = []
         self.linked: dict[str, dict] = {}
@@ -93,6 +94,25 @@ class FakeStaging:
             if row.get("guide")
         ][:limit]
 
+    # community_posts (회원 후기 — 025)
+    def community_reviews_recent(self, limit=300):
+        return list(self.community[:limit])
+
+    def community_reviews_for(self, program_ids, per_program=5):
+        out: dict[str, list[dict]] = {}
+        for r in self.community:
+            pid = r.get("program_id")
+            if pid in program_ids and len(out.get(pid) or []) < per_program:
+                out.setdefault(pid, []).append(r)
+        return out
+
+    def programs_guides(self, ids):
+        return {
+            pid: {"id": pid, "name": row.get("name"), "status": "published", "guide": row.get("guide")}
+            for pid, row in self.programs.items()
+            if pid in ids
+        }
+
     def staging_normalized(self, source, ids):
         return {sid: self.rows.get((source, sid), {}).get("normalized") or {} for sid in ids}
 
@@ -132,6 +152,9 @@ def _install(monkeypatch, fake: FakeStaging):
         "programs_without_guide",
         "programs_review_due",
         "programs_with_guide",
+        "community_reviews_recent",
+        "community_reviews_for",
+        "programs_guides",
         "staging_normalized",
         "curated_get",
         "curated_update",
@@ -155,6 +178,8 @@ def _install(monkeypatch, fake: FakeStaging):
     # 대기열을 비우는 기본값 — 큐레이션·보강 대상을 보는 시험은 각자 다시 바꾼다
     monkeypatch.setattr(pipeline, "curated_stale", lambda days=30, kind=None, limit=20: {"items": []})
     monkeypatch.setattr(pipeline, "guide_detail_next", lambda limit, category=None: {"items": []})
+    # 회원 후기 대기열은 각 시험이 필요할 때만 채운다 — 기본은 없음
+    monkeypatch.setattr(pipeline, "community_review_next", lambda limit: {"count": 0, "items": []})
     return published
 
 
@@ -710,3 +735,56 @@ def test_pending_survives_missing_curated_table(monkeypatch):
     assert payload["counts"]["exported"] == 1 and payload["curated"] == []
     assert "curated_pages" in payload["curated_error"]
     assert payload["items"][0]["content_hash"] == "h1"
+
+
+def test_pending_carries_community_review_queue(monkeypatch):
+    """회원 후기가 쌓인 글은 guides[] 로 나가고 payload.counts 에 건수가 찍힌다 (선순환)."""
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    monkeypatch.setattr(exchange.reviews, "reviews_search", lambda *a, **k: {"candidates": []})
+    monkeypatch.setattr(exchange.reviews, "blog_total", lambda *a, **k: None)
+    monkeypatch.setattr(pipeline, "guide_next", lambda limit, category=None, refresh=False: {"items": []})
+
+    def community_next(limit):
+        return {
+            "count": 1,
+            "items": [
+                {
+                    "id": "program-1",
+                    "name": "청년 월세 지원",
+                    "guide": {"quick": {"who": "만 19~34세 청년"}},
+                    "site_reviews": [{"body": "3주 만에 입금됐어요", "outcome": "승인"}],
+                    "community_reviews": {"total": 1, "newest": "2026-11-20", "last_synced": None},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(pipeline, "community_review_next", community_next)
+    payload = exchange.build_pending(limit=1, guides=3, with_evidence=False, curated=0)
+
+    assert payload["counts"]["community_reviews"] == 1
+    entry = payload["guides"][0]
+    assert entry["reason"] == "community_reviews"
+    assert entry["site_reviews"][0]["outcome"] == "승인"
+    assert entry["community_reviews"]["newest"] == "2026-11-20"
+    assert "site_tips" in payload["how_to"] and "community_reviews_checked" in payload["how_to"]
+
+
+def test_pending_survives_missing_community_table(monkeypatch):
+    """025 마이그레이션 전 DB(community_posts 없음)여도 수집·가공 대기열은 나간다."""
+    fake = FakeStaging({})
+    _install(monkeypatch, fake)
+    monkeypatch.setattr(exchange.reviews, "reviews_search", lambda *a, **k: {"candidates": []})
+    monkeypatch.setattr(exchange.reviews, "blog_total", lambda *a, **k: None)
+    monkeypatch.setattr(pipeline, "guide_next", lambda limit, category=None, refresh=False: {"items": []})
+    monkeypatch.setattr(
+        pipeline,
+        "community_review_next",
+        lambda limit: {"count": 0, "items": [], "error": "community_posts 를 읽지 못했습니다 — 404 (025 확인)"},
+    )
+    monkeypatch.setattr(pipeline, "community_reviews_by_program", lambda ids, per_program=5: {})
+
+    payload = exchange.build_pending(limit=1, guides=1, with_evidence=False, curated=0)
+
+    assert payload["counts"]["guides"] == 0
+    assert "community_posts" in payload["community_reviews_error"]

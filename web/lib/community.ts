@@ -14,7 +14,9 @@ import {
   excerpt,
   gateByIndex,
   isCategory,
+  isEmptyRange,
   isMissingTable,
+  isRangeNotSatisfiable,
   type CommunityCategory,
   type PostInput,
 } from "./community-rules";
@@ -126,7 +128,7 @@ function present(rows: PostRow[], viewer: Viewer, limit = PREVIEW_LIMIT): { item
 // ── 지원사업 상세 — 그 사업의 후기·질문 ────────────────────────
 /** 상세 페이지 칸에 보여 줄 만큼만 (최신 20건). 비로그인은 2건 전문 + 나머지 잠금 */
 export async function listProgramPosts(programId: string, viewer: Viewer): Promise<PostList> {
-  if (!programId) return { items: [], lockedCount: 0, total: 0, ready: true };
+  if (!programId) return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: true };
   const { data, error, count } = await client(viewer)
     .from("community_posts")
     .select(POST_COLS, { count: "exact" })
@@ -137,13 +139,44 @@ export async function listProgramPosts(programId: string, viewer: Viewer): Promi
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("listProgramPosts", error);
-      return { items: [], lockedCount: 0, total: 0, ready: false };
+      return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: false };
     }
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
   const rows = (data ?? []) as unknown as PostRow[];
   const { items, lockedCount } = present(rows, viewer);
-  return { items, lockedCount, total: count ?? rows.length, ready: true };
+  // 상단 메타의 "회원 후기 N" — 질문·건의는 빼고 후기·꿀팁만 센다(실패하면 0, 화면은 그대로)
+  const reviewTotal = await countReviewsByProgram([programId]).then((m) => m[programId] ?? 0).catch(() => 0);
+  return { items, lockedCount, total: count ?? rows.length, reviewTotal, ready: true };
+}
+
+/**
+ * 지원사업 id 목록 → **공개된 회원 후기·꿀팁 수** (없으면 0). 카드의 `💬 후기 N` 배지가 쓴다.
+ *
+ * PostgREST 는 group by 를 주지 않으므로 해당 사업들의 후기 행(program_id 만)을 한 번에 받아 여기서 센다.
+ * 목록 한 페이지(수십 건) 분량이라 한 번의 조회로 충분하다. 테이블이 없거나(025 전) 실패하면 빈 객체 —
+ * 배지만 빠지고 목록·상세는 그대로 뜬다.
+ */
+export async function countReviewsByProgram(programIds: string[]): Promise<Record<string, number>> {
+  const ids = Array.from(new Set(programIds.filter(Boolean))).slice(0, 100);
+  if (!ids.length) return {};
+  const { data, error } = await publicDb()
+    .from("community_posts")
+    .select("program_id")
+    .eq("category", "review")
+    .eq("is_hidden", false)
+    .in("program_id", ids)
+    .limit(5000);
+  if (error) {
+    if (isMissingTable(error)) noteMissing("countReviewsByProgram", error);
+    else console.warn("[community] 후기 수 집계 실패 — 배지를 건너뜁니다:", error.message);
+    return {};
+  }
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as { program_id: string | null }[]) {
+    if (row.program_id) counts[row.program_id] = (counts[row.program_id] ?? 0) + 1;
+  }
+  return counts;
 }
 
 // ── 전체 게시판 ───────────────────────────────────────────────
@@ -153,7 +186,13 @@ export async function listBoardPosts(
   viewer: Viewer,
 ): Promise<PostList> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const offset = Math.max(opts.offset ?? 0, 0);
+  const offset = Math.max(Math.floor(Number(opts.offset ?? 0)) || 0, 0);
+  // offset 이 총 건수를 넘으면(글 0건 포함) 보여 줄 글이 없다. 그대로 range 조회하면
+  // Supabase 가 416(PGRST103)을 돌려주고 API 가 500 이 된다 — 먼저 세어 보고 빈 목록으로 끝낸다.
+  if (offset > 0) {
+    const total = await countBoardPosts(opts.category ?? null, viewer);
+    if (total !== null && isEmptyRange(offset, total)) return { items: [], lockedCount: 0, total, ready: true };
+  }
   let q = client(viewer)
     .from("community_posts")
     .select(POST_COLS, { count: "exact" })
@@ -167,12 +206,26 @@ export async function listBoardPosts(
       noteMissing("listBoardPosts", error);
       return { items: [], lockedCount: 0, total: 0, ready: false };
     }
+    if (isRangeNotSatisfiable(error)) {
+      // 그사이 글이 지워져 range 가 만족되지 않은 경우 — 오류가 아니라 "마지막 페이지" 다
+      const total = (await countBoardPosts(opts.category ?? null, viewer)) ?? 0;
+      return { items: [], lockedCount: 0, total, ready: true };
+    }
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
   const rows = (data ?? []) as unknown as PostRow[];
   // 목록에서는 잠그지 않는다 — 비로그인도 앞 2줄은 본다(전체는 상세에서 로그인)
   const items = rows.map((r) => toPost(r, viewer, { locked: false, full: !!viewer.memberId, preview: true }));
   return { items, lockedCount: 0, total: count ?? rows.length, ready: true };
+}
+
+/** 전체 게시판 글 수 — `더 보기` 가 넘어간 구간(offset >= total)을 판정할 때 쓴다. 셀 수 없으면 null */
+async function countBoardPosts(category: CommunityCategory | null, viewer: Viewer): Promise<number | null> {
+  let q = client(viewer).from("community_posts").select("id", { count: "exact", head: true }).eq("is_hidden", false);
+  if (category) q = q.eq("category", category);
+  const { count, error } = await q;
+  if (error) return null; // 셀 수 없으면(표 없음·일시 오류) 원래 조회로 넘겨 표 없음·오류 처리를 그대로 하게 둔다
+  return count ?? 0;
 }
 
 /** 상세 — 없거나(숨김 포함) 주소가 틀리면 null */

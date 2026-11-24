@@ -186,18 +186,43 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
     return items, expired
 
 
-def _guide_items(limit: int) -> list[dict]:
-    """기존 공고의 해설 — 세 가지 이유로 내보낸다.
+def _attach_site_reviews(items: list[dict]) -> None:
+    """가이드 대기열 항목에 사이트 회원 후기를 붙인다 — 이미 실린 건(community_reviews 이유)은 건드리지 않는다.
 
-    missing_guide(해설 없음) · detail_missing(해설은 있지만 함정·기준 변경·자기진단·서류 칸이 빔 — 보강) ·
-    stale_reviews(후기를 찾아본 지 오래됨). guide 가 함께 실리므로 피클은 받은 guide 에 바꿀 칸만 고쳐
-    guide_patch 로 돌려주면 된다. 같은 글이 여러 이유로 걸리면 reasons 에 이유만 덧붙여 한 번만 일한다.
+    네이버 후기(evidence)만 받은 피클이 회원 후기를 모른 채 옛 후기로 해설을 고치는 일을 막는다.
+    표가 없거나(025 전) 실패하면 아무것도 붙지 않고 대기열은 그대로 나간다.
+    """
+    need = [str(it["program_id"]) for it in items if it.get("program_id") and not it.get("site_reviews")]
+    if not need:
+        return
+    got = pipeline.community_reviews_by_program(need)
+    for it in items:
+        revs = got.get(str(it.get("program_id") or ""))
+        if revs and not it.get("site_reviews"):
+            it["site_reviews"] = revs
+
+
+def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
+    """기존 공고의 해설 — 네 가지 이유로 내보낸다.
+
+    community_reviews(회원 후기가 새로 쌓임·바뀜) · missing_guide(해설 없음) · detail_missing(해설은 있지만
+    함정·기준 변경·자기진단·서류 칸이 빔 — 보강) · stale_reviews(후기를 찾아본 지 오래됨).
+    guide 가 함께 실리므로 피클은 받은 guide 에 바꿀 칸만 고쳐 guide_patch 로 돌려주면 된다.
+    같은 글이 여러 이유로 걸리면 reasons 에 이유만 덧붙여 한 번만 일한다.
+
+    회원 후기(community_reviews)가 먼저다 — 사이트에 쌓인 경험이 네이버에서 처음 찾은 것보다 최신이라,
+    한 번의 대기열(기본 3건)에서도 그 글이 먼저 반영된다.
     """
     if limit <= 0:
         return []
     out: list[dict] = []
     seen: dict[str, dict] = {}
+    community = pipeline.community_review_next(limit)
+    if report is not None and community.get("error"):
+        # 표가 없거나 읽기 실패 — 사람이 마이그레이션을 볼 수 있게 payload 에 남긴다
+        report["community_reviews_error"] = community["error"]
     for bucket, reason in (
+        (community, "community_reviews"),
         (pipeline.guide_next(limit), "missing_guide"),
         (pipeline.guide_detail_next(limit), "detail_missing"),
         (pipeline.guide_next(limit, refresh=True), "stale_reviews"),
@@ -209,8 +234,10 @@ def _guide_items(limit: int) -> list[dict]:
             if pid in seen:
                 if reason not in seen[pid]["reasons"]:
                     seen[pid]["reasons"].append(reason)
-                if it.get("missing_details"):
-                    seen[pid].setdefault("missing_details", it["missing_details"])
+                # 다른 이유로 먼저 걸렸어도 그사이 쌓인 회원 후기는 함께 실어 보낸다
+                for extra in ("site_reviews", "community_reviews", "missing_details"):
+                    if it.get(extra) and not seen[pid].get(extra):
+                        seen[pid][extra] = it[extra]
                 continue
             entry = {
                 "program_id": pid,
@@ -224,10 +251,13 @@ def _guide_items(limit: int) -> list[dict]:
                 "refined": it.get("refined"),
                 "original": it.get("original"),
             }
-            if it.get("missing_details"):
-                entry["missing_details"] = it["missing_details"]
+            for extra in ("missing_details", "site_reviews", "community_reviews"):
+                if it.get(extra):
+                    entry[extra] = it[extra]
             seen[pid] = entry
             out.append(entry)
+    # 어느 이유로 나온 글이든 회원 후기가 있으면 함께 실어 보낸다 — 네이버 후기만 보고 옛 경험으로 고치지 않게
+    _attach_site_reviews(out)
     return out
 
 
@@ -339,7 +369,8 @@ def build_pending(
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
     items, expired_skipped = _refine_items(max(1, limit))
-    guide_items = _guide_items(max(0, guides))
+    guide_report: dict = {}
+    guide_items = _guide_items(max(0, guides), guide_report)
     curated_items: list[dict] = []
     curated_error: str | None = None
     try:
@@ -359,6 +390,8 @@ def build_pending(
             "exported": len(items),
             "updates": sum(1 for it in items if it.get("update_of")),
             "guides": len(guide_items),
+            # 회원 후기가 새로 쌓여 해설을 다시 쓰는 글 — 선순환 대기열
+            "community_reviews": sum(1 for it in guide_items if "community_reviews" in (it.get("reasons") or [])),
             "curated": len(curated_items),
             # 마감이 지나 대기열에서 뺀 건수 — 수집의 _expire_pending 이 다음 실행에서 대기에서 내린다
             "expired_skipped": expired_skipped,
@@ -370,6 +403,11 @@ def build_pending(
         # 이번 대기열의 순서 규칙 — 피클이 순서를 다시 짐작하지 않게 적어 보낸다
         "order": "priority — 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
         **({"curated_error": curated_error} if curated_error else {}),
+        **(
+            {"community_reviews_error": guide_report["community_reviews_error"]}
+            if guide_report.get("community_reviews_error")
+            else {}
+        ),
         # 상세 위젯 칸의 모양·상한 — 피클이 규격을 짐작하지 않게 MCP refine_spec 과 같은 값을 실어 보낸다
         "detail_blocks": {
             "keys": list(pipeline.DETAIL_KEYS),
@@ -385,8 +423,12 @@ def build_pending(
             "각 item 의 original·update_of·evidence 를 읽고 규칙(payload.rules)대로 쓴 뒤, "
             "source·source_id·content_hash 를 그대로 달아 pipeline/queue/refined_ready.json 으로 커밋한다. "
             "해설은 guides[] 에 {program_id, guide_hash, guide | guide_patch} 로 — reason 이 missing_guide 면 guide 전체를, "
-            "detail_missing·stale_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 year_changes·"
-            "자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
+            "detail_missing·stale_reviews·community_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 "
+            "year_changes·자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
+            "guides[] 에 site_reviews(사이트 회원이 남긴 결과·소요기간·막혔던 서류·본문)와 naver 후기(evidence)가 함께 있으면 "
+            "**둘을 합쳐** 후기·팁·함정을 지금 경험으로 갱신한다 — 회원 후기는 guide.site_tips(문장만, 최대 4개)와 "
+            "함정(pitfalls)·자주 하는 실수(mistakes)에 반영하고, 반영한 회원 후기 중 가장 최근 작성·수정일을 "
+            "guide.community_reviews_checked(YYYY-MM-DD) 에 적는다(그 날짜 뒤에 새 후기가 쌓이면 다시 대기열에 온다). "
             "가이드·비교·계산기 수치(curated_pages)는 curated[] 에 {kind, slug, page_hash, payload | payload_patch, verified_at} 로 — "
             "page 는 지금 DB 본문이므로 고칠 칸만 payload_patch 에 담거나 payload 를 통째로 보낸다. "
             "calc_rule(계산기 법정 수치)은 payload 에 바뀐 수치만 담아도 기존 값에 합쳐진다. verified_at 을 비우면 오늘로 적는다. "

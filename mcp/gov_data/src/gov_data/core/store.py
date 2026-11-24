@@ -437,6 +437,79 @@ def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
     return _check(_c().get("/programs", params=params)).json()
 
 
+# ── community_posts (회원 후기·꿀팁, migration 025) ───────────
+# 웹(web/lib/community.ts)이 쓰는 표를 파이프라인이 **읽기만** 한다. 025 를 아직 실행하지 않은 DB 에는
+# 이 표가 없으므로, 부르는 쪽(pipeline)이 오류를 잡아 "회원 후기 없음" 으로 다룬다 — 본 수집·가공은 그대로 돈다.
+COMMUNITY_POST_COLUMNS = (
+    "id,program_id,program_name,program_slug,title,content,tip_outcome,tip_duration,tip_docs,created_at,updated_at"
+)
+
+
+def community_reviews_recent(limit: int = 300) -> list[dict]:
+    """최근 회원 후기·꿀팁 — 공개(is_hidden=false)·후기(review) 중 사업에 붙은 글만, 최근 수정순.
+
+    사이트에 쌓인 회원 후기가 대기열로 다시 올라오는 출발점이다(선순환).
+    """
+    params = {
+        "select": COMMUNITY_POST_COLUMNS,
+        "category": "eq.review",
+        "is_hidden": "eq.false",
+        "program_id": "not.is.null",
+        "order": "updated_at.desc.nullslast,created_at.desc",
+        "limit": str(min(max(limit, 1), 1000)),
+    }
+    return _check(_c().get("/community_posts", params=params)).json()
+
+
+def community_reviews_for(program_ids: list[str], per_program: int = 5) -> dict[str, list[dict]]:
+    """지정한 사업들의 회원 후기 — 사업별 최신 per_program 건 (대기열에 실을 site_reviews)."""
+    out: dict[str, list[dict]] = {}
+    ids = [p for p in dict.fromkeys(program_ids) if p]
+    per = max(per_program, 1)
+    for i in range(0, len(ids), 100):
+        chunk = ids[i : i + 100]
+        rows = _check(
+            _c().get(
+                "/community_posts",
+                params={
+                    "select": COMMUNITY_POST_COLUMNS,
+                    "category": "eq.review",
+                    "is_hidden": "eq.false",
+                    "program_id": _in(chunk),
+                    "order": "created_at.desc",
+                    "limit": str(len(chunk) * per * 4),
+                },
+            )
+        ).json()
+        for r in rows:
+            pid = r.get("program_id")
+            if not pid or len(out.get(pid) or []) >= per:
+                continue
+            out.setdefault(pid, []).append(r)
+    return out
+
+
+def programs_guides(ids: list[str]) -> dict[str, dict]:
+    """id 로 공개 글의 해설·이름·지역을 읽는다 — 회원 후기를 어느 글에 반영할지 정하는 데 쓴다."""
+    out: dict[str, dict] = {}
+    clean = [p for p in dict.fromkeys(ids) if p]
+    for i in range(0, len(clean), 100):
+        rows = _check(
+            _c().get(
+                "/programs",
+                params={
+                    "select": (
+                        "id,name,category,region,district,source,source_id,status,guide,"
+                        "summary,target,amount,apply_method,deadline"
+                    ),
+                    "id": _in(clean[i : i + 100]),
+                },
+            )
+        ).json()
+        out.update({r["id"]: r for r in rows if r.get("id")})
+    return out
+
+
 def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
     """staging 의 1차 가공 원문(normalized) — 해설을 쓸 때 사실 확인용."""
     out: dict[str, dict] = {}
