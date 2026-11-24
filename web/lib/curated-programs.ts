@@ -25,8 +25,10 @@ export interface CuratedProgram {
   name: string;
   category: string;
   summary: string;
-  /** 화면용 마감 문구 — "상시 신청 가능" · "11월 30일까지" */
+  /** 화면용 마감 문구 — "상시 신청 가능" · "11월 30일까지" (공고 원문 문장이 들어올 수 있어 길다) */
   deadlineText: string;
+  /** 목록 배지용 짧은 문구 — "D-3" · "상시" · "12월 31일까지" (원문 문장은 쓰지 않는다) */
+  deadlineBadge: string;
   /** 남은 날(모르면 null) */
   days: number | null;
   /** "D-3" · "상시" · "오늘 마감" */
@@ -51,6 +53,22 @@ const COLUMNS = "id,name,category,summary,amount,deadline,application_end,slug,s
 // 마감 정리가 내려 둔 글(status='expired')은 걸지 않는다
 const VISIBLE = VISIBLE_STATUS;
 
+/**
+ * 목록 배지용 짧은 마감 문구.
+ *
+ * deadlineText 는 마감일을 못 읽으면 **공고 원문 마감 문장**을 그대로 쓴다
+ * ("잔금지급일과 전입일 중 빠른 날부터 3개월 이내"). 휴대폰 목록에서 그 문장이
+ * 제목 자리를 밀어내 사업명이 사라지므로, 배지에는 짧은 라벨만 쓴다.
+ * 원문은 배지의 title·aria-label 로만 남긴다.
+ */
+export function shortDeadlineLabel(days: number | null, end: string | null, deadlineText: string): string {
+  if (days === null) return deadlineText.includes("상시") ? "상시" : "마감일 확인";
+  if (days < 0) return "마감";
+  if (days === 0) return "오늘 마감";
+  if (days <= 7) return `D-${days}`;
+  return end ? `${end.slice(5, 7)}월 ${end.slice(8, 10)}일까지` : `D-${days}`;
+}
+
 function toCuratedProgram(row: ProgramRow): CuratedProgram | null {
   if (!row.id || !row.name) return null;
   const end = deadlineEnd(row.application_end, row.deadline);
@@ -72,6 +90,7 @@ function toCuratedProgram(row: ProgramRow): CuratedProgram | null {
     category: row.category ?? "",
     summary: row.summary ?? "",
     deadlineText,
+    deadlineBadge: shortDeadlineLabel(days, end, deadlineText),
     days,
     dday: days === null ? "상시" : days < 0 ? "마감" : days === 0 ? "오늘 마감" : `D-${days}`,
     href: row.slug ? `/post/${encodeURIComponent(row.slug)}` : (row.url ?? ""),

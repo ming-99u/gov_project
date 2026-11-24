@@ -150,6 +150,16 @@ assert.equal(merged[0].title, "정적 A");
 assert.equal(curated.mergeGuides(base, [{ slug: "a", updatedAt: "", title: "DB A" }])[0].updatedAt, "2026-01-01");
 assert.deepEqual(curated.mergeCompares(base, []), base);
 
+// ── 목록 배지용 짧은 마감 문구 — 원문 문장은 배지에 넣지 않는다 ──────
+assert.equal(programs.shortDeadlineLabel(null, null, "상시 신청 가능"), "상시");
+assert.equal(programs.shortDeadlineLabel(null, null, "예산 소진 시"), "마감일 확인");
+// 공고 원문 마감 문장(298px)이 배지로 새지 않는다
+assert.equal(programs.shortDeadlineLabel(null, null, "잔금지급일과 전입일 중 빠른 날부터 3개월 이내"), "마감일 확인");
+assert.equal(programs.shortDeadlineLabel(-1, "2026-11-20", "마감"), "마감");
+assert.equal(programs.shortDeadlineLabel(0, "2026-11-24", "오늘 마감"), "오늘 마감");
+assert.equal(programs.shortDeadlineLabel(3, "2026-11-27", "11월 27일까지"), "D-3");
+assert.equal(programs.shortDeadlineLabel(45, "2026-12-31", "12월 31일까지"), "12월 31일까지");
+
 // ── DB 가 없을 때: 목록은 빈 배열, 화면은 정적 데이터로 ────────────
 (async () => {
   assert.deepEqual(await curated.guidesFromDb(), []);

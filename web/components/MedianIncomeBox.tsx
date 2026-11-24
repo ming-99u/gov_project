@@ -19,8 +19,29 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
         공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {MEDIAN_YEAR}년 고시 금액으로 바꾼 월 소득 기준이에요.
       </p>
       <div className="overflow-x-auto">
+        {/* 휴대폰: 가구원마다 카드로 — 비율이 3개 이상이면 390px에서 오른쪽 열이 잘렸다 */}
+        <ul className="space-y-2 sm:hidden">
+          {rows.map((r) => (
+            <li key={r.household} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+              <p className="text-[14px] font-bold text-[var(--text)]">{r.household}인</p>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                {r.amounts.map((a, i) => (
+                  <div key={i} className="min-w-0">
+                    <dt className="text-[12px] leading-tight text-[var(--text-subtle)]">{percents[i]}% 이하</dt>
+                    <dd className="mt-0.5 text-[13.5px] font-semibold tabular-nums" style={{ color: i === 0 ? color : "var(--text)" }}>
+                      {won(a)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
         {/* 비율이 하나면 휴대폰 폭에 맞추고, 여러 개일 때만 가로 스크롤 */}
-        <table className="w-full whitespace-nowrap text-right text-[14px]" style={{ minWidth: 60 + 110 * percents.length }}>
+        <table
+          className="hidden w-full whitespace-nowrap text-right text-[14px] sm:table"
+          style={{ minWidth: 60 + 110 * percents.length }}
+        >
           <thead>
             <tr className="text-[var(--text-subtle)]">
               <th className="py-1.5 text-left font-semibold">가구원</th>

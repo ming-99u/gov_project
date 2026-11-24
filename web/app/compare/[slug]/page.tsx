@@ -125,10 +125,29 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
           ))}
         </div>
 
-        {/* 비교표 */}
+        {/* 비교표 — 휴대폰은 항목별 카드(560px 표는 390px에서 B열이 통째로 화면 밖이었다), sm 이상은 표 */}
         <section className={card}>
           <h2 className={h2}>조건·금액 비교</h2>
-          <div className="overflow-x-auto">
+          <dl className="sm:hidden">
+            {c.table.rows.map(([item, av, bv]) => (
+              <div key={item} className="border-t border-[var(--border)] py-3 first:border-t-0 first:pt-0">
+                <dt className="text-[13px] font-semibold text-[var(--text-muted)]">{item}</dt>
+                <dd className="mt-1 flex gap-2 text-[14px] leading-[1.65] text-[var(--text)]">
+                  <span className="mt-[3px] h-4 shrink-0 rounded-[4px] bg-[var(--surface-muted)] px-1.5 text-[11px] font-bold leading-4 text-[var(--text-muted)]">
+                    A
+                  </span>
+                  <span className="min-w-0">{av}</span>
+                </dd>
+                <dd className="mt-1 flex gap-2 text-[14px] leading-[1.65] text-[var(--text)]">
+                  <span className="mt-[3px] h-4 shrink-0 rounded-[4px] bg-[var(--surface-muted)] px-1.5 text-[11px] font-bold leading-4 text-[var(--text-muted)]">
+                    B
+                  </span>
+                  <span className="min-w-0">{bv}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[560px] text-[14px]">
               <thead>
                 <tr className="text-left text-[var(--text-muted)]">
