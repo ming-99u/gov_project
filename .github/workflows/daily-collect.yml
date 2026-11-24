@@ -1,0 +1,108 @@
+# ① 수집 · 1차 가공 → 2차 가공 대기열 내보내기 (키는 이 워크플로 안에서만 쓴다)
+#
+# 매일 07:30 KST. 클로드 데스크톱의 ① 새 수집(12:00)보다 앞서 돌아, 하루 한도(특히 복지로 중앙부처 100회)를
+# 나눠 쓴다 — 상세조회는 --max-details(기본 40)까지만 쓰고 나머지는 12:00 작업에 남긴다.
+# 설계·시크릿 목록: docs/github-actions-pipeline.md
+name: gov-data ① 수집 · 대기열
+
+on:
+  schedule:
+    - cron: "30 22 * * *" # 22:30 UTC = 07:30 KST
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "출처 (all 또는 쉼표 구분: gov24,kstartup,bokjiro_local,bokjiro_national,youth)"
+        required: false
+        default: "all"
+      limit:
+        description: "대기열 최대 건수"
+        required: false
+        default: "20"
+      max_details:
+        description: "출처별 상세조회 상한 (하루 한도를 데스크톱과 나눠 쓴다)"
+        required: false
+        default: "40"
+
+concurrency:
+  group: gov-data-collect
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  # ── GitHub Actions Secrets 에만 있는 값. 로그에 찍지 않는다.
+  GOV_API_KEY: ${{ secrets.GOV_API_KEY }}
+  YOUTH_POLICY_API_KEY: ${{ secrets.YOUTH_POLICY_API_KEY }}
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+  NAVER_SEARCH_CLIENT_ID: ${{ secrets.NAVER_SEARCH_CLIENT_ID }}
+  NAVER_SEARCH_CLIENT_SECRET: ${{ secrets.NAVER_SEARCH_CLIENT_SECRET }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 코드 (기본 브랜치 최신)
+        uses: actions/checkout@v4
+
+      - name: 대기열 브랜치
+        uses: actions/checkout@v4
+        with:
+          ref: pipeline/queue
+          path: queue
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: 의존성
+        working-directory: mcp/gov_data
+        run: uv sync --frozen
+
+      - name: ① 수집 + 1차 가공
+        id: collect
+        # 한 출처가 실패해도 이미 쌓인 대기열은 내보낸다 (실패는 마지막 단계에서 드러낸다)
+        continue-on-error: true
+        working-directory: mcp/gov_data
+        run: |
+          uv run gov-data-pipeline collect \
+            --source "${{ inputs.sources || 'all' }}" \
+            --max-details "${{ inputs.max_details || '40' }}" \
+            --report "$RUNNER_TEMP/collect.json"
+
+      - name: ② 2차 가공 대기열 내보내기
+        working-directory: mcp/gov_data
+        run: |
+          uv run gov-data-pipeline export-pending \
+            --limit "${{ inputs.limit || '20' }}" \
+            --out "$GITHUB_WORKSPACE/queue/pipeline/queue/pending_refine.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: ③ 대기열 브랜치에 커밋
+        working-directory: queue
+        run: |
+          set -euo pipefail
+          git config user.name "gov-data-pipeline[bot]"
+          git config user.email "gov-data-pipeline@users.noreply.github.com"
+          git add pipeline/queue/pending_refine.json
+          if git diff --cached --quiet; then
+            echo "대기열 변화 없음 — 커밋하지 않는다"
+            exit 0
+          fi
+          git commit -m "chore(queue): 2차 가공 대기열 갱신 $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git push origin HEAD:pipeline/queue && exit 0
+            echo "푸시 실패 — 대기열 브랜치를 다시 받아 재시도 ($i/3)"
+            git pull --rebase origin pipeline/queue
+          done
+          echo "대기열 브랜치 푸시 실패" >&2
+          exit 1
+
+      - name: 수집 실패 알림
+        if: steps.collect.outcome == 'failure'
+        run: |
+          echo "수집 단계가 실패했습니다 — 위 로그의 오류를 보고, 대기열은 그대로 내보냈습니다." >&2
+          exit 1

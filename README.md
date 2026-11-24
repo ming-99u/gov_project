@@ -6,6 +6,7 @@
 - 데이터 저장소: **Supabase** (Postgres + pgvector) — 웹·수집 모두 같은 DB 사용
 - 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
 - 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
+- **키 없는 자동화**: GitHub Actions 가 키를 쥐고 수집·반영을 맡고, 피클은 JSON 대기열로만 2차 가공에 참여 (§7-2, [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md))
 - 웹: Next.js 14 (Vercel)
 
 ---
@@ -43,6 +44,8 @@ gov_project/
 │   ├── refine-rules.md    2차 가공 규칙 **참고 사본** (실제 규칙은 Supabase refine_rules → 7장)
 │   ├── mcp-design.md      MCP·스킬 설계
 │   └── api-key-status.md  출처별 API 신청·키 현황 (키 값은 없음)
+├── .github/workflows/     daily-collect(수집·대기열) · apply-refined(2차 가공 반영) · ci
+├── tools/queue/queue.sh   피클 쪽 대기열 도구 — 키 없이 pull·push (7-2장)
 ├── web/                   Next.js 14 웹 서비스
 ├── pipeline/sql/          DB 스키마 — schema.sql + migrations/ (… 020_curated_pages, 021_calc_rule) + seed/
 ├── Makefile               make env-sync / env-check / encrypt / decrypt (환경변수) · check (코드 검사)
@@ -285,6 +288,30 @@ Claude Code(웹·휴대폰 앱)에서 이 저장소와 Supabase 커넥터가 붙
 echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 ```
 
+### 7-2. GitHub Actions ↔ 피클 2차 가공 파이프라인 (키 노출 없이)
+
+키는 **GitHub Actions Secrets 에만** 두고, 피클은 DB 에 붙지 않고 대기열 JSON 만 주고받는다.
+설계·파일 모양·장애 대응: [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md)
+
+| 단계 | 어디서 | 무엇을 |
+|---|---|---|
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | `collect()` → `export-pending` → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸 |
+| ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
+| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
+
+필요한 시크릿(레포 → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
+`GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, 그리고 후기 후보까지 쓰려면 `NAVER_SEARCH_CLIENT_ID`·`NAVER_SEARCH_CLIENT_SECRET`.
+값은 로컬 `.env` 에서 복사하며 레포 파일·피클 환경에는 두지 않는다. 대기열은 `main` 이 아니라 `pipeline/queue` 브랜치에만 쌓인다.
+
+터미널에서 그대로 돌려보기:
+
+```bash
+cd mcp/gov_data
+uv run gov-data-pipeline status
+uv run gov-data-pipeline export-pending --limit 3 --curated 1 --out /tmp/pending.json
+uv run gov-data-pipeline apply-refined --in /tmp/refined.json --dry-run
+```
+
 ---
 
 ## 8. 웹 (web/)
@@ -522,3 +549,5 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
 | [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |
+| [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md) | **GitHub Actions ↔ 피클 2차 가공 파이프라인** — 시크릿 목록, 대기열 파일 모양, 충돌 방지 규칙 |
+| [`tools/queue/queue.sh`](tools/queue/queue.sh) | 피클 쪽 대기열 도구 (pull·push·result·init) |

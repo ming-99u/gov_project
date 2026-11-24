@@ -33,6 +33,9 @@ __pycache__/
 # 2차 가공 규칙 자동 백업
 docs/.refine-rules-backup/
 
+# 피클 2차 가공 대기열 (로컬 작업 사본 — 실제 대기열은 pipeline/queue 브랜치에만 있다)
+.queue/
+
 # 테스트 중 생긴 스크린샷 (사이트 이미지는 web/public 에 둔다)
 /web/*.png
 

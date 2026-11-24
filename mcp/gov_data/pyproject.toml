@@ -12,6 +12,7 @@ dependencies = [
 [project.scripts]
 gov-data-mcp = "gov_data.server:main"
 gov-data-validate = "gov_data.validate_cli:main"
+gov-data-pipeline = "gov_data.pipeline_cli:main"
 
 [build-system]
 requires = ["hatchling"]

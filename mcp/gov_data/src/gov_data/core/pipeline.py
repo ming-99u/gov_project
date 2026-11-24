@@ -922,44 +922,53 @@ def check_refined_rules(it: dict) -> list[str]:
     return errs
 
 
+def validate_refined_item(it: dict, rules_version: str | None = None) -> tuple[dict | None, str | None]:
+    """2차 가공 한 건을 규격대로 거른다 — (저장할 refined, 오류). DB 에는 쓰지 않는다.
+
+    staging_save_refined(MCP)와 GitHub Actions 반영 단계가 같은 검사를 쓰도록 여기 모았다.
+    rules_version 을 넘기면 한 번 읽은 값을 재사용한다 (건마다 DB 를 다시 읽지 않게).
+    """
+    src, sid = it.get("source"), it.get("source_id")
+    if not src or not sid:
+        return None, "source, source_id 필수"
+    missing = [k for k in REFINED_REQUIRED if not str(it.get(k) or "").strip()]
+    if missing:
+        return None, f"필수 항목 누락: {missing}"
+    cat = it.get("category")
+    if cat and cat not in n.CATEGORIES:
+        return None, f"category 는 {n.CATEGORIES} 중 하나"
+    rule_errs = check_refined_rules(it)
+    if rule_errs:
+        return None, f"규칙 위반: {rule_errs}"
+    refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None}
+    guide, guide_errs = clean_guide(it.get("guide"))
+    if guide_errs:
+        return None, f"guide 규격 오류: {guide_errs}"
+    if guide:
+        refined["guide"] = guide
+    elig, elig_errs = clean_eligibility(it.get("eligibility"))
+    if elig_errs:
+        return None, f"eligibility 규격 오류: {elig_errs}"
+    if elig:
+        refined["eligibility"] = elig
+    rv = rules_version if rules_version is not None else _rules_version()
+    if rv:
+        refined["rules_version"] = rv  # 어느 규칙으로 쓴 글인지 — 규칙이 바뀐 뒤 재가공 대상을 고를 때 쓴다
+    return refined, None
+
+
 def staging_save_refined(items: list[dict]) -> dict:
     ok, errors = 0, []
-    rules_version = _rules_version()  # 어느 규칙으로 쓴 글인지 — 규칙이 바뀐 뒤 재가공 대상을 고를 때 쓴다
+    rules_version = _rules_version()
     for it in items:
-        src, sid = it.get("source"), it.get("source_id")
-        missing = [k for k in REFINED_REQUIRED if not str(it.get(k) or "").strip()]
-        if not src or not sid:
-            errors.append({"item": it.get("name"), "error": "source, source_id 필수"})
+        refined, err = validate_refined_item(it, rules_version)
+        if err:
+            label = it.get("source_id") if it.get("source_id") else it.get("name")
+            errors.append({"source_id": label, "error": err})
             continue
-        if missing:
-            errors.append({"source_id": sid, "error": f"필수 항목 누락: {missing}"})
-            continue
-        cat = it.get("category")
-        if cat and cat not in n.CATEGORIES:
-            errors.append({"source_id": sid, "error": f"category 는 {n.CATEGORIES} 중 하나"})
-            continue
-        rule_errs = check_refined_rules(it)
-        if rule_errs:
-            errors.append({"source_id": sid, "error": f"규칙 위반: {rule_errs}"})
-            continue
-        refined = {
-            k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None
-        }
-        guide, guide_errs = clean_guide(it.get("guide"))
-        if guide_errs:
-            errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
-            continue
-        if guide:
-            refined["guide"] = guide
-        elig, elig_errs = clean_eligibility(it.get("eligibility"))
-        if elig_errs:
-            errors.append({"source_id": sid, "error": f"eligibility 규격 오류: {elig_errs}"})
-            continue
-        if elig:
-            refined["eligibility"] = elig
-        if rules_version:
-            refined["rules_version"] = rules_version
-        store.staging_patch(src, sid, {"refined": refined, "stage": "refined", "refined_at": store.now_iso()})
+        store.staging_patch(
+            it["source"], it["source_id"], {"refined": refined, "stage": "refined", "refined_at": store.now_iso()}
+        )
         ok += 1
     return {"saved": ok, "errors": errors}
 
@@ -1031,10 +1040,11 @@ def _rules_version() -> str | None:
         return None
 
 
-def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
-    rows = store.staging_select(
-        "refined", source, limit=limit, select="source,source_id,normalized,refined,prev_normalized,raw"
-    )
+PUBLISH_SELECT = "source,source_id,normalized,refined,prev_normalized,raw"
+
+
+def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
+    """이미 골라 온 staging(refined) 행을 programs 에 upsert. (source, source_id) 기준이라 두 번 해도 같다."""
     by_src: dict[str, list[dict]] = {}
     for r in rows:
         by_src.setdefault(r["source"], []).append(r)
@@ -1077,6 +1087,20 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
         # 022 를 아직 적용하지 않은 DB — 값은 guide 안에 있으니 화면은 뜬다. 사람이 마이그레이션을 실행하면 컬럼도 채워진다
         out["detail_columns_skipped"] = True
     return out
+
+
+def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
+    rows = store.staging_select("refined", source, limit=limit, select=PUBLISH_SELECT)
+    return _publish_rows(rows, dry_run)
+
+
+def publish_keys(keys: list[tuple[str, str]], dry_run: bool = False) -> dict:
+    """(source, source_id) 몇 건만 골라 공개 — GitHub Actions 반영 단계가 자기가 쓴 건만 올린다.
+    동시에 다른 세션이 같은 건을 공개했어도 upsert 라 결과가 같다."""
+    if not keys:
+        return {"dry_run": dry_run, "counts": {}, "preview": [], "requested": 0, "matched": 0}
+    rows = store.staging_by_keys(keys, stage="refined", select=PUBLISH_SELECT)
+    return {**_publish_rows(rows, dry_run), "requested": len(keys), "matched": len(rows)}
 
 
 def cleanup_expired(dry_run: bool = True) -> dict:
@@ -1129,6 +1153,52 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
             }
         )
     return {"count": len(items), "items": items}
+
+
+def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
+    """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
+
+    guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸 이름)를 더한다 — 보강 대기열이다.
+    해설 본문(guide)까지 읽어 코드에서 빈 칸을 판정하므로 022 이전 DB(컬럼 없음)에서도 그대로 돈다.
+    원문에 근거가 있는 칸만 채우게, 원문 조각(original)도 함께 준다 (지어낸 값은 표를 거짓말로 만든다).
+    """
+    n_items = min(max(limit, 1), 20)
+    # 빈 칸이 없는 글이 앞을 차지할 수 있으니 넉넉히 읽고 걸러 낸다 (해설 본문까지 읽으므로 200건으로 제한)
+    rows = store.programs_with_guide(min(max(n_items * 10, 40), 200), category)
+    picked: list[tuple[dict, list[str]]] = []
+    for r in rows:
+        missing = [k for k in DETAIL_KEYS if not (r.get("guide") or {}).get(k)]
+        if missing:
+            picked.append((r, missing))
+        if len(picked) >= n_items:
+            break
+    by_src: dict[str, list[str]] = {}
+    for r, _ in picked:
+        if r.get("source") and r.get("source_id"):
+            by_src.setdefault(r["source"], []).append(r["source_id"])
+    originals: dict[tuple[str, str], dict] = {}
+    for src, ids in by_src.items():
+        for sid, norm in store.staging_normalized(src, ids).items():
+            originals[(src, sid)] = norm
+    items = []
+    for r, missing in picked:
+        norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
+        items.append(
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "category": r.get("category"),
+                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "guide": r.get("guide"),
+                "region": r.get("region"),
+                "district": r.get("district"),
+                "missing_details": missing,
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                },
+            }
+        )
+    return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
 
 
 def guide_save(items: list[dict]) -> dict:

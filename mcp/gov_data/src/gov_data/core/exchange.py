@@ -1,0 +1,566 @@
+"""2차 가공 대기열 — GitHub Actions(키 보유)와 피클(키 없음) 사이의 JSON 교환.
+
+키는 GitHub Actions Secrets 에만 있고, 피클은 DB 에 직접 붙지 않는다. 둘이 만나는 곳은 파일 두 개뿐이다.
+
+    Stage 1  export-pending   (Actions · 07:30 KST)
+        수집·1차 가공 후 아직 2차 가공 전인 staging(normalized) 건과, 해설이 없거나 보강이 필요한(함정·기준 변경·
+        자기진단·서류 칸이 빈) 공개 글, 가이드·비교·계산기 수치 중 오래된 페이지를 pipeline/queue/pending_refine.json
+        으로 내보낸다. 후기 후보(규칙 9항)와 수요 값도 여기 담는다 — 피클은 네이버 키가 없으므로 읽을 글을 미리 받아 두어야 한다.
+
+    Stage 2  피클
+        규칙(payload.rules)대로 쓰고 pipeline/queue/refined_ready.json 을 커밋한다. 해설은 guides[], 가이드·비교·계산기
+        수치는 curated[] 에 고칠 칸만 담는다.
+
+    Stage 3  apply-refined   (Actions · refined_ready.json 이 올라오면)
+        반영 직전에 DB 를 다시 확인해 **아직 normalized 이고 content_hash 가 그대로인 건만** 쓴다.
+        해설은 guide_hash 가, 큐레이션 페이지는 page_hash 가 같을 때만 쓴다(그사이 누가 먼저 고쳤으면 건너뛴다).
+        확인과 쓰기를 한 요청(PATCH 의 filter)으로 합쳐, 클로드 데스크톱이 그 사이에 가져간 건을
+        덮어쓸 수 없다. 이미 다른 곳이 처리했으면 조용히 skip 하고 보고에 이유만 남긴다.
+
+수집·1차 가공은 `source + source_id` upsert 라 같은 건을 두 번 수집해도 중복이 생기지 않고,
+2차 가공도 위 조건부 쓰기 때문에 몇 번 돌아도 결과가 같다(idempotent).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import UTC, datetime
+from pathlib import Path
+
+from . import config, pipeline, reviews, store
+from . import normalize as n
+
+PENDING_SCHEMA = "gov-data/refine-queue@1"
+READY_SCHEMA = "gov-data/refined-ready@1"
+QUEUE_FILES = ("pending_refine.json", "refined_ready.json")
+
+# 대기열 행을 고를 때 쓰는 칸 — content_hash 는 '어느 원문을 고쳤는지' 를 잇는 동시성 토큰이다
+_QUEUE_SELECT = "source,source_id,normalized,prev_normalized,refined,content_hash,recruit_status"
+
+
+def _now_utc() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def fingerprint(obj) -> str | None:
+    """JSON 값의 지문 — 비어 있으면 None. guide 처럼 '그새 바뀌었나' 를 보는 값에 쓴다."""
+    if obj in (None, {}, []):
+        return None
+    return n.content_hash(obj)
+
+
+# ── 큐레이션 페이지(curated_pages) 지문 ─────────────────────────────
+# guide_hash 와 같은 역할(그사이 누가 고쳤나)이다. updated_at 은 넣지 않는다 — 확인일만 올린
+# 변경(검증)까지 충돌로 보면 매번 skip 되어 확인일 갱신이 영영 반영되지 않는다.
+_CURATED_HASH_FIELDS = (
+    "title",
+    "short",
+    "description",
+    "keywords",
+    "payload",
+    "linked_program_slugs",
+    "category_tags",
+    "source_urls",
+    "status",
+)
+
+
+def page_fingerprint(row: dict | None) -> str | None:
+    """큐레이션 페이지 내용 지문(없는 페이지면 None) — 대기열에 실어 보낸 그 본문인지 반영 전에 비교한다."""
+    if not row:
+        return None
+    return fingerprint({k: row.get(k) for k in _CURATED_HASH_FIELDS if row.get(k) not in (None, "", [], {})})
+
+
+# ── Stage 1: 내보내기 ───────────────────────────────────────────
+def _refine_items(limit: int) -> list[dict]:
+    """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
+    순서·모양은 MCP `staging_next` 와 같게 맞춘다 (한 대기열을 두 곳에서 쓸 때 헷갈리지 않게)."""
+    changed = store.staging_select(
+        "normalized", None, limit=limit, select=_QUEUE_SELECT, extra={"prev_normalized": "not.is.null"}
+    )
+    fresh = (
+        store.staging_select(
+            "normalized", None, limit=limit - len(changed), select=_QUEUE_SELECT, extra={"prev_normalized": "is.null"}
+        )
+        if len(changed) < limit
+        else []
+    )
+    # 이어 쓸 기준은 지금 사이트에 실린 글(programs)이다 — staging.refined 는 재수집이 비운다
+    live: dict[tuple[str, str], dict] = {}
+    by_src: dict[str, list[str]] = {}
+    for r in changed:
+        by_src.setdefault(r["source"], []).append(r["source_id"])
+    for src, ids in by_src.items():
+        for sid, row in store.programs_live(src, ids).items():
+            live[(src, sid)] = {("title" if k == "name" else k): v for k, v in row.items() if k != "source_id"}
+    items: list[dict] = []
+    for r in changed + fresh:
+        norm = r.get("normalized") or {}
+        item = {
+            "source": r["source"],
+            "source_id": r["source_id"],
+            "content_hash": r.get("content_hash"),
+            "name": norm.get("name"),
+            "category": norm.get("category"),
+            "region": f"{norm.get('region') or ''} {norm.get('district') or ''}".strip(),
+            "recruit_status": r.get("recruit_status"),
+            "deadline": norm.get("deadline_text"),
+            "url": norm.get("url"),
+            "views": (norm.get("extra") or {}).get("views"),
+            "original": pipeline._item_for_refine(norm),  # noqa: SLF001 — 같은 패키지, MCP 와 모양을 맞춘다
+        }
+        if r.get("prev_normalized"):
+            item["update_of"] = {
+                "reason": "rules" if (r["prev_normalized"] or {}).get("_requeue") == "rules" else "source",
+                "changes": pipeline.diff_normalized(r["prev_normalized"], norm),
+                "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
+            }
+        items.append(item)
+    return items
+
+
+def _guide_items(limit: int) -> list[dict]:
+    """기존 공고의 해설 — 세 가지 이유로 내보낸다.
+
+    missing_guide(해설 없음) · detail_missing(해설은 있지만 함정·기준 변경·자기진단·서류 칸이 빔 — 보강) ·
+    stale_reviews(후기를 찾아본 지 오래됨). guide 가 함께 실리므로 피클은 받은 guide 에 바꿀 칸만 고쳐
+    guide_patch 로 돌려주면 된다. 같은 글이 여러 이유로 걸리면 reasons 에 이유만 덧붙여 한 번만 일한다.
+    """
+    if limit <= 0:
+        return []
+    out: list[dict] = []
+    seen: dict[str, dict] = {}
+    for bucket, reason in (
+        (pipeline.guide_next(limit), "missing_guide"),
+        (pipeline.guide_detail_next(limit), "detail_missing"),
+        (pipeline.guide_next(limit, refresh=True), "stale_reviews"),
+    ):
+        for it in bucket.get("items") or []:
+            pid = it.get("id")
+            if not pid:
+                continue
+            if pid in seen:
+                if reason not in seen[pid]["reasons"]:
+                    seen[pid]["reasons"].append(reason)
+                if it.get("missing_details"):
+                    seen[pid].setdefault("missing_details", it["missing_details"])
+                continue
+            entry = {
+                "program_id": pid,
+                "name": it.get("name"),
+                "reason": reason,
+                "reasons": [reason],
+                "region": it.get("region"),
+                "district": it.get("district"),
+                "guide": it.get("guide"),
+                "guide_hash": fingerprint(it.get("guide")),
+                "refined": it.get("refined"),
+                "original": it.get("original"),
+            }
+            if it.get("missing_details"):
+                entry["missing_details"] = it["missing_details"]
+            seen[pid] = entry
+            out.append(entry)
+    return out
+
+
+def _curated_items(limit: int, days: int = pipeline.CURATED_STALE_DAYS) -> list[dict]:
+    """점검이 필요한 curated_pages — 상황별 가이드·제도 비교·계산기 법정 수치.
+
+    확인일이 오래된 페이지와 걸어 둔 사업이 사라졌거나 모두 마감된 페이지를, 지금 DB 본문(payload 포함)과 함께
+    내보낸다. 피클은 DB 에 붙지 않으므로 지금 화면의 값을 받아야 고칠 수 있다. page_hash 는 그 본문의 지문이다.
+    """
+    if limit <= 0:
+        return []
+    stale = pipeline.curated_stale(days=days, limit=limit)
+    items: list[dict] = []
+    for s in stale.get("items") or []:
+        kind, slug = s.get("kind"), s.get("slug")
+        if not kind or not slug:
+            continue
+        row = store.curated_get(str(kind), str(slug))
+        if not row:  # 그사이 지워졌다 — 대기열에 싣지 않는다
+            continue
+        reasons = [str(x) for x in (s.get("reasons") or [])]
+        item: dict = {
+            "kind": row["kind"],
+            "slug": row["slug"],
+            "title": row.get("title"),
+            "reason": reasons[0] if reasons else None,
+            "reasons": reasons,
+            "days_since": s.get("days_since"),
+            "page_hash": page_fingerprint(row),
+            "page": {k: row.get(k) for k in _CURATED_HASH_FIELDS},
+        }
+        linked = [str(x) for x in (row.get("linked_program_slugs") or [])]
+        if linked:
+            live = store.programs_by_slugs(linked)
+            item["linked_programs"] = [
+                {
+                    "slug": x,
+                    "found": x in live,
+                    "name": (live.get(x) or {}).get("name"),
+                    "status": (live.get(x) or {}).get("status"),
+                    "application_end": (live.get(x) or {}).get("application_end"),
+                }
+                for x in linked
+            ]
+        if s.get("category_programs"):
+            item["category_programs"] = s["category_programs"]
+        items.append(item)
+    return items
+
+
+def _evidence(item: dict) -> dict:
+    """후기 후보·수요 — 피클이 읽을 글을 미리 받아 둔다. 키가 없거나 실패하면 비워 두고 계속한다.
+
+    대기열 파일은 매일 커밋되므로 본문은 2,000자·후보 3건으로 줄인다 (규칙 9항도 최대 3개만 쓴다).
+    """
+    out: dict = {}
+    name = item.get("name")
+    if not name:
+        return out
+    try:
+        found = reviews.reviews_search(name, item.get("region") or None, limit=3, max_chars=2000)
+        out["reviews"] = {
+            "queries": found.get("queries"),
+            "searched": found.get("searched"),
+            "candidates": found.get("candidates"),
+            "excluded": found.get("excluded"),
+        }
+    except Exception as e:  # noqa: BLE001 — 후기 없이도 가공은 진행한다
+        out["reviews"] = {"error": str(e)[:200]}
+    try:
+        out["blog_posts"] = reviews.blog_total(name)
+    except Exception:  # noqa: BLE001
+        out["blog_posts"] = None
+    return out
+
+
+def build_pending(
+    limit: int = 20,
+    guides: int = 3,
+    with_evidence: bool = True,
+    include_rules: bool = True,
+    curated: int = 2,
+    curated_days: int = pipeline.CURATED_STALE_DAYS,
+) -> dict:
+    """Stage 1 이 커밋할 대기열. DB 를 읽기만 한다.
+
+    items(새 수집·원문이 바뀜) · guides(해설 없음·보강·후기 재확인) · curated(가이드·비교·계산기 수치 점검)를
+    한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
+    """
+    items = _refine_items(max(1, limit))
+    guide_items = _guide_items(max(0, guides))
+    curated_items: list[dict] = []
+    curated_error: str | None = None
+    try:
+        curated_items = _curated_items(max(0, curated), curated_days)
+    except Exception as e:  # noqa: BLE001 — curated_pages 표가 없는 DB(020 전)여도 수집·가공 대기열은 내보낸다
+        curated_error = f"curated_pages 를 읽지 못해 이번에는 건너뜀 — {str(e)[:200]} (020·021 마이그레이션 확인)"
+    if with_evidence:
+        for it in items + guide_items:
+            it["evidence"] = _evidence(it)
+    payload: dict = {
+        "schema": PENDING_SCHEMA,
+        "generated_at": _now_utc(),
+        "db": config.db_target(),
+        "counts": {
+            "exported": len(items),
+            "updates": sum(1 for it in items if it.get("update_of")),
+            "guides": len(guide_items),
+            "curated": len(curated_items),
+            "pending_normalized": len(store.staging_select("normalized", None, limit=1000, select="source_id")),
+        },
+        "items": items,
+        "guides": guide_items,
+        "curated": curated_items,
+        **({"curated_error": curated_error} if curated_error else {}),
+        # 상세 위젯 칸의 모양·상한 — 피클이 규격을 짐작하지 않게 MCP refine_spec 과 같은 값을 실어 보낸다
+        "detail_blocks": {
+            "keys": list(pipeline.DETAIL_KEYS),
+            "max": dict(pipeline.DETAIL_LIMITS),
+            "shape": {
+                "pitfalls": "[{title(80), detail(220)}] — 탈락·반려 사유 TOP 3",
+                "year_changes": "[{item(40), before(80), after(80), note?(200)}] — 무엇이 어떻게 바뀌었는지 하나는 필수",
+                "self_check_items": "[{question(150), hint?(120)}] 2~6개 — 예/아니오로 답하는 문항",
+                "checklist_docs": '["서류 이름"(120)] 최대 12 — 원문에 적힌 서류만',
+            },
+        },
+        "how_to": (
+            "각 item 의 original·update_of·evidence 를 읽고 규칙(payload.rules)대로 쓴 뒤, "
+            "source·source_id·content_hash 를 그대로 달아 pipeline/queue/refined_ready.json 으로 커밋한다. "
+            "해설은 guides[] 에 {program_id, guide_hash, guide | guide_patch} 로 — reason 이 missing_guide 면 guide 전체를, "
+            "detail_missing·stale_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 year_changes·"
+            "자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
+            "가이드·비교·계산기 수치(curated_pages)는 curated[] 에 {kind, slug, page_hash, payload | payload_patch, verified_at} 로 — "
+            "page 는 지금 DB 본문이므로 고칠 칸만 payload_patch 에 담거나 payload 를 통째로 보낸다. "
+            "calc_rule(계산기 법정 수치)은 payload 에 바뀐 수치만 담아도 기존 값에 합쳐진다. verified_at 을 비우면 오늘로 적는다. "
+            "원문이 얇거나 수요가 모자라 가공하지 않을 건은 빼면 된다 — 대기열에 그대로 남아 다음 실행이 다시 내보낸다."
+        ),
+    }
+    if include_rules:
+        from . import rules as r  # 규칙을 못 읽어도 내보내기는 계속한다
+
+        try:
+            payload["rules"] = r.load_rules()
+        except Exception as e:  # noqa: BLE001
+            payload["rules"] = {"error": f"규칙을 읽지 못했습니다: {str(e)[:200]}"}
+    return payload
+
+
+# ── 파일 ───────────────────────────────────────────────────────
+def write_json(path: str | Path, data: dict) -> Path:
+    """임시 파일에 쓰고 바꿔치기 — 중간에 끊겨도 반쯤 쓴 JSON 이 남지 않는다."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+    return p
+
+
+def read_json(path: str | Path) -> dict:
+    p = Path(path)
+    data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{p} 는 JSON 객체여야 합니다")
+    if data.get("schema") not in (None, PENDING_SCHEMA, READY_SCHEMA):
+        raise ValueError(f"{p} 의 schema 가 다릅니다: {data.get('schema')!r}")
+    return data
+
+
+# ── Stage 3: 반영 ──────────────────────────────────────────────
+def _skip_reason(source: str, source_id: str, expected_hash: str) -> str:
+    """왜 못 썼는지 — 사람이 읽을 한 줄. 쓰지는 않는다."""
+    row = store.staging_get(source, source_id)
+    if not row:
+        return "row_missing — 그 건이 staging 에 없다"
+    stage = row.get("stage")
+    if stage != "normalized":
+        return f"already_handled — 이미 {stage} 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+    if row.get("content_hash") != expected_hash:
+        return "source_changed — 그사이 원문이 바뀌었다 (다음 수집이 새 대기열로 다시 내보낸다)"
+    return "conditional_write_refused — 조건부 쓰기가 거절됐다 (다시 시도해도 같은 결과)"
+
+
+def _apply_guides(items: list[dict], dry_run: bool) -> dict:
+    applied: list[dict] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    for g in items:
+        pid = g.get("program_id") or g.get("id")
+        label = {"program_id": pid, "name": g.get("name"), "reason": g.get("reason")}
+        if not pid:
+            errors.append({**label, "error": "program_id 필수"})
+            continue
+        row = store.program_get(pid)
+        if row is None:
+            errors.append({**label, "error": "그 id 의 글이 없다"})
+            continue
+        current = row.get("guide")
+        if fingerprint(current) != g.get("guide_hash"):
+            skipped.append({**label, "why": "guide_changed — 그사이 해설이 바뀌었다 (덮어쓰지 않는다)"})
+            continue
+        raw = g.get("guide")
+        if isinstance(g.get("guide_patch"), dict):
+            merged = {**(current or {}), **g["guide_patch"]}
+            raw = {k: v for k, v in merged.items() if v is not None}  # None 인 칸은 지운다
+        guide, errs = pipeline.clean_guide(raw)
+        if errs:
+            errors.append({**label, "error": f"guide 규격 오류: {errs}"})
+            continue
+        if not guide:
+            errors.append({**label, "error": "guide 가 비어 있음"})
+            continue
+        if not dry_run:
+            # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
+            # (MCP guide_save 와 같은 처리). 022 이전 DB 면 store 가 컬럼만 빼고 저장한다.
+            store.programs_update(pid, {"guide": guide, **pipeline.detail_columns(guide)})
+        applied.append({**label, "dry_run": dry_run})
+    return {"applied": applied, "skipped": skipped, "errors": errors}
+
+
+def _apply_curated(items: list[dict], dry_run: bool) -> dict:
+    """큐레이션 페이지 갱신 반영 — 오래된 가이드·비교·계산기 수치를 검증해 DB 에 쓴다.
+
+    건마다 다시 읽어 본문 지문(page_hash)이 그대로일 때만 쓴다 — 그사이 클로드 데스크톱이 고쳤으면 덮어쓰지 않는다.
+    payload 는 통째로, payload_patch 는 받은 칸만 지금 본문에 합친다(None 은 지운다).
+    calc_rule(계산기 법정 수치)은 웹이 기본값 위에 덮어쓸 구조라 기존 payload 에 합쳐 나머지 수치를 잃지 않게 한다.
+    이미 있는 페이지만 고친다 — 없는 페이지를 새로 만드는 것은 사람 몫이다.
+    """
+    applied: list[dict] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    today = n.today().isoformat()
+    for it in items:
+        kind, slug = it.get("kind"), it.get("slug")
+        label = {"kind": kind, "slug": slug, "title": it.get("title")}
+        if kind not in pipeline.CURATED_KINDS or not slug:
+            errors.append({**label, "error": f"kind({'|'.join(pipeline.CURATED_KINDS)}) 와 slug 는 필수"})
+            continue
+        row = store.curated_get(str(kind), str(slug))
+        if row is None:
+            errors.append(
+                {**label, "error": "page_missing — 그 kind/slug 페이지가 없다 (대기열에 없던 페이지는 만들지 않는다)"}
+            )
+            continue
+        expected = it.get("page_hash")
+        if not expected:
+            errors.append({**label, "error": "page_hash 필수 — 어느 본문을 고친 것인지 알 수 없다"})
+            continue
+        if page_fingerprint(row) != expected:
+            skipped.append({**label, "why": "page_changed — 그사이 본문이 바뀌었다 (덮어쓰지 않는다)"})
+            continue
+        work = dict(it)
+        patch = it.get("payload_patch")
+        if isinstance(patch, dict):
+            merged = {**(row.get("payload") or {}), **patch}
+            work["payload"] = {k: v for k, v in merged.items() if v is not None}  # None 인 칸은 지운다
+        fields, errs = pipeline.clean_curated(work)
+        if errs:
+            errors.append({**label, "error": f"규격 오류: {errs}"})
+            continue
+        rest = {k: v for k, v in fields.items() if k not in ("kind", "slug")}
+        if not rest:
+            errors.append({**label, "error": "바꿀 칸이 없습니다"})
+            continue
+        if kind == "calc_rule" and "payload" in rest:
+            merged = {**(row.get("payload") or {}), **rest["payload"]}
+            rest["payload"] = {k: v for k, v in merged.items() if v is not None}
+        if "verified_at" not in rest:
+            # 내용을 확인해 고친 것이므로 확인일을 오늘로 — 안 적으면 다음 실행이 같은 페이지를 또 내보낸다
+            rest["verified_at"] = today
+            label["verified_at_defaulted"] = True
+        if not dry_run:
+            store.curated_update(str(kind), str(slug), rest)
+        applied.append({**label, "fields": sorted(rest)})
+    return {"applied": applied, "skipped": skipped, "errors": errors}
+
+
+def apply_payload(payload: dict, dry_run: bool = False) -> dict:
+    """Stage 3 — refined_ready.json 을 DB 에 반영한다. 건마다 다시 확인하므로 몇 번 돌려도 안전하다."""
+    items = payload.get("items") or []
+    guides = payload.get("guides") or []
+    curated = payload.get("curated") or []
+    rules_version = pipeline._rules_version()  # noqa: SLF001 — 한 번만 읽어 건마다 다시 묻지 않는다
+    applied: list[dict] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    for it in items:
+        label = {"source": it.get("source"), "source_id": it.get("source_id"), "name": it.get("name")}
+        src, sid, h = it.get("source"), it.get("source_id"), it.get("content_hash")
+        if not (src and sid and h):
+            errors.append({**label, "error": "source·source_id·content_hash 필수 — 어느 원문을 고친 것인지 알 수 없다"})
+            continue
+        refined, err = pipeline.validate_refined_item(it, rules_version)
+        if err or refined is None:
+            errors.append({**label, "error": err or "가공 결과를 읽지 못했다"})
+            continue
+        if dry_run:
+            row = store.staging_get(src, sid)
+            ok = bool(row) and row.get("stage") == "normalized" and row.get("content_hash") == h
+            (applied if ok else skipped).append({**label, "why": "would_apply" if ok else _skip_reason(src, sid, h)})
+            continue
+        if store.staging_apply_refined(src, sid, h, refined):
+            applied.append(label)
+        else:
+            skipped.append({**label, "why": _skip_reason(src, sid, h)})
+
+    published: dict = {}
+    if applied:
+        keys = [(a["source"], a["source_id"]) for a in applied]
+        published = pipeline.publish_keys(keys, dry_run=dry_run)
+    guide_result = _apply_guides(guides, dry_run)
+    curated_result = _apply_curated(curated, dry_run)
+    return {
+        "schema": READY_SCHEMA,
+        "applied_at": _now_utc(),
+        "dry_run": dry_run,
+        "counts": {
+            "applied": len(applied),
+            "skipped": len(skipped),
+            "errors": len(errors),
+            "guides_applied": len(guide_result["applied"]),
+            "guides_skipped": len(guide_result["skipped"]),
+            "guides_errors": len(guide_result["errors"]),
+            "curated_applied": len(curated_result["applied"]),
+            "curated_skipped": len(curated_result["skipped"]),
+            "curated_errors": len(curated_result["errors"]),
+        },
+        "published": published.get("counts", {}),
+        # 022(상세 위젯 컬럼)를 아직 적용하지 않은 DB — 값은 guide 안에 있고 화면은 뜬다
+        "detail_columns_skipped": store.detail_columns_missing(),
+        "applied": applied,
+        "skipped": skipped,
+        "errors": errors,
+        "guides": guide_result,
+        "curated": curated_result,
+    }
+
+
+def ready_summary_markdown(result: dict) -> str:
+    """GitHub Actions 화면($GITHUB_STEP_SUMMARY)에 남길 요약 — 키 값은 어디에도 쓰지 않는다."""
+    c = result.get("counts", {})
+    lines = [
+        "### 2차 가공 결과 반영",
+        "",
+        f"- 반영: **{c.get('applied', 0)}건** (공개 {result.get('published', {})})",
+        f"- 건너뜀: {c.get('skipped', 0)}건",
+        f"- 오류: {c.get('errors', 0)}건",
+        f"- 해설: 반영 {c.get('guides_applied', 0)} · 건너뜀 {c.get('guides_skipped', 0)} · 오류 {c.get('guides_errors', 0)}",
+        f"- 가이드·비교·계산기 수치: 반영 {c.get('curated_applied', 0)} · 건너뜀 {c.get('curated_skipped', 0)}"
+        f" · 오류 {c.get('curated_errors', 0)}",
+    ]
+    if result.get("detail_columns_skipped"):
+        lines.append(
+            "- ⚠️ 상세 위젯 컬럼이 없는 DB 입니다 — `022_detail_blocks.sql` 을 적용하면 함정·기준 변경이 컬럼에도 채워집니다"
+        )
+    if result.get("skipped"):
+        lines += ["", "**건너뛴 건**", ""]
+        for s in result["skipped"][:20]:
+            lines.append(f"- `{s.get('source')}/{s.get('source_id')}` — {s.get('why')}")
+    if result.get("errors"):
+        lines += ["", "**오류**", ""]
+        for e in result["errors"][:20]:
+            lines.append(f"- `{e.get('source')}/{e.get('source_id') or e.get('program_id')}` — {e.get('error')}")
+    cur = result.get("curated") or {}
+    if cur.get("skipped"):
+        lines += ["", "**건너뛴 가이드·비교·계산기 수치**", ""]
+        for s in cur["skipped"][:20]:
+            lines.append(f"- `{s.get('kind')}/{s.get('slug')}` — {s.get('why')}")
+    if cur.get("errors"):
+        lines += ["", "**가이드·비교·계산기 수치 오류**", ""]
+        for e in cur["errors"][:20]:
+            lines.append(f"- `{e.get('kind')}/{e.get('slug')}` — {e.get('error')}")
+    return "\n".join(lines) + "\n"
+
+
+def pending_summary_markdown(payload: dict) -> str:
+    c = payload.get("counts", {})
+    lines = [
+        "### 2차 가공 대기열",
+        "",
+        f"- 내보냄: **{c.get('exported', 0)}건** (원문이 바뀐 건 {c.get('updates', 0)})",
+        f"- 해설 대상: {c.get('guides', 0)}건 (없음·보강·후기 재확인)",
+        f"- 가이드·비교·계산기 수치 점검: {c.get('curated', 0)}건",
+        f"- 대기 전체(normalized): {c.get('pending_normalized', 0)}건",
+    ]
+    for it in (payload.get("items") or [])[:10]:
+        flag = " · 갱신" if it.get("update_of") else ""
+        lines.append(f"- `{it.get('source')}/{it.get('source_id')}` {it.get('name')}{flag}")
+    if c.get("exported", 0) > 10:
+        lines.append(f"- … 외 {c['exported'] - 10}건 (파일 참고)")
+    for g in (payload.get("guides") or [])[:5]:
+        lines.append(
+            f"- 해설 `{g.get('program_id')}` {g.get('name')} — {', '.join(g.get('reasons') or [g.get('reason')])}"
+        )
+    for p in (payload.get("curated") or [])[:5]:
+        lines.append(
+            f"- 페이지 `{p.get('kind')}/{p.get('slug')}` {p.get('title')} — {', '.join(p.get('reasons') or [])}"
+        )
+    if payload.get("curated_error"):
+        lines.append(f"- ⚠️ {payload['curated_error']}")
+    return "\n".join(lines) + "\n"
