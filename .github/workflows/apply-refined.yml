@@ -61,7 +61,7 @@ jobs:
               data = json.load(open(p, encoding="utf-8"))
           except Exception:
               data = {}
-          print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or [])))
+          print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or []) + len(data.get("curated") or [])))
           PY
 
       - name: ③ 반영 (건마다 다시 확인)
@@ -95,6 +95,7 @@ jobs:
               "schema": "gov-data/refined-ready@1",
               "items": [],
               "guides": [],
+              "curated": [],
               "last_applied_at": sys.argv[1],
               "note": "apply-refined 워크플로가 반영한 뒤 비운 파일입니다. 결과는 last_apply.json·applied/ 참고.",
           }
