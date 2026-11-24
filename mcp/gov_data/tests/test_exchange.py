@@ -23,6 +23,8 @@ class FakeStaging:
         self.guide_writes: list[tuple[str, dict]] = []
         self.programs: dict[str, dict] = {}
         self.community: list[dict] = []  # community_posts 행(회원 후기)
+        self.summaries: dict[str, dict] = {}  # program_id → 웹 후기 요약 글
+        self.summary_writes: list[dict] = []
         self.curated: dict[tuple[str, str], dict] = {}
         self.curated_writes: list[tuple[str, str, dict]] = []
         self.linked: dict[str, dict] = {}
@@ -113,6 +115,16 @@ class FakeStaging:
             if pid in ids
         }
 
+    # 웹 후기 요약 글 (026)
+    def community_summary_get(self, program_id):
+        return self.summaries.get(program_id)
+
+    def community_summary_save(self, program_id, *, title, content, program_name=None, program_slug=None, hide=False):
+        self.summary_writes.append({"program_id": program_id, "title": title, "hide": hide})
+        if hide:
+            return "hidden"
+        return "updated" if program_id in self.summaries else "created"
+
     def staging_normalized(self, source, ids):
         return {sid: self.rows.get((source, sid), {}).get("normalized") or {} for sid in ids}
 
@@ -155,6 +167,8 @@ def _install(monkeypatch, fake: FakeStaging):
         "community_reviews_recent",
         "community_reviews_for",
         "programs_guides",
+        "community_summary_get",
+        "community_summary_save",
         "staging_normalized",
         "curated_get",
         "curated_update",

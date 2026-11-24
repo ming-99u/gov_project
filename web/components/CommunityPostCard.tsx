@@ -80,6 +80,13 @@ export default function CommunityPostCard({ post, href, clamp, onEdit, onDelete 
         </Link>
       )}
 
+      {/* 파이프라인이 채운 글 — 회원이 쓴 글로 오해하지 않게 출처를 밝힌다 */}
+      {post.sourceType === "web_summary" && (
+        <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--text-subtle)]">
+          블로그·커뮤니티에 올라온 후기를 핵심만 요약한 글이에요. 원문을 그대로 옴기지 않았습니다.
+        </p>
+      )}
+
       {post.mine && (onEdit || onDelete) && (
         <div className="mt-2 flex gap-3 text-[12.5px] text-[var(--text-subtle)]">
           {onEdit && <button type="button" onClick={() => onEdit(post)} className="py-1 underline-offset-2 hover:underline">수정</button>}

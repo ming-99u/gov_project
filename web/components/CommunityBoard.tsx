@@ -13,7 +13,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
 import CommunityPostCard from "./CommunityPostCard";
-import { COMMUNITY_CATEGORIES, type CommunityCategory } from "@/lib/community-rules";
+import { COMMUNITY_CATEGORIES, parseWriteIntent, type CommunityCategory } from "@/lib/community-rules";
 import type { CommunityPost, PostList } from "@/lib/community-types";
 
 interface Props {
@@ -31,9 +31,23 @@ export default function CommunityBoard({ initial }: Props) {
   const [writing, setWriting] = useState(false);
   const [editing, setEditing] = useState<CommunityPost | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 카드에서 넘겨준 지원사업 — 작성 폼이 미리 그 사업을 물고 있다 */
+  const [composerProgram, setComposerProgram] = useState<{ id: string; name: string } | null>(null);
+  /** 로그인 뒤에도 "이 사업 후기" 의도가 남도록 주소 조건을 붙인다 */
+  const [loginHref, setLoginHref] = useState(`/auth/login?callbackUrl=${encodeURIComponent(pathname)}`);
 
   const loggedIn = status === "authenticated";
-  const loginHref = `/auth/login?callbackUrl=${encodeURIComponent(pathname)}`;
+
+  // 카드의 "후기 쓰기" 링크(?write=1&program_id=…)로 들어오면 작성 폼을 바로 열고 그 사업을 골라 둔다
+  useEffect(() => {
+    const search = window.location.search || "";
+    setLoginHref(`/auth/login?callbackUrl=${encodeURIComponent(pathname + search)}`);
+    const intent = parseWriteIntent(search);
+    if (intent.write) {
+      setWriting(true);
+      if (intent.programId) setComposerProgram({ id: intent.programId, name: intent.programName ?? "" });
+    }
+  }, [pathname]);
 
   /** offset 을 인자로 받는다 — 목록 길이에 기대면 "더 보기" 마다 함수가 새로 만들어져 다시 불러온다 */
   const load = useCallback(async (cat: CommunityCategory | null, offset = 0) => {
@@ -85,7 +99,7 @@ export default function CommunityBoard({ initial }: Props) {
           {loggedIn ? (
             <button
               type="button"
-              onClick={() => { setEditing(null); setWriting((v) => !v); }}
+              onClick={() => { setEditing(null); setComposerProgram(null); setWriting((v) => !v); }}
               className="btn btn-primary"
             >
               {writing ? "닫기" : "글쓰기"}
@@ -118,16 +132,24 @@ export default function CommunityBoard({ initial }: Props) {
 
       {writing && loggedIn && (
         <CommunityComposer
-          key={editing?.id ?? `new-${category ?? "all"}`}
+          key={editing?.id ?? `new-${category ?? "all"}-${composerProgram?.id ?? "none"}`}
           defaultCategory={category ?? "review"}
+          programId={composerProgram?.id ?? null}
+          programName={composerProgram?.name ?? null}
+          allowProgramChange
           editing={editing}
           onSaved={async () => {
             setWriting(false);
             setEditing(null);
+            setComposerProgram(null);
             setNotice(editing ? "글을 고쳤어요." : "글을 남겼어요. 고마워요!");
+            // 한 번 쓴 뒤 새로고침해도 작성 폼이 다시 열리지 않게 주소를 정리한다
+            if (typeof window !== "undefined" && window.location.search) {
+              window.history.replaceState({}, "", window.location.pathname);
+            }
             await load(category);
           }}
-          onCancel={() => { setWriting(false); setEditing(null); }}
+          onCancel={() => { setWriting(false); setEditing(null); setComposerProgram(null); }}
         />
       )}
 

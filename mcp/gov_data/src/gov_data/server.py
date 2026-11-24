@@ -195,6 +195,11 @@ def refine_spec() -> dict:
             "지금 경험으로 갱신한 뒤 community_reviews_checked 에 반영한 후기의 가장 최근 날짜를 적는다 "
             "(그 날짜 뒤에 새 후기가 쌓이면 다시 대기열에 온다 — 선순환)"
         ),
+        "community_summary": (
+            "guide_save 로 해설을 저장하면 그 해설의 후기·팁이 후기 게시판에 **요약 글 1건**으로 자동 올라간다"
+            "(source_type='web_summary', author_label='익명(웹 후기 요약)', 사업별 1건·있으면 고침). "
+            "이미 공개된 글의 요약이 비어 있으면 community_summary_seed 로 채운다(원문 복붙 금지 — 해설의 요약 문장만)."
+        ),
         "detail_blocks": {
             "keys": list(pipeline.DETAIL_KEYS),
             "max": dict(pipeline.DETAIL_LIMITS),
@@ -270,6 +275,18 @@ def staging_inspect(source: str, source_id: str) -> dict:
 
 
 @tool
+def community_summary_seed(limit: int = 20, dry_run: bool = True) -> dict:
+    """해설에 후기·팁이 있는데 **후기 게시판에 요약 글이 없는** 공개 글을 채운다 (기본은 미리보기).
+
+    네이버·커뮤니티에서 찾아 해설에 요약해 둔 후기(guide.reviews·tips·site_tips)를 게시판 글 1건으로 올린다 —
+    원문을 그대로 옮기지 않고, 이미 우리 말로 요약된 문장만 모은다. author_label 은 '익명(웹 후기 요약)'.
+    사업별 한 건만 두고(있으면 고침), 해설에서 후기가 빠지면 지우지 않고 숨긴다.
+    미리보기로 무엇이 올라갈지 확인한 뒤 dry_run=False 로 실행한다.
+    026_community_source_type.sql 을 아직 실행하지 않은 DB 에서는 error 로 알리고 아무것도 쓰지 않는다."""
+    return pipeline.community_summary_seed(limit, dry_run)
+
+
+@tool
 def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
     """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
     규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다.
@@ -306,7 +323,8 @@ def guide_save(items: list[dict]) -> dict:
     """guide_next 로 받은 사업의 상세 해설 저장. 규격에 맞지 않으면 그 건은 저장하지 않고 오류를 돌려준다.
     각 item: {id, guide} — guide 전체를 바꾼다. 또는 {id, guide_patch} — **바꿀 칸만** 보내면 지금 guide 에 합쳐 저장한다
     (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "site_tips": [...], "reviews_checked": "YYYY-MM-DD",
-    "community_reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로)."""
+    "community_reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로).
+    저장과 함께 그 사업의 후기 게시판 요약 글도 맞춘다 — 결과의 community_summaries 에 created/updated/skipped 가 적힌다."""
     return pipeline.guide_save(items)
 
 

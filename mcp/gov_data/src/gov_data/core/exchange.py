@@ -493,7 +493,7 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
         if not pid:
             errors.append({**label, "error": "program_id 필수"})
             continue
-        row = store.program_get(pid)
+        row = store.program_get(pid, "id,guide,name,slug")
         if row is None:
             errors.append({**label, "error": "그 id 의 글이 없다"})
             continue
@@ -516,6 +516,10 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
             # (MCP guide_save 와 같은 처리). 022 이전 DB 면 store 가 컬럼만 빼고 저장한다.
             store.programs_update(pid, {"guide": guide, **pipeline.detail_columns(guide)})
+            # 해설의 후기·팁을 후기 게시판에도 한 건 올린다(026 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
+            label["community_summary"] = (
+                pipeline.sync_community_summary(pid, guide, row.get("name"), row.get("slug")).get("action") or "skipped"
+            )
         applied.append({**label, "dry_run": dry_run})
     return {"applied": applied, "skipped": skipped, "errors": errors}
 

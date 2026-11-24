@@ -94,6 +94,22 @@ export function isMissingTable(error: { code?: string; message?: string; details
 }
 
 /**
+ * "그 칸이 없다" 로 읽히는 PostgREST 오류인지 — 026 마이그레이션 전 DB(source_type 칸 없음)에서도 화면이 죽지 않게.
+ * PGRST204 = 스키마 캐시에 없는 칸, 42703 = undefined_column. column 이름을 주면 그 칸인지까지 본다.
+ */
+export function isMissingColumn(
+  error: { code?: string; message?: string; details?: string } | null | undefined,
+  column?: string,
+): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const msg = `${error.message ?? ""} ${error.details ?? ""}`;
+  const missing = code === "PGRST204" || code === "42703" || /column .* does not exist/i.test(msg) || /could not find the '.*' column/i.test(msg);
+  if (!missing) return false;
+  return column ? msg.includes(column) || code === "42703" || code === "PGRST204" : true;
+}
+
+/**
  * "보여 줄 글이 없는 구간" 인가 — offset 이 총 건수 이상이면 목록 조회는 빈 결과다.
  * Supabase(PostgREST)는 그런 range 요청을 PGRST103(416 Range Not Satisfiable) 오류로 돌려주므로,
  * 조회 전에 이 함수로 걸러 500 이 아니라 빈 목록(`더 보기` 끝)으로 끝낸다.
@@ -197,4 +213,27 @@ export function shortDate(iso?: string | null): string {
 /** UUID 모양인지 — 주소(/community/[id])로 들어온 값을 DB 에 그대로 넘기지 않게 */
 export function isUuid(v: unknown): v is string {
   return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+}
+
+/**
+ * 게시판 주소의 "바로 쓰기" 의도 — `/community?write=1&program_id=…&name=…`.
+ * 카드에서 넘어올 때 지원사업을 미리 골라 두려고 쓴다. program_id 가 UUID 가 아니면 버린다
+ * (주소에 실린 값을 DB 로 그대로 넘기지 않는다).
+ */
+export interface WriteIntent {
+  /** 작성 폼을 바로 열까 */
+  write: boolean;
+  /** 미리 골라 둘 지원사업 id (선택) */
+  programId: string | null;
+  /** 그 사업 이름 — 보여 주기용. id 가 없으면 쓰지 않는다 */
+  programName: string | null;
+}
+
+export function parseWriteIntent(search: string): WriteIntent {
+  const q = new URLSearchParams(String(search ?? "").replace(/^\?/, ""));
+  const write = q.get("write") === "1" || q.get("write") === "true";
+  const rawId = (q.get("program_id") ?? "").trim();
+  const programId = isUuid(rawId) ? rawId : null;
+  const name = (q.get("name") ?? "").trim().slice(0, 120);
+  return { write, programId, programName: programId && name ? name : null };
 }

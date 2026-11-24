@@ -6,7 +6,7 @@
  * 로그인 확인은 부모(화면)가 한다. 여기서는 보내기만 하고, 검증·권한은 서버가 다시 본다
  * (POST /api/community/posts, PATCH /api/community/posts/[id]).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   COMMUNITY_CATEGORIES, LIMITS, OUTCOME_CHOICES,
   type CommunityCategory,
@@ -17,6 +17,8 @@ interface Props {
   /** 지원사업 상세에서 쓰면 그 사업에 붙는다 */
   programId?: string | null;
   programName?: string | null;
+  /** 게시판에서 쓸 때 — 지원사업을 검색해 고르거나 연결을 해제할 수 있다 (상세에서는 고정) */
+  allowProgramChange?: boolean;
   defaultCategory?: CommunityCategory;
   /** 수정 모드 — 원래 글을 채워 넣는다 */
   editing?: CommunityPost | null;
@@ -24,21 +26,77 @@ interface Props {
   onCancel?: () => void;
 }
 
+interface PickedProgram {
+  id: string;
+  name: string;
+  meta?: string;
+}
+
 const inputCls =
   "w-full rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-[15px] text-[var(--text)] " +
   "outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15";
 
-export default function CommunityComposer({ programId, programName, defaultCategory = "review", editing, onSaved, onCancel }: Props) {
+export default function CommunityComposer({
+  programId,
+  programName,
+  allowProgramChange = false,
+  defaultCategory = "review",
+  editing,
+  onSaved,
+  onCancel,
+}: Props) {
   const [category, setCategory] = useState<CommunityCategory>(editing?.category ?? defaultCategory);
   const [title, setTitle] = useState(editing?.title ?? "");
   const [content, setContent] = useState(editing?.body ?? "");
   const [outcome, setOutcome] = useState(editing?.tips.outcome ?? "");
   const [duration, setDuration] = useState(editing?.tips.duration ?? "");
   const [docs, setDocs] = useState(editing?.tips.docs ?? "");
+  const [program, setProgram] = useState<PickedProgram | null>(
+    programId ? { id: programId, name: programName ?? "" } : null,
+  );
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<PickedProgram[]>([]);
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isReview = category === "review";
+
+  // 지원사업 검색 — 두 글자부터, 250ms 쉬고 한 번만 (타이핑마다 부르지 않는다)
+  useEffect(() => {
+    const text = query.trim();
+    if (!allowProgramChange || program || text.length < 2) {
+      setResults([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/programs?q=${encodeURIComponent(text)}&pageSize=8`, { signal: ctrl.signal });
+        if (!res.ok) {
+          setResults([]);
+          return;
+        }
+        const data = (await res.json()) as { records?: { id: string; fields?: Record<string, unknown> }[] };
+        setResults(
+          (data.records ?? []).map((r) => ({
+            id: r.id,
+            name: String(r.fields?.사업명 ?? ""),
+            meta: [r.fields?.시도, r.fields?.카테고리].filter(Boolean).map(String).join(" · "),
+          })),
+        );
+      } catch {
+        /* 중단·실패는 그냥 결과 없음 */
+      } finally {
+        setSearching(false);
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query, program, allowProgramChange]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,7 +115,7 @@ export default function CommunityComposer({ programId, programName, defaultCateg
           tipOutcome: isReview ? outcome : null,
           tipDuration: isReview ? duration : null,
           tipDocs: isReview ? docs : null,
-          ...(editing ? {} : { program_id: programId ?? null }),
+          ...(editing ? {} : { program_id: program?.id ?? null }),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -79,10 +137,63 @@ export default function CommunityComposer({ programId, programName, defaultCateg
         <h3 className="text-[15px] font-semibold text-[var(--text)]">
           {editing ? "글 고치기" : "후기·질문 남기기"}
         </h3>
-        {programName && !editing && (
-          <span className="text-xs text-[var(--text-subtle)] line-clamp-1">{programName}</span>
+        {program?.name && !editing && (
+          <span className="text-xs text-[var(--text-subtle)] line-clamp-1">{program.name}</span>
         )}
       </div>
+
+      {/* 지원사업 연결 — 게시판에서만 바꿀 수 있다. 고르지 않으면 일반 후기·질문으로 올라간다 */}
+      {allowProgramChange && !editing && (
+        <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
+          <p className="text-[13px] font-semibold text-[var(--text)]">
+            지원사업 연결 <span className="font-normal text-[var(--text-subtle)]">— 선택. 하지 않으면 일반 후기·질문으로 올라가요</span>
+          </p>
+          {program ? (
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--accent-border)] bg-white px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[var(--accent-dark)]">
+                {program.name || "선택한 지원사업"}
+              </span>
+              <button
+                type="button"
+                onClick={() => { setProgram(null); setQuery(""); }}
+                className="shrink-0 text-[12.5px] text-[var(--text-muted)] underline underline-offset-2"
+              >
+                연결 해제
+              </button>
+            </div>
+          ) : (
+            <>
+              <input
+                className={`${inputCls} mt-2`}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="사업명으로 찾기 — 예: 청년 월세"
+                aria-label="지원사업 검색"
+              />
+              {query.trim().length >= 2 && (
+                <ul className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border)] bg-white">
+                  {searching && <li className="px-3 py-2 text-[13px] text-[var(--text-subtle)]">찾는 중…</li>}
+                  {!searching && results.length === 0 && (
+                    <li className="px-3 py-2 text-[13px] text-[var(--text-subtle)]">검색 결과가 없어요. 이름을 짧게 적어 보세요.</li>
+                  )}
+                  {results.map((r) => (
+                    <li key={r.id} className="border-t border-[var(--border)] first:border-t-0">
+                      <button
+                        type="button"
+                        onClick={() => { setProgram(r); setQuery(""); }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[var(--surface-subtle)]"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[var(--text)]">{r.name}</span>
+                        {r.meta && <span className="shrink-0 text-[12px] text-[var(--text-subtle)]">{r.meta}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {COMMUNITY_CATEGORIES.map((c) => (

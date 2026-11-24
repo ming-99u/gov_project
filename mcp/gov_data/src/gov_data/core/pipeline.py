@@ -1457,9 +1457,103 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
 
 
+# ── 웹 후기 요약 → 후기 게시판 자동 채움 (선순환의 반대 방향) ───────────
+# 네이버·커뮤니티에서 찾은 후기를 요약해 해설에 넣은 뒤, 그 요약을 후기 게시판에도 한 건 올린다.
+# 게시판이 처음부터 비어 보이지 않고, 카드의 `💬 후기 N` 배지가 네이버 후기까지 세게 하려는 것이다.
+# 원문을 그대로 옮기는 것이 아니라 guide 에 **이미 우리 말로 요약해 둔 문장**만 모은다(출처 표기).
+SUMMARY_TITLE_SUFFIX = " 실제 신청 후기·꿀팁 요약"
+SUMMARY_MAX_CHARS = 1800
+
+
+def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str] | None:
+    """해설의 후기·팁 → 게시판 글 (제목, 본문). 옮길 내용이 없으면 None (글을 만들지 않는다)."""
+    g = guide if isinstance(guide, dict) else {}
+    reviews = [r for r in (g.get("reviews") or []) if isinstance(r, dict) and str(r.get("summary") or "").strip()]
+    tips = [t for t in (g.get("tips") or []) if isinstance(t, dict) and str(t.get("text") or "").strip()]
+    raw_site = [t.get("text") if isinstance(t, dict) else t for t in (g.get("site_tips") or [])]
+    site_tips = [str(t).strip() for t in raw_site if isinstance(t, str) and str(t).strip()]
+    if not (reviews or tips or site_tips):
+        return None
+
+    lines: list[str] = []
+    if reviews:
+        lines.append("[블로그·커뮤니티 후기]")
+        for r in reviews[:3]:
+            mark = " ".join(x for x in (str(r.get("site") or "").strip(), str(r.get("date") or "").strip()) if x)
+            line = f"· {str(r['summary']).strip()[:200]}"
+            lines.append(line + (f" ({mark})" if mark else ""))
+    if tips:
+        lines.append("")
+        lines.append("[실전 꿀팁]")
+        lines.extend(f"· {str(t['text']).strip()[:200]}" for t in tips[:5])
+    if site_tips:
+        lines.append("")
+        lines.append("[이 사이트 회원 후기에서 확인한 점]")
+        lines.extend(f"· {t[:200]}" for t in site_tips[:4])
+
+    head = "블로그·커뮤니티에 올라온 실제 신청 후기를 핵심만 새로 정리했어요. 원문을 그대로 옮긴 글이 아닙니다."
+    body = head + "\n\n" + "\n".join(lines)
+    if len(body) > SUMMARY_MAX_CHARS:
+        body = body[:SUMMARY_MAX_CHARS].rstrip() + "…"
+    title = ((str(name).strip() or "지원사업")[:60] + SUMMARY_TITLE_SUFFIX)[:80]
+    return title, body
+
+
+def sync_community_summary(
+    program_id: str, guide: dict | None, name: str | None = None, slug: str | None = None
+) -> dict:
+    """해설을 저장한 뒤 그 사업의 웹 후기 요약 글을 게시판에 맞춘다 (있으면 고침·없으면 만듦).
+
+    해설에서 후기·팁이 빠졌으면 기존 글을 지우지 않고 숨긴다(회원이 달아 둔 댓글이 있을 수 있다).
+    """
+    if not program_id:
+        return {"skipped": "program_id 없음"}
+    built = community_summary_text(guide, name or "")
+    try:
+        if not built:
+            return {"action": store.community_summary_save(program_id, title="", content="", hide=True)}
+        title, content = built
+        return {
+            "action": store.community_summary_save(
+                program_id, title=title, content=content, program_name=name, program_slug=slug
+            )
+        }
+    except Exception as e:  # noqa: BLE001 — 026 이전 DB(칸 없음)여도 해설 저장은 그대로 끝난다
+        return {"skipped": f"026_community_source_type.sql 필요 — {str(e)[:160]}"}
+
+
+def community_summary_seed(limit: int = 20, dry_run: bool = False) -> dict:
+    """해설에 후기·팁이 있는데 게시판에 요약 글이 없는 사업을 채운다 (백필·수동).
+
+    apply-refined 가 반영을 마친 뒤 조금씩 돌려, 이미 공개된 글도 시간이 지나면 채워지게 한다.
+    """
+    n_items = min(max(limit, 1), 50)
+    try:
+        done = store.community_summary_program_ids()
+    except Exception as e:  # noqa: BLE001
+        return {"count": 0, "items": [], "error": f"026_community_source_type.sql 필요 — {str(e)[:160]}"}
+    picked: list[tuple[dict, tuple[str, str]]] = []
+    for r in store.programs_with_guide(min(max(n_items * 5, 40), 200)):
+        if r.get("id") in done:
+            continue
+        built = community_summary_text(r.get("guide"), r.get("name") or "")
+        if built:
+            picked.append((r, built))
+        if len(picked) >= n_items:
+            break
+    items = []
+    for r, (title, content) in picked:
+        item: dict = {"program_id": r["id"], "name": r.get("name"), "title": title, "chars": len(content)}
+        if not dry_run:
+            item.update(sync_community_summary(r["id"], r.get("guide"), r.get("name"), r.get("slug")))
+        items.append(item)
+    return {"count": len(items), "dry_run": dry_run, "items": items}
+
+
 def guide_save(items: list[dict]) -> dict:
     """guide_next 로 받은 사업의 해설 저장. 각 item: {id, guide}. 규격 오류가 있으면 저장하지 않는다."""
     ok, errors = 0, []
+    summaries: list[dict] = []
     for it in items:
         pid = it.get("id")
         raw = it.get("guide")
@@ -1478,7 +1572,18 @@ def guide_save(items: list[dict]) -> dict:
         else:
             store.programs_update(pid, {"guide": guide, **detail_columns(guide)})
             ok += 1
-    return {"saved": ok, "errors": errors, "detail_columns_skipped": store.detail_columns_missing()}
+            # 해설의 후기·팁을 후기 게시판에도 한 건 올린다(026 전 DB 면 건너뜀)
+            try:
+                prog = store.program_get(pid, "id,name,slug") or {}
+            except Exception:  # noqa: BLE001 — 이름을 못 읽어도 해설 저장은 끝난다
+                prog = {}
+            summaries.append({"id": pid, **sync_community_summary(pid, guide, prog.get("name"), prog.get("slug"))})
+    return {
+        "saved": ok,
+        "errors": errors,
+        "detail_columns_skipped": store.detail_columns_missing(),
+        "community_summaries": summaries,
+    }
 
 
 # ── 개발·품질 시험용: 출처마다 N건 고르기 (docs/content-quality.md 7항) ─────────

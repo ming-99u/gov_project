@@ -25,6 +25,11 @@ export interface CommunityPost {
   tips: { outcome: string | null; duration: string | null; docs: string | null };
   commentCount: number;
   createdAt: string;
+  /**
+   * 출처 — member = 회원이 직접 쓴 글 / web_summary = 블로그·커뮤니티 후기를 요약해 파이프라인이 채운 글
+   * (026 전 DB 에서는 늘 member 로 온다)
+   */
+  sourceType?: "member" | "web_summary";
 }
 
 export interface CommunityComment {

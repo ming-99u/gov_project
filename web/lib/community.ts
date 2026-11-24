@@ -15,6 +15,7 @@ import {
   gateByIndex,
   isCategory,
   isEmptyRange,
+  isMissingColumn,
   isMissingTable,
   isRangeNotSatisfiable,
   type CommunityCategory,
@@ -24,9 +25,39 @@ import {
 export type { CommunityCategory, CommunityPost, CommunityComment, PostList } from "./community-types";
 import type { CommunityPost, CommunityComment, PostList } from "./community-types";
 
-const POST_COLS =
+/** 026 이전 DB 에도 있는 칸 */
+const POST_COLS_BASE =
   "id,program_id,program_name,program_slug,member_id,author_label,category,title,content," +
   "tip_outcome,tip_duration,tip_docs,comment_count,created_at,updated_at,is_hidden";
+/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 채운 웹 후기 요약 글을 구분한다 */
+const POST_COLS_FULL = `${POST_COLS_BASE},source_type`;
+
+/** source_type 칸이 있는지 — 처음 한 번만 알아내고 프로세스에 기억한다(026 전 DB 는 계속 빠내고 읽는다) */
+let sourceTypeColumn: boolean | null = null;
+
+interface PostQueryResult {
+  data: unknown;
+  error: unknown;
+  count?: number | null;
+}
+
+/**
+ * 글 조회 한 번 — source_type 칸이 없으면(026 전) 그 칸만 빼고 다시 읽는다.
+ * 칸 하나 때문에 게시판 전체가 "준비 중" 으로 떨어지지 않게 하려는 것.
+ */
+async function runPostQuery<R extends PostQueryResult>(run: (cols: string) => PromiseLike<R>): Promise<R> {
+  const first = await run(sourceTypeColumn === false ? POST_COLS_BASE : POST_COLS_FULL);
+  const err = first.error as { code?: string; message?: string; details?: string } | null;
+  if (!err) {
+    sourceTypeColumn = true;
+    return first;
+  }
+  if (sourceTypeColumn !== false && isMissingColumn(err, "source_type")) {
+    sourceTypeColumn = false;
+    return run(POST_COLS_BASE);
+  }
+  return first;
+}
 
 interface PostRow {
   id: string;
@@ -45,6 +76,8 @@ interface PostRow {
   created_at: string;
   updated_at: string | null;
   is_hidden: boolean | null;
+  /** 026 — member = 회원 작성 / web_summary = 파이프라인이 채운 웹 후기 요약 (026 전 DB 면 없음) */
+  source_type?: string | null;
 }
 
 interface CommentRow {
@@ -111,6 +144,7 @@ function toPost(row: PostRow, viewer: Viewer, opts: { locked: boolean; full: boo
       : { outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs },
     commentCount: row.comment_count ?? 0,
     createdAt: row.created_at,
+    sourceType: row.source_type === "web_summary" ? "web_summary" : "member",
   };
 }
 
@@ -129,13 +163,15 @@ function present(rows: PostRow[], viewer: Viewer, limit = PREVIEW_LIMIT): { item
 /** 상세 페이지 칸에 보여 줄 만큼만 (최신 20건). 비로그인은 2건 전문 + 나머지 잠금 */
 export async function listProgramPosts(programId: string, viewer: Viewer): Promise<PostList> {
   if (!programId) return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: true };
-  const { data, error, count } = await client(viewer)
-    .from("community_posts")
-    .select(POST_COLS, { count: "exact" })
-    .eq("program_id", programId)
-    .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  const { data, error, count } = await runPostQuery((cols) =>
+    client(viewer)
+      .from("community_posts")
+      .select(cols, { count: "exact" })
+      .eq("program_id", programId)
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  );
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("listProgramPosts", error);
@@ -193,14 +229,16 @@ export async function listBoardPosts(
     const total = await countBoardPosts(opts.category ?? null, viewer);
     if (total !== null && isEmptyRange(offset, total)) return { items: [], lockedCount: 0, total, ready: true };
   }
-  let q = client(viewer)
-    .from("community_posts")
-    .select(POST_COLS, { count: "exact" })
-    .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (opts.category) q = q.eq("category", opts.category);
-  const { data, error, count } = await q;
+  const { data, error, count } = await runPostQuery((cols) => {
+    let q = client(viewer)
+      .from("community_posts")
+      .select(cols, { count: "exact" })
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (opts.category) q = q.eq("category", opts.category);
+    return q;
+  });
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("listBoardPosts", error);
@@ -230,12 +268,9 @@ async function countBoardPosts(category: CommunityCategory | null, viewer: Viewe
 
 /** 상세 — 없거나(숨김 포함) 주소가 틀리면 null */
 export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ post: CommunityPost; hasComments: number } | null> {
-  const { data, error } = await client(viewer)
-    .from("community_posts")
-    .select(POST_COLS)
-    .eq("id", id)
-    .eq("is_hidden", false)
-    .maybeSingle();
+  const { data, error } = await runPostQuery((cols) =>
+    client(viewer).from("community_posts").select(cols).eq("id", id).eq("is_hidden", false).maybeSingle(),
+  );
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("getCommunityPost", error);
