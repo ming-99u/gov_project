@@ -18,6 +18,8 @@ import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
 import ProgramChanges from "@/components/ProgramChanges";
 import ProgramReviews, { ReviewTeaser } from "@/components/ProgramReviews";
+import CommunityProgramReviews from "@/components/CommunityProgramReviews";
+import { listProgramPosts } from "@/lib/community";
 import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
@@ -332,10 +334,15 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
-  const [relatedSameCategory, changes, sameRegion] = await Promise.all([
+  const [relatedSameCategory, changes, sameRegion, community] = await Promise.all([
     listRelatedPrograms(post.카테고리, post.슬러그, 4),
     post.id ? listProgramChanges(post.id, 5) : Promise.resolve([]),
     post.시도 ? listSameRegionPrograms(post.시도, post.시군구, post.슬러그, 4) : Promise.resolve([]),
+    // 회원 후기·질문 — 비로그인 판(최신 2건 전문 + 나머지 잠금)을 서버에서 그려 둔다.
+    // 테이블이 없어도(025 실행 전) 빈 목록으로 떨어져 페이지는 그대로 뜬다.
+    post.id
+      ? listProgramPosts(post.id, { memberId: null }).catch(() => ({ items: [], lockedCount: 0, total: 0, ready: false }))
+      : Promise.resolve(null),
   ]);
   // 같은 분야가 모자라면 마감 임박 순으로 채운다 — 상세 하단이 비어 한 페이지만 보고 나가지 않게
   const shown = [post.슬러그, ...sameRegion.map((r) => r.fields.슬러그), ...relatedSameCategory.map((r) => r.fields.슬러그)].filter(Boolean) as string[];
@@ -393,6 +400,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     detail.yearChanges.length > 0 && { id: "year-changes", label: "바뀐 기준" },
     g?.tips && { id: "tips", label: "신청 팁" },
     g?.faq && { id: "faq", label: "자주 묻는 질문" },
+    community && community.total > 0 && { id: "community", label: "회원 후기" },
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
   ].filter(Boolean) as { id: string; label: string }[];
 
@@ -622,6 +630,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
                 두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}
             <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
+
+            {/* 회원이 직접 남긴 후기·꿀팁 & 질문 — 공식 정보·해설을 읽은 자리에서 이어진다.
+                비로그인은 최신 2건만 전문, 나머지는 로그인 안내(본문은 서버가 보내지 않는다) */}
+            {post.id && community && (
+              <CommunityProgramReviews programId={post.id} programName={post.제목} initial={community} />
+            )}
 
             {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다 */}
             {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
