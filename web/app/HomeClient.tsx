@@ -48,9 +48,6 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const [next, setNext] = useState<string | undefined>(initial?.next);
   const initialUsed = useRef(!initial);
   const [search, setSearch] = useState(params.get("q") || "");
-  // 검색창 모드 — 기본은 키워드 검색, AI 모드면 보낼 때 AI 상담 화면으로 넘어간다
-  const [searchMode, setSearchMode] = useState<"search" | "ai">("search");
-  const [aiQuestion, setAiQuestion] = useState("");
   const [stats, setStats] = useState<ProgramStats | null>(initial?.stats ?? null);
   // 검색을 실행하면 결과 영역으로 내려간다 (주소만 바뀌고 첫 화면 그대로라 "검색이 안 된 것처럼" 보이던 문제)
   const scrollToResults = useRef(false);
@@ -136,12 +133,6 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     setMapOpen(false);
   }
 
-  /** AI 모드 검색 → AI 상담 화면으로 넘어가 그 질문을 바로 보낸다 */
-  function askAi(text: string) {
-    const q = text.trim().slice(0, 500);
-    if (q) router.push(`/ask?q=${encodeURIComponent(q)}`);
-  }
-
   // 글은 없어도 계산기는 있는 검색어 (실업급여·퇴직금…) — 빈 결과에서 계산기로 이어 준다
   const calcHint = query ? CALC_HINTS.find(([word]) => query.includes(word)) : undefined;
   return <div className="home-shell">
@@ -149,40 +140,24 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       <div className="hero-copy">
         <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
         <p>{stats ? <>지금 신청할 수 있는 정부·지자체 지원 <strong>{stats.total}건</strong>을 한곳에 모았어요.</> : "흩어져 있던 정부·지자체 지원을 한곳에 모았어요."}</p>
-        <div className="search-mode" role="group" aria-label="검색 방식">
-          <button type="button" aria-pressed={searchMode === "search"} className={searchMode === "search" ? "on" : ""} onClick={() => setSearchMode("search")}>검색</button>
-          <button type="button" aria-pressed={searchMode === "ai"} className={searchMode === "ai" ? "on" : ""} onClick={() => setSearchMode("ai")}>✦ AI에게 물어보기 <small className="tab-badge">회원</small></button>
-        </div>
-        {searchMode === "search" ? <>
-          <form className="hero-search" onSubmit={e => {
-            e.preventDefault();
-            const q = search.trim();
-            if (q === query) { resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); return; } // 주소가 안 바뀌면 바로 내려간다
-            update({q}, {scroll: true});
-          }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-            <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야로 검색" />
-            <button type="submit">검색</button>
-          </form>
-          {query && !loading && !error && (
-            <p className="search-result-hint" aria-live="polite">
-              ‘{query}’ 검색 결과 <strong>{records.length}{next ? "+" : ""}건</strong>
-              {records.length > 0
-                ? <button type="button" onClick={() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})}>결과 보기 ↓</button>
-                : <button type="button" onClick={() => update({q: ""})}>검색어 지우기</button>}
-            </p>
-          )}
-        </> : <>
-          {status === "unauthenticated" && (
-            <p className="search-result-hint" role="note">AI 답변은 회원만 쓸 수 있어요 (하루 20회). 질문을 보내면 로그인 뒤 이어서 답해 드려요. <Link href="/auth/login?callbackUrl=/">로그인</Link></p>
-          )}
-          <form className="hero-search is-ai" onSubmit={e => {e.preventDefault(); askAi(aiQuestion);}}>
-            <span className="ai-spark" aria-hidden="true">✦</span>
-            <input aria-label="AI에게 질문" value={aiQuestion} onChange={e => setAiQuestion(e.target.value)} maxLength={500} placeholder="예) 임신했는데 받을 수 있는 지원 있어요?" autoFocus={status === "authenticated"} />
-            <button type="submit" disabled={!aiQuestion.trim()}>물어보기</button>
-          </form>
-          <div className="search-suggestions"><span>이렇게 물어보세요</span>{["월급이 밀렸는데 도움받을 곳 있어?", "예비창업자 지원금 뭐 있어?"].map(q => <button key={q} onClick={() => askAi(q)}>{q} ↗</button>)}<em>회원 전용 · 하루 20회</em></div>
-        </>}
+        <form className="hero-search" onSubmit={e => {
+          e.preventDefault();
+          const q = search.trim();
+          if (q === query) { resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); return; } // 주소가 안 바뀌면 바로 내려간다
+          update({q}, {scroll: true});
+        }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야로 검색" />
+          <button type="submit">검색</button>
+        </form>
+        {query && !loading && !error && (
+          <p className="search-result-hint" aria-live="polite">
+            ‘{query}’ 검색 결과 <strong>{records.length}{next ? "+" : ""}건</strong>
+            {records.length > 0
+              ? <button type="button" onClick={() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})}>결과 보기 ↓</button>
+              : <button type="button" onClick={() => update({q: ""})}>검색어 지우기</button>}
+          </p>
+        )}
       </div>
       {/* 그림 대신 실제 숫자 — 올 때마다 달라지는 칸 */}
       <aside className="hero-week" aria-label="이번 주 소식">
