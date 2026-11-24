@@ -65,6 +65,9 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   if (pathname.startsWith("/mypage")) return NONE;                      // 계정 설정
   if (TRUST_PATHS.has(pathname)) return NONE;                           // 소개·약관·방침 — 운영 주체를 확인하는 화면
   if (pathname.startsWith("/admin")) return NONE;                       // 운영자 화면
+  // 회원 게시판 — 글도 댓글도 회원이 쓴 내용이라, 사이트가 책임질 편집 콘텐츠가 아니다.
+  // 얇은 글·댓글만 있는 화면에 광고를 붙이지 않는다는 원칙(AdSense 정책)에 맞춰 비운다.
+  if (pathname === "/community" || pathname.startsWith("/community/")) return NONE;
   if (pathname.startsWith("/ask")) return ["side"];                     // AI 상담 — 답을 기다리는 화면이라 본문엔 넣지 않음
 
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
