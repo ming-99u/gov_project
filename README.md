@@ -273,7 +273,7 @@ MCP·웹·클라우드 세션이 모두 호출마다 DB 에서 새로 읽으므�
 
 수정 방법 (셋 중 편한 것):
 
-1. **사이트 운영자 화면** `https://gov.mmiinngg.com/admin/rules` — 휴대폰에서도 가능. `ADMIN_EMAILS` 에 있는 이메일로 로그인해야 열림
+1. **사이트 운영자 화면** `https://gov.mmiinngg.com/admin/rules` — 휴대폰에서도 가능. `members.is_admin` 이 켜졌거나 `ADMIN_EMAILS` 에 있는 계정으로 로그인해야 열림
 2. Desktop 채팅: "가공 규칙에서 summary 70자를 60자로 바꿔줘" → `update_refine_rules` (바꿀 부분 확인 후, `note` 에 이유)
 3. 클라우드 Claude Code: `gov-refine-cloud` 스킬의 "규칙 수정" 절차
 
@@ -357,7 +357,9 @@ npm run dev            # http://localhost:3001
 | `/admin` | 공개 사업·가공 완료·해설·7일 내 마감 수, 분야별 건수(5건 미만 경고), staging 출처별 단계, 마지막 수집, 회원 수, 규칙 버전, 최근 원문 변경 |
 | `/admin/rules` | 2차 가공 규칙 편집·버전 이력 ([7장](#7-2차-가공-규칙-수정)) |
 
-운영자 = 기본 계정 `admin@gmail.com`(DB `members` 에 이메일 가입 계정으로 있음, 비밀번호는 운영자가 보관) + `ADMIN_EMAILS` 의 이메일. 판별은 `web/lib/admin-email.ts`, 접근 제어는 서버(`lib/admin.ts` `currentAdmin()`)가 합니다.
+**운영자 판별은 두 곳만 봅니다** — ① DB `members.is_admin = true`(권장, `024_security_rls_and_admin.sql` 실행 뒤 Supabase 표에서 켬) ② 서버 환경변수 `ADMIN_EMAILS`(쉼표 구분 — **이미 본인 계정으로 가입해 둔 주소만** 넣습니다. 아직 가입 안 된 주소를 넣으면 그 주소를 먼저 선점한 사람이 운영자가 됩니다).
+판별은 `web/lib/admin-email.ts`·`web/lib/admin.ts`, 접근 제어는 서버의 `currentAdmin()` 이 하고, **코드에 기본 운영자 계정은 두지 않습니다.** 예전 `admin@gmail.com` 하드코딩은 없앴습니다 — 그 주소가 DB 에 없으면 누구든 먼저 가입해 운영자가 될 수 있었습니다. `is_admin`·`ADMIN_EMAILS` 가 모두 비어 있으면 아무도 `/admin` 에 들어가지 못합니다(닫힌 쪽으로 실패).
+켜는 법: `UPDATE members SET is_admin = true WHERE email = '운영자 이메일';` 또는 `ADMIN_EMAILS` 에 주소를 넣고 재배포. 상단 `운영자` 배지는 로그인할 때 한 번 판정하므로, 바꾼 뒤에는 다시 로그인해야 보입니다.
 비밀번호를 바꾸려면 `bcrypt.hash(새비밀번호, 12)` 값을 `members.password_hash` 에 넣습니다 (`node -e "console.log(require('bcryptjs').hashSync(process.argv[1],12))" '새비밀번호'` 를 `web/` 에서).
 
 **찜·알림**

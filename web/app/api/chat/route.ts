@@ -7,9 +7,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { APIError, RateLimitError } from "@anthropic-ai/sdk";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
-import { findMemberByEmail } from "@/lib/db-member";
+import { currentMember } from "@/lib/current-member";
 import {
   CHAT_DAILY_LIMIT,
   CHAT_MAX_HISTORY,
@@ -55,11 +54,9 @@ function cleanHistory(raw: unknown): Anthropic.MessageParam[] | string {
 export async function POST(req: NextRequest) {
   if (!chatEnabled()) return bad(503, "AI 상담은 준비 중이에요", { code: "CHAT_DISABLED" });
 
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email) return bad(401, "로그인한 회원만 쓸 수 있어요", { code: "LOGIN_REQUIRED" });
-  const member = await findMemberByEmail(email).catch(() => null);
-  if (!member) return bad(401, "회원 정보를 찾을 수 없어요", { code: "LOGIN_REQUIRED" });
+  // 회원 신원은 lib/current-member 가 푼다 — 카카오처럼 이메일을 안 주는 계정도 쓸 수 있게
+  const member = await currentMember().catch(() => null);
+  if (!member) return bad(401, "로그인한 회원만 쓸 수 있어요", { code: "LOGIN_REQUIRED" });
 
   const body = await req.json().catch(() => ({}));
   const history = cleanHistory(body.messages);
@@ -183,10 +180,7 @@ export async function POST(req: NextRequest) {
 /** 화면에서 남은 횟수·사용 가능 여부 확인용 */
 export async function GET() {
   if (!chatEnabled()) return NextResponse.json({ enabled: false });
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email) return NextResponse.json({ enabled: true, loggedIn: false });
-  const member = await findMemberByEmail(email).catch(() => null);
+  const member = await currentMember().catch(() => null);
   if (!member) return NextResponse.json({ enabled: true, loggedIn: false });
   const { data } = await db().from("chat_usage").select("count").eq("member_id", member.id).eq("day", kstToday()).maybeSingle();
   const used = (data as { count: number } | null)?.count ?? 0;

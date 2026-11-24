@@ -60,8 +60,21 @@ export default function LegalPage({
   );
 }
 
-/** 운영자 이메일 — 없으면 "준비 중" */
+/**
+ * 운영자 이메일 — `NEXT_PUBLIC_CONTACT_EMAIL` 이 비어 있을 때.
+ *
+ * 예전에는 "(문의 이메일 준비 중)" 이라고만 썼다. 개인정보 보호책임자 연락처는 법정 기재사항이라
+ * 그 문구로는 무엇이 문제인지도, 어떻게 연락하는지도 알 수 없었다.
+ * 코드가 주소를 만들어 낼 수는 없으므로(없는 주소로 보내면 더 나쁘다) **상황과 다음에 무엇이 보이는지**를
+ * 분명히 적는다. 실제 주소는 배포 환경변수에 넣어야 나타난다 — README 의 환경변수 표 참고.
+ */
 export function ContactEmail({ email }: { email: string }) {
-  if (!email) return <span className="text-[var(--text-subtle)]">(문의 이메일 준비 중)</span>;
+  if (!email) {
+    return (
+      <span className="text-[var(--text-muted)]">
+        문의 이메일 주소를 준비하고 있어요. 주소가 마련되는 대로 이 자리에 표시되고, 그 전에는 이 페이지의 안내를 따라 주세요.
+      </span>
+    );
+  }
   return <a href={`mailto:${email}`}>{email}</a>;
 }

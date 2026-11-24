@@ -6,19 +6,10 @@
  *   DELETE { id }    → 찜 해제
  */
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { addBookmarks, listBookmarkIds, listBookmarkedPrograms, removeBookmark } from "@/lib/db";
-import { findMemberByEmail } from "@/lib/db-member";
+import { currentMemberId } from "@/lib/current-member";
 
 export const dynamic = "force-dynamic";
-
-async function currentMemberId(): Promise<string | null> {
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!email) return null;
-  const m = await findMemberByEmail(email);
-  return m?.id ?? null;
-}
 
 const unauthorized = () => NextResponse.json({ error: "로그인이 필요해요" }, { status: 401 });
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 100;

@@ -4,8 +4,8 @@
  * 지운 뒤 화면에서 signOut() 으로 로그인 쿠키를 지운다.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { deleteMember, findMemberByEmail } from "@/lib/db-member";
+import { currentMember } from "@/lib/current-member";
+import { deleteMember } from "@/lib/db-member";
 
 export const dynamic = "force-dynamic";
 
@@ -13,22 +13,17 @@ export const dynamic = "force-dynamic";
 const CONFIRM_WORD = "탈퇴";
 
 export async function DELETE(req: NextRequest) {
-  const session = await auth();
-  if (!session?.user) return NextResponse.json({ error: "로그인이 필요해요" }, { status: 401 });
-
   const body = await req.json().catch(() => null);
   if (body?.confirm !== CONFIRM_WORD) {
     return NextResponse.json({ error: `확인 칸에 '${CONFIRM_WORD}'를 입력해 주세요` }, { status: 400 });
   }
 
   try {
-    // 소셜 로그인은 이메일이 없을 수 있어 세션의 memberId 를 먼저 쓴다
-    const fromSession = (session.user as { memberId?: string }).memberId;
-    const memberId =
-      fromSession || (session.user.email ? (await findMemberByEmail(session.user.email))?.id : null);
-    if (!memberId) return NextResponse.json({ error: "회원 정보를 찾을 수 없어요" }, { status: 404 });
+    // 세션의 memberId → 이메일 순으로 회원을 찾는다 (이메일 없는 소셜 계정 포함)
+    const member = await currentMember();
+    if (!member) return NextResponse.json({ error: "로그인이 필요해요" }, { status: 401 });
 
-    await deleteMember(memberId);
+    await deleteMember(member.id);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[api/account DELETE]", err);

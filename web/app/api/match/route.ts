@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
 import { fetchEligibleCandidates, toEligibility, toProgramRecord } from "@/lib/db";
-import { findMemberByEmail, getProfile, toProfile } from "@/lib/db-member";
+import { currentMember } from "@/lib/current-member";
+import { getProfile, toProfile } from "@/lib/db-member";
 import {
   CONDITION_KEYS,
   incomeRatio,
@@ -52,13 +52,10 @@ export async function GET(req: NextRequest) {
 
   // 쿼리로 안 왔으면 로그인 사용자의 저장된 프로필을 쓴다
   if (!profile) {
-    const session = await auth();
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: "프로필이 필요합니다" }, { status: 400 });
-    }
     try {
-      const member = await findMemberByEmail(session.user.email);
-      if (!member) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+      // 회원 신원은 lib/current-member 가 푼다 (이메일 없는 소셜 계정 포함)
+      const member = await currentMember();
+      if (!member) return NextResponse.json({ error: "프로필이 필요합니다" }, { status: 400 });
       profile = toProfile(await getProfile(member.id));
     } catch (err) {
       console.error("[api/match] 프로필 조회 실패", err);
