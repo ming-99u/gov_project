@@ -192,7 +192,40 @@ export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: Jeon
             {/* 비교 표 */}
             <div className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs">
               <h2 className="mb-3 text-sm font-bold text-[var(--text)]">상품별 비교</h2>
-              <div className="overflow-x-auto">
+              {/* 휴대폰: 상품마다 카드로 — 520px 표는 계산을 돌리면 오른쪽 열이 잘렸다 */}
+              <ul className="space-y-2 sm:hidden">
+                {result.results.map((r) => (
+                  <li
+                    key={r.id}
+                    className={`rounded-[var(--r-md)] border p-3 ${
+                      result.best?.id === r.id ? "border-[var(--accent-border)] bg-[var(--accent-soft)]" : "border-[var(--border)]"
+                    }`}
+                  >
+                    <p className={`text-[14px] font-semibold ${r.eligible ? "text-[var(--text)]" : "text-[var(--text-subtle)]"}`}>
+                      {r.name}
+                      {result.best?.id === r.id && <span className="ml-1.5 text-[11px] font-bold text-[var(--accent-dark)]">유리</span>}
+                    </p>
+                    {!r.eligible && <p className="mt-0.5 text-[12.5px] text-[var(--text-subtle)]">{r.reason}</p>}
+                    <dl className="mt-2 grid grid-cols-3 gap-2 text-[13px]">
+                      <div>
+                        <dt className="text-[12px] text-[var(--text-subtle)]">한도</dt>
+                        <dd className="mt-0.5 font-semibold text-[var(--text)]">{r.eligible ? eok(r.limit) : "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[12px] text-[var(--text-subtle)]">금리</dt>
+                        <dd className="mt-0.5 font-semibold text-[var(--text)]">{r.eligible ? `연 ${r.rate}%` : "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[12px] text-[var(--text-subtle)]">월 이자</dt>
+                        <dd className={`mt-0.5 font-semibold ${result.best?.id === r.id ? "text-[var(--accent-dark)]" : "text-[var(--text)]"}`}>
+                          {r.eligible ? `${fmt(r.monthlyInterest)}원` : "—"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full min-w-[520px] text-xs">
                   <thead>
                     <tr className="text-[var(--text-muted)]">

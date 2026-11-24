@@ -128,7 +128,23 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         {g.table && (
           <section className={card}>
             <h2 className={h2}>{g.table.caption}</h2>
-            <div className="overflow-x-auto">
+            {/* 휴대폰: 행(가구원)마다 카드로 — 5~6열 표는 390px에서 오른쪽 열이 잘렸다 */}
+            <ul className="space-y-2 sm:hidden">
+              {g.table.rows.map((row) => (
+                <li key={row[0]} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                  <p className="text-[14px] font-bold text-[var(--text)]">{row[0]}</p>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                    {row.slice(1).map((v, i) => (
+                      <div key={i} className="min-w-0">
+                        <dt className="text-[12px] leading-tight text-[var(--text-subtle)]">{g.table!.head[i + 1]}</dt>
+                        <dd className="mt-0.5 text-[13.5px] font-semibold tabular-nums text-[var(--text)]">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[520px] text-right text-[14px]">
                 <thead>
                   <tr className="text-[var(--text-muted)]">

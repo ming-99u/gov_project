@@ -9,6 +9,9 @@ import type { CuratedProgram } from "@/lib/curated-programs";
  *
  * 목록이 비면 아무것도 그리지 않는다. 부모가 `related.length > 0` 로 감싸고 있지만,
  * DB 조회가 흔들려 0건이 된 날에도 제목·설명만 남은 빈 칸이 생기지 않도록 여기서도 막는다.
+ *
+ * 휴대폰(390·320px)에서는 오른쪽 마감 배지가 줄 폭을 다 먹어 사업명이 잘렸다.
+ * 그래서 좁은 화면은 제목을 두 줄까지 두고, 배지는 짧은 라벨(deadlineBadge)만 쓴다.
  */
 export default function CuratedProgramList({ items }: { items: CuratedProgram[] }) {
   if (!items.length) return null;
@@ -17,20 +20,24 @@ export default function CuratedProgramList({ items }: { items: CuratedProgram[] 
       {items.map((p) => {
         const urgent = p.days !== null && p.days >= 0 && p.days <= 7;
         const body = (
-          <div className="flex items-center justify-between gap-3 py-3">
+          <div className="flex items-center justify-between gap-2 py-3 sm:gap-3">
             <div className="min-w-0">
               <p className="text-[13px] font-semibold" style={{ color: "var(--text-subtle)" }}>
                 {categoryLabel(p.category)}
               </p>
-              <p className="truncate text-[14.5px] font-semibold text-[var(--text)]">{p.name}</p>
+              <p className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-[var(--text)] sm:truncate">
+                {p.name}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <span
-                className={`text-[13px] tabular-nums ${urgent ? "badge badge-danger" : "text-[var(--text-subtle)]"}`}
+                className={`whitespace-nowrap text-[13px] tabular-nums ${urgent ? "badge badge-danger" : "text-[var(--text-subtle)]"}`}
+                title={p.deadlineText}
+                aria-label={`마감 ${p.deadlineText}`}
               >
-                {urgent ? p.dday : p.deadlineText}
+                {p.deadlineBadge}
               </span>
-              <span aria-hidden="true" className="text-[var(--text-subtle)]">
+              <span aria-hidden="true" className="hidden text-[var(--text-subtle)] sm:inline">
                 →
               </span>
             </div>

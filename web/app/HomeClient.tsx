@@ -147,7 +147,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           update({q}, {scroll: true});
         }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야로 검색" />
+          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야 검색" />
           <button type="submit">검색</button>
         </form>
         {query && !loading && !error && (
