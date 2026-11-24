@@ -471,7 +471,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                     className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-dark)] hover:brightness-95"
                     aria-label={`회원 후기·꿀팁 ${community.reviewTotal}건 — 후기 칸으로 이동`}
                   >
-                    💬 회원 후기 {community.reviewTotal}
+                    회원 후기 {community.reviewTotal}
                   </a>
                 )}
                 {region && (regionHref ? (

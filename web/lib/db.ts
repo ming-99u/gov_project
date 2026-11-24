@@ -106,7 +106,7 @@ export interface ProgramRecord {
     본문HTML?: string;
     발행상태?: string;
   };
-  /** 공개된 회원 후기·꿀팁 수 — 목록 카드의 `💬 후기 N` 배지 (0 이면 배지를 숨긴다) */
+  /** 공개된 회원 후기·꿀팁 수 — 목록 카드의 `후기 N` 배지 (0 이면 배지를 숨긴다) */
   reviewCount?: number;
 }
 
@@ -747,7 +747,7 @@ export async function listLatestAndClosing(days = 7): Promise<{
   const closing = closingAll
     .slice(0, 30)
     .map(({ r, dday }) => ({ ...toProgramRecord(r), dday }));
-  // 카드의 `💬 후기 N` 배지 — 두 목록을 한 번에 세어 나눠 담는다(마감 임박·새 소식 목록에는 겹칠 수 있어 id 로 센다)
+  // 카드의 `후기 N` 배지 — 두 목록을 한 번에 세어 나눠 담는다(마감 임박·새 소식 목록에는 겹칠 수 있어 id 로 센다)
   const counted = await withReviewCounts([...fresh, ...closing]);
   return {
     fresh: counted.slice(0, fresh.length) as (ProgramRecord & { kind: FreshKind })[],
