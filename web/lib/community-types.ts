@@ -26,8 +26,8 @@ export interface CommunityPost {
   commentCount: number;
   createdAt: string;
   /**
-   * 출처 — member = 회원이 직접 쓴 글 / web_summary = 블로그·커뮤니티 후기를 요약해 파이프라인이 채운 글
-   * (026 전 DB 에서는 늘 member 로 온다)
+   * 글의 출처 구분(내부용) — member = 회원이 직접 쓴 글 / web_summary = 파이프라인이 채운 후기 글.
+   * 화면에서는 둘을 나눠 보여 주지 않는다(글쓴이는 늘 같은 익명 닉네임). 026 전 DB 에서는 늘 member 로 온다.
    */
   sourceType?: "member" | "web_summary";
 }
