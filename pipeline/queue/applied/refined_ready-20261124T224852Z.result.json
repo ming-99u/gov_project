@@ -1,0 +1,362 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-24T22:48:50+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 0,
+  "skipped": 49,
+  "errors": 0,
+  "guides_applied": 0,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {},
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [],
+ "skipped": [
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006334",
+   "name": "장애인거주시설 이용",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006290",
+   "name": "경남동행론(직접대출)",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006307",
+   "name": "자립지원 전담기관 운영",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006306",
+   "name": "중앙취업지원센터 운영 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006304",
+   "name": "보훈원 양육지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006299",
+   "name": "지역장애인보건의료센터",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006297",
+   "name": "장애인 창업보육실 운영",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006293",
+   "name": "4·19혁명공로수당",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006296",
+   "name": "국가보훈대상자 친환경차량(전기･수소차) 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006295",
+   "name": "마을변호사",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006288",
+   "name": "서민금융진흥원 금융상품 알선",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_national",
+   "source_id": "WLF00006287",
+   "name": "출소(예정)자 갱생보호사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001707",
+   "name": "미혼한부모가족 자활지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004461",
+   "name": "보훈명예수당 지급",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00000232",
+   "name": "국가유공자 유족지원(위문)",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002281",
+   "name": "차상위계층 노인 국민건강 장기요양보험료 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001588",
+   "name": "국가보훈대상자 등 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003067",
+   "name": "저소득주민 생활안정지원(긴급생계,긴급의료)",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00006778",
+   "name": "저소득층 치과진료비 지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00006777",
+   "name": "청년 구직자 자격증 응시료 지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005547",
+   "name": "청소년 꿈키움 바우처 지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004596",
+   "name": "저소득층 학습환경 개선지원 사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004502",
+   "name": "꿈키움 멘토링 사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001783",
+   "name": "성매매피해자 직업전환 생계비",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004600",
+   "name": "가정위탁세대 아동 양육비 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00006776",
+   "name": "관악구 청년 주거환경개선비 지원 사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00006775",
+   "name": "관악구 청년 월세 지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005888",
+   "name": "6.25전쟁 참전영웅수당",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004134",
+   "name": "대상포진 무료예방접종 사업 대상자 확대",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002480",
+   "name": "지역사회 복지자원 연계활성화",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003045",
+   "name": "자활기금 융자 사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003346",
+   "name": "의사상자지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003345",
+   "name": "3대이상 가정 효도수당 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003553",
+   "name": "재해구호",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002209",
+   "name": "저소득 어르신 무료급식 지원 사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00000993",
+   "name": "국가보훈대상자 명예수당",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003445",
+   "name": "보훈대상자 특별 및 사망위로금 지급 (특별위로금, 사망위로금)",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002536",
+   "name": "보훈대상자 위문금 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002138",
+   "name": "공공근로사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001340",
+   "name": "양산시 공영장례 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00000578",
+   "name": "보훈명예수당 지급",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004406",
+   "name": "참전유공자 사망위로금",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004131",
+   "name": "참전명예수당",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005513",
+   "name": "제1형 당뇨환자 의료비 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005155",
+   "name": "진주시 임신축하금",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004233",
+   "name": "신혼부부 및 청년 전월세 대출이자 지원사업",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001570",
+   "name": "청각장애인 인공달팽이관 재활치료 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001040",
+   "name": "가정위탁 아동지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002618",
+   "name": "저소득주민 국민건강보험료 등 지원",
+   "why": "already_handled — 이미 published 단계다 (클로드 데스크톱·다른 세션이 먼저 처리)"
+  }
+ ],
+ "errors": [],
+ "guides": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 3,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "e7f75387-f304-49ae-bc60-7ac9044aff15",
+    "name": "대지급금",
+    "title": "대지급금 실제 신청 후기·꿀팁 요약",
+    "chars": 481,
+    "action": "created"
+   },
+   {
+    "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
+    "name": "전문기술인재장학금",
+    "title": "전문기술인재장학금 실제 신청 후기·꿀팁 요약",
+    "chars": 234,
+    "action": "created"
+   },
+   {
+    "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
+    "name": "체불 근로자 생계비 융자",
+    "title": "체불 근로자 생계비 융자 실제 신청 후기·꿀팁 요약",
+    "chars": 460,
+    "action": "created"
+   }
+  ]
+ }
+}
