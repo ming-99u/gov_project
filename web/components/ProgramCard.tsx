@@ -22,6 +22,8 @@ interface ProgramCardProps {
       시도?: string;
       시군구?: string;
     };
+    /** 공개된 회원 후기·꿀팁 수 — 0·없음이면 배지를 그리지 않는다 */
+    reviewCount?: number;
   };
 }
 
@@ -34,6 +36,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const region = [f.시도, f.시군구].filter(Boolean).join(" ");
   const summary = f.요약 ? plainText(f.요약) : "";
   const target = plainText(f.지원대상);
+  const reviewCount = typeof data.reviewCount === "number" && data.reviewCount > 0 ? data.reviewCount : 0;
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
   const deadline = !f.마감일 ? (
@@ -46,8 +49,28 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">{dl.closed ? "마감" : dl.text.includes(" ~ ") ? `${dl.text.split(" ~ ").pop()}까지` : dl.text}</span>
   );
 
-  const card = (
-    <article className={`card card-hover program-card group flex h-full flex-col p-5${summary ? " has-summary" : ""}`}>
+  // 카드 전체는 상세로 가는 링크(stretched link)다. 안쪽에서 따로 동작해야 하는 것만 z-20 으로 위에 띄운다
+  // (링크 안에 링크·버튼을 넣으면 잘못된 HTML 이 되므로 카드 밖 형제로 두고 덮는 방식을 쓴다).
+  const detailHref = slug ? `/post/${encodeURIComponent(slug)}` : f.공식URL || null;
+  const externalDetail = !slug && !!f.공식URL;
+  // 카드에서 바로 그 사업을 물고 후기 쓰기로 — 게시판 작성 폼이 지원사업을 미리 골라 둔다
+  const writeHref = data.id
+    ? `/community?write=1&program_id=${encodeURIComponent(data.id)}&name=${encodeURIComponent(f.사업명)}`
+    : null;
+
+  return (
+    <article className={`card card-hover program-card group relative flex h-full flex-col p-5${summary ? " has-summary" : ""}`}>
+      {detailHref && (
+        <Link
+          href={detailHref}
+          aria-label={`${f.사업명} ${slug ? "자세히 보기" : "공식 페이지로 이동 (새 창)"}`}
+          {...(externalDetail ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className="absolute inset-0 z-10 rounded-[var(--r-lg)]"
+        >
+          <span className="sr-only">{f.사업명} 자세히 보기</span>
+        </Link>
+      )}
+
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
@@ -57,7 +80,15 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
           {categoryLabel(f.카테고리)}
         </span>
-        {deadline}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
+          {reviewCount > 0 && (
+            <span className="badge badge-accent" title={`회원 후기·꿀팁 ${reviewCount}건`}>
+              💬 후기 {reviewCount}
+            </span>
+          )}
+          {deadline}
+        </span>
       </div>
 
       {/* 사업명이 카드의 주인공 */}
@@ -89,57 +120,41 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3">
-        {region ? (
-          <span className="flex items-center gap-1 text-[13px] font-medium text-[var(--text-subtle)]">
-            <svg className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            {region}
-          </span>
-        ) : (
-          <span />
-        )}
-
-        <span className="flex items-center gap-2">
-        <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
-          {slug || f.공식URL ? "자세히 보기" : "상세 정보 준비 중"}
-          <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-[var(--text-subtle)]">
+          {region && (
+            <>
+              <svg className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span className="truncate">{region}</span>
+            </>
+          )}
         </span>
-        <BookmarkButton programId={data.id} name={f.사업명} />
+
+        <span className="flex shrink-0 items-center gap-2">
+          {/* 후기 쓰기 — 그 사업을 물고 게시판 작성 폼으로 (링크 안 링크가 되지 않게 형제로 두고 위로 띄운다) */}
+          {writeHref && (
+            <Link
+              href={writeHref}
+              aria-label={`${f.사업명} 후기 쓰기`}
+              className="relative z-20 inline-flex items-center gap-0.5 rounded-lg border border-[var(--accent-border)] bg-white px-2 py-1 text-[12.5px] font-semibold text-[var(--accent-dark)] hover:bg-[var(--accent-soft)]"
+            >
+              ✍️ <span className="hidden sm:inline">후기</span>
+            </Link>
+          )}
+          <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
+            {detailHref ? "자세히 보기" : "상세 정보 준비 중"}
+            <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </span>
+          <span className="relative z-20">
+            <BookmarkButton programId={data.id} name={f.사업명} />
+          </span>
         </span>
       </div>
     </article>
   );
-
-  if (slug) {
-    return (
-      <Link
-        href={`/post/${encodeURIComponent(slug)}`}
-        className="block h-full rounded-[var(--r-lg)]"
-        aria-label={`${f.사업명} 자세히 보기`}
-      >
-        {card}
-      </Link>
-    );
-  }
-
-  if (f.공식URL) {
-    return (
-      <a
-        href={f.공식URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block h-full rounded-[var(--r-lg)]"
-        aria-label={`${f.사업명} 공식 페이지로 이동 (새 창)`}
-      >
-        {card}
-      </a>
-    );
-  }
-
-  return card;
 }

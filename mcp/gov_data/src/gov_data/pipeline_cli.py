@@ -160,6 +160,13 @@ def cmd_apply_refined(args) -> int:
     if args.limit:
         payload = {**payload, "items": (payload.get("items") or [])[: args.limit]}
     result = exchange.apply_payload(payload, dry_run=args.dry_run)
+    # 해설을 쓰면서 후기 게시판 요약도 맞췄다. 아직 요약이 없는 공개 글을 조금씩 더 채운다(백필).
+    # 026 을 아직 실행하지 않은 DB 면 error 만 남기고 넘어간다.
+    if not args.no_summary_seed:
+        try:
+            result["community_summary_seed"] = pipeline.community_summary_seed(limit=args.summary_seed_limit)
+        except Exception as e:  # noqa: BLE001 — 백필이 실패해도 반영 결과는 남긴다
+            result["community_summary_seed"] = {"count": 0, "items": [], "error": str(e)[:200]}
     if args.report:
         exchange.write_json(args.report, result)
     if args.summary:
@@ -242,6 +249,17 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--limit", type=int, default=0, help="이번에 볼 최대 건수 (0=전부)")
     a.add_argument("--report", default=None)
     a.add_argument("--summary", default=None)
+    a.add_argument(
+        "--no-summary-seed",
+        action="store_true",
+        help="반영 뒤 후기 게시판 요약 글 백필을 건너뛴다 (기본은 조금씩 채운다)",
+    )
+    a.add_argument(
+        "--summary-seed-limit",
+        type=int,
+        default=20,
+        help="이번에 채울 웹 후기 요약 글 수 (기본 20)",
+    )
     a.set_defaults(func=cmd_apply_refined)
 
     d = sub.add_parser(

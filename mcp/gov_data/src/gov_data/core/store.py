@@ -350,7 +350,7 @@ def programs_with_guide(limit: int, category: str | None = None) -> list[dict]:
     상세 블록 컬럼이 없어도 돌아가도록 컬럼이 아니라 guide(jsonb)를 본다.
     """
     params = {
-        "select": "id,name,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,guide",
+        "select": "id,name,slug,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,guide",
         "guide": "not.is.null",
         "status": "in.(published,draft)",
         "order": "views.desc.nullslast,collected_at.desc",
@@ -435,6 +435,180 @@ def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
     if category:
         params["category"] = f"eq.{category}"
     return _check(_c().get("/programs", params=params)).json()
+
+
+# ── community_posts (회원 후기·꿀팁, migration 025) ───────────
+# 웹(web/lib/community.ts)이 쓰는 표를 파이프라인이 **읽기만** 한다. 025 를 아직 실행하지 않은 DB 에는
+# 이 표가 없으므로, 부르는 쪽(pipeline)이 오류를 잡아 "회원 후기 없음" 으로 다룬다 — 본 수집·가공은 그대로 돈다.
+COMMUNITY_POST_COLUMNS = (
+    "id,program_id,program_name,program_slug,title,content,tip_outcome,tip_duration,tip_docs,created_at,updated_at"
+)
+
+
+def community_reviews_recent(limit: int = 300) -> list[dict]:
+    """최근 회원 후기·꿀팁 — 공개(is_hidden=false)·후기(review) 중 사업에 붙은 글만, 최근 수정순.
+
+    사이트에 쌓인 회원 후기가 대기열로 다시 올라오는 출발점이다(선순환).
+    """
+    params = {
+        "select": COMMUNITY_POST_COLUMNS,
+        "category": "eq.review",
+        "is_hidden": "eq.false",
+        "program_id": "not.is.null",
+        "order": "updated_at.desc.nullslast,created_at.desc",
+        "limit": str(min(max(limit, 1), 1000)),
+    }
+    return _check(_c().get("/community_posts", params=params)).json()
+
+
+def community_reviews_for(program_ids: list[str], per_program: int = 5) -> dict[str, list[dict]]:
+    """지정한 사업들의 회원 후기 — 사업별 최신 per_program 건 (대기열에 실을 site_reviews)."""
+    out: dict[str, list[dict]] = {}
+    ids = [p for p in dict.fromkeys(program_ids) if p]
+    per = max(per_program, 1)
+    for i in range(0, len(ids), 100):
+        chunk = ids[i : i + 100]
+        rows = _check(
+            _c().get(
+                "/community_posts",
+                params={
+                    "select": COMMUNITY_POST_COLUMNS,
+                    "category": "eq.review",
+                    "is_hidden": "eq.false",
+                    "program_id": _in(chunk),
+                    "order": "created_at.desc",
+                    "limit": str(len(chunk) * per * 4),
+                },
+            )
+        ).json()
+        for r in rows:
+            pid = r.get("program_id")
+            if not pid or len(out.get(pid) or []) >= per:
+                continue
+            out.setdefault(pid, []).append(r)
+    return out
+
+
+def programs_guides(ids: list[str]) -> dict[str, dict]:
+    """id 로 공개 글의 해설·이름·지역을 읽는다 — 회원 후기를 어느 글에 반영할지 정하는 데 쓴다."""
+    out: dict[str, dict] = {}
+    clean = [p for p in dict.fromkeys(ids) if p]
+    for i in range(0, len(clean), 100):
+        rows = _check(
+            _c().get(
+                "/programs",
+                params={
+                    "select": (
+                        "id,name,category,region,district,source,source_id,status,guide,"
+                        "summary,target,amount,apply_method,deadline"
+                    ),
+                    "id": _in(clean[i : i + 100]),
+                },
+            )
+        ).json()
+        out.update({r["id"]: r for r in rows if r.get("id")})
+    return out
+
+
+# ── 웹 후기 요약 글 (026 — 파이프라인이 후기 게시판을 채운다) ────
+# 회원 글과 같은 표를 쓰되 source_type='web_summary' 로 구분하고 사업별 1건만 둔다.
+# 026 이전 DB 에는 source_type 칸이 없다 — 읽기·쓰기가 StoreError(PGRST204 등)로 실패하면
+# 부르는 쪽(pipeline)이 "026 필요" 로 다루고 본 작업은 그대로 진행한다.
+SUMMARY_AUTHOR = "익명(웹 후기 요약)"
+
+
+def community_summary_get(program_id: str) -> dict | None:
+    """그 사업의 웹 후기 요약 글 — 없으면 None."""
+    r = _check(
+        _c().get(
+            "/community_posts",
+            params={
+                "select": "id,title,content,is_hidden",
+                "program_id": f"eq.{program_id}",
+                "source_type": "eq.web_summary",
+                "limit": "1",
+            },
+        )
+    )
+    rows = r.json()
+    return rows[0] if rows else None
+
+
+def community_summary_program_ids(limit: int = 5000) -> set[str]:
+    """이미 웹 후기 요약 글이 있는 사업 id — 백필 때 이미 채운 사업을 건너뛰는 데 쓴다."""
+    r = _check(
+        _c().get(
+            "/community_posts",
+            params={
+                "select": "program_id",
+                "source_type": "eq.web_summary",
+                "program_id": "not.is.null",
+                "limit": str(min(max(limit, 1), 5000)),
+            },
+        )
+    )
+    return {row["program_id"] for row in r.json() if row.get("program_id")}
+
+
+def community_summary_save(
+    program_id: str,
+    *,
+    title: str,
+    content: str,
+    program_name: str | None = None,
+    program_slug: str | None = None,
+    hide: bool = False,
+) -> str:
+    """사업별 웹 후기 요약 글 1건 — 있으면 고치고 없으면 만든다.
+
+    hide=True 면 글을 지우지 않고 is_hidden=True 로 내린다(해설에서 후기가 빠졌을 때).
+    돌려주는 값: created | updated | hidden | unchanged
+    """
+    existing = community_summary_get(program_id)
+    if existing:
+        if hide:
+            if existing.get("is_hidden"):
+                return "unchanged"
+            _check(
+                _c().patch(
+                    "/community_posts",
+                    params={"id": f"eq.{existing['id']}"},
+                    json={"is_hidden": True},
+                    headers={"Prefer": "return=minimal"},
+                )
+            )
+            return "hidden"
+        if existing.get("title") == title and existing.get("content") == content and not existing.get("is_hidden"):
+            return "unchanged"
+        _check(
+            _c().patch(
+                "/community_posts",
+                params={"id": f"eq.{existing['id']}"},
+                json={"title": title, "content": content, "is_hidden": False},
+                headers={"Prefer": "return=minimal"},
+            )
+        )
+        return "updated"
+    if hide:
+        return "unchanged"
+    _check(
+        _c().post(
+            "/community_posts",
+            json={
+                "program_id": program_id,
+                "program_name": program_name,
+                "program_slug": program_slug,
+                "member_id": None,  # 시스템 글 — 026 에서 NULL 을 허용한다
+                "author_label": SUMMARY_AUTHOR,
+                "category": "review",
+                "source_type": "web_summary",
+                "title": title,
+                "content": content,
+            },
+            headers={"Prefer": "return=minimal"},
+        )
+    )
+    return "created"
 
 
 def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:

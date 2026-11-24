@@ -38,6 +38,12 @@ export interface ProgramGuide {
    * 근거가 된 후기(reviews 에 실린 글)의 주소를 단다 (docs/refine-rules.md 12항)
    */
   tips?: { text: string; url: string }[];
+  /**
+   * 사이트 회원 후기·꿀팁에서 확인한 점 — 화면에 "회원 후기에서 확인한 점" 으로 나오고,
+   * 바로 아래 회원 후기 칸(#community)으로 이어진다. 네이버 후기(tips)와 달리 원문 주소가 없다.
+   * 파이프라인이 회원 후기를 반영할 때 채운다(guide.site_tips, 최대 4개)
+   */
+  siteTips?: string[];
 }
 
 export interface ProgramReview {
@@ -174,6 +180,14 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 5)
     : [];
 
+  // 사이트 회원 후기에서 확인한 점 — 네이버 후기(tips)와 따로 둔다(근거가 사이트 안에 있다)
+  const siteTips = Array.isArray(g.site_tips)
+    ? g.site_tips
+        .map((x) => str(typeof x === "string" ? x : ((x ?? {}) as Record<string, unknown>).text, 200))
+        .filter((x): x is string => !!x)
+        .slice(0, 4)
+    : [];
+
   const checklist = list(g.checklist, 8, 150);
   const modeRaw = g.checklist_mode ?? g.checklistMode;
   const checklistMode: "all" | "any" = modeRaw === "any" ? "any" : "all";
@@ -190,6 +204,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ...(sources.length ? { sources } : {}),
     ...(reviews.length ? { reviews } : {}),
     ...(tips.length ? { tips } : {}),
+    ...(siteTips.length ? { siteTips } : {}),
   };
   const filled = Object.values(guide).some((v) => v !== undefined);
   return filled ? guide : null;

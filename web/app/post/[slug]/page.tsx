@@ -341,7 +341,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     // 회원 후기·질문 — 비로그인 판(최신 2건 전문 + 나머지 잠금)을 서버에서 그려 둔다.
     // 테이블이 없어도(025 실행 전) 빈 목록으로 떨어져 페이지는 그대로 뜬다.
     post.id
-      ? listProgramPosts(post.id, { memberId: null }).catch(() => ({ items: [], lockedCount: 0, total: 0, ready: false }))
+      ? listProgramPosts(post.id, { memberId: null }).catch(() => ({ items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: false }))
       : Promise.resolve(null),
   ]);
   // 같은 분야가 모자라면 마감 임박 순으로 채운다 — 상세 하단이 비어 한 페이지만 보고 나가지 않게
@@ -463,6 +463,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   >
                     {categoryLabel(post.카테고리)}
                   </span>
+                )}
+                {/* 회원 후기가 쌓였으면 제목 바로 위에서 보여 준다 — 눌러서 아래 후기 칸으로 내려간다 */}
+                {community && (community.reviewTotal ?? 0) > 0 && (
+                  <a
+                    href="#community"
+                    className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-dark)] hover:brightness-95"
+                    aria-label={`회원 후기·꿀팁 ${community.reviewTotal}건 — 후기 칸으로 이동`}
+                  >
+                    💬 회원 후기 {community.reviewTotal}
+                  </a>
                 )}
                 {region && (regionHref ? (
                   <Link href={regionHref} className="text-xs text-[var(--text-subtle)] underline-offset-2 hover:text-[var(--accent-dark)] hover:underline">

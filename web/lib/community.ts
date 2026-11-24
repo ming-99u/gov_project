@@ -14,7 +14,10 @@ import {
   excerpt,
   gateByIndex,
   isCategory,
+  isEmptyRange,
+  isMissingColumn,
   isMissingTable,
+  isRangeNotSatisfiable,
   type CommunityCategory,
   type PostInput,
 } from "./community-rules";
@@ -22,9 +25,39 @@ import {
 export type { CommunityCategory, CommunityPost, CommunityComment, PostList } from "./community-types";
 import type { CommunityPost, CommunityComment, PostList } from "./community-types";
 
-const POST_COLS =
+/** 026 이전 DB 에도 있는 칸 */
+const POST_COLS_BASE =
   "id,program_id,program_name,program_slug,member_id,author_label,category,title,content," +
   "tip_outcome,tip_duration,tip_docs,comment_count,created_at,updated_at,is_hidden";
+/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 채운 웹 후기 요약 글을 구분한다 */
+const POST_COLS_FULL = `${POST_COLS_BASE},source_type`;
+
+/** source_type 칸이 있는지 — 처음 한 번만 알아내고 프로세스에 기억한다(026 전 DB 는 계속 빠내고 읽는다) */
+let sourceTypeColumn: boolean | null = null;
+
+interface PostQueryResult {
+  data: unknown;
+  error: unknown;
+  count?: number | null;
+}
+
+/**
+ * 글 조회 한 번 — source_type 칸이 없으면(026 전) 그 칸만 빼고 다시 읽는다.
+ * 칸 하나 때문에 게시판 전체가 "준비 중" 으로 떨어지지 않게 하려는 것.
+ */
+async function runPostQuery<R extends PostQueryResult>(run: (cols: string) => PromiseLike<R>): Promise<R> {
+  const first = await run(sourceTypeColumn === false ? POST_COLS_BASE : POST_COLS_FULL);
+  const err = first.error as { code?: string; message?: string; details?: string } | null;
+  if (!err) {
+    sourceTypeColumn = true;
+    return first;
+  }
+  if (sourceTypeColumn !== false && isMissingColumn(err, "source_type")) {
+    sourceTypeColumn = false;
+    return run(POST_COLS_BASE);
+  }
+  return first;
+}
 
 interface PostRow {
   id: string;
@@ -43,6 +76,8 @@ interface PostRow {
   created_at: string;
   updated_at: string | null;
   is_hidden: boolean | null;
+  /** 026 — member = 회원 작성 / web_summary = 파이프라인이 채운 웹 후기 요약 (026 전 DB 면 없음) */
+  source_type?: string | null;
 }
 
 interface CommentRow {
@@ -109,6 +144,7 @@ function toPost(row: PostRow, viewer: Viewer, opts: { locked: boolean; full: boo
       : { outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs },
     commentCount: row.comment_count ?? 0,
     createdAt: row.created_at,
+    sourceType: row.source_type === "web_summary" ? "web_summary" : "member",
   };
 }
 
@@ -126,24 +162,57 @@ function present(rows: PostRow[], viewer: Viewer, limit = PREVIEW_LIMIT): { item
 // ── 지원사업 상세 — 그 사업의 후기·질문 ────────────────────────
 /** 상세 페이지 칸에 보여 줄 만큼만 (최신 20건). 비로그인은 2건 전문 + 나머지 잠금 */
 export async function listProgramPosts(programId: string, viewer: Viewer): Promise<PostList> {
-  if (!programId) return { items: [], lockedCount: 0, total: 0, ready: true };
-  const { data, error, count } = await client(viewer)
-    .from("community_posts")
-    .select(POST_COLS, { count: "exact" })
-    .eq("program_id", programId)
-    .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
-    .limit(20);
+  if (!programId) return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: true };
+  const { data, error, count } = await runPostQuery((cols) =>
+    client(viewer)
+      .from("community_posts")
+      .select(cols, { count: "exact" })
+      .eq("program_id", programId)
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .limit(20),
+  );
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("listProgramPosts", error);
-      return { items: [], lockedCount: 0, total: 0, ready: false };
+      return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: false };
     }
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
   const rows = (data ?? []) as unknown as PostRow[];
   const { items, lockedCount } = present(rows, viewer);
-  return { items, lockedCount, total: count ?? rows.length, ready: true };
+  // 상단 메타의 "회원 후기 N" — 질문·건의는 빼고 후기·꿀팁만 센다(실패하면 0, 화면은 그대로)
+  const reviewTotal = await countReviewsByProgram([programId]).then((m) => m[programId] ?? 0).catch(() => 0);
+  return { items, lockedCount, total: count ?? rows.length, reviewTotal, ready: true };
+}
+
+/**
+ * 지원사업 id 목록 → **공개된 회원 후기·꿀팁 수** (없으면 0). 카드의 `💬 후기 N` 배지가 쓴다.
+ *
+ * PostgREST 는 group by 를 주지 않으므로 해당 사업들의 후기 행(program_id 만)을 한 번에 받아 여기서 센다.
+ * 목록 한 페이지(수십 건) 분량이라 한 번의 조회로 충분하다. 테이블이 없거나(025 전) 실패하면 빈 객체 —
+ * 배지만 빠지고 목록·상세는 그대로 뜬다.
+ */
+export async function countReviewsByProgram(programIds: string[]): Promise<Record<string, number>> {
+  const ids = Array.from(new Set(programIds.filter(Boolean))).slice(0, 100);
+  if (!ids.length) return {};
+  const { data, error } = await publicDb()
+    .from("community_posts")
+    .select("program_id")
+    .eq("category", "review")
+    .eq("is_hidden", false)
+    .in("program_id", ids)
+    .limit(5000);
+  if (error) {
+    if (isMissingTable(error)) noteMissing("countReviewsByProgram", error);
+    else console.warn("[community] 후기 수 집계 실패 — 배지를 건너뜁니다:", error.message);
+    return {};
+  }
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as { program_id: string | null }[]) {
+    if (row.program_id) counts[row.program_id] = (counts[row.program_id] ?? 0) + 1;
+  }
+  return counts;
 }
 
 // ── 전체 게시판 ───────────────────────────────────────────────
@@ -153,19 +222,32 @@ export async function listBoardPosts(
   viewer: Viewer,
 ): Promise<PostList> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const offset = Math.max(opts.offset ?? 0, 0);
-  let q = client(viewer)
-    .from("community_posts")
-    .select(POST_COLS, { count: "exact" })
-    .eq("is_hidden", false)
-    .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (opts.category) q = q.eq("category", opts.category);
-  const { data, error, count } = await q;
+  const offset = Math.max(Math.floor(Number(opts.offset ?? 0)) || 0, 0);
+  // offset 이 총 건수를 넘으면(글 0건 포함) 보여 줄 글이 없다. 그대로 range 조회하면
+  // Supabase 가 416(PGRST103)을 돌려주고 API 가 500 이 된다 — 먼저 세어 보고 빈 목록으로 끝낸다.
+  if (offset > 0) {
+    const total = await countBoardPosts(opts.category ?? null, viewer);
+    if (total !== null && isEmptyRange(offset, total)) return { items: [], lockedCount: 0, total, ready: true };
+  }
+  const { data, error, count } = await runPostQuery((cols) => {
+    let q = client(viewer)
+      .from("community_posts")
+      .select(cols, { count: "exact" })
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+    if (opts.category) q = q.eq("category", opts.category);
+    return q;
+  });
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("listBoardPosts", error);
       return { items: [], lockedCount: 0, total: 0, ready: false };
+    }
+    if (isRangeNotSatisfiable(error)) {
+      // 그사이 글이 지워져 range 가 만족되지 않은 경우 — 오류가 아니라 "마지막 페이지" 다
+      const total = (await countBoardPosts(opts.category ?? null, viewer)) ?? 0;
+      return { items: [], lockedCount: 0, total, ready: true };
     }
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
@@ -175,14 +257,20 @@ export async function listBoardPosts(
   return { items, lockedCount: 0, total: count ?? rows.length, ready: true };
 }
 
+/** 전체 게시판 글 수 — `더 보기` 가 넘어간 구간(offset >= total)을 판정할 때 쓴다. 셀 수 없으면 null */
+async function countBoardPosts(category: CommunityCategory | null, viewer: Viewer): Promise<number | null> {
+  let q = client(viewer).from("community_posts").select("id", { count: "exact", head: true }).eq("is_hidden", false);
+  if (category) q = q.eq("category", category);
+  const { count, error } = await q;
+  if (error) return null; // 셀 수 없으면(표 없음·일시 오류) 원래 조회로 넘겨 표 없음·오류 처리를 그대로 하게 둔다
+  return count ?? 0;
+}
+
 /** 상세 — 없거나(숨김 포함) 주소가 틀리면 null */
 export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ post: CommunityPost; hasComments: number } | null> {
-  const { data, error } = await client(viewer)
-    .from("community_posts")
-    .select(POST_COLS)
-    .eq("id", id)
-    .eq("is_hidden", false)
-    .maybeSingle();
+  const { data, error } = await runPostQuery((cols) =>
+    client(viewer).from("community_posts").select(cols).eq("id", id).eq("is_hidden", false).maybeSingle(),
+  );
   if (error) {
     if (isMissingTable(error)) {
       noteMissing("getCommunityPost", error);

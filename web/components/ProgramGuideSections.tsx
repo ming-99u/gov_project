@@ -150,6 +150,27 @@ export default function ProgramGuideSections({
         </section>
       )}
 
+      {/* 사이트 회원 후기에서 확인한 점 — 네이버 후기와 칸을 나누고, 바로 아래 회원 후기 칸으로 보낸다 */}
+      {guide.siteTips && (
+        <section className={`${card} border-[var(--accent-border)] bg-[var(--accent-soft)]`}>
+          <Heading color={color}>회원 후기에서 확인한 점</Heading>
+          <ul className="space-y-2.5 text-sm leading-relaxed text-[var(--text)]">
+            {guide.siteTips.map((t) => (
+              <li key={t} className="flex gap-2">
+                <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-subtle)]">
+            이 사이트 회원이 직접 신청하고 남긴 후기에서 정리했어요.{" "}
+            <a href="#community" className="font-semibold text-[var(--accent-dark)] underline underline-offset-2">
+              회원 후기 전체 보기 →
+            </a>
+          </p>
+        </section>
+      )}
+
       {/* 함정·탈락 사유 — programs.pitfalls 가 있으면 그걸, 없으면 guide.mistakes 를 같은 모양으로 */}
       {interactivePitfalls && detail ? (
         <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />

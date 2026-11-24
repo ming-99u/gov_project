@@ -9,7 +9,12 @@
 | 대기열 칸 | 클로드 데스크톱 도구 | 하는 일 |
 |---|---|---|
 | `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
-| `guides` | `guide_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`) |
+| `guides` | `guide_next` · `guide_detail_next` · `community_reviews_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`)·**사이트 회원 후기가 새로 쌓인 글(`community_reviews`)** |
+
+> 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 후기·팁이 **후기 게시판에 요약 글 1건**으로 같이 올라간다
+> (`community_posts.source_type='web_summary'`, author `익명(웹 후기 요약)`, 사업별 1건·있으면 고침). 원문 복붙이 아니라
+> 해설에 이미 우리 말로 요약된 문장만 모은다. 026 이전 DB 에서는 이 적재만 건너뛴다. `apply-refined` 는 반영 뒤
+> `community_summary_seed` 로 아직 요약이 없는 공개 글을 조금씩(기본 20건) 채운다 — `--no-summary-seed` 로 끈다.
 | `curated` | `curated_stale` · `curated_save` | 상황별 가이드·제도 비교·계산기 법정 수치(`calc_rule`)의 오래된 본문·연결 사업·수치 |
 | `skipped` (결과 쪽) | `staging_skip` | 2차 가공에서 빼 영구 스킵한 건 — `stage='skipped'` 로 내려 다음 대기열에 나오지 않는다 |
 
@@ -118,13 +123,17 @@
     {
       "program_id": "0b0c…",
       "name": "…",
-      "reason": "missing_guide",           // missing_guide | detail_missing | stale_reviews
+      "reason": "missing_guide",           // community_reviews | missing_guide | detail_missing | stale_reviews
       "reasons": ["missing_guide"],        // 한 글이 여러 이유로 걸리면 이유만 덧붙는다 (한 번만 일한다)
       "guide": { "quick": { } },           // stale_reviews·detail_missing 일 때 지금 해설(이어 쓰기). missing_guide 면 null
       "guide_hash": "9a8b…",               // ← 해설 동시성 토큰(null = 아직 해설 없음)
       "refined": { "summary": "…", "target": "…", "amount": "…", "apply_method": "…", "deadline": "…" },
       "original": { "url": "…", "contact": "…" },
       "missing_details": ["pitfalls", "year_changes"],  // detail_missing 일 때 비어 있는 상세 위젯 칸
+      "site_reviews": [                    // 사이트 회원이 남긴 후기(MCP community_reviews_next 와 같은 모양) — 있으면 어느 이유로 나온 글이든 실린다
+        { "title": "신청 후기", "body": "온라인 신청 후 3주 만에 입금", "outcome": "승인", "duration": "3주", "docs": "등본", "date": "2026-11-20" }
+      ],
+      "community_reviews": { "total": 3, "newest": "2026-11-20", "last_synced": "2026-11-02" },  // 마지막 반영일 뒤에 새 후기가 있으면 다시 올라온다
       "evidence": { }
     }
   ],
@@ -374,6 +383,14 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
   - `detail_missing` — 받은 `guide` 를 이어 쓰되 `missing_details` 에 적힌 칸만 채워 `guide_patch` 로 보낸다.
   - `stale_reviews` — `reviews_search`(evidence) 로 후기를 다시 찾아 `reviews`·`tips`·`reviews_checked` 만 고친다.
     받은 `guide` 의 다른 칸은 그대로 두려면 `guide_patch` 를 쓴다. 기준이 바뀐 해(예: 1월)에는 `year_changes` 만 고쳐 보낸다.
+  - `community_reviews` — 사이트 게시판(community_posts)의 회원 후기가 마지막 반영일(`guide.community_reviews_checked`) 뒤에
+    쌓인 글이다. `site_reviews`(회원이 남긴 결과·소요기간·막혔던 서류·본문)와 `evidence`(네이버 후기)를 **함께** 읽고
+    `reviews`·`tips`·`site_tips`(회원 후기에서 확인한 점, 문장만 최대 4개)·`pitfalls`·`mistakes` 를 지금 경험으로 갱신한다.
+    반영한 회원 후기 중 가장 최근 작성·수정일을 `community_reviews_checked` 에 적는다 — 그 뒤에 새 후기가 쌓이면 다시 대기열에 온다(선순환).
+    클로드 데스크톱은 같은 도구 `community_reviews_next` 를 불러 같은 일을 한다.
+- 어떤 이유로든 **해설을 저장하면**(`apply-refined`·`guide_save`) 그 해설의 `reviews`·`tips`·`site_tips` 가
+  후기 게시판의 **요약 글 1건**으로 자동으로 올라간다(`026_community_source_type.sql`). 사업별 한 건만 두고,
+  해설에서 후기가 빠지면 지우지 않고 숨긴다(회원 댓글이 달릴 수 있다). 원문을 그대로 옮기지 않고 요약 문장만 모은다.
 - `curated[]` 는 `reasons` 대로 지금 화면·`programs`·법령 고시 값을 대조해 달라진 것만 고친다.
   - `kind: guide` · `kind: compare` — `payload_patch` 로 바꿀 칸만(문단 하나·faq 하나·연결 사업) 보낸다. 구조가 많이 바뀌면 `payload` 전체를.
   - `kind: calc_rule` — `page.payload` 의 지금 수치 중 법령·고시와 다른 칸만 `payload` 에 담는다(기존 값에 합쳐진다).
