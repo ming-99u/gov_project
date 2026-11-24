@@ -127,7 +127,7 @@ class SourceAdapter:
 | `staging_next(limit=10, source=None, include_rules=True)` | 2차 가공 대기 건을 1차 가공 결과 + `rules`(규칙 파일, 호출마다 새로 읽음)와 함께 반환 |
 | `staging_save_refined(items)` | 2차 가공 결과 저장 (스키마·허용 카테고리 검증) |
 | `publish(dry_run=False)` | 2차 가공 끝난 건을 programs에 upsert (source+source_id 기준), 신규/갱신 건수 반환 |
-| `cleanup_expired(dry_run=True)` | 신청 마감 지난 programs 정리 |
+| `cleanup_expired(dry_run=True, grace_days)` | 마감 정리 — 마감된 글을 내리고(비노출), 유예 지난 건만 영구 삭제 |
 | `refine_spec()` | 필수 필드·허용 카테고리 + 규칙 본문 |
 | `update_refine_rules(old_str, new_str \| new_text)` | 규칙 파일 수정 (수정 전 `docs/.refine-rules-backup/` 백업) |
 

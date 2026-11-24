@@ -13,6 +13,7 @@
  * DB 에 못 붙으면 빈 배열 — 화면은 분야 링크만 남기고 그대로 뜬다(빌드·마이그레이션 전).
  */
 import { publicDb } from "./supabase";
+import { VISIBLE_STATUS } from "./program-status";
 import { daysUntil, deadlineEnd } from "./deadline";
 import { uniqTags as uniq } from "./curated-tags";
 
@@ -47,7 +48,8 @@ interface ProgramRow {
 }
 
 const COLUMNS = "id,name,category,summary,amount,deadline,application_end,slug,status,url";
-const VISIBLE = ["published", "draft"];
+// 마감 정리가 내려 둔 글(status='expired')은 걸지 않는다
+const VISIBLE = VISIBLE_STATUS;
 
 function toCuratedProgram(row: ProgramRow): CuratedProgram | null {
   if (!row.id || !row.name) return null;

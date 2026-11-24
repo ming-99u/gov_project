@@ -144,14 +144,19 @@ def staging_save_refined(items: list[dict]) -> dict:
 
 @tool
 def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) -> dict:
-    """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=published, 바로 웹 공개), 기존은 내용만 갱신."""
+    """④ 2차 가공 완료(refined) 건을 Supabase programs 에 저장. (source, source_id) 기준으로 신규는 insert(status=published, 바로 웹 공개), 기존은 내용만 갱신.
+    마감 정리가 내려 둔 글(status='expired')의 원문이 다시 열렸으면 status='published' 로 되돌린다 (counts.restored)."""
     return pipeline.publish(source, limit, dry_run)
 
 
 @tool
-def cleanup_expired(dry_run: bool = True) -> dict:
-    """신청 종료일(application_end)이 지난 programs 정리. 기본은 미리보기(dry_run=True)."""
-    return pipeline.cleanup_expired(dry_run)
+def cleanup_expired(dry_run: bool = True, grace_days: int | None = None) -> dict:
+    """마감 정리 — 신청 종료일(application_end)이 지난 글을 **지우지 않고 내린다**(status='expired', 웹 비노출).
+
+    내린 지 유예(기본 30일, grace_days 로 조절)가 지난 건만 programs·blog_posts 에서 영구 삭제한다.
+    기본은 미리보기(dry_run=True) — 결과의 expired(내릴 건수)·purged(지울 건수)를 보고 dry_run=False 로 실행한다.
+    deleted_at_skipped=true 면 023 마이그레이션 전 DB 라 status 만 바뀌었다 (마이그레이션 실행 필요)."""
+    return pipeline.cleanup_expired(dry_run, grace_days=grace_days)
 
 
 @tool

@@ -6,12 +6,15 @@
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
 import { db, publicDb, sanitizeSearchTerm } from "./supabase";
+import { DETAIL_STATUS, VISIBLE_STATUS } from "./program-status";
 import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtAliases, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd } from "./deadline";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
-const VISIBLE_STATUS = ["published", "draft"];
+// 어떤 상태를 보여 주는지는 lib/program-status.ts 가 정한다. 마감 정리가 내린 글(status='expired')은
+// VISIBLE_STATUS 에 없으므로 목록·검색·추천·비교·사이트맵에서 자동으로 빠진다.
+export { EXPIRED_STATUS, VISIBLE_STATUS, isExpired } from "./program-status";
 
 // ── DB 로우 타입 ────────────────────────────────────────────
 
@@ -46,6 +49,8 @@ export interface ProgramRow {
   application_end?: string | null;
   /** 출처 포털 등록일 (YYYY-MM-DD 문자열) */
   registered_at?: string | null;
+  /** 마감 정리가 글을 내린 시각 (migration 023, status='expired' 일 때만 값이 있다) */
+  deleted_at?: string | null;
   // 상세 페이지 인터랙티브 칸 (migration 022) — 컬럼이 없는 DB 에서는 그냥 undefined 다
   /** 함정·탈락 사유 TOP 3 [{title, detail}] */
   pitfalls?: unknown;
@@ -231,16 +236,28 @@ export async function listPrograms(
   };
 }
 
-export async function findProgramBySlug(slug: string): Promise<ProgramRow | null> {
+export async function findProgramBySlug(
+  slug: string,
+  statuses: string[] = VISIBLE_STATUS
+): Promise<ProgramRow | null> {
   const { data, error } = await publicDb()
     .from("programs")
     .select("*")
     .eq("slug", slug)
-    .in("status", VISIBLE_STATUS)
+    .in("status", statuses)
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`programs 조회 실패: ${error.message}`);
   return (data as ProgramRow | null) ?? null;
+}
+
+/**
+ * 상세 페이지용 — 마감으로 내려간 글(status='expired')도 함께 읽는다.
+ * 내려간 글은 목록·검색에서 빠지지만 주소는 남아, 이 함수로 읽어 "마감된 지원사업" 안내를 보여 준다.
+ * 행 자체가 지워진 뒤(유예 30일 경과)는 null → 404.
+ */
+export async function findProgramForDetail(slug: string): Promise<ProgramRow | null> {
+  return findProgramBySlug(slug, DETAIL_STATUS);
 }
 
 // ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────

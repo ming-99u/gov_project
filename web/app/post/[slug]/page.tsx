@@ -4,7 +4,7 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramBySlug, listFallbackPrograms, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
+import { findPostBySlug, findProgramForDetail, isExpired, listFallbackPrograms, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -123,6 +123,8 @@ interface PostData {
   지원유형?: string;
   /** 자가진단·서류·함정·기준 변경의 재료 (programs row — 없으면 guide 로만 대체) */
   상세?: DetailSource;
+  /** 마감 정리가 내린 글(status='expired') — 목록에는 없고 주소로만 들어올 수 있다. "마감" 안내를 띄운다 */
+  마감?: boolean;
 }
 
 async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
@@ -155,7 +157,8 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
 
   // 2순위: programs
   try {
-    const program = await findProgramBySlug(slug);
+    // 마감으로 내려간 글도 읽는다 — 주소는 살아 있고 "마감된 지원사업" 안내를 보여 준다 (유예 30일 뒤엔 행이 없어 404)
+    const program = await findProgramForDetail(slug);
     if (!program) return null;
     const refined = !!program.summary || /program-summary/.test(program.content_html ?? "");
     return {
@@ -190,6 +193,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
         지원유형: program.benefit_type ?? undefined,
         // migration 022 컬럼 + elig_* — 상세 페이지 위젯의 1순위 재료 (없으면 guide·target 으로 대체)
         상세: program,
+        마감: isExpired(program.status),
       },
       source: "program",
     };
@@ -207,7 +211,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const description = postDescription(data);
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(data.슬러그)}`;
   // 레이아웃 template 이 "| 복지알리미" 를 붙인다. 규칙은 lib/seo.ts
-  const title = source === "program" ? programTitle(data.제목, data.확인일, data.지원유형) : data.제목;
+  const baseTitle = source === "program" ? programTitle(data.제목, data.확인일, data.지원유형) : data.제목;
+  // 마감으로 내려간 글은 제목에도 표시한다 — 검색 결과에서 지난 공고를 새 공고로 오해하지 않게
+  const title = data.마감 ? `(마감) ${baseTitle}` : baseTitle;
   return {
     title,
     description,
@@ -223,6 +229,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: pageUrl },
+    // 마감으로 내려간 글 — 링크로는 열리지만 검색 결과에 지난 공고를 남기지 않는다 (유예 30일 뒤엔 404)
+    ...(data.마감 && { robots: { index: false, follow: true } }),
   };
 }
 
@@ -357,8 +365,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const legacyHtml = !post.가공본문 && post.본문_HTML ? linkifyHtml(post.본문_HTML) : null;
 
   // 신청 버튼 — 방문 전용인데 "공식 사이트에서 신청하기" 라고 쓰면 눌러도 공고문만 나온다
-  const primaryHref = post.신청URL || post.공식URL || null;
+  // 마감된 글은 신청 페이지 대신 공고 원문으로 보낸다 (신청 페이지는 이미 닫혔거나 오류 화면이다)
+  const primaryHref = (post.마감 ? post.공식URL : post.신청URL || post.공식URL) || null;
   const cta = ((): { lead: string; label: string } => {
+    if (post.마감) return { lead: "신청 기간이 끝나 지금은 접수하지 않는 사업이에요. 다음 공고가 나오면 알림으로 알려 드릴게요.", label: "공고 원문 보기 →" };
     if (post.신청URL) return { lead: "원문에 적힌 신청 페이지로 바로 갈 수 있어요.", label: "신청 페이지로 가기 →" };
     switch (post.신청방식) {
       case "visit": return { lead: "이 지원은 직접 방문해서 신청해요. 접수처와 서류는 아래 원문에서 확인하세요.", label: "공고 원문 보기 →" };
@@ -418,6 +428,19 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 ── */}
           <article className="flex-1 min-w-0 space-y-4">
+            {/* 마감 정리가 내린 글(소프트 딜리트) — 목록·검색에서는 빠졌고 주소로만 들어온 사람에게 이유와 대안을 준다 */}
+            {post.마감 && (
+              <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] p-4 sm:p-5">
+                <p className="text-[15px] font-bold text-[var(--text)]">마감된 지원사업입니다</p>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
+                  신청 기간이 끝나 목록과 검색에서 내려갔어요. 내용은 참고용으로 남겨 두었으니,
+                  지금 신청할 수 있는 비슷한 지원은 아래 ‘이런 지원사업도 있어요’에서 확인해 보세요.
+                </p>
+                {deadline && (
+                  <p className="mt-1.5 text-[13px] text-[var(--text-subtle)]">신청 기간: {deadline}</p>
+                )}
+              </div>
+            )}
             <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-xs">
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {dday && (
@@ -743,7 +766,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             )}
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
-            <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />
+            {!post.마감 && (
+              <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />
+            )}
           </article>
 
           {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}

@@ -269,8 +269,8 @@
 
 - 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
 - 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `export-pending --limit 20 --guides 3` → `pipeline/queue` 브랜치에 커밋
-  - 마감 정리는 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 `programs` 를 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
-  - 삭제는 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 최대 1000건.
+  - 마감 정리는 두 단계다. ① **소프트 딜리트** — 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 글을 `status='expired'` + `deleted_at` 으로 내린다. 웹은 `published/draft` 만 읽으므로 목록·검색·추천·비교·사이트맵에서 바로 빠지고, 상세 주소는 "마감된 지원사업" 안내로 남는다 (출처가 기간을 연장하면 `publish` 가 다시 올린다). ② **영구 삭제** — 내린 지 유예(기본 30일, `--grace-days`)가 지난 글만 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
+  - 반영은 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 소프트 딜리트·영구 삭제 각각 최대 1000건. `deleted_at` 컬럼(023)이 없는 DB 에선 `status` 만 바꾸고 결과에 `deleted_at_skipped` 를 남긴다 — 마이그레이션을 실행하면 된다.
   - 정리에서 오류가 나도 수집은 계속하고, 결과(`cleanup`)를 보고서·로그에 남긴다. `--no-cleanup` 으로 건너뛴다.
 - `export-pending` 이 `items`·`guides`·`curated` 를 함께 낸다 — `--guides`(기본 3)와 `--curated`(기본 2)로 하루 분량을 정한다.
   워크플로는 `--guides 3` 만 넘기므로 `curated` 는 기본값 2 로 실린다. **워크플로 파일은 그대로 둔다**
@@ -336,8 +336,8 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 cd mcp/gov_data
 uv run gov-data-pipeline status
 uv run gov-data-pipeline collect --source kstartup --dry-run
-uv run gov-data-pipeline cleanup              # 마감 정리 미리보기 (무엇이 지워질지)
-uv run gov-data-pipeline cleanup --apply      # 실제로 지운다
+uv run gov-data-pipeline cleanup              # 마감 정리 미리보기 (내릴 글·유예 지난 글)
+uv run gov-data-pipeline cleanup --apply      # 실제로 반영 (내리기 + 유예 지난 건만 영구 삭제)
 uv run gov-data-pipeline export-pending --limit 3 --guides 1 --curated 1 --out /tmp/pending.json --no-evidence
 uv run gov-data-pipeline apply-refined --in /tmp/pending.json --dry-run   # 규격 검사만 (아직 결과 파일이 아님)
 

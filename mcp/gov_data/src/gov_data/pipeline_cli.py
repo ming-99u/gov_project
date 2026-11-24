@@ -8,6 +8,8 @@
 
 collect 는 **마감 정리(cleanup_expired)를 먼저** 돌린 뒤 수집한다 — 클로드 데스크톱 ①(12:00)의 첫 단계와
 같은 순서다. 워크플로(`daily-collect.yml`)는 그대로 두고 같은 실행 안에서 같이 돌린다(`--no-cleanup` 으로 끌 수 있다).
+마감 정리는 글을 지우지 않고 status='expired' 로 내리고(웹 비노출), 유예(기본 30일, `--grace-days`)가 지난 건만
+영구 삭제한다 — 데스크톱 MCP 도 같은 `cleanup_expired` 를 쓴다.
 
 실행 환경이 UTC 인 Actions 에서도 날짜 판정은 KST 로 한다 — 마감 정리 기준일이 데스크톱과 하루 어긋나지 않게.
 
@@ -70,19 +72,20 @@ def _collect_summary(report: dict) -> dict:
     return summary
 
 
-def run_cleanup(dry_run: bool) -> dict:
+def run_cleanup(dry_run: bool, grace_days: int | None = None) -> dict:
     """수집 전 마감 정리 — 데스크톱 ①(12:00)의 첫 단계와 같다.
 
-    마감 정리가 실패해도 수집은 계속한다(삭제는 부수 작업, 수집이 본 작업). 결과에 오류를 남긴다.
+    마감된 글은 지우지 않고 내리고(status='expired'), 유예(기본 30일)가 지난 건만 영구 삭제한다.
+    마감 정리가 실패해도 수집은 계속한다(정리는 부수 작업, 수집이 본 작업). 결과에 오류를 남긴다.
     """
     try:
-        return pipeline.cleanup_expired(dry_run=dry_run, today_iso=kst_today_iso())
+        return pipeline.cleanup_expired(dry_run=dry_run, today_iso=kst_today_iso(), grace_days=grace_days)
     except Exception as e:  # noqa: BLE001 — 정리 실패로 수집을 멈추지 않는다
         return {"dry_run": dry_run, "as_of": kst_today_iso(), "error": f"{type(e).__name__}: {str(e)[:200]}"}
 
 
 def cmd_collect(args) -> int:
-    cleanup = None if args.no_cleanup else run_cleanup(dry_run=args.dry_run)
+    cleanup = None if args.no_cleanup else run_cleanup(dry_run=args.dry_run, grace_days=args.grace_days)
     report = pipeline.collect(
         source=args.source,
         since=args.since,
@@ -100,8 +103,17 @@ def cmd_collect(args) -> int:
     if cleanup is not None:
         if cleanup.get("error"):
             print(f"! 마감 정리 실패 (수집은 계속): {cleanup['error']}", file=sys.stderr)
-        elif cleanup.get("expired"):
-            print(f"· 마감 정리: 종료일 지난 사업 {cleanup['expired']}건 삭제", file=sys.stderr)
+        elif cleanup.get("expired") or cleanup.get("purged"):
+            print(
+                f"· 마감 정리: {cleanup.get('expired', 0)}건 내림(비노출) · "
+                f"유예 {cleanup.get('grace_days', pipeline.SOFT_DELETE_GRACE_DAYS)}일 지난 {cleanup.get('purged', 0)}건 영구 삭제",
+                file=sys.stderr,
+            )
+        if cleanup.get("deleted_at_skipped"):
+            print(
+                "· 마감 정리: deleted_at 컬럼이 없어 status 만 바꿨습니다 — migrations/023_soft_delete_expired.sql 실행 필요",
+                file=sys.stderr,
+            )
     failed = [s["source"] for s in summary["sources"] if s["ok"] is False]
     if failed:
         print(f"! 출처 실패: {', '.join(str(f) for f in failed)} (나머지는 계속 진행)", file=sys.stderr)
@@ -109,10 +121,15 @@ def cmd_collect(args) -> int:
 
 
 def cmd_cleanup(args) -> int:
-    result = pipeline.cleanup_expired(dry_run=not args.apply, today_iso=kst_today_iso())
+    result = pipeline.cleanup_expired(dry_run=not args.apply, today_iso=kst_today_iso(), grace_days=args.grace_days)
     if args.report:
         exchange.write_json(args.report, result)
     print(json.dumps(result, ensure_ascii=False, indent=1))
+    if result.get("deleted_at_skipped"):
+        print(
+            "! deleted_at 컬럼이 없어 status 만 바꿨습니다 — migrations/023_soft_delete_expired.sql 실행 필요",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -177,6 +194,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument(
         "--no-cleanup", action="store_true", help="수집 전 마감 정리를 건너뛴다 (기본은 데스크톱 ①처럼 먼저 정리)"
     )
+    c.add_argument(
+        "--grace-days",
+        type=int,
+        default=None,
+        help=f"마감 글을 영구 삭제하기까지의 유예 일수 (기본 {pipeline.SOFT_DELETE_GRACE_DAYS})",
+    )
     c.add_argument("--report", default=None, help="전체 보고서를 남길 파일")
     c.set_defaults(func=cmd_collect)
 
@@ -209,8 +232,16 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--summary", default=None)
     a.set_defaults(func=cmd_apply_refined)
 
-    d = sub.add_parser("cleanup", help="마감 정리 — 종료일 지난 공개 사업 삭제 (기본 미리보기)")
-    d.add_argument("--apply", action="store_true", help="실제로 지운다 (없으면 미리보기만)")
+    d = sub.add_parser(
+        "cleanup", help="마감 정리 — 마감된 글을 내리고(비노출), 유예 지난 건만 영구 삭제 (기본 미리보기)"
+    )
+    d.add_argument("--apply", action="store_true", help="실제로 반영한다 (없으면 미리보기만)")
+    d.add_argument(
+        "--grace-days",
+        type=int,
+        default=None,
+        help=f"영구 삭제까지의 유예 일수 (기본 {pipeline.SOFT_DELETE_GRACE_DAYS})",
+    )
     d.add_argument("--report", default=None)
     d.set_defaults(func=cmd_cleanup)
 

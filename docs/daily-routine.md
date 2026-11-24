@@ -73,6 +73,10 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 > 마감 정리는 **클로드 데스크톱(①)과 GitHub Actions(`gov-data-pipeline collect`, 07:30)이 같은 함수**
 > `cleanup_expired` 로 돌린다. Actions 가 먼저 정리하고 나면 12:00 데스크톱의 마감 정리가 0건인 것이 정상이다.
+>
+> 정리는 **지우지 않고 내린다**(소프트 딜리트) — 마감된 글은 `status='expired'` 로 목록·검색에서 빠지고
+> 상세 주소만 "마감된 지원사업" 안내로 남는다. 내린 지 유예(기본 30일, `grace_days`/`--grace-days`)가 지난 건만
+> `programs`·`blog_posts` 에서 영구 삭제한다. 출처가 기간을 연장·재공고하면 `publish` 가 다시 공개로 되돌린다.
 
 ---
 

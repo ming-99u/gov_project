@@ -32,7 +32,7 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 | `staging_next` / `staging_save_refined` | 2차 가공 입출력 (`staging_next` 결과에 규칙 `rules` 포함) |
 | `guide_next` / `guide_detail_next` / `guide_save` | 공개 글 해설 채우기 — 없는 글 · 상세 위젯 칸이 빈 글 · 후기 재확인 |
 | `publish` | staging(refined) → programs |
-| `cleanup_expired(dry_run)` | 마감 정리 — 종료일 지난 공개 사업을 `blog_posts` 와 함께 삭제 (기본 미리보기). Actions `collect` 도 같은 함수를 먼저 돌린다 |
+| `cleanup_expired(dry_run, grace_days)` | 마감 정리 — 종료일 지난 글을 지우지 않고 내리고(`status='expired'`, 웹 비노출) 유예(기본 30일) 지난 건만 `blog_posts` 와 함께 삭제 (기본 미리보기). Actions `collect` 도 같은 함수를 먼저 돌린다 |
 | `refine_spec` | 2차 가공 규격(상세 위젯 칸 포함) + 규칙 본문 |
 | `update_refine_rules` | 2차 가공 규칙 파일 수정 (자동 백업) |
 

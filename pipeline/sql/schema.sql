@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS programs (
   deadline       TEXT,
   url            TEXT,
   content_html   TEXT,
-  status         TEXT DEFAULT 'draft',   -- draft | published | error
+  status         TEXT DEFAULT 'draft',   -- draft | published | error | expired(마감 정리가 내림·비노출, migrations/023)
   registered_at  TEXT,
   collected_at   TEXT,
   region         TEXT,
@@ -44,7 +44,9 @@ CREATE TABLE IF NOT EXISTS programs (
   year_changes     JSONB,                -- 전년 대비 바뀐 기준 [{item, before, after, note?}]
   self_check_items JSONB,                -- 자가진단 문항 (예/아니오)
   checklist_docs   JSONB,                -- 서류 준비 체크리스트
-  created_at     TIMESTAMPTZ DEFAULT NOW()
+  created_at     TIMESTAMPTZ DEFAULT NOW(),
+  -- 마감 정리가 글을 내린 시각(소프트 딜리트). status='expired' 와 함께 쓰고, 유예(기본 30일)가 지나면 영구 삭제
+  deleted_at     TIMESTAMPTZ                -- migrations/023_soft_delete_expired.sql
 );
 
 -- 블로그포스트 (blog_posts)
@@ -145,6 +147,7 @@ $$;
 -- 4) 인덱스 (검색 성능)
 -- ============================================================
 CREATE INDEX IF NOT EXISTS idx_programs_status    ON programs(status);
+CREATE INDEX IF NOT EXISTS idx_programs_soft_deleted ON programs(deleted_at) WHERE status = 'expired';
 CREATE INDEX IF NOT EXISTS idx_programs_source    ON programs(source);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_programs_source_identity ON programs(source, source_id);
 CREATE INDEX IF NOT EXISTS idx_blog_posts_status  ON blog_posts(status);
