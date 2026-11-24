@@ -3,7 +3,7 @@ import { db } from "@/lib/supabase";
 import { SITE_URL, plainText } from "@/lib/site";
 import { daysUntil, deadlineEnd } from "@/lib/deadline";
 import { fetchEligibleCandidates, toEligibility, toProgramRecord } from "@/lib/db";
-import { toProfile, listAllProfiles, type MemberRow } from "@/lib/db-member";
+import { toProfile, listAllProfiles, findMemberById } from "@/lib/db-member";
 import { incomeRatio, matchEligibility } from "@/lib/eligibility";
 import {
   alreadySent,
@@ -132,12 +132,8 @@ export async function GET(req: NextRequest) {
       const profile = toProfile(row);
       if (!profile) continue;
 
-      const { data: memberData } = await db()
-        .from("members")
-        .select("*")
-        .eq("id", row.member_id)
-        .maybeSingle();
-      const member = memberData as MemberRow | null;
+      // 회원 행은 복호화를 거쳐 읽는다 — 테이블을 직접 select 하면 email 이 암호문일 때 그대로 온다
+      const member = await findMemberById(row.member_id).catch(() => null);
       if (!member || member.active === false) continue;
 
       stats.members++;
@@ -256,7 +252,6 @@ export async function GET(req: NextRequest) {
 interface BookmarkJoinRow {
   member_id: string;
   programs: { id: string; name: string | null; slug: string | null; url: string | null; deadline: string | null; application_end: string | null } | null;
-  members: { id: string; email: string | null; email_notify: boolean | null; active: boolean | null } | null;
 }
 
 async function notifyDeadlines(ctx: {
@@ -266,22 +261,26 @@ async function notifyDeadlines(ctx: {
   siteUrl: string;
 }) {
   const { dry, plan, stats, siteUrl } = ctx;
+  // members 를 조인해 오지 않는다 — members.email 은 017 이후 암호문일 수 있어
+  // 조인 결과를 그대로 쓰면 암호문으로 메일을 보내게 된다. 회원은 findMemberById 로 복호화해 읽는다.
   const { data, error } = await db()
     .from("bookmarks")
-    .select("member_id, programs(id,name,slug,url,deadline,application_end), members(id,email,email_notify,active)");
+    .select("member_id, programs(id,name,slug,url,deadline,application_end)");
   if (error) throw new Error(`bookmarks 조회 실패: ${error.message}`);
 
   // 회원별로 묶기
   const byMember = new Map<string, BookmarkJoinRow[]>();
   for (const row of (data ?? []) as unknown as BookmarkJoinRow[]) {
-    if (!row.programs || !row.members || row.members.active === false) continue;
+    if (!row.programs) continue;
     const list = byMember.get(row.member_id) ?? [];
     list.push(row);
     byMember.set(row.member_id, list);
   }
 
   for (const [memberId, rows] of Array.from(byMember.entries())) {
-    const member = rows[0].members!;
+    // 회원 한 명당 한 번만 조회 — 알림 단계(D-7·D-1)마다 다시 읽지 않는다
+    const member = await findMemberById(memberId).catch(() => null);
+    if (!member || member.active === false) continue;
     const subs = await listSubscriptions(memberId);
 
     for (const stage of DEADLINE_STAGES) {

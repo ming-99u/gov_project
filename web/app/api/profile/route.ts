@@ -1,22 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { findMemberByEmail, getProfile, upsertProfile } from "@/lib/db-member";
+import { currentMemberId } from "@/lib/current-member";
+import { getProfile, upsertProfile } from "@/lib/db-member";
 import { CONDITION_KEYS, hasSensitive, withoutSensitive, type ConditionKey } from "@/lib/eligibility";
 import { normalizeSido } from "@/lib/regions";
 
-async function memberId(email: string) {
-  const m = await findMemberByEmail(email);
-  return m?.id ?? null;
-}
-
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
   try {
-    const id = await memberId(session.user.email);
-    if (!id) return NextResponse.json({ profile: null });
+    // 회원 신원은 lib/current-member 가 푼다 — 이메일 없는 소셜 계정도 프로필을 볼 수 있다
+    const id = await currentMemberId();
+    if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const row = await getProfile(id);
     if (!row) return NextResponse.json({ profile: null });
 
@@ -38,12 +30,7 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const body = await req.json();
+  const body = await req.json().catch(() => ({}));
 
   // 입력 검증 — 자격 판정의 근거가 되는 값이라 범위를 엄격히 본다
   const householdSize = Math.min(Math.max(Number(body.householdSize) || 1, 1), 15);
@@ -78,8 +65,8 @@ export async function PUT(req: NextRequest) {
   const sensitiveConsentAt = consent && hasSensitive(conditions) ? new Date().toISOString() : null;
 
   try {
-    const id = await memberId(session.user.email);
-    if (!id) return NextResponse.json({ error: "Member not found" }, { status: 404 });
+    const id = await currentMemberId();
+    if (!id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     await upsertProfile(id, {
       householdSize,

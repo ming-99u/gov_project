@@ -34,6 +34,8 @@ export interface MemberRow {
   email_notify: boolean | null;
   sms_notify: boolean | null;
   last_login_at: string | null;
+  /** 운영자 플래그(024_security_rls_and_admin.sql). 024 이전 DB 에는 없으므로 undefined 일 수 있다 */
+  is_admin?: boolean | null;
 }
 
 
@@ -101,6 +103,10 @@ export async function createMember(input: {
   agreedAt?: string | null;
   /** 알림(이메일·SMS) 수신 — 선택 동의. 없으면 알림을 켜지 않는다 */
   marketingAgreedAt?: string | null;
+  /** 개인정보 국외 이전 동의 시각 (「개인정보 보호법」 제28조의8) — 가입 화면에서 따로 받는다 */
+  overseasAgreedAt?: string | null;
+  /** 만 14세 이상 확인 시각 — 가입 화면에서 따로 받는다 */
+  ageConfirmedAt?: string | null;
 }): Promise<MemberRow> {
   const notify = !!input.marketingAgreedAt;
   // id 를 앱에서 만든다 — 암호문의 AAD 에 member_id 가 들어가야 해서 DB 가 만들어 주기를 기다릴 수 없다.
@@ -109,31 +115,49 @@ export async function createMember(input: {
   const at = (col: string) => aad("members", col, id);
   const email = input.email ? normalizeEmail(input.email) : null;
 
-  const { data, error } = await db()
-    .from("members")
-    .insert({
-      id,
-      // 전환기 — 평문과 암호문 양쪽에 쓴다. 3단계에서 평문 칸을 비운다
-      email,
-      name: input.name,
-      phone: input.phone ?? null,
-      email_enc: encryptField(email, at("email")),
-      email_lookup: email ? blindIndex(email) : null,
-      name_enc: encryptField(input.name, at("name")),
-      phone_enc: encryptField(input.phone ?? null, at("phone")),
-      password_hash: input.passwordHash ?? null,
-      social_provider: input.socialProvider ?? "email",
-      social_id: input.socialId ?? null,
-      email_notify: notify,
-      sms_notify: notify && !!input.phone,
-      active: true,
-      agreed_at: input.agreedAt ?? null,
-      marketing_agreed_at: input.marketingAgreedAt ?? null,
-    })
-    .select()
-    .single();
+  const row = {
+    id,
+    // 전환기 — 평문과 암호문 양쪽에 쓴다. 3단계에서 평문 칸을 비운다
+    email,
+    name: input.name,
+    phone: input.phone ?? null,
+    email_enc: encryptField(email, at("email")),
+    email_lookup: email ? blindIndex(email) : null,
+    name_enc: encryptField(input.name, at("name")),
+    phone_enc: encryptField(input.phone ?? null, at("phone")),
+    password_hash: input.passwordHash ?? null,
+    social_provider: input.socialProvider ?? "email",
+    social_id: input.socialId ?? null,
+    email_notify: notify,
+    sms_notify: notify && !!input.phone,
+    active: true,
+    agreed_at: input.agreedAt ?? null,
+    marketing_agreed_at: input.marketingAgreedAt ?? null,
+    // 024 이전 DB 에는 없는 칸 — 아래에서 없다고 하면 빼고 다시 넣는다
+    overseas_agreed_at: input.overseasAgreedAt ?? null,
+    age_confirmed_at: input.ageConfirmedAt ?? null,
+  };
+
+  let { data, error } = await db().from("members").insert(row).select().single();
+  if (error && isMissingColumn(error)) {
+    // 024 마이그레이션 전 DB — 동의 시각 두 칸만 빼고 다시 넣는다 (가입 자체를 막지는 않는다)
+    const fallback: Record<string, unknown> = { ...row };
+    delete fallback.overseas_agreed_at;
+    delete fallback.age_confirmed_at;
+    ({ data, error } = await db().from("members").insert(fallback).select().single());
+  }
   if (error) throw new Error(`회원 생성 실패: ${error.message}`);
   return decryptMember(data as MemberRow)!;
+}
+
+/**
+ * "그 칸이 없다" 로 읽히는 PostgREST 오류인지 — 마이그레이션 전 DB 에서도 가입이 죽지 않게.
+ * 42703 = undefined_column, PGRST204 = PostgREST 스키마 캐시에 없는 칸.
+ */
+function isMissingColumn(error: { code?: string; message?: string }): boolean {
+  const code = error.code ?? "";
+  const msg = error.message ?? "";
+  return code === "42703" || code === "PGRST204" || /column .* does not exist/i.test(msg);
 }
 
 export async function findMemberById(memberId: string): Promise<MemberRow | null> {

@@ -99,7 +99,7 @@ export const TRUST_PAGES = [
 ] as const;
 
 /** 방침·약관 시행일 — 내용을 바꾸면 함께 고친다 */
-export const POLICY_EFFECTIVE_DATE = "2026-11-05";
+export const POLICY_EFFECTIVE_DATE = "2026-11-24";
 
 /** 생활 계산기 주소 — 사이트맵·내부 링크가 같은 목록을 쓴다 */
 export const CALCULATOR_SLUGS = [
