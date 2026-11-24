@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from . import config, pipeline, reviews, store
+from . import config, pipeline, priority, reviews, store
 from . import normalize as n
 
 PENDING_SCHEMA = "gov-data/refine-queue@1"
@@ -44,8 +44,11 @@ DEFAULT_LIMIT = 80
 # 한 번에 증거(검색·글 열기)를 받는 건수 — 네이버 API 하루 25,000회 한도와 블로그 서버 부담을 같이 본다
 EVIDENCE_WORKERS = 4
 
-# 대기열 행을 고를 때 쓰는 칸 — content_hash 는 '어느 원문을 고쳤는지' 를 잇는 동시성 토큰이다
-_QUEUE_SELECT = "source,source_id,normalized,prev_normalized,refined,content_hash,recruit_status"
+# 대기열 행을 고를 때 쓰는 칸 — content_hash 는 '어느 원문을 고쳤는지' 를 잇는 동시성 토큰이고,
+# item_date·collected_at 은 순서(최신도) 계산에 쓴다.
+_QUEUE_SELECT = "source,source_id,normalized,prev_normalized,refined,content_hash,recruit_status,item_date,collected_at"
+# 한 번에 몇 배를 훑어 그 안에서 순서를 매기나 — 넓게 보면 조회수 높은 조금 오래된 공고까지 후보가 된다
+PRIORITY_SCAN_FACTOR = 4
 
 
 def _now_utc() -> str:
@@ -97,14 +100,25 @@ def deadline_passed(norm: dict, today: date | None = None) -> bool:
 
 def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
-    순서·모양은 MCP `staging_next` 와 같게 맞춘다 (한 대기열을 두 곳에서 쓸 때 헷갈리지 않게).
+
+    각 묶음 안의 순서는 **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**다(core/priority.py).
+    예전처럼 collected_at 오름차순(먼저 수집된 것부터)으로 뽑으면 몇 달 전 백로그가 하루 분량을 다 먹고,
+    새로 올라온 공고는 큐 뒤로 밀린다. 순서·모양은 MCP `staging_next` 와 같게 맞춘다(같은 대기열을 두 곳에서 쓴다).
 
     신청이 끝난 건은 대기열에 싣지 않는다(가공해도 공개되지 않는다 — 넣지 않고 건수만 돌려준다).
-    걸러내도 limit 을 채우도록 두 배쯤 넉넉히 본다(걸러진 건은 수집의 _expire_pending 이 대기에서 내린다).
+    걸러내도 limit 을 채우도록 몇 배를 넉넉히 본다(걸러진 건은 수집의 _expire_pending 이 대기에서 내린다).
     """
-    scan = max(limit * 2, limit + 20)
-    changed = store.staging_select(
-        "normalized", None, limit=scan, select=_QUEUE_SELECT, extra={"prev_normalized": "not.is.null"}
+    scan = max(limit * PRIORITY_SCAN_FACTOR, limit + 20)
+    changed = priority.sort(
+        store.staging_select(
+            "normalized",
+            None,
+            limit=scan,
+            select=_QUEUE_SELECT,
+            order="item_date.desc.nullslast,collected_at.desc",
+            extra={"prev_normalized": "not.is.null"},
+        ),
+        today,
     )
     picked: list[dict] = []
     expired = 0
@@ -123,8 +137,16 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
     pick(changed)
     if len(picked) < limit:  # 원문이 바뀐 건만으로 못 채우면 새 건을 보태다
         pick(
-            store.staging_select(
-                "normalized", None, limit=scan, select=_QUEUE_SELECT, extra={"prev_normalized": "is.null"}
+            priority.sort(
+                store.staging_select(
+                    "normalized",
+                    None,
+                    limit=scan,
+                    select=_QUEUE_SELECT,
+                    order="item_date.desc.nullslast,collected_at.desc",
+                    extra={"prev_normalized": "is.null"},
+                ),
+                today,
             )
         )
     picked_changed = [r for r in picked if r.get("prev_normalized")]
@@ -150,6 +172,8 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
             "deadline": norm.get("deadline_text"),
             "url": norm.get("url"),
             "views": (norm.get("extra") or {}).get("views"),
+            # 왜 이 순서로 나왔는지 — 점수·등록일·조회수(피클이 '먼저 볼 건'을 판단할 때 참고)
+            "priority": priority.reason(r, today),
             "original": pipeline._item_for_refine(norm),  # noqa: SLF001 — 같은 패키지, MCP 와 모양을 맞춘다
         }
         if r.get("prev_normalized"):
@@ -343,6 +367,8 @@ def build_pending(
         "items": items,
         "guides": guide_items,
         "curated": curated_items,
+        # 이번 대기열의 순서 규칙 — 피클이 순서를 다시 짐작하지 않게 적어 보낸다
+        "order": "priority — 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
         **({"curated_error": curated_error} if curated_error else {}),
         # 상세 위젯 칸의 모양·상한 — 피클이 규격을 짐작하지 않게 MCP refine_spec 과 같은 값을 실어 보낸다
         "detail_blocks": {
@@ -364,7 +390,10 @@ def build_pending(
             "가이드·비교·계산기 수치(curated_pages)는 curated[] 에 {kind, slug, page_hash, payload | payload_patch, verified_at} 로 — "
             "page 는 지금 DB 본문이므로 고칠 칸만 payload_patch 에 담거나 payload 를 통째로 보낸다. "
             "calc_rule(계산기 법정 수치)은 payload 에 바뀐 수치만 담아도 기존 값에 합쳐진다. verified_at 을 비우면 오늘로 적는다. "
-            "원문이 얇거나 수요가 모자라 가공하지 않을 건은 빼면 된다 — 대기열에 그대로 남아 다음 실행이 다시 내보낸다."
+            "원문이 얇거나 수요가 모자라 가공하지 않을 건은 빼면 된다 — 대기열에 그대로 남아 다음 실행이 다시 내보낸다. "
+            "다시는 보고 싶지 않은 건(원문 부실·수요 미달·신규신청 불가)은 skipped[] 에 "
+            "{source, source_id, content_hash, reason} 로 담아 보내면 apply-refined 가 stage='skipped' 로 내려 "
+            "다음 대기열에 나오지 않는다(출처가 원문을 고치면 다시 올라온다)."
         ),
     }
     if include_rules:
@@ -506,11 +535,48 @@ def _apply_curated(items: list[dict], dry_run: bool) -> dict:
     return {"applied": applied, "skipped": skipped, "errors": errors}
 
 
+def _apply_skips(items: list[dict], dry_run: bool) -> dict:
+    """영구 스킵 반영 — 2차 가공에서 뺀 건을 `stage='skipped'` 로 내려 다음 대기열에 다시 나오지 않게 한다.
+
+    items 에는 `{source, source_id, content_hash, reason?}` 가 온다. content_hash 는 대기열에서 받은 그대로다 —
+    그사이 원문이 바뀌었으면 스킵하지 않는다(바뀐 원문은 다시 봐야 할 수 있다). 이미 다른 곳이 처리했으면
+    (stage != normalized) 결과의 skipped 에 이유만 남기고 넘긴다 — 같은 파일을 다시 넣어도 결과가 같다.
+
+    025 마이그레이션을 아직 실행하지 않은 DB 에서는 stage 만 바꾸고 사유는 남기지 않는다(결과에
+    skip_columns_skipped=true). 스킵 자체는 마이그레이션 없이도 동작한다.
+    """
+    applied: list[dict] = []
+    skipped: list[dict] = []
+    errors: list[dict] = []
+    for it in items:
+        label = {
+            "source": it.get("source"),
+            "source_id": it.get("source_id"),
+            "name": it.get("name"),
+            "reason": it.get("reason"),
+        }
+        src, sid, h = it.get("source"), it.get("source_id"), it.get("content_hash")
+        if not (src and sid and h):
+            errors.append({**label, "error": "source·source_id·content_hash 필수 — 어느 원문을 스킵하는지 알 수 없다"})
+            continue
+        if dry_run:
+            row = store.staging_get(src, sid)
+            ok = bool(row) and row.get("stage") == "normalized" and row.get("content_hash") == h
+            (applied if ok else skipped).append({**label, "why": "would_skip" if ok else _skip_reason(src, sid, h)})
+            continue
+        if store.staging_skip(src, sid, h, reason=it.get("reason")):
+            applied.append(label)
+        else:
+            skipped.append({**label, "why": _skip_reason(src, sid, h)})
+    return {"applied": applied, "skipped": skipped, "errors": errors}
+
+
 def apply_payload(payload: dict, dry_run: bool = False) -> dict:
     """Stage 3 — refined_ready.json 을 DB 에 반영한다. 건마다 다시 확인하므로 몇 번 돌려도 안전하다."""
     items = payload.get("items") or []
     guides = payload.get("guides") or []
     curated = payload.get("curated") or []
+    skips = payload.get("skipped") or []
     rules_version = pipeline._rules_version()  # noqa: SLF001 — 한 번만 읽어 건마다 다시 묻지 않는다
     applied: list[dict] = []
     skipped: list[dict] = []
@@ -539,6 +605,8 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
     if applied:
         keys = [(a["source"], a["source_id"]) for a in applied]
         published = pipeline.publish_keys(keys, dry_run=dry_run)
+    # 스킵은 가공분을 쓴 뒤에 — 같은 건이 양쪽에 있으면 가공이 이기고 스킵은 already_handled 로 남는다
+    skip_result = _apply_skips(skips, dry_run)
     guide_result = _apply_guides(guides, dry_run)
     curated_result = _apply_curated(curated, dry_run)
     return {
@@ -555,15 +623,21 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
             "curated_applied": len(curated_result["applied"]),
             "curated_skipped": len(curated_result["skipped"]),
             "curated_errors": len(curated_result["errors"]),
+            "skips_applied": len(skip_result["applied"]),
+            "skips_skipped": len(skip_result["skipped"]),
+            "skips_errors": len(skip_result["errors"]),
         },
         "published": published.get("counts", {}),
         # 022(상세 위젯 컬럼)를 아직 적용하지 않은 DB — 값은 guide 안에 있고 화면은 뜬다
         "detail_columns_skipped": store.detail_columns_missing(),
+        # 025(스킵 사유 컬럼) 이전 DB — stage 만 바꾸고 사유는 남기지 않는다
+        "skip_columns_skipped": store.skip_columns_missing(),
         "applied": applied,
         "skipped": skipped,
         "errors": errors,
         "guides": guide_result,
         "curated": curated_result,
+        "skips": skip_result,
     }
 
 
@@ -579,7 +653,14 @@ def ready_summary_markdown(result: dict) -> str:
         f"- 해설: 반영 {c.get('guides_applied', 0)} · 건너뜀 {c.get('guides_skipped', 0)} · 오류 {c.get('guides_errors', 0)}",
         f"- 가이드·비교·계산기 수치: 반영 {c.get('curated_applied', 0)} · 건너뜀 {c.get('curated_skipped', 0)}"
         f" · 오류 {c.get('curated_errors', 0)}",
+        f"- 영구 스킵: 반영 {c.get('skips_applied', 0)} · 건너뜀 {c.get('skips_skipped', 0)}"
+        f" · 오류 {c.get('skips_errors', 0)}",
     ]
+    if result.get("skip_columns_skipped"):
+        lines.append(
+            "- ⚠️ skipped_at·skipped_reason 컬럼이 없는 DB 입니다 — 스킵은 됐고 사유만 기록되지 않았습니다"
+            " (`025_staging_skip.sql` 을 적용하면 사유가 남습니다)"
+        )
     if result.get("detail_columns_skipped"):
         lines.append(
             "- ⚠️ 상세 위젯 컬럼이 없는 DB 입니다 — `022_detail_blocks.sql` 을 적용하면 함정·기준 변경이 컬럼에도 채워집니다"
@@ -601,6 +682,13 @@ def ready_summary_markdown(result: dict) -> str:
         lines += ["", "**가이드·비교·계산기 수치 오류**", ""]
         for e in cur["errors"][:20]:
             lines.append(f"- `{e.get('kind')}/{e.get('slug')}` — {e.get('error')}")
+    sk = result.get("skips") or {}
+    if sk.get("applied"):
+        lines += ["", "**영구 스킵(다음 대기열에 나오지 않음)**", ""]
+        for s in sk["applied"][:20]:
+            lines.append(
+                f"- `{s.get('source')}/{s.get('source_id')}` {s.get('name') or ''} — {s.get('reason') or '이유 미기재'}"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -610,6 +698,7 @@ def pending_summary_markdown(payload: dict) -> str:
         "### 2차 가공 대기열",
         "",
         f"- 내보냄: **{c.get('exported', 0)}건** (원문이 바뀐 건 {c.get('updates', 0)})",
+        "- 순서: 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
         f"- 해설 대상: {c.get('guides', 0)}건 (없음·보강·후기 재확인)",
         f"- 가이드·비교·계산기 수치 점검: {c.get('curated', 0)}건",
         f"- 대기 전체(normalized): {c.get('pending_normalized', 0)}건",

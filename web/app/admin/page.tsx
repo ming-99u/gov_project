@@ -17,6 +17,7 @@ const STAGE_LABEL: Record<string, string> = {
   pending_detail: "상세 대기",
   normalized: "가공 대기",
   filtered: "걸러짐",
+  skipped: "영구 스킵",
   refined: "가공 완료",
   published: "공개됨",
   error: "오류",
@@ -89,7 +90,7 @@ export default async function AdminHome() {
                   <thead>
                     <tr className="text-left text-[var(--text-subtle)]">
                       <th className="py-1 pr-2 font-semibold">출처</th>
-                      {["normalized", "filtered", "pending_detail", "refined", "published"].map((s) => (
+                      {["normalized", "pending_detail", "filtered", "skipped", "refined", "published"].map((s) => (
                         <th key={s} className="py-1 pr-2 text-right font-semibold">{STAGE_LABEL[s]}</th>
                       ))}
                     </tr>
@@ -98,7 +99,7 @@ export default async function AdminHome() {
                     {Object.entries(o.staging.bySourceStage).map(([src, stages]) => (
                       <tr key={src} className="border-t border-[var(--border)]">
                         <td className="py-1 pr-2 font-mono text-[var(--text)]">{src}</td>
-                        {["normalized", "filtered", "pending_detail", "refined", "published"].map((s) => (
+                        {["normalized", "pending_detail", "filtered", "skipped", "refined", "published"].map((s) => (
                           <td key={s} className="py-1 pr-2 text-right text-[var(--text-muted)]">{stages[s] ?? 0}</td>
                         ))}
                       </tr>
@@ -106,7 +107,7 @@ export default async function AdminHome() {
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-[13px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
+              <p className="mt-2 text-[13px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 영구 스킵은 2차 가공에서 뺀 건(수요 미달·원문 부실)이라 다시 올라오지 않아요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
             </div>
 
             <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">

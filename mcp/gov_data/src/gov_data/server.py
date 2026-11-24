@@ -86,7 +86,7 @@ def collect(
 
 @tool
 def staging_status() -> dict:
-    """staging 테이블의 출처별·단계별 건수 (pending_detail / normalized / filtered / refined / published)."""
+    """staging 테이블의 출처별·단계별 건수 (pending_detail / normalized / filtered / skipped / refined / published)."""
     return pipeline.staging_status()
 
 
@@ -95,7 +95,9 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
     공개 중인 글의 원문이 바뀐 건이 먼저 나온다 — item.update_of 에 바뀐 칸(changes)과 지금 사이트에 실린 가공본(previous_refined).
     바뀐 부분만 고치고 guide(후기·팁)는 이어 쓴다. 결과의 updates 가 그런 건의 수.
+    순서: 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저 — Actions export-pending 과 같다.
     결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
+    규칙상 가공하지 않을 건은 staging_skip 으로 영구 스킵한다(빼기만 하면 다음 호출에 또 나온다).
     include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
     result = pipeline.staging_next(limit, source, recruit)
     rules = r.load_rules()
@@ -200,6 +202,10 @@ def refine_spec() -> dict:
             "basis": "판단 근거가 된 원문 조각 ≤300자, 사용자에게 그대로 보인다 — 칸을 채웠으면 필수",
         },
         "categories": list(n.CATEGORIES),
+        "skip": (
+            "규칙으로 뺄 건(수요 미달·원문 부실·신규신청 불가)은 staging_skip([{source, source_id, reason}]) — "
+            "빼기만 하면 다음 호출·다음 대기열에 또 나온다. 원문이 바뀌면 스킵은 풀린다."
+        ),
         "rules": r.load_rules(),
     }
 
@@ -207,6 +213,7 @@ def refine_spec() -> dict:
 @tool
 def staging_requeue(source: str | None = None, recruit: str = "open", limit: int = 100, dry_run: bool = True) -> dict:
     """filtered 로 걸러진 건을 2차 가공 대기로 되돌린다 (예: 모집중만 수집했을 때 빠진 상시 제도).
+    영구 스킵(skipped)한 건은 여기서 살아나지 않는다 — 그건 staging_unskip 으로 푼다.
     recruit: open(모집중·상시·기간불명, 기본) | dated | open_upcoming | all. 기본 미리보기(dry_run=True) → 확인 후 False 로 실행.
     정부24는 조회수 높은 순으로 limit 만큼."""
     return pipeline.staging_requeue(source, recruit, limit, dry_run)
@@ -224,6 +231,28 @@ def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict
     from .core import reviews
 
     return reviews.reviews_search(name, region, limit)
+
+
+@tool
+def staging_skip(items: list[dict], reason: str | None = None, dry_run: bool = False) -> dict:
+    """2차 가공에서 뺀 건을 **영구 스킵** — 다음 staging_next·export-pending 에 다시 나오지 않는다.
+
+    items: [{source, source_id, content_hash?, name?, reason?}] — content_hash 를 비우면 지금 DB 값을 쓴다.
+    2차 가공 규칙(8항 수요 기준·7항 원문 근거·신규신청 불가)으로 뺄 근거가 있는 건에만 쓴다 — 영구 스킵은 되돌리기 어렵다.
+    reason 에 왜 뺐는지 한 줄(예: "블로그 500건 미만 · 원문 양식": 건별 reason 이 있으면 그쪽이 우선).
+    지금 normalized 인 건만 스킵된다 — 이미 가공·발행한 글은 스킵 대신 공개 글 관리(cleanup_expired·status)로 다룬다.
+    원문이 바뀌면 다음 수집이 다시 normalized 로 올리므로, 스킵은 '그 원문에 대한 판단' 이다.
+    되돌리려면 staging_unskip. 결과: skipped(건수) · already(이미 스킵됐거나 원문이 바뀜) · errors.
+    """
+    return pipeline.staging_skip_items(items, reason, dry_run)
+
+
+@tool
+def staging_unskip(source: str, source_id: str | None = None, limit: int = 100, dry_run: bool = True) -> dict:
+    """영구 스킵을 풀어 2차 가공 대기(normalized)로 되돌린다 — 기본은 미리보기(dry_run=True).
+    source_id 를 주면 그 한 건, 비우면 그 출처의 스킵된 건을 limit 만큼. 규칙이 바뀌거나 잘못 스킵했을 때 쓴다.
+    """
+    return pipeline.staging_unskip(source, source_id, limit, dry_run)
 
 
 @tool
