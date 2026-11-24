@@ -84,7 +84,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
           {reviewCount > 0 && (
             <span className="badge badge-accent" title={`회원 후기·꿀팁 ${reviewCount}건`}>
-              💬 후기 {reviewCount}
+              후기 {reviewCount}
             </span>
           )}
           {deadline}
@@ -139,9 +139,9 @@ export default function ProgramCard({ data }: ProgramCardProps) {
             <Link
               href={writeHref}
               aria-label={`${f.사업명} 후기 쓰기`}
-              className="relative z-20 inline-flex items-center gap-0.5 rounded-lg border border-[var(--accent-border)] bg-white px-2 py-1 text-[12.5px] font-semibold text-[var(--accent-dark)] hover:bg-[var(--accent-soft)]"
+              className="relative z-20 inline-flex items-center rounded-lg border border-[var(--accent-border)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--accent-dark)] hover:bg-[var(--accent-soft)]"
             >
-              ✍️ <span className="hidden sm:inline">후기</span>
+              후기 쓰기
             </Link>
           )}
           <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">

@@ -187,7 +187,7 @@ export async function listProgramPosts(programId: string, viewer: Viewer): Promi
 }
 
 /**
- * 지원사업 id 목록 → **공개된 회원 후기·꿀팁 수** (없으면 0). 카드의 `💬 후기 N` 배지가 쓴다.
+ * 지원사업 id 목록 → **공개된 회원 후기·꿀팁 수** (없으면 0). 카드의 `후기 N` 배지가 쓴다.
  *
  * PostgREST 는 group by 를 주지 않으므로 해당 사업들의 후기 행(program_id 만)을 한 번에 받아 여기서 센다.
  * 목록 한 페이지(수십 건) 분량이라 한 번의 조회로 충분하다. 테이블이 없거나(025 전) 실패하면 빈 객체 —
