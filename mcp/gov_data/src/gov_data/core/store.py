@@ -546,8 +546,9 @@ def community_summary_all(limit: int = 5000) -> dict[str, dict]:
     """
     out: dict[str, dict] = {}
     cap = min(max(limit, 1), 5000)
-    while len(out) < cap:
-        page = min(1000, cap - len(out))
+    fetched = 0
+    while fetched < cap:
+        page = min(1000, cap - fetched)
         rows = _check(
             _c().get(
                 "/community_posts",
@@ -557,10 +558,11 @@ def community_summary_all(limit: int = 5000) -> dict[str, dict]:
                     "program_id": "not.is.null",
                     "order": "id",
                     "limit": str(page),
-                    "offset": str(len(out)),
+                    "offset": str(fetched),
                 },
             )
         ).json()
+        fetched += len(rows)
         for row in rows:
             if row.get("program_id"):
                 out[row["program_id"]] = row
