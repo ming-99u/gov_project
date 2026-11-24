@@ -33,6 +33,7 @@
         GitHub Actions (Secrets 보유)                    피클 (키 없음)
  ┌───────────────────────────────────┐          ┌──────────────────────────────┐
  │ ① daily-collect.yml  07:30 KST    │          │                              │
+ │   마감 정리(cleanup_expired)        │          │                              │
  │   collect() 수집 + 1차 가공        │          │                              │
  │   export-pending                  │          │                              │
  │   ├ items  (새 수집·원문 바뀜)      │          │                              │
@@ -267,7 +268,10 @@
 ### `.github/workflows/daily-collect.yml` — ① 수집 · ② 대기열
 
 - 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
-- 하는 일: `collect()`(증분, `recruit=open`) → `export-pending --limit 20 --guides 3` → `pipeline/queue` 브랜치에 커밋
+- 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `export-pending --limit 20 --guides 3` → `pipeline/queue` 브랜치에 커밋
+  - 마감 정리는 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 `programs` 를 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
+  - 삭제는 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 최대 1000건.
+  - 정리에서 오류가 나도 수집은 계속하고, 결과(`cleanup`)를 보고서·로그에 남긴다. `--no-cleanup` 으로 건너뛴다.
 - `export-pending` 이 `items`·`guides`·`curated` 를 함께 낸다 — `--guides`(기본 3)와 `--curated`(기본 2)로 하루 분량을 정한다.
   워크플로는 `--guides 3` 만 넘기므로 `curated` 는 기본값 2 로 실린다. **워크플로 파일은 그대로 둔다**
   (GitHub App 에 워크플로 쓰기 권한이 없어 푸시가 거절되는 문제도 피한다).
@@ -286,13 +290,8 @@
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
   보관 파일은 최근 60쌍만 남긴다.
-- **알려진 제약 — `curated` 만 담긴 결과 파일** — "반영할 건이 있는지" 단계는 `items`+`guides` 만 세므로,
-  `curated` 만 올린 날은 반영 단계가 건너뛰어지고 그 갱신은 다음 파일에 덮여 사라진다. 고칠 곳은 한 줄이다:
-  `print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or [])))` 에
-  `+ len(data.get("curated") or [])` 를 더하면 된다. 워크플로 파일은 GitHub App 에 `workflows` 쓰기 권한이
-  없어 `feat/actions-pickle-pipeline` 에서 올릴 수 없었다(시도하면 remote rejected). 수정본은 이번 작업
-  핸드오프의 `workflow-files/apply-refined.yml` 에 있다 — 그전까지는 `curated` 를 `items`·`guides` 와 같은 파일에
-  함께 올리면 반영된다.
+- **`curated` 만 담긴 결과 파일도 반영된다** — "반영할 건이 있는지" 단계가 `items`+`guides`+`curated` 를 모두 센다(2026-11-24 고침).
+  예전에는 `items`+`guides` 만 세서 `curated` 만 올린 날은 반영이 건너뛰겼다. `tools/queue/queue.sh push` 의 경고도 그에 맞춰 없앴다.
 
 ## 7. 피클 쪽 절차 (Stage 2)
 
@@ -337,6 +336,8 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 cd mcp/gov_data
 uv run gov-data-pipeline status
 uv run gov-data-pipeline collect --source kstartup --dry-run
+uv run gov-data-pipeline cleanup              # 마감 정리 미리보기 (무엇이 지워질지)
+uv run gov-data-pipeline cleanup --apply      # 실제로 지운다
 uv run gov-data-pipeline export-pending --limit 3 --guides 1 --curated 1 --out /tmp/pending.json --no-evidence
 uv run gov-data-pipeline apply-refined --in /tmp/pending.json --dry-run   # 규격 검사만 (아직 결과 파일이 아님)
 

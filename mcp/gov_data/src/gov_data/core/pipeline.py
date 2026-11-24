@@ -1103,14 +1103,24 @@ def publish_keys(keys: list[tuple[str, str]], dry_run: bool = False) -> dict:
     return {**_publish_rows(rows, dry_run), "requested": len(keys), "matched": len(rows)}
 
 
-def cleanup_expired(dry_run: bool = True) -> dict:
+def cleanup_expired(dry_run: bool = True, today_iso: str | None = None) -> dict:
+    """마감 정리 — 신청 종료일(application_end)이 지난 공개 사업을 programs·blog_posts 에서 지운다.
+
+    클로드 데스크톱(①의 첫 단계)과 GitHub Actions(`gov-data-pipeline collect`)가 **같은 함수**를 쓴다.
+    row 를 지우는 일이라 기본은 미리보기(dry_run=True) — 실제 삭제는 호출하는 쪽이 dry_run=False 로 정한다.
+    today_iso 를 주면 그 날짜를 기준으로 본다 (Actions 러너는 UTC 라, KST 날짜를 넘겨 데스크톱과 같은 날을 본다).
+    한 번에 최대 1000건(PostgREST limit) — 그보다 많이 밀렸으면 다음 실행이 이어서 지운다.
+    """
+    day = today_iso or n.today().isoformat()
     sources = list(load_sources())
-    rows = store.programs_expired(n.today().isoformat(), sources)
+    rows = store.programs_expired(day, sources)
     if not dry_run and rows:
         store.programs_delete([r["id"] for r in rows])
     return {
         "dry_run": dry_run,
+        "as_of": day,
         "expired": len(rows),
+        "deleted": 0 if dry_run else len(rows),
         "examples": [
             {"name": r["name"], "source": r["source"], "application_end": r["application_end"]} for r in rows[:5]
         ],
