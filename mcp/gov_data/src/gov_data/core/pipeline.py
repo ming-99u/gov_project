@@ -182,6 +182,12 @@ ELIG_NUM_RANGES = {
 }
 ELIG_LIST_FIELDS = (("requires", ELIG_CONDITIONS), ("excludes", ELIG_CONDITIONS), ("regions", ELIG_SIDO))
 
+# 공고문에만 적혀 자동 판정이 불가능한 요건 (migration 028 programs.elig_needs_check).
+# 17키·숫자·시도로 옮길 수 없는 요건은 버리지 않고 원문 문구 그대로 여기에 적는다.
+# 값이 있으면 웹(/me)이 그 사업을 '조건 충족'으로 보여 주지 않는다.
+ELIG_NEEDS_CHECK_MAX = 8
+ELIG_NEEDS_CHECK_CHARS = 120
+
 
 def clean_eligibility(raw) -> tuple[dict | None, list[str]]:
     """자격 요건을 규격대로 거른다. (정리된 dict 또는 None, 문제 목록)
@@ -223,6 +229,30 @@ def clean_eligibility(raw) -> tuple[dict | None, list[str]]:
     for a, b in (("age_min", "age_max"), ("household_min", "household_max"), ("income_min", "income_max")):
         if out.get(a) is not None and out.get(b) is not None and out[a] > out[b]:
             errs.append(f"eligibility.{a} 이 {b} 보다 큼")
+
+    # 원문에 있으나 자동 판정이 불가능한 요건 — 원문 문구 그대로. 여기에 적힌 사업은 '확인 필요'로만 나간다
+    nc = raw.get("needs_check")
+    if nc is not None:
+        if isinstance(nc, str):  # 한 줄만 적은 경우도 받아 준다
+            nc = [nc]
+        if not isinstance(nc, list) or any(not isinstance(x, str) for x in nc):
+            errs.append("eligibility.needs_check 는 문자열 배열")
+        else:
+            auto: list[str] = []
+            for x in nc:
+                t = re.sub(r"\s+", " ", x).strip()
+                if not t:
+                    continue
+                if len(t) > ELIG_NEEDS_CHECK_CHARS:
+                    errs.append(f"eligibility.needs_check 항목은 {ELIG_NEEDS_CHECK_CHARS}자 이내 ({len(t)}자)")
+                elif re.search(r"<[a-zA-Z/!]", t) or "**" in t:
+                    errs.append("eligibility.needs_check 에 HTML·마크다운 기호 금지")
+                elif t not in auto:
+                    auto.append(t)
+            if len(auto) > ELIG_NEEDS_CHECK_MAX:
+                errs.append(f"eligibility.needs_check 는 {ELIG_NEEDS_CHECK_MAX}개 이내 ({len(auto)}개)")
+            elif auto:
+                out["needs_check"] = auto
 
     basis = raw.get("basis")
     if isinstance(basis, str) and basis.strip():
@@ -1074,6 +1104,7 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
             "elig_regions": elig.get("regions"),
             "elig_requires": elig.get("requires") or [],
             "elig_excludes": elig.get("excludes") or [],
+            "elig_needs_check": elig.get("needs_check") or [],
             "elig_confidence": elig.get("confidence"),
             "elig_basis": elig.get("basis"),
             "elig_extracted_at": store.now_iso(),
@@ -1193,6 +1224,9 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     if store.detail_columns_missing():
         # 022 를 아직 적용하지 않은 DB — 값은 guide 안에 있으니 화면은 뜬다. 사람이 마이그레이션을 실행하면 컬럼도 채워진다
         out["detail_columns_skipped"] = True
+    if store.needs_check_column_missing():
+        # 028 이전 DB — 공고문 확인 요건(elig_needs_check)만 빠진다. 웹은 그대로 돌지만 오탐 방지가 약해진다
+        out["elig_needs_check_skipped"] = True
     return out
 
 

@@ -10,6 +10,7 @@
  */
 
 import { normalizeSido } from "./regions";
+import { districtMatches, isSidoWide } from "./sigungu";
 import { ageVerdict } from "./age";
 
 // ── 2026년 기준 중위소득 (월, 원) ─────────────────────────
@@ -150,6 +151,14 @@ export interface Eligibility {
   requires: ConditionKey[];
   /** 하나라도 해당하면 대상에서 제외 */
   excludes: ConditionKey[];
+  /**
+   * 원문에 있으나 **자동으로 판정할 수 없는** 요건 — 공고문 문구를 그대로 적는다.
+   * ("탈모증 진단", "IQ 71~84", "가족돌봄 대상", "순자산 3억 원 이하" …)
+   *
+   * 이 칸이 비어 있지 않으면 verdict 상한을 'maybe' 로 막는다. 요건의 절반만 구조화하고
+   * 나머지를 버리면 "조건 충족" 이라고 말하게 되는데, 그게 이 서비스에서 가장 나쁜 실수다.
+   */
+  needsCheck: string[];
   /** 추출 신뢰도 */
   confidence: Confidence;
   /** 판단 근거가 된 원문 조각 — 사용자에게 그대로 보여준다 */
@@ -166,6 +175,7 @@ export const EMPTY_ELIGIBILITY: Eligibility = {
   regions: null,
   requires: [],
   excludes: [],
+  needsCheck: [],
   confidence: "low",
 };
 
@@ -179,6 +189,8 @@ export interface Profile {
   monthlyIncome: number | null;
   /** 거주 시도 약칭 */
   region: string | null;
+  /** 거주 시군구 — 시·군·구 사업의 거주 요건을 비교한다. null이면 그런 사업은 '확인 필요' */
+  district: string | null;
   conditions: ConditionKey[];
 }
 
@@ -187,6 +199,7 @@ export const EMPTY_PROFILE: Profile = {
   birthDate: null,
   monthlyIncome: null,
   region: null,
+  district: null,
   conditions: [],
 };
 
@@ -198,6 +211,20 @@ export function isProfileUsable(p: Profile): boolean {
 
 export type Verdict = "likely" | "maybe" | "unlikely";
 
+/**
+ * '확인 필요'의 갈래 — 사용자가 다음에 무엇을 하면 되는지가 갈래마다 다르다.
+ *   no_data     : 공고문 자격 요건을 아직 읽어내지 못했다 (우리가 채워야 함)
+ *   need_input  : 내가 넣지 않은 항목(소득·나이·시군구)이 있어 판정을 마치지 못했다
+ *   needs_check : 공고문에만 적힌 요건이라 사람이 직접 확인해야 한다
+ */
+export type CheckKind = "no_data" | "need_input" | "needs_check";
+
+export const CHECK_KIND_LABELS: Record<CheckKind, string> = {
+  need_input: "내 정보를 넣으면 판정할 수 있어요",
+  needs_check: "공고문 요건을 직접 확인하세요",
+  no_data: "공고문 자격 요건을 읽지 못했어요",
+};
+
 export interface MatchResult {
   verdict: Verdict;
   /** 충족한 조건 설명 */
@@ -206,10 +233,16 @@ export interface MatchResult {
   failed: string[];
   /** 프로필에 값이 없어 판단하지 못한 조건 */
   unknown: string[];
+  /** 공고문에만 적혀 자동으로 판정할 수 없는 요건 (원문 문구 그대로) */
+  needsCheck: string[];
+  /** verdict 가 maybe 일 때 그 이유의 갈래 */
+  checkKind: CheckKind | null;
   /** 정렬용 점수 — 높을수록 우선 노출 */
   score: number;
   /** 사업 지역과 내 지역의 관계 (사업 위치를 넘겼을 때만) */
   regionFit: RegionFit;
+  /** 사업 시군구와 내 시군구의 관계 (사업 위치를 넘겼을 때만) */
+  districtFit: DistrictFit;
 }
 
 /**
@@ -227,6 +260,21 @@ export function regionFit(profileRegion: string | null, programRegion: string | 
 }
 
 /**
+ * 사업 시군구(programs.district)와 내 시군구의 관계
+ *  none: 시도 전체 대상(시군구 없음) / same: 내 시군구 / other: 다른 시군구 / unknown: 내 시군구 미입력
+ */
+export type DistrictFit = "none" | "same" | "other" | "unknown";
+
+export function districtFit(
+  profileDistrict: string | null,
+  programDistrict: string | null | undefined,
+): DistrictFit {
+  if (isSidoWide(programDistrict)) return "none";
+  if (!profileDistrict) return "unknown";
+  return districtMatches(programDistrict, profileDistrict) ? "same" : "other";
+}
+
+/**
  * 프로필과 자격 요건을 대조한다.
  *
  * - failed가 하나라도 있으면 unlikely
@@ -239,8 +287,8 @@ export function regionFit(profileRegion: string | null, programRegion: string | 
 export function matchEligibility(
   profile: Profile,
   e: Eligibility,
-  /** 사업이 열리는 곳 — 주면 다른 시도 지방 사업을 '미해당'으로 거른다 */
-  place?: { region: string | null },
+  /** 사업이 열리는 곳 — 주면 다른 시도·다른 시군구 사업을 '미해당'으로 거른다 */
+  place?: { region: string | null; district?: string | null },
 ): MatchResult {
   const passed: string[] = [];
   const failed: string[] = [];
@@ -327,16 +375,50 @@ export function matchEligibility(
   // 사업 위치 — 자격 조건 칸이 비어 있어도 사업 지역은 확실한 정보다.
   // 다른 시도 사업은 미해당. 내 시도 사업은 지역만 맞을 뿐 나이·소득은 모르므로 '충족'으로 치지 않고 순서만 올린다.
   const fit: RegionFit = place ? regionFit(profile.region, place.region) : "unknown";
+  // 시군구 — 지자체 사업은 관내 거주가 당락이다. 서울에 살아도 강서구 사업은 마포구 주민에게 해당되지 않는다.
+  const dfit: DistrictFit = place ? districtFit(profile.district, place.district) : "unknown";
   if (fit === "other") failed.push(`${normalizeSido((place?.region ?? "").trim())} 지역 사업`);
-  else if (fit === "unknown" && place && !profile.region && (place.region ?? "").trim() && !unknown.includes("거주 지역"))
+  else if (dfit === "other") failed.push(`${(place?.district ?? "").trim()} 거주자 대상`);
+  else if (dfit === "unknown" && place && !profile.district && !isSidoWide(place.district)) {
+    // 내 시군구를 안 넣었으면 그 사업의 거주 요건을 확인할 수 없다 — '충족'이라고 말하지 않는다
+    unknown.push("거주 시군구");
+  } else if (fit === "unknown" && place && !profile.region && (place.region ?? "").trim() && !unknown.includes("거주 지역"))
     unknown.push("거주 지역"); // 지역 요건에서 이미 넣었으면 두 번 세지 않는다 (점수·화면 중복)
+
+  // 공고문에만 적혀 자동 판정이 불가능한 요건 — 구조화한 값만 보고 '충족'이라 하지 않는다
+  const needsCheck = e.needsCheck;
 
   let verdict: Verdict;
   if (failed.length > 0) verdict = "unlikely";
+  else if (needsCheck.length > 0) verdict = "maybe";
   else if (passed.length === 0) verdict = "maybe";
-  // 나이·소득은 당락을 가르는 조건이다 — 입력이 없어 못 본 채로 '조건 충족'이라 하지 않는다
-  else if (unknown.some((u) => u.startsWith("소득") || u.startsWith("연령"))) verdict = "maybe";
+  // 나이·소득·내 시군구는 당락을 가르는 조건이다 — 입력이 없어 못 본 채로 '조건 충족'이라 하지 않는다
+  else if (unknown.some((u) => u.startsWith("소득") || u.startsWith("연령") || u === "거주 시군구"))
+    verdict = "maybe";
   else verdict = "likely";
+
+  // '확인 필요'가 왜 확인 필요한지 — 화면이 세 갈래로 나눠 다음 행동을 안내한다
+  const hasRequirements =
+    e.incomeMaxRatio !== null ||
+    e.incomeMinRatio !== null ||
+    e.ageMin !== null ||
+    e.ageMax !== null ||
+    e.householdMin !== null ||
+    e.householdMax !== null ||
+    (e.regions?.length ?? 0) > 0 ||
+    e.requires.length > 0 ||
+    e.excludes.length > 0 ||
+    needsCheck.length > 0;
+  const checkKind: CheckKind | null =
+    verdict !== "maybe"
+      ? null
+      : !hasRequirements
+        ? "no_data"
+        : needsCheck.length > 0
+          ? "needs_check"
+          : unknown.length > 0
+            ? "need_input"
+            : "needs_check";
 
   // 근거가 많을수록, 신뢰도가 높을수록 위로
   const confidenceBonus = e.confidence === "high" ? 2 : e.confidence === "medium" ? 1 : 0;
@@ -347,7 +429,7 @@ export function matchEligibility(
         ? 50 + passed.length - unknown.length + (fit === "same" ? 10 : fit === "national" ? 5 : 0)
         : 0;
 
-  return { verdict, passed, failed, unknown, score, regionFit: fit };
+  return { verdict, passed, failed, unknown, needsCheck, checkKind, score, regionFit: fit, districtFit: dfit };
 }
 
 export const VERDICT_LABELS: Record<Verdict, string> = {

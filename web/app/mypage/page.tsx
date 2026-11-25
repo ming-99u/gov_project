@@ -171,7 +171,7 @@ export default function MyPage() {
 
 function profileSummary(p: Profile): string {
   const parts = [
-    p.region ? [p.region, p.district].filter(Boolean).join(" ") : "지역 미선택(전국 사업만)",
+    p.region ? [p.region, p.district].filter(Boolean).join(" ") : "지역 미선택(지역 상관없이)",
     koreanAge(p.birthDate) !== null ? `만 ${koreanAge(p.birthDate)}세` : null,
     `${p.householdSize || 1}인 가구`,
     p.conditions.length ? `해당 조건 ${p.conditions.length}개` : null,

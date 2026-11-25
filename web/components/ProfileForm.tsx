@@ -12,6 +12,7 @@ import {
 } from "@/lib/eligibility";
 import Link from "next/link";
 import { SIDO_LIST } from "@/lib/regions";
+import { sigunguListFor } from "@/lib/sigungu";
 
 export interface ProfileDraft {
   householdSize: number;
@@ -141,24 +142,52 @@ export default function ProfileForm({
         )}
       </div>
 
-      {/* 지역 */}
+      {/* 지역 — 시도를 고르면 시·군·구가 열린다. 자격 추출 규칙이 시도까지만 담으므로,
+          시군구 사업(강서구·성동구·충주시…)의 거주 요건은 여기서 받은 값으로 비교한다 */}
       <div>
         <label htmlFor="region" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
           거주 지역
         </label>
-        <select
-          id="region"
-          value={value.region ?? ""}
-          onChange={(e) => set("region", e.target.value || null)}
-          className="input px-3"
-        >
-          <option value="">선택 안 함 (전국 사업만)</option>
-          {SIDO_LIST.map((s) => (
-            <option key={s} value={s}>
-              {s}
+        <div className="grid grid-cols-2 gap-3">
+          <select
+            id="region"
+            value={value.region ?? ""}
+            onChange={(e) => onChange({ ...value, region: e.target.value || null, district: null })}
+            className="input px-3"
+          >
+            <option value="">선택 안 함 (지역 상관없이 보기)</option>
+            {SIDO_LIST.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            id="district"
+            aria-label="거주 시·군·구"
+            value={value.district ?? ""}
+            onChange={(e) => set("district", e.target.value || null)}
+            disabled={!value.region}
+            className="input px-3 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <option value="">
+              {value.region ? "시·군·구 선택 (선택)" : "시·군·구 (시도 먼저)"}
             </option>
-          ))}
-        </select>
+            {value.region &&
+              sigunguListFor(value.region).map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+          </select>
+        </div>
+        {value.region && (
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-muted)]">
+            시·군·구 사업은 그 지역 거주자가 대상이에요. 비워두면 그런 사업은 &quot;확인 필요&quot;로
+            남습니다.
+          </p>
+        )}
       </div>
 
       {/* 조건 */}

@@ -34,3 +34,17 @@ export function districtAliases(sigungu: string): string[] {
   const short = sigungu.replace(/(시|군|구)$/, "");
   return short && short !== sigungu && short.length >= 2 ? [sigungu, short] : [sigungu];
 }
+
+/** 시군구 없이 시도 전체 대상 — 빈 값·null·"전체" (lib/regions.ts regionalScope 와 같은 뜻) */
+export function isSidoWide(district: string | null | undefined): boolean {
+  const d = (district ?? "").trim();
+  return !d || d === "전체";
+}
+
+/** DB district 가 이 시군구인가 — "고성"·"고성군"·"창원시 의창구"(앞부분 일치) 모두 */
+export function districtMatches(district: string | null | undefined, sigungu: string): boolean {
+  const d = (district ?? "").trim();
+  if (!d || d === "전체") return false;
+  // 정확 일치 또는 "창원시 의창구"처럼 공백 뒤에 하위 구가 붙은 경우만 ("남구" 가 "남동구" 에 걸리지 않게)
+  return districtAliases(sigungu).some((a) => d === a || d.startsWith(`${a} `));
+}
