@@ -77,7 +77,7 @@ jobs:
         working-directory: mcp/gov_data
         run: |
           uv run gov-data-pipeline export-pending \
-            --limit "${{ inputs.limit || '20' }}" \
+            --limit "${{ inputs.limit || '80' }}" \
             --out "$GITHUB_WORKSPACE/queue/pipeline/queue/pending_refine.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 
