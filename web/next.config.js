@@ -68,6 +68,10 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/sitemap.xml", destination: "/api/sitemap" }];
   },
+  // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로
+  async redirects() {
+    return [{ source: "/og", destination: "/og-default.png", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

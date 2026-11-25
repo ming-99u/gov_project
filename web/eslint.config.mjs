@@ -21,12 +21,6 @@ const eslintConfig = defineConfig([
     rules: { "react-hooks/purity": "off" },
   },
 
-  // OG 이미지 라우트는 ImageResponse 조립 전체를 try/catch 로 감싸 실패 시 PNG 폴백을 준다.
-  {
-    files: ["app/og/**"],
-    rules: { "react-hooks/error-boundaries": "off" },
-  },
-
   // Tailwind 설정은 CommonJS 플러그인을 require 로 불러온다.
   {
     files: ["tailwind.config.ts"],

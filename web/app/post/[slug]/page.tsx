@@ -226,8 +226,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url: pageUrl,
       siteName: SITE_NAME,
       locale: "ko_KR",
-      // 사업 글은 제목·요약이 들어간 이미지(app/og — robots.txt 가 /api/ 를 막아서 밖에 둔다), 블로그 글은 기본 이미지
-      images: [{ url: source === "program" ? `${SITE_URL}/og?slug=${encodeURIComponent(data.슬러그)}` : `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
+      // 모든 글이 기본 이미지 — 글마다 그리던 /og 는 Worker 번들(약 750KB)이 커서 뺐다 (2026-11-25)
+      images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: data.제목 }],
     },
     twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: pageUrl },
