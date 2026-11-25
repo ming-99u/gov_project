@@ -20,7 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
     env:
-      WRANGLER_ENV: ${{ github.ref == 'refs/heads/main' && '' || 'preview' }}
+      # 주의: && '' || 'x' 는 빈 문자열이 거짓이라 늘 'x' 가 된다 — 그래서 반대로 쓴다
+      WRANGLER_ENV: ${{ github.ref != 'refs/heads/main' && 'preview' || '' }}
     defaults:
       run:
         working-directory: web
