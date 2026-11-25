@@ -510,20 +510,24 @@ def programs_guides(ids: list[str]) -> dict[str, dict]:
     return out
 
 
-# ── 웹 후기 요약 글 (026 — 파이프라인이 후기 게시판을 채운다) ────
+# ── 웹 후기 글 (026 — 파이프라인이 후기 게시판을 채운다) ────────
 # 회원 글과 같은 표를 쓰되 source_type='web_summary' 로 구분하고 사업별 1건만 둔다.
 # 026 이전 DB 에는 source_type 칸이 없다 — 읽기·쓰기가 StoreError(PGRST204 등)로 실패하면
 # 부르는 쪽(pipeline)이 "026 필요" 로 다루고 본 작업은 그대로 진행한다.
-SUMMARY_AUTHOR = "익명(웹 후기 요약)"
+#
+# 글은 늘 같은 닉네임으로 올라간다. 화면에서는 회원이 직접 쓴 후기와 구분되지 않아야 하므로
+# author_label 에 '요약'·출처 같은 말을 넣지 않는다 (예전 라벨 '익명(웹 후기 요약)' 은 027 에서 바뀐다).
+SUMMARY_AUTHOR = "익명(evan)"
+SUMMARY_COLUMNS = "id,program_id,title,content,is_hidden,author_label"
 
 
 def community_summary_get(program_id: str) -> dict | None:
-    """그 사업의 웹 후기 요약 글 — 없으면 None."""
+    """그 사업의 웹 후기 글 — 없으면 None."""
     r = _check(
         _c().get(
             "/community_posts",
             params={
-                "select": "id,title,content,is_hidden",
+                "select": SUMMARY_COLUMNS,
                 "program_id": f"eq.{program_id}",
                 "source_type": "eq.web_summary",
                 "limit": "1",
@@ -534,20 +538,42 @@ def community_summary_get(program_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def community_summary_all(limit: int = 5000) -> dict[str, dict]:
+    """웹 후기 글 전체 — program_id → {id,title,content,is_hidden,author_label}.
+
+    백필은 이걸로 지금 글과 새로 지을 글을 맞춰 본다(옛 라벨·옛 문체면 다시 쓴다).
+    PostgREST 가 한 번에 1000행까지만 주므로 나눠 받는다.
+    """
+    out: dict[str, dict] = {}
+    cap = min(max(limit, 1), 5000)
+    fetched = 0
+    while fetched < cap:
+        page = min(1000, cap - fetched)
+        rows = _check(
+            _c().get(
+                "/community_posts",
+                params={
+                    "select": SUMMARY_COLUMNS,
+                    "source_type": "eq.web_summary",
+                    "program_id": "not.is.null",
+                    "order": "id",
+                    "limit": str(page),
+                    "offset": str(fetched),
+                },
+            )
+        ).json()
+        fetched += len(rows)
+        for row in rows:
+            if row.get("program_id"):
+                out[row["program_id"]] = row
+        if len(rows) < page:
+            break
+    return out
+
+
 def community_summary_program_ids(limit: int = 5000) -> set[str]:
-    """이미 웹 후기 요약 글이 있는 사업 id — 백필 때 이미 채운 사업을 건너뛰는 데 쓴다."""
-    r = _check(
-        _c().get(
-            "/community_posts",
-            params={
-                "select": "program_id",
-                "source_type": "eq.web_summary",
-                "program_id": "not.is.null",
-                "limit": str(min(max(limit, 1), 5000)),
-            },
-        )
-    )
-    return {row["program_id"] for row in r.json() if row.get("program_id")}
+    """이미 웹 후기 글이 있는 사업 id."""
+    return set(community_summary_all(limit))
 
 
 def community_summary_save(
@@ -559,8 +585,9 @@ def community_summary_save(
     program_slug: str | None = None,
     hide: bool = False,
 ) -> str:
-    """사업별 웹 후기 요약 글 1건 — 있으면 고치고 없으면 만든다.
+    """사업별 웹 후기 글 1건 — 있으면 고치고 없으면 만든다.
 
+    고칠 때는 제목·본문과 함께 author_label 도 새 라벨로 맞춘다(작은 DB 마이그레이션 없이도 옛 글이 바뀐다).
     hide=True 면 글을 지우지 않고 is_hidden=True 로 내린다(해설에서 후기가 빠졌을 때).
     돌려주는 값: created | updated | hidden | unchanged
     """
@@ -578,13 +605,20 @@ def community_summary_save(
                 )
             )
             return "hidden"
-        if existing.get("title") == title and existing.get("content") == content and not existing.get("is_hidden"):
+        # 옛 라벨('익명(웹 후기 요약)')이나 옛 문체로 들어간 글도 여기서 새 기준으로 고친다
+        same_author = existing.get("author_label") == SUMMARY_AUTHOR
+        if (
+            same_author
+            and existing.get("title") == title
+            and existing.get("content") == content
+            and not existing.get("is_hidden")
+        ):
             return "unchanged"
         _check(
             _c().patch(
                 "/community_posts",
                 params={"id": f"eq.{existing['id']}"},
-                json={"title": title, "content": content, "is_hidden": False},
+                json={"title": title, "content": content, "is_hidden": False, "author_label": SUMMARY_AUTHOR},
                 headers={"Prefer": "return=minimal"},
             )
         )

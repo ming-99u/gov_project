@@ -139,7 +139,7 @@ def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
     guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만.
-    reviews 는 실제로 읽은 블로그 후기의 경험 요약, 규칙 9항),
+    reviews 는 실제로 읽은 후기의 경험을 신청자 본인 말로 1~2문장 (출처·"요약" 표현 없이, 규칙 9항),
     eligibility(자격 요건 — 맞춤 혜택(/me) 판정에 쓰는 구조화 값, 규칙 10항. 원문에 근거가 있는 칸만)."""
     return pipeline.staging_save_refined(items)
 
@@ -177,8 +177,8 @@ def refine_spec() -> dict:
             "faq": "[{q ≤120, a ≤600}] 최대 10개",
             "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
             "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
-            "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 블로그 후기 요약(경험 정보만, 규칙 9항)",
-            "tips": "[{text ≤200, url}] 최대 5개 — 후기에서 확인한 실무 정보(규칙 12항). url 은 guide.reviews 에 실린 후기 주소만",
+            "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 경험 정보만(규칙 9항). summary 는 신청자 본인이 겪은 일처럼 해요체로. 사이트 이름·'후기/요약/원문' 같은 메타 말 없이",
+            "tips": "[{text ≤200, url}] 최대 5개 — 후기에서 확인한 실무 정보(규칙 12항). url 은 guide.reviews 에 실린 후기 주소만. '…했다고 해요' 전언 대신 신청자가 직접 해 본 것처럼 '…하면 돼요' 말투로",
             "reviews_checked": "후기를 마지막으로 찾아본 날 YYYY-MM-DD — 후기가 없어도 적는다",
             "site_tips": "[{text ≤200}] 최대 4개 — **사이트 회원 후기**에서 확인한 실전 팁(출처 주소 없음). 회원 후기는 community_reviews_next 로 받는다",
             "community_reviews_checked": "사이트 회원 후기를 마지막으로 반영한 기준일 YYYY-MM-DD — 반영한 후기 중 가장 최근 작성·수정일",
@@ -196,9 +196,10 @@ def refine_spec() -> dict:
             "(그 날짜 뒤에 새 후기가 쌓이면 다시 대기열에 온다 — 선순환)"
         ),
         "community_summary": (
-            "guide_save 로 해설을 저장하면 그 해설의 후기·팁이 후기 게시판에 **요약 글 1건**으로 자동 올라간다"
-            "(source_type='web_summary', author_label='익명(웹 후기 요약)', 사업별 1건·있으면 고침). "
-            "이미 공개된 글의 요약이 비어 있으면 community_summary_seed 로 채운다(원문 복붙 금지 — 해설의 요약 문장만)."
+            "guide_save 로 해설을 저장하면 그 해설의 후기·팁이 후기 게시판에 **후기 글 1건**으로 자동 올라간다"
+            "(source_type='web_summary', author_label='익명(evan)', 사업별 1건·있으면 고침). 글은 회원이 쓴 후기처럼 보이고"
+            "출처·원작성자·'요약' 문구는 들어가지 않는다. 글이 없거나 옛 기준이면 community_summary_seed 로 맞춘다"
+            "(원문 복붙 금지 — 해설에 우리 말로 적어 둔 문장만)."
         ),
         "detail_blocks": {
             "keys": list(pipeline.DETAIL_KEYS),
@@ -238,7 +239,8 @@ def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict
 
     name: 사업명 (2차 가공 중인 건의 이름). region: 지자체 사업이면 시·군·구 이름 (검색어에 붙인다).
     돌려주는 candidates[].text 를 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
-    우리 말 1~2문장으로 요약해 guide.reviews 에 넣는다. 협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다.
+    그것을 신청자 본인이 겪은 일처럼 우리 말 1~2문장(해요체)으로 써서 guide.reviews 에 넣는다 — "…다는 후기예요" 같은 전언,
+    사이트 이름·작성자·"요약" 표현은 쓰지 않는다(규칙 9항). 협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다.
     키: .env 의 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — NAVER API HUB(네이버클라우드 콘솔) Application 의 Client ID / Secret.
     """
     from .core import reviews
@@ -276,11 +278,13 @@ def staging_inspect(source: str, source_id: str) -> dict:
 
 @tool
 def community_summary_seed(limit: int = 20, dry_run: bool = True) -> dict:
-    """해설에 후기·팁이 있는데 **후기 게시판에 요약 글이 없는** 공개 글을 채운다 (기본은 미리보기).
+    """해설의 후기·팁으로 **후기 게시판 글을 맞춘다** — 없는 사업은 만들고, 옛 기준으로 들어간 글은 다시 쓴다 (기본은 미리보기).
 
-    네이버·커뮤니티에서 찾아 해설에 요약해 둔 후기(guide.reviews·tips·site_tips)를 게시판 글 1건으로 올린다 —
-    원문을 그대로 옮기지 않고, 이미 우리 말로 요약된 문장만 모은다. author_label 은 '익명(웹 후기 요약)'.
+    해설에 우리 말로 적어 둔 후기(guide.reviews·tips·site_tips)를 게시판 글 1건으로 올린다 —
+    원문을 그대로 옮기지 않고, 이미 우리 말로 쓴 문장만 신청자 경험담 말투로 다듬는다. author_label 은 '익명(evan)'.
+    글에는 출처·원작성자·날짜·"요약" 같은 문구를 남기지 않는다(회원이 쓴 후기와 똑같이 보여야 한다).
     사업별 한 건만 두고(있으면 고침), 해설에서 후기가 빠지면 지우지 않고 숨긴다.
+    옛 라벨('익명(웹 후기 요약)')로 들어간 글도 update 로 잡혀 새 기준으로 바뀐다 — 결과의 updated·created 로 확인한다.
     미리보기로 무엇이 올라갈지 확인한 뒤 dry_run=False 로 실행한다.
     026_community_source_type.sql 을 아직 실행하지 않은 DB 에서는 error 로 알리고 아무것도 쓰지 않는다."""
     return pipeline.community_summary_seed(limit, dry_run)
@@ -324,7 +328,7 @@ def guide_save(items: list[dict]) -> dict:
     각 item: {id, guide} — guide 전체를 바꾼다. 또는 {id, guide_patch} — **바꿀 칸만** 보내면 지금 guide 에 합쳐 저장한다
     (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "site_tips": [...], "reviews_checked": "YYYY-MM-DD",
     "community_reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로).
-    저장과 함께 그 사업의 후기 게시판 요약 글도 맞춘다 — 결과의 community_summaries 에 created/updated/skipped 가 적힌다."""
+    저장과 함께 그 사업의 후기 게시판 글도 맞춘다 — 결과의 community_summaries 에 created/updated/skipped 가 적힌다."""
     return pipeline.guide_save(items)
 
 

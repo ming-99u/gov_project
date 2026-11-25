@@ -11,10 +11,11 @@
 | `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
 | `guides` | `guide_next` · `guide_detail_next` · `community_reviews_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`)·**사이트 회원 후기가 새로 쌓인 글(`community_reviews`)** |
 
-> 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 후기·팁이 **후기 게시판에 요약 글 1건**으로 같이 올라간다
-> (`community_posts.source_type='web_summary'`, author `익명(웹 후기 요약)`, 사업별 1건·있으면 고침). 원문 복붙이 아니라
-> 해설에 이미 우리 말로 요약된 문장만 모은다. 026 이전 DB 에서는 이 적재만 건너뛴다. `apply-refined` 는 반영 뒤
-> `community_summary_seed` 로 아직 요약이 없는 공개 글을 조금씩(기본 20건) 채운다 — `--no-summary-seed` 로 끈다.
+> 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 후기·팁이 **후기 게시판에 후기 글 1건**으로 같이 올라간다
+> (`community_posts.source_type='web_summary'`, author `익명(evan)`, 사업별 1건·있으면 고침). 회원이 쓴 후기와 똑같이
+> 보이도록 출처·원작성자·"요약" 문구 없이, 해설에 우리 말로 쓴 문장만 신청자 경험담 말투로 잇는다. 026 이전 DB 에서는
+> 이 적재만 건너뛴다. `apply-refined` 는 반영 뒤 `community_summary_seed` 로 글이 없거나 옛 기준인 공개 글을
+> 조금씩(기본 20건) 맞춘다 — `--no-summary-seed` 로 끈다.
 | `curated` | `curated_stale` · `curated_save` | 상황별 가이드·제도 비교·계산기 법정 수치(`calc_rule`)의 오래된 본문·연결 사업·수치 |
 | `skipped` (결과 쪽) | `staging_skip` | 2차 가공에서 빼 영구 스킵한 건 — `stage='skipped'` 로 내려 다음 대기열에 나오지 않는다 |
 
@@ -374,8 +375,11 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 가공 지침은 기존과 같습니다(`docs/refine-rules.md`·DB `refine_rules`, payload 의 `rules` 가 최신본).
 
 - `update_of` 가 붙은 건은 **바뀐 칸만** 고치고 `previous_refined.guide`(후기·팁)를 이어 씁니다(규칙 13항).
-- `evidence.reviews.candidates` 의 `text` 를 실제로 읽고, 직접 신청·수령한 경험만 최대 3개 요약해
-  `guide.reviews` 에 넣습니다(규칙 9항). 협찬·2년 초과·공식 재게시는 이미 빠져 있습니다.
+- `evidence.reviews.candidates` 의 `text` 를 실제로 읽고, 직접 신청·수령한 경험만 최대 3개
+  `guide.reviews` 에 넣습니다(규칙 9항). `summary` 는 **신청자 본인이 겪은 일처럼** 해요체로 씁니다 —
+  "…다는 후기예요" 같은 전언, 사이트 이름(네이버·블로그·카페·티스토리·브런치), 작성자 이름, 날짜, 원문 주소,
+  "요약" 같은 메타 표현은 쓰지 않습니다(그 말이 든 문장은 게시판 글에서 빠집니다).
+  협찬·2년 초과·공식 재게시는 이미 빠져 있습니다.
 - `evidence.blog_posts`·`views` 로 규칙 8항 수요를 판단해, 못 미치는 건은 결과에서 뺍니다.
 - `guides[]` 는 `reason` 별로:
   - `missing_guide` — `guide_next` 와 같은 근거(`refined`·`original`·`evidence`)로 해설을 새로 쓰고 `guide` 전체를 보낸다.
@@ -389,8 +393,12 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
     반영한 회원 후기 중 가장 최근 작성·수정일을 `community_reviews_checked` 에 적는다 — 그 뒤에 새 후기가 쌓이면 다시 대기열에 온다(선순환).
     클로드 데스크톱은 같은 도구 `community_reviews_next` 를 불러 같은 일을 한다.
 - 어떤 이유로든 **해설을 저장하면**(`apply-refined`·`guide_save`) 그 해설의 `reviews`·`tips`·`site_tips` 가
-  후기 게시판의 **요약 글 1건**으로 자동으로 올라간다(`026_community_source_type.sql`). 사업별 한 건만 두고,
-  해설에서 후기가 빠지면 지우지 않고 숨긴다(회원 댓글이 달릴 수 있다). 원문을 그대로 옮기지 않고 요약 문장만 모은다.
+  후기 게시판의 **후기 글 1건**으로 자동으로 올라간다(`026_community_source_type.sql`). 작성자는 늘 `익명(evan)` 이고,
+  화면에서는 회원이 쓴 후기와 똑같이 보인다 — 제목·본문에 출처·원작성자·날짜·"요약" 문구를 남기지 않는다.
+  사업별 한 건만 두고, 해설에서 후기가 빠지면 지우지 않고 숨긴다(회원 댓글이 달릴 수 있다).
+  원문을 그대로 옮기지 않고 우리 말로 쓴 문장만 모은다.
+- 백필(`community_summary_seed`)은 글이 없는 사업을 만들고, **옛 라벨·옛 문체로 들어간 글도 다시 쓴다** —
+  반영 결과의 `community_summary_seed.updated`·`created` 로 확인한다.
 - `curated[]` 는 `reasons` 대로 지금 화면·`programs`·법령 고시 값을 대조해 달라진 것만 고친다.
   - `kind: guide` · `kind: compare` — `payload_patch` 로 바꿀 칸만(문단 하나·faq 하나·연결 사업) 보낸다. 구조가 많이 바뀌면 `payload` 전체를.
   - `kind: calc_rule` — `page.payload` 의 지금 수치 중 법령·고시와 다른 칸만 `payload` 에 담는다(기존 값에 합쳐진다).

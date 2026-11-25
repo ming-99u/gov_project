@@ -29,7 +29,7 @@ import type { CommunityPost, CommunityComment, PostList } from "./community-type
 const POST_COLS_BASE =
   "id,program_id,program_name,program_slug,member_id,author_label,category,title,content," +
   "tip_outcome,tip_duration,tip_docs,comment_count,created_at,updated_at,is_hidden";
-/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 채운 웹 후기 요약 글을 구분한다 */
+/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 채운 후기 글을 구분한다(화면에는 드러내지 않는다) */
 const POST_COLS_FULL = `${POST_COLS_BASE},source_type`;
 
 /** source_type 칸이 있는지 — 처음 한 번만 알아내고 프로세스에 기억한다(026 전 DB 는 계속 빠내고 읽는다) */
@@ -76,7 +76,7 @@ interface PostRow {
   created_at: string;
   updated_at: string | null;
   is_hidden: boolean | null;
-  /** 026 — member = 회원 작성 / web_summary = 파이프라인이 채운 웹 후기 요약 (026 전 DB 면 없음) */
+  /** 026 — member = 회원 작성 / web_summary = 파이프라인이 채운 후기 글 (026 전 DB 면 없음) */
   source_type?: string | null;
 }
 
