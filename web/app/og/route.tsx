@@ -8,8 +8,6 @@ import { SITE_URL } from "@/lib/site";
  * /og?slug=… (제목을 주소로 받지 않는다 — 우리 도메인으로 아무 글자나 찍은 이미지를 만들 수 없게)
  * 글자체를 못 받거나 글이 없으면 기본 이미지로 보낸다.
  */
-export const runtime = "edge";
-
 const fallback = () => Response.redirect(`${SITE_URL}/og-default.png`, 302);
 
 /** 이미지에 쓰는 글자만 담은 Noto Sans KR — 전체 글자체(수 MB)를 싣지 않는다 */

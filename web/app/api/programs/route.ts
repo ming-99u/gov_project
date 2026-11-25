@@ -3,8 +3,6 @@ import { listPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { CATEGORIES } from "@/lib/constants";
 
-export const runtime = "edge";
-
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const cat = searchParams.get("cat") || "전체";

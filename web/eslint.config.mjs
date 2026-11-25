@@ -48,6 +48,8 @@ const eslintConfig = defineConfig([
     ".next-*/**",
     "node_modules/**",
     "out/**",
+    ".open-next/**",
+    ".wrangler/**",
     "build/**",
     "public/sw.js",
     "next-env.d.ts",
