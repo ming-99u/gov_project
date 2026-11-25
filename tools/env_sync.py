@@ -15,10 +15,20 @@
     Vercel 미리보기와 web/.env.local 의 SUPABASE_URL·SUPABASE_SERVICE_KEY 를 프리뷰 DB 값으로 바꾼다.
     운영(production)과 루트 .env(=gov-data MCP 가 읽는 값)는 그대로 운영 DB 다. PREVIEW_* 키 자체는 어디에도 안 올린다.
   · .env 에서 값이 빈 키는 올리지 않고, Vercel 에만 있는 키도 지우지 않는다 (알려만 줌).
+
+Cloudflare (Workers + GitHub Actions 배포, .github/workflows/cloudflare-deploy.yml)
+  python3 tools/env_sync.py cf-check [--prod]   올릴 키 이름만 보여준다                 (make env-cf-check)
+  python3 tools/env_sync.py cf [--prod]         Worker 시크릿 + GitHub 시크릿·변수에 올린다 (make env-cf)
+  · 기본은 시험 단계: 프리뷰 DB + workers.dev 주소, 광고·GA 공개값은 안 넣는다.
+    --prod 는 운영 DB + .env 의 주소(운영 도메인) + 광고·GA — 도메인을 옮길 때 쓴다.
+  · Worker 시크릿 = 실행 중 쓰는 서버 키 (NEXT_PUBLIC_* 제외). wrangler secret bulk 로 한 번에.
+  · GitHub = 빌드 때만 쓰는 값: 시크릿 CF_BUILD_SUPABASE_URL·_SERVICE_KEY(미리 렌더용), 변수 NEXT_PUBLIC_*.
+  · 지우지는 않는다 (빈 값·제외 키는 건너뜀).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -154,13 +164,68 @@ def compare(src: dict[str, str], push: bool) -> int:
     return changed
 
 
+GH_REPO = "ming-99u/gov_project"
+CF_TEST_URL = "https://gov-project.bokji-alimi.workers.dev"
+URL_KEYS = ("NEXTAUTH_URL", "NEXT_PUBLIC_URL")
+# 없앤 기능의 키 — 어디에도 올리지 않는다
+CF_EXCLUDE = {"ANTHROPIC_API_KEY"}
+# 시험 단계(workers.dev)에서는 광고·통계를 켜지 않는다
+CF_PROD_ONLY_PUBLIC = {"NEXT_PUBLIC_ADSENSE_ID", "NEXT_PUBLIC_GA_ID"}
+
+
+def cf_plan(src: dict[str, str], prod: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """(Worker 시크릿, GitHub 시크릿, GitHub 변수). 빈 값은 뺀다."""
+    base = {k: v for k, v in src.items() if k not in MCP_ONLY | VERCEL_ONLY | PREVIEW_ONLY | CF_EXCLUDE}
+    if not prod:
+        db = preview_db(src)
+        if not db:
+            sys.exit("  [fail] 시험 단계는 프리뷰 DB 로만 올린다 — .env 에 PREVIEW_SUPABASE_* 를 채우거나 --prod")
+        base.update(db)
+        base.update({k: CF_TEST_URL for k in URL_KEYS})
+    worker = {k: v for k, v in base.items() if v and not k.startswith("NEXT_PUBLIC_")}
+    gh_secrets = {f"CF_BUILD_{k}": base[k] for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY") if base.get(k)}
+    gh_vars = {
+        k: v for k, v in base.items()
+        if k.startswith("NEXT_PUBLIC_") and v and (prod or k not in CF_PROD_ONLY_PUBLIC)
+    }
+    return worker, gh_secrets, gh_vars
+
+
+def cf_sync(src: dict[str, str], prod: bool, push: bool) -> None:
+    worker, gh_secrets, gh_vars = cf_plan(src, prod)
+    stage = "운영 (운영 DB·.env 주소)" if prod else f"시험 (프리뷰 DB·{CF_TEST_URL})"
+    print(f"── Cloudflare 대상: {stage}")
+    print(f"── Worker 시크릿 {len(worker)}개: {', '.join(sorted(worker))}")
+    print(f"── GitHub 시크릿 {len(gh_secrets)}개: {', '.join(sorted(gh_secrets))}")
+    print(f"── GitHub 변수 {len(gh_vars)}개: {', '.join(sorted(gh_vars))}")
+    if not push:
+        print("── 확인만 함 → make env-cf 로 반영")
+        return
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "secrets.json"
+        f.write_text(json.dumps(worker), encoding="utf-8")
+        os.chmod(f, 0o600)
+        r = subprocess.run(["npx", "wrangler", "secret", "bulk", str(f)], cwd=WEB, text=True, capture_output=True)
+    print("  [set]   Worker 시크릿" if r.returncode == 0 else f"  [fail]  Worker 시크릿 — npx wrangler login 확인\n{r.stderr[-500:]}")
+    for k, v in gh_secrets.items():
+        r = subprocess.run(["gh", "secret", "set", k, "--repo", GH_REPO], input=v, text=True, capture_output=True)
+        print(f"  [set]   {k}" if r.returncode == 0 else f"  [fail]  {k} — gh auth login 확인")
+    for k, v in gh_vars.items():
+        r = subprocess.run(["gh", "variable", "set", k, "--repo", GH_REPO, "--body", v], text=True, capture_output=True)
+        print(f"  [set]   {k}" if r.returncode == 0 else f"  [fail]  {k}")
+    print("── Worker 시크릿은 바로 적용, 빌드 값은 다음 배포부터 (gh workflow run cloudflare-deploy.yml)")
+
+
 def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode not in ("local", "check", "push"):
+    if mode not in ("local", "check", "push", "cf", "cf-check"):
         sys.exit(__doc__)
     if not SRC.exists():
         sys.exit("  .env 없음 — make decrypt 먼저")
     src = parse(SRC)
+    if mode.startswith("cf"):
+        cf_sync(src, prod="--prod" in sys.argv, push=(mode == "cf"))
+        return
     if mode in ("local", "push"):
         write_local(src)
     if mode == "local":

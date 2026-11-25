@@ -1,8 +1,7 @@
 #!/bin/bash
 # Cloudflare 배포용 GitHub 설정 — 한 번만 직접 실행한다 (.github/workflows/cloudflare-deploy.yml 이 쓰는 값).
 #  1) 배포 전용 Cloudflare 토큰 생성 (Workers 스크립트·R2 쓰기, 계정 읽기만)
-#  2) 토큰·계정 ID·빌드용 DB 값(web/.env.local = 미리보기 DB)을 저장소 시크릿에
-#  3) 화면에 박히는 공개값을 저장소 변수에
+#  2) 토큰·계정 ID 를 저장소 시크릿에 (빌드용 DB 값·공개값·Worker 시크릿은 make env-cf)
 # 비밀값은 화면에 찍지 않는다. 필요: cf auth login, gh auth login
 set -euo pipefail
 REPO=ming-99u/gov_project
@@ -20,9 +19,4 @@ TOKEN=$(printf '%s' "$OUT" | python3 -c 'import re,sys;m=re.search(r"\bvalue\"?\
 
 printf '%s' "$TOKEN" | gh secret set CLOUDFLARE_API_TOKEN --repo "$REPO"
 printf '%s' "$ACC" | gh secret set CLOUDFLARE_ACCOUNT_ID --repo "$REPO"
-get SUPABASE_URL | gh secret set CF_BUILD_SUPABASE_URL --repo "$REPO"
-get SUPABASE_SERVICE_KEY | gh secret set CF_BUILD_SUPABASE_SERVICE_KEY --repo "$REPO"
-for v in NEXT_PUBLIC_VAPID_PUBLIC_KEY NEXT_PUBLIC_OPERATOR_NAME NEXT_PUBLIC_CONTACT_EMAIL; do
-  val=$(get "$v"); [ -n "$val" ] && gh variable set "$v" --repo "$REPO" --body "$val"
-done
-echo "완료: 시크릿 4개·변수 설정. 토큰 길이 ${#TOKEN}"
+echo "완료: 배포 토큰·계정 ID 저장 (토큰 길이 ${#TOKEN}). 나머지 값은 make env-cf"
