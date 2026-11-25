@@ -9,8 +9,9 @@
  *     DB 의 author_label 은 구분용으로만 남기고(회원 = 김○○, 수집 후기 = 익명(evan)),
  *     화면·API 로는 늘 "익명" 하나로 내보낸다(DISPLAY_AUTHOR).
  *  4) 읽기는 ISR 페이지가 부를 수 있게 캐시 클라이언트(publicDb), 쓰기·로그인 화면용 읽기는 db(no-store).
+ *     후기·게시판 공개 읽기만 REVIEW_REVALIDATE(5분) 캐시를 쓴다 — 공고(30분)와 주기를 나눈다.
  */
-import { db, publicDb } from "./supabase";
+import { db, publicDb, REVIEW_REVALIDATE } from "./supabase";
 import {
   PREVIEW_LIMIT,
   excerpt,
@@ -115,8 +116,12 @@ function noteMissing(where: string, err: { code?: string; message?: string }) {
   console.warn(`[community] 게시판 테이블이 없습니다(${where}) — 025_community_reviews.sql 을 실행하면 켜집니다:`, err.message);
 }
 
+/**
+ * 공개 읽기용 클라이언트 — 후기·게시판은 5분 캐시(REVIEW_REVALIDATE).
+ * 로그인 회원 화면·글 쓴 직후(fresh)는 방금 쓴 글이 바로 보여야 하므로 캐시를 건너뛴다.
+ */
 function client(viewer: Viewer) {
-  return viewer.fresh ? db() : publicDb();
+  return viewer.fresh ? db() : publicDb(REVIEW_REVALIDATE);
 }
 
 function categoryOf(v: string): CommunityCategory {
@@ -201,11 +206,17 @@ export async function listProgramPosts(programId: string, viewer: Viewer): Promi
  * PostgREST 는 group by 를 주지 않으므로 해당 사업들의 후기 행(program_id 만)을 한 번에 받아 여기서 센다.
  * 목록 한 페이지(수십 건) 분량이라 한 번의 조회로 충분하다. 테이블이 없거나(025 전) 실패하면 빈 객체 —
  * 배지만 빠지고 목록·상세는 그대로 뜬다.
+ *
+ * 캐시는 기본 5분(REVIEW_REVALIDATE). 지원사업 상세 페이지(`/post/[slug]`) 본문에서 부를 때만
+ * `{ revalidate: PUBLIC_REVALIDATE }` 를 넘긴다 — 5분 fetch 가 섞이면 그 페이지의 30분 캐시가 깎인다.
  */
-export async function countReviewsByProgram(programIds: string[]): Promise<Record<string, number>> {
+export async function countReviewsByProgram(
+  programIds: string[],
+  opts: { revalidate?: number } = {},
+): Promise<Record<string, number>> {
   const ids = Array.from(new Set(programIds.filter(Boolean))).slice(0, 100);
   if (!ids.length) return {};
-  const { data, error } = await publicDb()
+  const { data, error } = await publicDb(opts.revalidate ?? REVIEW_REVALIDATE)
     .from("community_posts")
     .select("program_id")
     .eq("category", "review")

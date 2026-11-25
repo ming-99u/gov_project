@@ -349,7 +349,7 @@ npm run dev            # http://localhost:3001
 - **계산기 구조화 데이터** — 계산기 페이지마다 `CalcGuide` 가 `WebApplication` + `FAQPage`(화면에 보이는 FAQ 만) + `BreadcrumbList` JSON-LD 를 내고, `/calculator` 모음은 `CollectionPage` + `ItemList`(계산기 9종) 를 냅니다(`tests/calculators.test.cjs` 가 모든 계산기에 이 두 가지가 있는지 확인).
 - **계산기 법정 수치도 DB 로** — `/calculator/*` 7종(실업급여·육아휴직·4대보험·퇴직금·근로장려금·기초연금·전세대출)은 `curated_pages`(kind=`calc_rule`, slug=`unemployment`… )를 5분 캐시로 읽어 **기본값 위에 덮어쓴** 수치로 계산합니다(`web/lib/calc-config.ts`, 기본값 `web/lib/calc-rules.ts`). 페이지는 서버 컴포넌트(`page.tsx`, `revalidate = 300`)가 수치를 읽어 클라이언트 계산기에 prop 으로 넘깁니다 — 최저임금·보험료율·지원금 상한이 바뀌어도 배포 없이 고칠 수 있고, DB 가 비면 기본값으로 그대로 계산합니다.
 
-**캐시** — 공개 데이터(목록·상세·통계)는 `publicDb()`로 5분 캐시, 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다. 새로 저장한 지원사업은 사이트에 최대 5분 늦게 보입니다.
+**캐시** — 공개 데이터는 `publicDb()`로 캐시합니다. 지원사업 공고·상세·통계는 30분(`PUBLIC_REVALIDATE`) — 공고는 하루 한 번(07:30) 수집하므로 충분하고, 상세 30분 캐시가 5분마다 재생성되며 무료 플랜 CPU 한도를 넘기던 문제를 막습니다. 회원 후기·게시판(`community_*`)만 5분(`REVIEW_REVALIDATE`)이라 새 후기가 목록·개수 배지에 최대 5분 뒤 보입니다(지원사업 상세 본문은 페이지 캐시를 지키려고 후기 개수도 30분으로 셉니다). 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다.
 
 **운영자 화면** (`/admin`) — 운영자로 로그인하면 상단 메뉴에 `운영자` 배지가 보입니다. 일반 회원·비로그인은 로그인 화면으로 보내고, 색인·광고 없음.
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import { countReviewsByProgram } from "@/lib/community";
+import { PUBLIC_REVALIDATE } from "@/lib/supabase";
 import DetailPrograms, { DetailChanges } from "@/components/DetailRelated";
 import { findPostBySlug, findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
@@ -353,9 +354,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   // 하단의 "같은 지역"·"이런 지원사업도" 카드와 원문 변경 이력, 회원 후기 글 목록은
   // 브라우저가 /api/post/related · /api/community/posts 로 받아 그린다 (DetailPrograms · DetailChanges).
   // 서버는 제목 위 "회원 후기 N" 배지에 쓸 개수만 가볍게 센다 — 조회 수를 10번대에서 3번으로 줄였다.
+  // 이 개수는 후기 글이라 기본이 5분 캐시(REVIEW_REVALIDATE)지만, 여기서 그 값을 쓰면 아래 revalidate=1800
+  // 페이지 캐시가 fetch TTL 쪽(5분)으로 깎인다(PR #74 에서 고친 문제). 상세 본문은 PUBLIC_REVALIDATE 로 센다 —
+  // 배지 숫자가 최대 30분 낡는 것보다 상세 30분 캐시가 풀리는 쪽이 훨씬 비싸다.
   const programId = post.id;
   const reviewTotal = programId
-    ? await countReviewsByProgram([programId]).then((m) => m[programId] ?? 0).catch(() => 0)
+    ? await countReviewsByProgram([programId], { revalidate: PUBLIC_REVALIDATE })
+        .then((m) => m[programId] ?? 0)
+        .catch(() => 0)
     : 0;
   // 지역 표기 → 허브 링크 (시군구가 목록에 있으면 시군구 허브, 아니면 시도)
   const sidoKey = post.시도 ? normalizeSido(post.시도) : null; // 약칭 = URL 키 (lib/regions.ts)
