@@ -1,0 +1,56 @@
+# Vercel → Cloudflare Workers 전환 계획 (2026-11-25)
+
+브랜치 `feature/cloudflare-static-2026-11-25`. 시험 주소 https://gov-project.bokji-alimi.workers.dev (미리보기 DB) 는 이미 돌고 있다.
+
+## 지금 상태 (확인한 것)
+
+- 운영 DB(`qrxq…`): 마이그레이션 027 까지 들어가 있음. 공개 사업 118건, 회원 3명
+- DNS: `mmiinngg.com` 네임서버 = 가비아. 레코드
+  - `mmiinngg.com` A ×4 (Google) · `www` CNAME `ghs.google.com` — 사이트가 아닌 다른 서비스, **그대로 옮겨야 함**
+  - `gov` CNAME `cname.vercel-dns.com` — 지금 운영 사이트
+  - `resend._domainkey.gov` TXT · `send.gov` MX/TXT(SPF) · `_dmarc` TXT — **Resend 메일 발송용, 빠지면 비밀번호 찾기·알림 메일이 안 나감**
+- Worker 에 사용자 도메인을 붙이려면 그 도메인의 DNS 가 Cloudflare 에 있어야 한다 → 네임서버 이동이 필요하다(가비아에 CNAME 만 추가하는 방식은 안 됨)
+
+## 원칙
+
+**DNS 이동과 사이트 이동을 따로 한다.** 네임서버만 먼저 옮기고(사이트는 계속 Vercel), 며칠 문제없으면 그때 사이트를 옮긴다. 어느 단계에서든 몇 분 안에 되돌릴 수 있게.
+
+## 단계
+
+### 0. 준비 — 영향 없음
+| 누가 | 할 일 |
+|---|---|
+| 형 | Workers 유료 플랜($5/월) 결정 — 무료는 요청당 CPU 10ms 라 운영 트래픽에서 일부 요청이 끊길 수 있다 |
+| Claude | Cloudflare 에 `mmiinngg.com` 존 추가(무료 플랜) → 자동으로 읽어 온 레코드를 위 목록과 대조, 빠진 것 추가. `gov` 는 **회색 구름(DNS only)** 으로 Vercel 을 그대로 가리키게 |
+
+### 1. 네임서버 이동 — 사이트는 여전히 Vercel
+| 누가 | 할 일 |
+|---|---|
+| 형 | 가비아 → 도메인 관리 → 네임서버를 Cloudflare 가 알려 준 2개로 변경 |
+| Claude | 전파 확인(보통 몇 시간, 최대 48시간): `gov`·`www`·루트 접속, Resend 도메인 인증 유지, 메일 발송 시험 |
+| 되돌리기 | 가비아에서 네임서버를 원래 값으로 |
+
+### 2. 운영 값으로 Worker 준비 — 사이트는 여전히 Vercel
+| 누가 | 할 일 |
+|---|---|
+| Claude | PR(브랜치 → main). 배포 워크플로 대상 브랜치를 `main` 으로. Vercel 운영도 같은 코드로 배포된다(호환됨: 챗·`/og` 제거, postgrest) |
+| Claude | `make env-cf PROD=1` — Worker 시크릿을 운영 DB·운영 주소로, GitHub 빌드 값에 광고·GA·`NOTIFY_CRON_URL`. main 배포가 운영 값으로 빌드된다 |
+| Claude | workers.dev 주소로 공개 페이지·sitemap·광고 스크립트 확인 (로그인은 운영 주소로 돌아가므로 전환 뒤에) |
+| 형 | PR 머지 승인 |
+
+알림 크론은 이때부터 GitHub 에서도 돈다(기본 브랜치 + 변수). Vercel 크론과 같은 DB 라 `notification_log` 로 중복 발송은 막힌다.
+
+### 3. 전환 — 몇 분
+| 누가 | 할 일 |
+|---|---|
+| Claude | Worker `gov-project` → 도메인 → `gov.mmiinngg.com` 추가 (Cloudflare 가 `gov` 레코드를 Worker 로 바꾸고 인증서 발급) |
+| Claude | 확인: 홈·상세·검색·sitemap·`ads.txt`·로그인·찜·관리자·GA 실시간·푸시 구독 |
+| Claude | `web/vercel.json` 크론 삭제 |
+| 되돌리기 | Worker 도메인 삭제 → `gov` CNAME `cname.vercel-dns.com`(DNS only) 다시 추가. Vercel 은 손대지 않았으니 몇 분이면 원래대로 |
+
+`AUTH_SECRET` 이 같아 로그인한 회원은 그대로 유지된다. 도메인이 같아 검색엔진·애드센스·소셜 로그인 콜백은 바꿀 것 없음.
+
+### 4. 정리 — 1~2주 뒤
+- Vercel 프로젝트 일시정지 → 삭제
+- `tools/env_sync.py` 의 Vercel 부분과 README 9·10장 정리
+- `wrangler.jsonc` 의 시험 주소·문서의 workers.dev 언급 정리
