@@ -46,9 +46,10 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
 /**
  * 본문 아래 — 자격 체크리스트 · 필요 서류 · 자주 하는 실수 · 유사 제도 비교 · 자주 묻는 질문
  *
- * detail(상세 블록)이 오면 같은 내용을 **인터랙티브 위젯**으로 바꿔 그린다 (상세 페이지):
- * checklist 는 자가진단(위쪽 SelfCheck), documents 는 서류 체크리스트, mistakes 는 함정 블록이 맡는다.
- * 그래서 detail 이 있을 때는 정적 목록을 그리지 않는다 — 같은 말이 두 번 보이지 않게.
+ * detail(상세 블록)이 오면 서류·함정은 같은 내용을 **인터랙티브 위젯**으로 바꿔 그린다 (상세 페이지):
+ * documents 는 서류 체크리스트, mistakes 는 함정 블록이 맡는다. 그때는 같은 말이 두 번 보이지 않게 정적 목록을 그리지 않는다.
+ * 자격 체크리스트(checklist)는 위젯 없이 이 자리의 목록을 그대로 쓴다 — 상세 페이지 위쪽의 '내 조건' 자가진단은 없애고
+ * 그 자리를 이 목록이 대신한다.
  */
 export default function ProgramGuideSections({
   guide,
@@ -63,14 +64,12 @@ export default function ProgramGuideSections({
   detail?: DetailBlocks;
   slug?: string;
 }) {
-  // 자가진단은 상세 페이지 위쪽(SelfCheck)에 크게 한 번 — 여기서는 2개 미만이면 그쪽도 안 그리므로 정적 목록을 남긴다
-  const interactiveCheck = !!detail && detail.selfChecks.length >= 2;
   const interactiveDocs = !!detail && detail.docs.length > 0 && !!slug;
   const interactivePitfalls = !!detail && detail.pitfalls.length > 0;
   return (
     <>
       {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
-      {guide.checklist && guide.checklist.length >= 2 && !interactiveCheck && (
+      {guide.checklist && guide.checklist.length >= 2 && (
         <section className={card}>
           <Heading color={color} id="check">나도 받을 수 있을까? 체크해 보세요</Heading>
           {guide.checklistMode === "any" && (
