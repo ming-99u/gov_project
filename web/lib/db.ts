@@ -368,6 +368,38 @@ export async function listOpenProgramsByCategories(
     .slice(0, limit);
 }
 
+/**
+ * 상세 페이지 하단의 "같은 지역"·"이런 지원사업도" 칸 재료를 한 번에.
+ *
+ * 2026-11-25 이전에는 상세 페이지 서버 렌더가 이 세 조회(같은 지역 80행 + 같은 분야 + 폴백)를
+ * 매번 하고 카드 4~8장을 서버 HTML 에 그렸다. 그 무게가 Workers 무료 플랜 CPU 10ms 를 넘겨
+ * 일부 글(142건 중 21건)의 ISR 재생성이 계속 실패하고 캐시가 STALE 에 고정됐다.
+ * 지금은 이 함수를 **API 라우트(/api/post/related)** 에서만 부르고, 페이지는 브라우저에서 받아 그린다.
+ * (본문·제목·한눈에 보기·FAQ·자격 확인 같은 SEO 본문은 그대로 서버 HTML 에 남는다)
+ */
+export async function listDetailRelated(args: {
+  slug: string;
+  category?: string | null;
+  region?: string | null;
+  district?: string | null;
+  limit?: number;
+}): Promise<{ same: ProgramRecord[]; related: ProgramRecord[] }> {
+  const limit = args.limit ?? 4;
+  const [same, relatedSameCategory] = await Promise.all([
+    args.region ? listSameRegionPrograms(args.region, args.district, args.slug, limit) : Promise.resolve([]),
+    args.category ? listRelatedPrograms(args.category, args.slug, limit) : Promise.resolve([]),
+  ]);
+  // 같은 분야가 모자라면 마감 임박 순으로 채운다 — 상세 하단이 비어 한 페이지만 보고 나가지 않게
+  let related = relatedSameCategory;
+  if (relatedSameCategory.length < 2) {
+    const shown = [args.slug, ...same.map((r) => r.fields.슬러그), ...relatedSameCategory.map((r) => r.fields.슬러그)]
+      .filter(Boolean) as string[];
+    const fill = await listFallbackPrograms(shown, limit - relatedSameCategory.length).catch(() => []);
+    related = [...relatedSameCategory, ...fill];
+  }
+  return { same, related };
+}
+
 export async function listRelatedPrograms(
   category: string,
   excludeSlug: string,

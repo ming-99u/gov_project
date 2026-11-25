@@ -1,10 +1,12 @@
+import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
-import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramForDetail, isExpired, listFallbackPrograms, listRelatedPrograms, listProgramChanges, listSameRegionPrograms, listSitemapPrograms } from "@/lib/db";
+import { countReviewsByProgram } from "@/lib/community";
+import DetailPrograms, { DetailChanges } from "@/components/DetailRelated";
+import { findPostBySlug, findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -16,10 +18,8 @@ import AlertCta from "@/components/AlertCta";
 import TrackedLink from "@/components/TrackedLink";
 import MedianIncomeBox from "@/components/MedianIncomeBox";
 import GlossaryBox from "@/components/GlossaryBox";
-import ProgramChanges from "@/components/ProgramChanges";
 import ProgramReviews, { ReviewTeaser } from "@/components/ProgramReviews";
 import CommunityProgramReviews from "@/components/CommunityProgramReviews";
-import { listProgramPosts } from "@/lib/community";
 import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
@@ -33,7 +33,12 @@ import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
 import DetailFloatingNav from "@/components/DetailFloatingNav";
 
-export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
+// 30분마다 새로 만든다. 2026-11-25 이전에는 300초였는데, 상세 142건을 5분마다 다시 그리려면
+// 분당 28번의 재생성이 필요했다. 무료 플랜에서 실제로 성공하는 재생성은 분당 10번 안팎이라
+// (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 캐시가 늘 STALE 에 머물렀다.
+// 공고 데이터는 하루 한 번(07:30 수집) 갱신되므로 30분 지연은 내용에 영향이 없고,
+// 재생성 부하는 6분의 1 로 줄어 CPU 10ms 를 넘기던 글이 새로 그려질 여지가 생긴다.
+export const revalidate = 1800;
 
 /**
  * 빌드할 때 공개 글의 페이지를 **미리 다 그려** R2 ISR 캐시에 넣어 둔다.
@@ -138,7 +143,9 @@ interface PostData {
   마감?: boolean;
 }
 
-async function getPost(rawSlug: string): Promise<{ data: PostData; source: string } | null> {
+// generateMetadata 와 페이지 본문이 같은 요청에서 두 번 부른다 — cache 로 한 번만 읽고 한 번만 가공한다.
+// (guide JSON 파싱·정리가 큰 글에서는 이 중복이 그대로 CPU 로 잡혔다)
+const getPost = cache(async (rawSlug: string): Promise<{ data: PostData; source: string } | null> => {
   const slug = decodeURIComponent(rawSlug);
 
   // 1순위: blog_posts
@@ -212,7 +219,7 @@ async function getPost(rawSlug: string): Promise<{ data: PostData; source: strin
     console.error("[getPost] programs 조회 실패:", err);
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -343,21 +350,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   const { data: post, source } = result;
   const color = CATEGORY_COLORS[post.카테고리] || "#64748b";
-  const [relatedSameCategory, changes, sameRegion, community] = await Promise.all([
-    listRelatedPrograms(post.카테고리, post.슬러그, 4),
-    post.id ? listProgramChanges(post.id, 5) : Promise.resolve([]),
-    post.시도 ? listSameRegionPrograms(post.시도, post.시군구, post.슬러그, 4) : Promise.resolve([]),
-    // 회원 후기·질문 — 비로그인 판(최신 2건 전문 + 나머지 잠금)을 서버에서 그려 둔다.
-    // 테이블이 없어도(025 실행 전) 빈 목록으로 떨어져 페이지는 그대로 뜬다.
-    post.id
-      ? listProgramPosts(post.id, { memberId: null }).catch(() => ({ items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: false }))
-      : Promise.resolve(null),
-  ]);
-  // 같은 분야가 모자라면 마감 임박 순으로 채운다 — 상세 하단이 비어 한 페이지만 보고 나가지 않게
-  const shown = [post.슬러그, ...sameRegion.map((r) => r.fields.슬러그), ...relatedSameCategory.map((r) => r.fields.슬러그)].filter(Boolean) as string[];
-  const relatedPrograms = relatedSameCategory.length >= 2
-    ? relatedSameCategory
-    : [...relatedSameCategory, ...(await listFallbackPrograms(shown, 4 - relatedSameCategory.length).catch(() => []))];
+  // 하단의 "같은 지역"·"이런 지원사업도" 카드와 원문 변경 이력, 회원 후기 글 목록은
+  // 브라우저가 /api/post/related · /api/community/posts 로 받아 그린다 (DetailPrograms · DetailChanges).
+  // 서버는 제목 위 "회원 후기 N" 배지에 쓸 개수만 가볍게 센다 — 조회 수를 10번대에서 3번으로 줄였다.
+  const programId = post.id;
+  const reviewTotal = programId
+    ? await countReviewsByProgram([programId]).then((m) => m[programId] ?? 0).catch(() => 0)
+    : 0;
   // 지역 표기 → 허브 링크 (시군구가 목록에 있으면 시군구 허브, 아니면 시도)
   const sidoKey = post.시도 ? normalizeSido(post.시도) : null; // 약칭 = URL 키 (lib/regions.ts)
   const sidoForUrl = sidoKey;
@@ -409,7 +408,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     detail.yearChanges.length > 0 && { id: "year-changes", label: "바뀐 기준" },
     g?.tips && { id: "tips", label: "신청 팁" },
     g?.faq && { id: "faq", label: "자주 묻는 질문" },
-    community && community.total > 0 && { id: "community", label: "회원 후기" },
+    reviewTotal > 0 && { id: "community", label: "회원 후기" },
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
   ].filter(Boolean) as { id: string; label: string }[];
 
@@ -475,13 +474,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   </span>
                 )}
                 {/* 회원 후기가 쌓였으면 제목 바로 위에서 보여 준다 — 눌러서 아래 후기 칸으로 내려간다 */}
-                {community && (community.reviewTotal ?? 0) > 0 && (
+                {reviewTotal > 0 && (
                   <a
                     href="#community"
                     className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-dark)] hover:brightness-95"
-                    aria-label={`회원 후기·꿀팁 ${community.reviewTotal}건 — 후기 칸으로 이동`}
+                    aria-label={`회원 후기·꿀팁 ${reviewTotal}건 — 후기 칸으로 이동`}
                   >
-                    회원 후기 {community.reviewTotal}
+                    회원 후기 {reviewTotal}
                   </a>
                 )}
                 {region && (regionHref ? (
@@ -648,14 +647,20 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {/* 회원이 직접 남긴 후기·꿀팁 & 질문 — 공식 정보·해설을 읽은 자리에서 이어진다.
                 비로그인은 최신 2건만 전문, 나머지는 로그인 안내(본문은 서버가 보내지 않는다) */}
-            {post.id && community && (
-              <CommunityProgramReviews programId={post.id} programName={post.제목} initial={community} />
+            {post.id && (
+              <CommunityProgramReviews programId={post.id} programName={post.제목} />
             )}
 
             {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다 */}
             {post.해설?.reviews && <ProgramReviews reviews={post.해설.reviews} name={post.제목} />}
 
-            <ProgramChanges changes={changes} />
+            <DetailChanges
+              slug={post.슬러그}
+              category={post.카테고리}
+              region={post.시도}
+              district={post.시군구}
+              programId={post.id}
+            />
 
             {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
                 외부로 나가기 전에 계산기·상황 가이드·내 조건(/me)을 거치게 한다. 이 자리에는 광고를 두지 않는다(버튼 인접 금지). */}
@@ -748,51 +753,20 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </div>
             )}
 
-            {sameRegion.length > 0 && (
-              <section className="mt-8">
-                <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-                  <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
-                  {region}에서 받을 수 있는 다른 지원
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {sameRegion.map((rec) => (
-                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
-                  ))}
-                </div>
-                {regionHref && (
-                  <div className="mt-4 text-center">
-                    <Link href={regionHref} className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]">
-                      {region} 지원사업 전체 보기 →
-                    </Link>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {relatedPrograms.length > 0 && (
-              <section className="mt-8">
-                <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-                  <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
-                  이런 지원사업도 있어요
-                </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {relatedPrograms.map((rec) => (
-                    <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
-                  ))}
-                </div>
-                {post.카테고리 && (
-                  <div className="mt-4 text-center">
-                    <Link
-                      href={categoryPageByCategory(post.카테고리) ? `/category/${categoryPageByCategory(post.카테고리)!.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`}
-                      className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border transition-colors"
-                      style={{ color, borderColor: `${color}30`, backgroundColor: `${color}08` }}
-                    >
-                      {categoryLabel(post.카테고리)} 지원사업 전체 보기 →
-                    </Link>
-                  </div>
-                )}
-              </section>
-            )}
+            {/* 같은 지역·같은 분야 카드 — 브라우저가 /api/post/related 로 받아 그린다 (DetailRelated.tsx).
+                서버 HTML 에서 빼서 ISR 재생성 CPU 를 낮췄다. 검색에 실리는 본문이 아니라 탐색용 목록이다. */}
+            <DetailPrograms
+              slug={post.슬러그}
+              category={post.카테고리}
+              region={post.시도}
+              district={post.시군구}
+              regionLabel={region}
+              regionHref={regionHref}
+              categoryHref={catPage ? `/category/${catPage.slug}` : post.카테고리 ? `/?cat=${encodeURIComponent(post.카테고리)}&all=1` : null}
+              categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : undefined}
+              programId={post.id}
+              color={color}
+            />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
             {!post.마감 && (
