@@ -127,7 +127,7 @@ export default function ProgramGuideSections({
         </section>
       )}
 
-      {/* 후기에서 확인한 실무 정보 — 공식 원문과 섞이지 않게 칸을 따로 두고, 항목마다 근거 후기로 간다 */}
+      {/* 후기에서 확인한 실무 정보 — 공식 원문과 섞이지 않게 칸을 따로 둔다(출처 사이트·원문 링크는 화면에 내지 않는다) */}
       {guide.tips && (
         <section className={card}>
           <Heading color={color} id="tips">신청해 본 분들이 알려 준 점</Heading>
@@ -135,17 +135,12 @@ export default function ProgramGuideSections({
             {guide.tips.map((t) => (
               <li key={t.text} className="flex gap-2">
                 <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                <span>
-                  {t.text}{" "}
-                  <a href={t.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="whitespace-nowrap text-[13px] text-[var(--text-subtle)] underline underline-offset-2">
-                    후기 보기
-                  </a>
-                </span>
+                <span>{t.text}</span>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-subtle)]">
-            블로그 후기에서 확인한 경험이에요. 지역이나 시기에 따라 다를 수 있으니 신청 전에 담당 기관에 확인해 주세요.
+            신청해 본 분들이 알려 준 경험이에요. 지역이나 시기에 따라 다를 수 있으니 신청 전에 담당 기관에 확인해 주세요.
           </p>
         </section>
       )}

@@ -11,7 +11,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
-import { maskAuthor, shortDate, CATEGORY_LABEL, LIMITS } from "@/lib/community-rules";
+import { shortDate, CATEGORY_LABEL, LIMITS } from "@/lib/community-rules";
 import type { CommunityComment, CommunityPost } from "@/lib/community-types";
 
 interface Props {
@@ -35,7 +35,6 @@ export default function CommunityPostView({ post: initialPost, comments: initial
   const loggedIn = status === "authenticated";
   const isAdmin = (session?.user as { isAdmin?: boolean } | undefined)?.isAdmin === true;
   const loginHref = `/auth/login?callbackUrl=${encodeURIComponent(pathname)}`;
-  const me = maskAuthor(session?.user?.name);
 
   const load = useCallback(async () => {
     try {
@@ -242,7 +241,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
                           value={replyDraft}
                           maxLength={LIMITS.comment}
                           onChange={(e) => setReplyDraft(e.target.value)}
-                          placeholder={`${me} 님의 답글`}
+                          placeholder="답글을 남겨 보세요"
                           aria-label="답글"
                         />
                         <button type="button" disabled={busy} onClick={() => addComment(c.id)} className="btn btn-primary disabled:opacity-60">등록</button>
@@ -279,7 +278,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
                 value={draft}
                 maxLength={LIMITS.comment}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={`${me} 님으로 댓글 쓰기`}
+                placeholder="댓글을 남겨 보세요"
                 aria-label="댓글"
               />
               <button type="button" disabled={busy} onClick={() => addComment(null)} className="btn btn-primary disabled:opacity-60">댓글 등록</button>
