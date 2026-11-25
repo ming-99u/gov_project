@@ -35,6 +35,10 @@
 
   저장소 전체 시크릿에는 배포 토큰만 둔다 — 빌드 값이 빠지면 워크플로가 멈춘다(다른 DB 로 빌드되지 않게).
   `gov-project` Worker 는 지금 시험 때 넣은 프리뷰 값을 갖고 있다 → 2단계에서 `make env-cf PROD=1` 로 운영 값으로 바꾼다
+- 2026-11-25 **2단계** — `make env-cf PROD=1`, PR #62 머지(squash). main 배포가 미리보기 Worker 로 가던 워크플로 조건식 버그를 PR #63 으로 고침(`&& '' ||` 는 빈 문자열이 거짓). 운영 Worker 점검: 운영 DB 118건, canonical·GA·애드센스·ads.txt 정상
+- 2026-11-25 **3단계 전환** — Cloudflare 의 `gov` CNAME(Vercel) 삭제 → Worker `gov-project` 에 사용자 도메인 `gov.mmiinngg.com` 연결(API). `server: cloudflare`, Let's Encrypt 인증서, 주요 페이지·로그인 설정 200. Vercel 크론 삭제(PR)
+  - **되돌리기**: Workers → gov-project → 도메인에서 `gov.mmiinngg.com` 삭제 → DNS 에 `gov` CNAME `cname.vercel-dns.com`(DNS only) 추가. Vercel 운영은 그대로 살아 있다
+  - 남은 것: `GA_SERVICE_ACCOUNT_JSON`(관리자 방문 통계) 은 Vercel Secret 이라 값을 못 꺼냈다 — 키 파일을 받아 `cd web && npx wrangler secret put GA_SERVICE_ACCOUNT_JSON` 로 넣어야 한다. 유료 플랜 결정
 - 도메인 **등록**은 가비아에 그대로 둔다. Cloudflare Registrar 로 이전은 나중에 따로 검토(README 8장 「도메인·DNS」)
 
 ## 원칙

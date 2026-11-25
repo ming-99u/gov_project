@@ -14,7 +14,7 @@ import {
   isEmailConfigured,
 } from "@/lib/notify";
 
-/** 매일 09:00 크론이 호출한다 — Vercel Cron(vercel.json) 또는 GitHub Actions(notify-cron.yml). 최대 5분. */
+/** 매일 09:00 GitHub Actions(notify-cron.yml)가 호출한다. 최대 5분. */
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
