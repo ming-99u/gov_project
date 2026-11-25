@@ -69,6 +69,18 @@ def soft_delete_columns_missing() -> bool:
     return _soft_delete_columns_missing
 
 
+# ── 자격 요건의 선택 컬럼 (migration 028) ─────────────────
+# 공고문에만 적힌 요건(elig_needs_check). 028 이전 DB 에는 없다 — 그때는 이 칸만 빼고 저장하고
+# 결과에 남긴다. 빼고 저장해도 웹·파이프라인은 그대로 돌고, 알림·판정이 '확인 필요'를 놓칠 뿐이다.
+ELIG_OPTIONAL_COLUMNS = ("elig_needs_check",)
+_needs_check_column_missing = False
+
+
+def needs_check_column_missing() -> bool:
+    """이번 프로세스에서 elig_needs_check 컬럼이 없다고 판명됐는지 (028 마이그레이션 전)."""
+    return _needs_check_column_missing
+
+
 def _is_unknown_column(exc: StoreError, columns: tuple[str, ...] = DETAIL_COLUMNS) -> bool:
     """PostgREST 가 '없는 컬럼' 으로 거절했는지 (PGRST204 / column ... does not exist)."""
     text = str(exc).lower()
@@ -78,7 +90,8 @@ def _is_unknown_column(exc: StoreError, columns: tuple[str, ...] = DETAIL_COLUMN
 
 
 def _without_detail_columns(fields: dict) -> dict:
-    return {k: v for k, v in fields.items() if k not in DETAIL_COLUMNS}
+    """아직 없는 선택 컬럼(상세 블록·elig_needs_check)만 빼고 남긴다."""
+    return {k: v for k, v in fields.items() if k not in (*DETAIL_COLUMNS, *ELIG_OPTIONAL_COLUMNS)}
 
 
 # ── staging ─────────────────────────────────────
@@ -695,7 +708,7 @@ def staging_candidates(
 
 
 def programs_insert(rows: list[dict]) -> None:
-    global _detail_columns_missing
+    global _detail_columns_missing, _needs_check_column_missing
     # PostgREST 는 한 요청의 모든 행이 같은 키여야 한다("All object keys must match").
     # guide·elig_* 는 있을 때만 넣으므로(_program_row) 키 모양이 같은 행끼리 묶어 보낸다.
     groups: dict[frozenset, list[dict]] = {}
@@ -707,10 +720,13 @@ def programs_insert(rows: list[dict]) -> None:
             try:
                 _check(_c().post("/programs", headers={"Prefer": "return=minimal"}, json=chunk))
             except StoreError as exc:
-                if not _is_unknown_column(exc):
+                if not _is_unknown_column(exc, (*DETAIL_COLUMNS, *ELIG_OPTIONAL_COLUMNS)):
                     raise
-                # 022 이전 DB — 상세 블록 컬럼 없이 저장한다 (guide 안에는 남아 있다)
-                _detail_columns_missing = True
+                # 022·028 이전 DB — 없는 컬럼만 빼고 저장한다 (guide 안에는 상세 블록이 남아 있다)
+                if _is_unknown_column(exc, DETAIL_COLUMNS):
+                    _detail_columns_missing = True
+                if _is_unknown_column(exc, ELIG_OPTIONAL_COLUMNS):
+                    _needs_check_column_missing = True
                 _check(
                     _c().post(
                         "/programs",
@@ -721,7 +737,7 @@ def programs_insert(rows: list[dict]) -> None:
 
 
 def programs_update(program_id: str, fields: dict) -> None:
-    global _detail_columns_missing, _soft_delete_columns_missing
+    global _detail_columns_missing, _soft_delete_columns_missing, _needs_check_column_missing
     try:
         _check(
             _c().patch(
@@ -729,13 +745,15 @@ def programs_update(program_id: str, fields: dict) -> None:
             )
         )
     except StoreError as exc:
-        if not _is_unknown_column(exc, (*DETAIL_COLUMNS, SOFT_DELETE_COLUMN)):
+        if not _is_unknown_column(exc, (*DETAIL_COLUMNS, *ELIG_OPTIONAL_COLUMNS, SOFT_DELETE_COLUMN)):
             raise
-        # 022·023 이전 DB — 없는 컬럼만 빼고 같은 값을 쓴다 (guide 안에는 남아 있고, 숨김은 status 로 된다)
-        if SOFT_DELETE_COLUMN in fields and not _is_unknown_column(exc, DETAIL_COLUMNS):
+        # 022·023·028 이전 DB — 없는 컬럼만 빼고 같은 값을 쓴다 (guide 안에는 남아 있고, 숨김은 status 로 된다)
+        if SOFT_DELETE_COLUMN in fields and not _is_unknown_column(exc, (*DETAIL_COLUMNS, *ELIG_OPTIONAL_COLUMNS)):
             _soft_delete_columns_missing = True
-        else:
+        elif _is_unknown_column(exc, DETAIL_COLUMNS):
             _detail_columns_missing = True
+        elif _is_unknown_column(exc, ELIG_OPTIONAL_COLUMNS):
+            _needs_check_column_missing = True
         rest = {k: v for k, v in _without_detail_columns(fields).items() if k != SOFT_DELETE_COLUMN}
         _check(
             _c().patch(
