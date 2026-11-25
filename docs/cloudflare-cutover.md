@@ -11,6 +11,13 @@
   - `resend._domainkey.gov` TXT · `send.gov` MX/TXT(SPF) · `_dmarc` TXT — **Resend 메일 발송용, 빠지면 비밀번호 찾기·알림 메일이 안 나감**
 - Worker 에 사용자 도메인을 붙이려면 그 도메인의 DNS 가 Cloudflare 에 있어야 한다 → 네임서버 이동이 필요하다(가비아에 CNAME 만 추가하는 방식은 안 됨)
 
+## 진행 기록
+
+- 2026-11-25 **0단계 완료** — Cloudflare 존 `mmiinngg.com`(무료, id `7394cd56dafb37ad8f61bf515f20989a`) 추가.
+  가비아 DNS 관리 화면의 레코드 15개를 전부 옮김(전부 DNS only): 루트 A×4, `www`, `gov`, Google 인증 CNAME `2hkuv65liyu2`,
+  티스토리 `ming1`~`ming4`, Resend `send.gov`·`rsend.gov`·`resend._domainkey.gov`, `_dmarc`. 두 네임서버에 같은 질의 → 응답 동일 확인.
+  새 네임서버: `melnicoff.ns.cloudflare.com`, `wanda.ns.cloudflare.com`
+
 ## 원칙
 
 **DNS 이동과 사이트 이동을 따로 한다.** 네임서버만 먼저 옮기고(사이트는 계속 Vercel), 며칠 문제없으면 그때 사이트를 옮긴다. 어느 단계에서든 몇 분 안에 되돌릴 수 있게.
