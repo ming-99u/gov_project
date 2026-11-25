@@ -7,6 +7,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { getAdminOverview } from "@/lib/db";
+import { getCfMetrics, FREE_CPU_MS, FREE_DAILY_REQUESTS, PROBLEM_LABEL, type CfResult } from "@/lib/cf-analytics";
 import { CATEGORY_PAGES } from "@/lib/site";
 import BackButton from "@/components/BackButton";
 
@@ -38,7 +39,7 @@ function Stat({ label, value, sub, href }: { label: string; value: string | numb
 export default async function AdminHome() {
   const admin = await currentAdmin();
   if (!admin) redirect("/auth/login?callbackUrl=/admin");
-  const o = await getAdminOverview().catch(() => null);
+  const [o, cf] = await Promise.all([getAdminOverview().catch(() => null), getCfMetrics()]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -145,6 +146,8 @@ export default async function AdminHome() {
             </div>
           </section>
 
+          <CloudflarePanel cf={cf} />
+
           <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
             <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">최근 원문 변경 (publish 때 기록)</h2>
             {o.recentChanges.length ? (
@@ -163,5 +166,99 @@ export default async function AdminHome() {
         </>
       )}
     </div>
+  );
+}
+
+const nf = (n: number) => n.toLocaleString("ko-KR");
+
+/** Cloudflare 지표 — 무료 플랜 한도와 견준다 (lib/cf-analytics.ts) */
+function CloudflarePanel({ cf }: { cf: CfResult }) {
+  return (
+    <section className="mt-6 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs" aria-label="Cloudflare">
+      <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">
+        Cloudflare Workers <span className="font-normal text-[var(--text-subtle)]">무료 플랜 · 날짜는 UTC(한국 오전 9시에 바뀜) · 5분 캐시</span>
+      </h2>
+      {!cf.ok ? (
+        <p className="text-[14px] text-[var(--text-subtle)]">
+          {cf.reason === "not_configured"
+            ? "CLOUDFLARE_ANALYTICS_TOKEN 이 없어 지표를 못 불러와요 (make env-cf PROD=1)."
+            : `지표를 불러오지 못했어요: ${cf.message ?? ""}`}
+        </p>
+      ) : (
+        <>
+          <p className="mb-3 text-[14px] text-[var(--text-muted)]">
+            오늘 요청 <b className="text-[var(--text)]">{nf(cf.metrics.todayRequests)}</b> / 무료 한도 {nf(FREE_DAILY_REQUESTS)} (
+            <b className={cf.metrics.todayRequests > FREE_DAILY_REQUESTS * 0.5 ? "text-[var(--danger)]" : "text-[var(--text)]"}>
+              {((cf.metrics.todayRequests / FREE_DAILY_REQUESTS) * 100).toFixed(1)}%
+            </b>
+            ) · CPU 무료 한도 요청당 {FREE_CPU_MS}ms
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[14px]">
+              <thead>
+                <tr className="text-left text-[var(--text-subtle)]">
+                  <th className="py-1 pr-2 font-semibold">Worker</th>
+                  <th className="py-1 pr-2 text-right font-semibold">오늘 요청</th>
+                  <th className="py-1 pr-2 text-right font-semibold">7일 요청</th>
+                  <th className="py-1 pr-2 text-right font-semibold">오늘 오류</th>
+                  <th className="py-1 pr-2 text-right font-semibold">CPU 중간값</th>
+                  <th className="py-1 pr-2 text-right font-semibold">CPU 상위 1%</th>
+                  <th className="py-1 pr-2 font-semibold">정상 아닌 응답(오늘)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cf.metrics.workers.map((w) => (
+                  <tr key={w.name} className="border-t border-[var(--border)]">
+                    <td className="py-1 pr-2 text-[var(--text)]">{w.label} <span className="font-mono text-[12px] text-[var(--text-subtle)]">{w.name}</span></td>
+                    <td className="py-1 pr-2 text-right">{nf(w.today.requests)}</td>
+                    <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(w.week.requests)}</td>
+                    <td className={`py-1 pr-2 text-right ${w.today.errors ? "font-semibold text-[var(--danger)]" : "text-[var(--text-muted)]"}`}>{nf(w.today.errors)}</td>
+                    <td className={`py-1 pr-2 text-right ${(w.today.cpuP50Ms ?? 0) > FREE_CPU_MS ? "font-semibold text-[var(--danger)]" : ""}`}>{w.today.cpuP50Ms == null ? "—" : `${w.today.cpuP50Ms}ms`}</td>
+                    <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{w.today.cpuP99Ms == null ? "—" : `${w.today.cpuP99Ms}ms`}</td>
+                    <td className="py-1 pr-2 text-[13px] text-[var(--text-muted)]">
+                      {Object.entries(w.today.problems).map(([k, n]) => `${PROBLEM_LABEL[k] ?? k} ${nf(n)}`).join(" · ") || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {cf.metrics.zone.daily.length > 0 && (
+            <>
+              <h3 className="mt-4 mb-1 text-[13px] font-semibold text-[var(--text)]">mmiinngg.com 도메인 전체 (최근 7일)</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[14px]">
+                  <thead>
+                    <tr className="text-left text-[var(--text-subtle)]">
+                      <th className="py-1 pr-2 font-semibold">날짜</th>
+                      <th className="py-1 pr-2 text-right font-semibold">요청</th>
+                      <th className="py-1 pr-2 text-right font-semibold">캐시</th>
+                      <th className="py-1 pr-2 text-right font-semibold">페이지뷰</th>
+                      <th className="py-1 pr-2 text-right font-semibold">방문자</th>
+                      <th className="py-1 pr-2 text-right font-semibold">위협 차단</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cf.metrics.zone.daily.map((d) => (
+                      <tr key={d.date} className="border-t border-[var(--border)]">
+                        <td className="py-1 pr-2 font-mono">{d.date}</td>
+                        <td className="py-1 pr-2 text-right">{nf(d.requests)}</td>
+                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.cached)}</td>
+                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.pageViews)}</td>
+                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.uniques)}</td>
+                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.threats)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+          <p className="mt-2 text-[13px] text-[var(--text-subtle)]">
+            CPU 중간값이 {FREE_CPU_MS}ms 를 계속 넘거나 &lsquo;CPU 시간 초과&rsquo;가 보이면 유료 플랜($5/월)으로 올린다 — docs/todo 참고.
+          </p>
+        </>
+      )}
+    </section>
   );
 }
