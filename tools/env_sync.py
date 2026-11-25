@@ -19,11 +19,12 @@
 Cloudflare (Workers + GitHub Actions 배포, .github/workflows/cloudflare-deploy.yml)
   python3 tools/env_sync.py cf-check [--prod]   올릴 키 이름만 보여준다                 (make env-cf-check)
   python3 tools/env_sync.py cf [--prod]         Worker 시크릿 + GitHub 시크릿·변수에 올린다 (make env-cf)
-  · 기본은 시험 단계: 프리뷰 DB + workers.dev 주소, 광고·GA 공개값은 안 넣는다.
-    --prod 는 운영 DB + .env 의 주소(운영 도메인) + 광고·GA — 도메인을 옮길 때 쓴다.
+  · 기본은 미리보기: Worker gov-project-preview(wrangler --env preview) + GitHub 환경 preview.
+    프리뷰 DB + 미리보기 주소, 광고·GA 공개값은 안 넣는다 (Vercel Preview 와 같은 자리).
+  · --prod 는 운영: Worker gov-project + GitHub 환경 production. 운영 DB + .env 의 주소 + 광고·GA.
   · Worker 시크릿 = 실행 중 쓰는 서버 키 (NEXT_PUBLIC_* 제외). wrangler secret bulk 로 한 번에.
-  · GitHub = 빌드 때만 쓰는 값: 시크릿 CF_BUILD_SUPABASE_URL·_SERVICE_KEY(미리 렌더용), 변수 NEXT_PUBLIC_*.
-    CRON_SECRET 도 시크릿에. --prod 때만 변수 NOTIFY_CRON_URL 을 넣어 알림 크론(notify-cron.yml)을 켠다.
+  · GitHub 환경 = 빌드 때만 쓰는 값: 시크릿 CF_BUILD_SUPABASE_URL·_SERVICE_KEY(미리 렌더용), 변수 NEXT_PUBLIC_*.
+    --prod 때만 production 환경 시크릿 CRON_SECRET + 저장소 변수 NOTIFY_CRON_URL → 알림 크론(notify-cron.yml)이 켜진다.
   · 지우지는 않는다 (빈 값·제외 키는 건너뜀).
 """
 
@@ -166,7 +167,7 @@ def compare(src: dict[str, str], push: bool) -> int:
 
 
 GH_REPO = "ming-99u/gov_project"
-CF_TEST_URL = "https://gov-project.bokji-alimi.workers.dev"
+CF_TEST_URL = "https://gov-project-preview.bokji-alimi.workers.dev"  # 미리보기 Worker
 URL_KEYS = ("NEXTAUTH_URL", "NEXT_PUBLIC_URL")
 # 없앤 기능의 키 — 어디에도 올리지 않는다
 CF_EXCLUDE = {"ANTHROPIC_API_KEY"}
@@ -185,8 +186,8 @@ def cf_plan(src: dict[str, str], prod: bool) -> tuple[dict[str, str], dict[str, 
         base.update({k: CF_TEST_URL for k in URL_KEYS})
     worker = {k: v for k, v in base.items() if v and not k.startswith("NEXT_PUBLIC_")}
     gh_secrets = {f"CF_BUILD_{k}": base[k] for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY") if base.get(k)}
-    if base.get("CRON_SECRET"):
-        gh_secrets["CRON_SECRET"] = base["CRON_SECRET"]  # 알림 크론(notify-cron.yml)이 Worker 를 부를 때
+    if prod and base.get("CRON_SECRET"):
+        gh_secrets["CRON_SECRET"] = base["CRON_SECRET"]  # 알림 크론(notify-cron.yml)이 운영 Worker 를 부를 때
     gh_vars = {
         k: v for k, v in base.items()
         if k.startswith("NEXT_PUBLIC_") and v and (prod or k not in CF_PROD_ONLY_PUBLIC)
@@ -198,7 +199,8 @@ def cf_plan(src: dict[str, str], prod: bool) -> tuple[dict[str, str], dict[str, 
 
 def cf_sync(src: dict[str, str], prod: bool, push: bool) -> None:
     worker, gh_secrets, gh_vars = cf_plan(src, prod)
-    stage = "운영 (운영 DB·.env 주소)" if prod else f"시험 (프리뷰 DB·{CF_TEST_URL})"
+    stage = "운영 Worker gov-project (운영 DB·.env 주소)" if prod else f"미리보기 Worker gov-project-preview (프리뷰 DB·{CF_TEST_URL})"
+    gh_env = "production" if prod else "preview"
     print(f"── Cloudflare 대상: {stage}")
     print(f"── Worker 시크릿 {len(worker)}개: {', '.join(sorted(worker))}")
     print(f"── GitHub 시크릿 {len(gh_secrets)}개: {', '.join(sorted(gh_secrets))}")
@@ -210,13 +212,18 @@ def cf_sync(src: dict[str, str], prod: bool, push: bool) -> None:
         f = Path(d) / "secrets.json"
         f.write_text(json.dumps(worker), encoding="utf-8")
         os.chmod(f, 0o600)
-        r = subprocess.run(["npx", "wrangler", "secret", "bulk", str(f)], cwd=WEB, text=True, capture_output=True)
+        cmd = ["npx", "wrangler", "secret", "bulk", str(f)] + ([] if prod else ["--env", "preview"])
+        r = subprocess.run(cmd, cwd=WEB, text=True, capture_output=True)
     print("  [set]   Worker 시크릿" if r.returncode == 0 else f"  [fail]  Worker 시크릿 — npx wrangler login 확인\n{r.stderr[-500:]}")
+    # GitHub 환경이 없으면 만든다 (있으면 그대로)
+    subprocess.run(["gh", "api", "-X", "PUT", f"repos/{GH_REPO}/environments/{gh_env}"], capture_output=True)
     for k, v in gh_secrets.items():
-        r = subprocess.run(["gh", "secret", "set", k, "--repo", GH_REPO], input=v, text=True, capture_output=True)
-        print(f"  [set]   {k}" if r.returncode == 0 else f"  [fail]  {k} — gh auth login 확인")
+        r = subprocess.run(["gh", "secret", "set", k, "--repo", GH_REPO, "--env", gh_env], input=v, text=True, capture_output=True)
+        print(f"  [set]   {gh_env}:{k}" if r.returncode == 0 else f"  [fail]  {gh_env}:{k} — gh auth login 확인")
     for k, v in gh_vars.items():
-        r = subprocess.run(["gh", "variable", "set", k, "--repo", GH_REPO, "--body", v], text=True, capture_output=True)
+        # NOTIFY_CRON_URL 은 저장소 변수 — 크론 job 의 if 는 환경 변수를 못 본다
+        scope = [] if k == "NOTIFY_CRON_URL" else ["--env", gh_env]
+        r = subprocess.run(["gh", "variable", "set", k, "--repo", GH_REPO, "--body", v, *scope], text=True, capture_output=True)
         print(f"  [set]   {k}" if r.returncode == 0 else f"  [fail]  {k}")
     print("── Worker 시크릿은 바로 적용, 빌드 값은 다음 배포부터 (gh workflow run cloudflare-deploy.yml)")
 

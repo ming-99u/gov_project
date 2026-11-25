@@ -463,7 +463,7 @@ git add .env.enc && git commit -m "chore: 시크릿 갱신" && git push
 |---|---|---|
 | `make env-sync` | `web/.env.local` 재생성 + Vercel 운영·미리보기에 **값이 다른 키만** 업로드 | ○ |
 | `make env-check` | `.env`와 Vercel 이 다른 키만 보여줌 (`[same]` `[diff]` `[new]` `[empty]` `[extra]`) | ✕ |
-| `make env-cf` | Cloudflare Worker 시크릿 + GitHub 빌드 시크릿·변수에 업로드. 기본은 시험(프리뷰 DB·workers.dev), `PROD=1` 이면 운영 값. `make env-cf-check` 는 키 이름만 | ✕ |
+| `make env-cf` | Cloudflare 미리보기 Worker(`gov-project-preview`, 프리뷰 DB) 시크릿 + GitHub `preview` 환경 빌드 값. `PROD=1` 이면 운영 Worker(`gov-project`, 운영 DB) + `production` 환경. `make env-cf-check` 는 키 이름만 | ✕ |
 | `make env-local` | `web/.env.local`만 재생성 | ✕ |
 | `make encrypt` | `.env` → `.env.enc` | ✕ |
 | `make decrypt` | `.env.enc` → `.env` 복원 + `web/.env.local` 자동 생성 | ✕ |

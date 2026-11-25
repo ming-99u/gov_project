@@ -21,6 +21,20 @@
 - 2026-11-25 **1단계 — 가비아 네임서버를 Cloudflare 2개로 변경**(안전잠금 해제 + 소유자 인증 필요했음).
   공용 DNS(1.1.1.1·8.8.8.8)가 바로 Cloudflare NS 를 답함. `gov`·`www`·`ming1` 200, Resend 레코드 응답 동일. Cloudflare 존 **active**
   - 변경하면서 꺼진 가비아 안전잠금·기관이전 잠금은 다시 On (확인함)
+- 2026-11-25 메일 점검 — Resend 로 시험 발송 접수됨(인증 도메인만 받아 줌) → DNS 이전 후에도 `gov.mmiinngg.com` 발송 정상
+- 2026-11-25 **미리보기/운영 Worker 분리** (Vercel Preview·Production 과 같은 구조)
+
+  | | 운영 | 미리보기 |
+  |---|---|---|
+  | Worker | `gov-project` | `gov-project-preview` (`wrangler --env preview`) |
+  | 주소 | gov.mmiinngg.com (전환 뒤) | gov-project-preview.bokji-alimi.workers.dev |
+  | DB | 운영 | 프리뷰 |
+  | 배포 | main push | 그 밖의 브랜치 push |
+  | R2 캐시 | `gov-project-inc-cache` | `gov-project-inc-cache-preview` |
+  | 값 | `make env-cf PROD=1` → GitHub 환경 `production` | `make env-cf` → GitHub 환경 `preview` |
+
+  저장소 전체 시크릿에는 배포 토큰만 둔다 — 빌드 값이 빠지면 워크플로가 멈춘다(다른 DB 로 빌드되지 않게).
+  `gov-project` Worker 는 지금 시험 때 넣은 프리뷰 값을 갖고 있다 → 2단계에서 `make env-cf PROD=1` 로 운영 값으로 바꾼다
 - 도메인 **등록**은 가비아에 그대로 둔다. Cloudflare Registrar 로 이전은 나중에 따로 검토(README 8장 「도메인·DNS」)
 
 ## 원칙

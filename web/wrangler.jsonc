@@ -1,11 +1,21 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // 운영 Worker — gov.mmiinngg.com, 운영 DB. main 에 push 하면 배포 (.github/workflows/cloudflare-deploy.yml)
   "name": "gov-project",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "gov-project" }],
-  // ISR(5분 갱신) 결과를 담는 곳. 버킷은 Cloudflare 콘솔에서 이 이름으로 만든다.
-  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "gov-project-inc-cache" }]
+  // ISR(5분 갱신) 결과를 담는 곳
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "gov-project-inc-cache" }],
+  "env": {
+    // 미리보기 Worker — gov-project-preview.bokji-alimi.workers.dev, 미리보기 DB. main 이 아닌 브랜치 push 때 배포.
+    // Vercel 의 Preview 환경과 같은 자리. 시크릿·캐시를 운영과 따로 쓴다 (wrangler --env preview)
+    "preview": {
+      "name": "gov-project-preview",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "gov-project-preview" }],
+      "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "gov-project-inc-cache-preview" }]
+    }
+  }
 }
