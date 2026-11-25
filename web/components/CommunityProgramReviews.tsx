@@ -23,13 +23,18 @@ import type { CommunityPost, PostList } from "@/lib/community-types";
 interface Props {
   programId: string;
   programName: string;
-  initial: PostList;
+  /**
+   * 서버가 미리 그려 준 판(비로그인). 2026-11-25 부터 상세 페이지는 이 값을 넘기지 않는다 —
+   * 서버 렌더에서 글 목록 조회까지 하면 ISR 재생성 CPU 가 커지기 때문에, 이 칸은 브라우저가 받아 그린다.
+   * 없으면 글을 받아 오는 동안 자리만 잡아 둔다(빈 목록 문구가 깜박이지 않게).
+   */
+  initial?: PostList;
 }
 
 export default function CommunityProgramReviews({ programId, programName, initial }: Props) {
   const { status } = useSession();
   const pathname = usePathname();
-  const [data, setData] = useState<PostList>(initial);
+  const [data, setData] = useState<PostList | null>(initial ?? null);
   const [writing, setWriting] = useState(false);
   const [editing, setEditing] = useState<CommunityPost | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -61,6 +66,16 @@ export default function CommunityProgramReviews({ programId, programName, initia
     }
     setNotice("글을 지웠어요.");
     await load();
+  }
+
+  // 아직 글을 받아 오는 중 — 이 칸의 제목과 같은 모양으로 자리만 잡아 둔다
+  if (!data) {
+    return (
+      <section id="community" aria-labelledby="community-heading" className="scroll-mt-20 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-6">
+        <h2 id="community-heading" className="text-base font-semibold text-[var(--text)]">실제 후기·꿀팁 &amp; 질문</h2>
+        <p className="mt-3 text-[13.5px] text-[var(--text-subtle)]">후기를 불러오고 있어요…</p>
+      </section>
+    );
   }
 
   const openItems = data.items.filter((p) => !p.locked);
