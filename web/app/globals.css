@@ -522,8 +522,10 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .result-tabs { display: flex; gap: 5px; border-bottom: 1px solid #e8edf3; padding-bottom: 14px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }.result-tabs::-webkit-scrollbar { display: none; }
 .result-tabs button { padding: 8px 13px; border-radius: 8px; white-space: nowrap; font-size: 13px; color: #758195; min-height: 38px; }.result-tabs button.active { background: #263d60; color: white; font-weight: 600; }
 .results-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 20px 0 16px; font-size: 14px; }.results-toolbar>div { display:flex; gap:6px; align-items: center; flex-wrap: wrap; }.results-toolbar strong { font-weight: 700; }.results-toolbar span { color: #7b8798; }.results-toolbar small { font-size: 13px; background: #f1f5fb; color: #74849c; padding: 3px 6px; border-radius: 4px; }.results-toolbar select { background: white; font-size: 13px; color: #748093; min-height: 44px; }
+/* 카드 목록의 열은 minmax(0,1fr) — 1fr 의 최소 폭(auto)은 안쪽 광고·긴 문구가 만든
+   최소 폭까지 늘어나, 좁은 화면에서 카드가 컨테이너보다 넓어지며 오른쪽으로 삐져나왔다 */
 .program-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-.program-card { border: 1px solid #e5ebf3; border-radius: 13px; box-shadow: none; min-height: 246px; padding: 21px; background: white; }.program-card:hover { border-color: #b8cbef; box-shadow: 0 6px 20px #24446d08; transform: translateY(-2px); }.program-card h3 { min-height: 46px; }.program-card .program-amount>span:last-child { color: #3569e8; }.program-card .program-amount>span:first-child { font-size: 13px; }.program-card>div:last-child { padding-top: 13px; margin-top: 18px; }
+.program-card { border: 1px solid #e5ebf3; border-radius: 13px; box-shadow: none; min-height: 246px; min-width: 0; padding: 21px; background: white; }.program-card:hover { border-color: #b8cbef; box-shadow: 0 6px 20px #24446d08; transform: translateY(-2px); }.program-card h3 { min-height: 46px; }.program-card .program-amount>span:last-child { color: #3569e8; }.program-card .program-amount>span:first-child { font-size: 13px; }.program-card>div:last-child { padding-top: 13px; margin-top: 18px; }
 .results-pagination { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 23px; font-size: 13px; color: #7c889a; }.results-pagination button { border:1px solid #e4eaf3; border-radius: 7px; padding: 9px 15px; min-height: 44px; background:white; }.results-pagination button:disabled { opacity:.35; cursor:default; }
 .result-empty { border: 1px dashed #dce4ef; border-radius: 14px; text-align: center; padding: 65px 25px; min-height: 330px; background: #fcfdff; }.result-empty>span { font-size: 36px; color: #97afd8; }.result-empty h3 { font-size: 17px; font-weight: 650; margin: 14px 0 8px; }.result-empty p { font-size: 14px; color: #7a889d; margin-bottom: 20px; line-height: 1.7; }
 .program-skeleton { height: 246px; border:1px solid #e8edf3; border-radius: 13px; padding: 24px; }.program-skeleton i { display: block; background:#f1f4f8; border-radius: 6px; height: 14px; width: 45%; margin-bottom:24px; animation: pulse 1.5s ease-in-out infinite; }.program-skeleton i:nth-child(2){width:90%;height:24px;}.program-skeleton i:nth-child(3){width:70%;}.program-skeleton i:nth-child(4){width:95%;margin-top:40px;}
@@ -541,7 +543,7 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .calculator-hub-card>div:first-child {display:none;}
 @media(min-width:768px) { .map-container {display:block!important;} }
 @media(max-width:1180px) { .home-shell,.site-nav {margin-left:24px;margin-right:24px;} .site-nav{gap:35px;} .home-hero{gap:40px;}  .quick-categories a{padding:5px 8px;} }
-@media(max-width:900px) { .desktop-nav{gap:14px;}.site-nav{gap:25px;}.nav-account{gap:12px;}.explore-grid{grid-template-columns:270px minmax(0,1fr);gap:20px;}.program-grid{grid-template-columns:1fr;}.home-hero{grid-template-columns:1fr 255px;gap:30px;}.quick-categories a{flex-direction:column;gap:7px;}.calculator-links{gap:10px;}.calculator-links>a{padding:18px 12px;}.calculator-links p{line-height:1.5;}.calc-symbol{display:none;} }
+@media(max-width:900px) { .desktop-nav{gap:14px;}.site-nav{gap:25px;}.nav-account{gap:12px;}.explore-grid{grid-template-columns:270px minmax(0,1fr);gap:20px;}.program-grid{grid-template-columns:minmax(0,1fr);}.home-hero{grid-template-columns:1fr 255px;gap:30px;}.quick-categories a{flex-direction:column;gap:7px;}.calculator-links{gap:10px;}.calculator-links>a{padding:18px 12px;}.calculator-links p{line-height:1.5;}.calc-symbol{display:none;} }
 @media(max-width:767px) {
  body{padding-bottom:76px;} .site-header{height:66px;}.home-shell,.site-nav{margin-left:20px;margin-right:20px;}.brand{font-size:18px;gap:8px;}.brand-mark{width:29px;height:31px;font-size:16px;}.desktop-nav{display:none;}.nav-login{padding:12px 4px;}.nav-signup{padding:9px 12px;font-size:13px;gap:12px;}
  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:40;background:#fffffffa;border-top:1px solid #e8edf3;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom));}.mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#667489;min-width:0;flex:1 1 0;}.mobile-nav a>span{font-size:22px;line-height:25px;}.mobile-nav a[aria-current]{color:#3569e8;font-weight:700;}
@@ -596,8 +598,28 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 
 /* ── 상세: 왼쪽 아래 따라오는 이동 버튼 (맨 위·맨 밑·뒤로) ──
    휴대폰은 하단 메뉴 위 기본값에서 시작하고, 실제 높이는 컴포넌트가 재서 inline bottom 으로 덮는다.
-   넓은 화면은 본문(64rem) 바깥 왼쪽 여백에 붙여 글자를 가리지 않게 한다. */
-.detail-float-nav { position: fixed; left: 6px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 41; }
+   넓은 화면은 본문(64rem) 바깥 왼쪽 여백에 붙여 글자를 가리지 않게 한다.
+
+   배경은 반투명 유리 — 휴대폰에서는 버튼이 본문 글자 왼쪽을 덮으므로, 불투명한 흰 판이면 그 줄을 잘라 낸 듯 보인다.
+   뒤를 흐리는 blur 와 함께 0.72~0.74 정도로 비우고, 손가락이 닿거나(hover·active) 키보드 포커스가 오면
+   다시 진해져 버튼이 또렷해진다. blur 를 못 쓰는 브라우저는 글자가 비쳐 읽기 어려우므로 불투명에 가깝게 둔다. */
+.detail-float-nav {
+  position: fixed; left: 6px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 41;
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(206, 215, 227, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  transition: background-color 0.18s var(--ease-smooth), border-color 0.18s var(--ease-smooth);
+}
+.detail-float-nav:hover,
+.detail-float-nav:focus-within,
+.detail-float-nav:active {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--border);
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .detail-float-nav { background: rgba(255, 255, 255, 0.94); }
+}
 @media (min-width: 768px) { .detail-float-nav { left: 10px; bottom: 14px; } }
 @media (min-width: 1024px) { .detail-float-nav { left: max(10px, calc((100vw - 64rem) / 2 - 3.5rem)); bottom: 20px; } }
 

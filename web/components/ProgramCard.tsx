@@ -59,7 +59,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     : null;
 
   return (
-    <article className={`card card-hover program-card group relative flex h-full flex-col p-5${summary ? " has-summary" : ""}`}>
+    <article className={`card card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
       {detailHref && (
         <Link
           href={detailHref}
@@ -72,22 +72,24 @@ export default function ProgramCard({ data }: ProgramCardProps) {
       )}
 
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
+      {/* 오른쪽(후기 배지·마감 문구)은 줄어들 수 있게 둔다. 마감 원문이 긴 사업(예: "휴가를 시작한 날 이후 1개월부터…")은
+          한 줄로 뻗어 카드와 화면을 오른쪽으로 밀어냈다 — 좁은 화면에서는 말줄임으로 자른다 */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
-          className="inline-flex items-center gap-1.5 text-[13px] font-bold tracking-tight"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-bold tracking-tight"
           style={{ color }}
         >
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
           {categoryLabel(f.카테고리)}
         </span>
-        <span className="flex shrink-0 items-center gap-1.5">
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
           {reviewCount > 0 && (
-            <span className="badge badge-accent" title={`회원 후기·꿀팁 ${reviewCount}건`}>
+            <span className="badge badge-accent shrink-0" title={`회원 후기·꿀팁 ${reviewCount}건`}>
               후기 {reviewCount}
             </span>
           )}
-          {deadline}
+          <span className="min-w-0 truncate text-right">{deadline}</span>
         </span>
       </div>
 
