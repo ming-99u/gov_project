@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getProgramStats } from "@/lib/stats";
 
+// 통계는 입력이 없는 GET 이라 라우트 자체를 5분 캐시한다 — 홈·필터가 부를 때마다 RPC 를 다시 돌리지 않는다
+export const revalidate = 300;
+
 export async function GET() {
   try {
     const stats = await getProgramStats();

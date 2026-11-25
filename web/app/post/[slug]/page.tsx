@@ -4,7 +4,7 @@ import Link from "next/link";
 import AdGate from "@/components/AdGate";
 import BackButton from "@/components/BackButton";
 import ProgramCard from "@/components/ProgramCard";
-import { findPostBySlug, findProgramForDetail, isExpired, listFallbackPrograms, listRelatedPrograms, listProgramChanges, listSameRegionPrograms } from "@/lib/db";
+import { findPostBySlug, findProgramForDetail, isExpired, listFallbackPrograms, listRelatedPrograms, listProgramChanges, listSameRegionPrograms, listSitemapPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -35,9 +35,18 @@ import DetailFloatingNav from "@/components/DetailFloatingNav";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
 
-// 빌드 때는 만들지 않고 처음 요청될 때 만들어 캐시한다. 빈 배열이어야 Next 14 가 캐시 페이지(ISR)로 취급한다.
-export function generateStaticParams() {
-  return [];
+/**
+ * 빌드할 때 공개 글의 페이지를 **미리 다 그려** R2 ISR 캐시에 넣어 둔다.
+ *
+ * 2026-11-25 이전에는 빈 배열이라, 배포 뒤 각 상세 주소의 첫 요청이 그 자리에서 서버 렌더를 했다.
+ * 그 렌더(본문 HTML 가공 + React 렌더)가 Workers 무료 플랜 CPU 10ms 를 넘겨 간헐 503(1102)/500 이 났다
+ * (미국 엣지에서 142개 중 73건 실패). 만들어 둔 페이지는 캐시에서 바로 나가서 렌더를 하지 않는다.
+ * 배포에 없는 새 글은 dynamicParams(기본 true)로 첫 요청 때 그리고, 이후 revalidate 로 갱신된다.
+ */
+export async function generateStaticParams() {
+  // 빌드 때 DB 를 못 읽어도 배포는 되어야 한다 — 그때는 지금처럼 첫 요청이 그린다
+  const rows = await listSitemapPrograms().catch(() => []);
+  return rows.filter((p) => !!p.slug).slice(0, 400).map((p) => ({ slug: p.slug }));
 }
 
 const SOURCE_LABEL: Record<string, string> = {

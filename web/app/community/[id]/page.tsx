@@ -11,7 +11,8 @@ import { getCommunityPost } from "@/lib/community";
 import { isUuid, shortDate } from "@/lib/community-rules";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 60;
+// 5분마다 새로 만든다 — 글 하나도 매 요청 SSR 하면 Workers CPU 10ms 를 쉽게 넘긴다 (/community 와 같은 기준)
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;

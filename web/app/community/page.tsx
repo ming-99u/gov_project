@@ -11,7 +11,10 @@ import CommunityBoard from "@/components/CommunityBoard";
 import { listBoardPosts } from "@/lib/community";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 60;
+// 5분마다 새로 만들고 그 사이에는 만들어 둔 페이지를 보낸다 (ISR)
+// 60초였을 때는 매분 재생성이 요청 안에서 일어나 Workers 무료 플랜 CPU 10ms 를 넘겼다 —
+// 글 목록은 5분이면 충분하고, 재생성은 open-next.config.ts 의 큐가 요청 밖에서 한다
+export const revalidate = 300;
 
 const TITLE = "회원 후기·꿀팁 & 질문 — 실제 신청 경험과 답변";
 const DESCRIPTION =

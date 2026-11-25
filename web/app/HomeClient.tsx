@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, Fragment } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useUrlParams } from "./useUrlParams";
 import ProgramCard from "@/components/ProgramCard";
 import RegionMap, { REGIONS, SIGUNGU_MAP } from "@/components/RegionMap";
 import CategoryIcon from "@/components/CategoryIcon";
@@ -36,7 +37,8 @@ const CALC_HINTS = [["실업급여", "unemployment"], ["구직급여", "unemploy
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const { status } = useSession();
   const router = useRouter();
-  const params = useSearchParams();
+  // 주소 조건은 브라우저에서만 읽는다 — useSearchParams 는 정적 페이지의 HTML 에서 목록을 떼어 낸다 (app/useUrlParams.ts)
+  const [params, setParams] = useUrlParams();
   const qs = params.toString();
   const [defaultRegion, setDefaultRegion] = useState({region: "", district: ""});
   const [ready, setReady] = useState(false);
@@ -123,6 +125,8 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     const p = new URLSearchParams(qs);
     p.delete("offset");
     Object.entries(values).forEach(([k,v]) => v ? p.set(k,v) : p.delete(k));
+    // router.push 는 popstate 를 쏘지 않는다 — 바뀐 주소를 바로 알려 다시 불러오게 한다
+    setParams(p.toString());
     router.push(`/?${p.toString()}`, {scroll: false});
   }
   function selectRegion(value: string, sg = "") {
