@@ -1,0 +1,86 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-25T23:32:56+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 3,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 0,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 3,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {
+  "inserted": 3
+ },
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "497000000111",
+   "name": "영광군 결혼장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "628000000781",
+   "name": "2026년 천사지원금 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55139800001",
+   "name": "긴급출동고충처리 서비스"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "641000000663",
+    "name": null,
+    "reason": "원문 부실: 대상·지원 내용이 각 한 문장, 신청 불필요"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000116",
+    "name": null,
+    "reason": "원문 부실: 지원 내용이 한 줄(30만원 영광사랑카드)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "312000000105",
+    "name": null,
+    "reason": "원문 부실: 대상 40자·지원 내용 48자·신청 4자"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "updated": 0,
+  "created": 0,
+  "already_ok": 24,
+  "checked": 24,
+  "dry_run": false,
+  "items": []
+ }
+}
