@@ -45,3 +45,4 @@ _bak/
 # Cloudflare (OpenNext) 빌드 산출물
 web/.open-next/
 web/.wrangler/
+web/.dev.vars
