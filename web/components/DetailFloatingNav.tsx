@@ -59,7 +59,7 @@ export default function DetailFloatingNav() {
 
   return (
     <div
-      className="detail-float-nav flex flex-col gap-0.5 rounded-full border border-[var(--border)] bg-white/90 p-1 shadow-lg backdrop-blur"
+      className="detail-float-nav flex flex-col gap-0.5 rounded-full border shadow-lg p-1"
       style={lift ? { bottom: `${lift + 8}px` } : undefined}
       role="group"
       aria-label="페이지 이동"
