@@ -277,11 +277,11 @@ export default function MyConditionsPage() {
                 <div className="mb-6 rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
                   <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                     <Stat label="조건 충족" value={likely.length} tone="accent" />
-                    <span aria-hidden="true" className="text-[var(--border)]">
+                    <span aria-hidden="true" className="text-[var(--text-subtle)]">
                       ·
                     </span>
                     <Stat label="확인 필요" value={maybe.length} />
-                    <span aria-hidden="true" className="text-[var(--border)]">
+                    <span aria-hidden="true" className="text-[var(--text-subtle)]">
                       ·
                     </span>
                     <Stat label="제외" value={excluded.length} />
