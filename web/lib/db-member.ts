@@ -254,6 +254,7 @@ export function toProfile(row: ProfileRow | null): Profile | null {
     birthDate: row.birth_date,
     monthlyIncome: row.monthly_income,
     region: row.region,
+    district: row.district,
     conditions: (row.conditions ?? []) as ConditionKey[],
   };
 }

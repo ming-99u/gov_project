@@ -15,7 +15,8 @@ function load(name, shim = {}) {
 }
 const regions = load('regions');
 const age = load('age');
-const e = load('eligibility', { './regions': regions, './age': age });
+const sigungu = load('sigungu', { './regions': regions });
+const e = load('eligibility', { './regions': regions, './age': age, './sigungu': sigungu });
 const E = (o) => ({ ...e.EMPTY_ELIGIBILITY, ...o });
 
 const 제주이사비 = [E({ incomeMaxRatio: 180, ageMin: 19, ageMax: 39, regions: ['제주'], requires: ['noHome'], excludes: ['foreigner'], confidence: 'high' }), '제주도'];
@@ -52,5 +53,46 @@ assert.deepEqual(m.unknown, ['소득 기준', '연령 기준']);
 // 지역 미입력 — '거주 지역'을 두 번 세지 않는다
 const d = e.matchEligibility({ ...e.EMPTY_PROFILE, conditions: ['multiChild'] }, 충주입학금[0], { region: 충주입학금[1] });
 assert.deepEqual(d.unknown, ['거주 지역']);
+
+// ── 시군구(P0-B) — 서울에 살아도 강서구 사업은 마포구 주민에게 해당되지 않는다 ──
+const 강서보험 = E({ regions: ['서울'], confidence: 'high' });
+const 서울마포 = { ...제주청년, region: '서울', district: '마포구' };
+const 강서 = e.matchEligibility(서울마포, 강서보험, { region: '서울', district: '강서구' });
+assert.equal(강서.verdict, 'unlikely', '다른 시군구 사업은 걸러져야 한다');
+assert.equal(강서.districtFit, 'other');
+assert.ok(강서.failed.some((f) => f.includes('강서구')), '제외 이유에 시군구 이름이 있어야 한다');
+
+// 같은 구·시도 전체 사업은 그대로 통과
+assert.notEqual(e.matchEligibility({ ...서울마포, district: '강서구' }, 강서보험, { region: '서울', district: '강서구' }).verdict, 'unlikely');
+assert.notEqual(e.matchEligibility(서울마포, 강서보험, { region: '서울', district: '' }).verdict, 'unlikely');
+
+// 내 시군구를 안 넣었으면 '조건 충족'이라 말하지 않는다 (확인 필요 + 거주 시군구 미입력)
+const noDistrict = e.matchEligibility({ ...서울마포, district: null }, 강서보험, { region: '서울', district: '강서구' });
+assert.equal(noDistrict.verdict, 'maybe');
+assert.ok(noDistrict.unknown.includes('거주 시군구'));
+assert.equal(noDistrict.checkKind, 'need_input');
+
+// ── 공고문 확인 요건(P0-A) — 구조화하지 못한 요건이 있으면 verdict 상한은 maybe ──
+const 탈모 = E({
+  incomeMaxRatio: 180,
+  ageMin: 19,
+  ageMax: 39,
+  regions: ['서울'],
+  requires: ['noHome'],
+  needsCheck: ['탈모증 진단을 받은 사람'],
+  confidence: 'high',
+});
+const 탈모결과 = e.matchEligibility({ ...서울마포, district: '성동구' }, 탈모, { region: '서울', district: '성동구' });
+assert.equal(탈모결과.verdict, 'maybe', '공고문에만 적힌 요건이 있으면 조건 충족이라고 말하지 않는다');
+assert.equal(탈모결과.checkKind, 'needs_check');
+assert.deepEqual(탈모결과.needsCheck, ['탈모증 진단을 받은 사람']);
+
+// 요건을 하나도 못 읽은 사업은 '자료 없음', 입력이 비어 못 본 사업은 '내 정보 필요'
+assert.equal(e.matchEligibility(제주청년, e.EMPTY_ELIGIBILITY, { region: '전국' }).checkKind, 'no_data');
+const 소득만 = E({ incomeMaxRatio: 100, confidence: 'high' });
+assert.equal(
+  e.matchEligibility({ ...e.EMPTY_PROFILE, birthDate: 나이(30), region: '제주', conditions: ['noHome'] }, 소득만, { region: '전국' }).checkKind,
+  'need_input',
+);
 
 console.log('Eligibility match checks passed');

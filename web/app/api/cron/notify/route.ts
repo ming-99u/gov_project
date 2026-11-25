@@ -157,7 +157,7 @@ export async function GET(req: NextRequest) {
       const matched = candidates
         .filter((row) => row.created_at && row.created_at >= since)
         .filter((row) => {
-          const m = matchEligibility(profile, toEligibility(row), { region: row.region });
+          const m = matchEligibility(profile, toEligibility(row), { region: row.region, district: row.district });
           verdicts.set(row.id, m);
           return m.verdict === "likely" || (m.verdict === "maybe" && (m.regionFit === "same" || m.regionFit === "national"));
         })

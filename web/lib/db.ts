@@ -9,7 +9,7 @@ import { db, publicDb, sanitizeSearchTerm } from "./supabase";
 import { countReviewsByProgram } from "./community";
 import { DETAIL_STATUS, VISIBLE_STATUS } from "./program-status";
 import { normalizeSido, regionalScope, sidoAliases } from "./regions";
-import { districtAliases, sigunguListFor } from "./sigungu";
+import { districtMatches, isSidoWide, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd } from "./deadline";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
@@ -585,6 +585,8 @@ export interface EligibleRow extends ProgramRow {
   elig_regions: string[] | null;
   elig_requires: string[] | null;
   elig_excludes: string[] | null;
+  /** 공고문에만 적혀 자동 판정이 불가능한 요건 (migration 028 이전 DB 에는 없다) */
+  elig_needs_check?: string[] | null;
   elig_confidence: string | null;
   elig_basis: string | null;
 }
@@ -602,9 +604,47 @@ export function toEligibility(row: EligibleRow): Eligibility {
     regions: row.elig_regions,
     requires: (row.elig_requires ?? []) as ConditionKey[],
     excludes: (row.elig_excludes ?? []) as ConditionKey[],
+    needsCheck: row.elig_needs_check ?? [],
     confidence: conf === "high" || conf === "medium" ? conf : "low",
     basis: row.elig_basis ?? undefined,
   };
+}
+
+/**
+ * /me 후보 풀 — 하드 필터 없이 공개 중인 사업 전부.
+ *
+ * `eligible_programs` RPC 는 소득·지역·조건을 SQL 에서 먼저 걸러 버려서, 걸린 사업은 화면에서
+ * 이유도 없이 사라진다. /me 는 판정을 전부 `matchEligibility` 한 곳에서 하고 '제외'도 이유와 함께
+ * 보여 줘야 하므로, 거르지 않은 목록을 받아 온다. 공개 글이 수천 건이 되면 최신 순으로 잘린다.
+ */
+const MATCH_POOL_COLUMNS = [
+  "id", "name", "category", "target", "amount", "summary", "apply_method", "deadline",
+  "url", "slug", "region", "district", "status", "created_at",
+  "elig_income_max", "elig_income_min", "elig_age_min", "elig_age_max",
+  "elig_household_min", "elig_household_max", "elig_regions", "elig_requires", "elig_excludes",
+  "elig_confidence", "elig_basis",
+].join(",");
+
+/** 028 마이그레이션 전 DB — 컬럼이 없다고 매 요청 실패하지 않게 한 번만 확인한다 */
+let _needsCheckColumnMissing = false;
+
+export async function fetchMatchPool(limit = 600): Promise<EligibleRow[]> {
+  const columns = _needsCheckColumnMissing ? MATCH_POOL_COLUMNS : `${MATCH_POOL_COLUMNS},elig_needs_check`;
+  const { data, error } = await db()
+    .from("programs")
+    .select(columns)
+    .in("status", VISIBLE_STATUS)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (!error) return (data ?? []) as unknown as EligibleRow[];
+
+  if (!_needsCheckColumnMissing) {
+    // 컬럼이 없으면(028 이전) needs_check 만 빈 값으로 두고 판정한다 — 화면과 파이프라인은 살아 있다
+    _needsCheckColumnMissing = true;
+    console.warn("[match] programs.elig_needs_check 없음 — 028 마이그레이션 전 DB:", error.message);
+    return fetchMatchPool(limit);
+  }
+  throw new Error(`programs 조회 실패: ${error.message}`);
 }
 
 /**
@@ -657,20 +697,6 @@ export async function listProgramsBySigungu(
   const sidoWide = open.filter((r) => isSidoWide(r.district)).map(toProgramRecord);
   const counted = await withReviewCounts([...local, ...sidoWide]);
   return { local: counted.slice(0, local.length), sidoWide: counted.slice(local.length) };
-}
-
-/** 시군구 없이 시도 전체 대상 — 빈 값·null·"전체" (lib/regions.ts regionalScope 와 같은 뜻) */
-function isSidoWide(district: string | null | undefined): boolean {
-  const d = (district ?? "").trim();
-  return !d || d === "전체";
-}
-
-/** DB district 가 이 시군구인가 — "고성"·"고성군"·"창원시 의창구"(앞부분 일치) 모두 */
-function districtMatches(district: string | null | undefined, sigungu: string): boolean {
-  const d = (district ?? "").trim();
-  if (!d || d === "전체") return false;
-  // 정확 일치 또는 "창원시 의창구"처럼 공백 뒤에 하위 구가 붙은 경우만 ("남구" 가 "남동구" 에 걸리지 않게)
-  return districtAliases(sigungu).some((a) => d === a || d.startsWith(`${a} `));
 }
 
 /**
