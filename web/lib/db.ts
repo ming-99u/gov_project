@@ -297,13 +297,17 @@ export async function listSameRegionPrograms(
 ): Promise<ProgramRecord[]> {
   const sido = normalizeSido(region);
   if (!sido || sido === "전국") return [];
+  // 마감 가까운 순으로 80건만 읽고 그 안에서 고른다 — 예전에는 정렬 없이 500건을 받아
+  // 상세 페이지를 그릴 때마다 500행을 JSON 으로 풀고 정렬했다(Workers CPU 10ms 에 부담).
+  // 한 시도에 공개 글이 80건을 넘는 경우는 드물고, 넘어도 마감 가까운 80건에서 고르는 편이 낫다.
   const { data, error } = await publicDb()
     .from("programs")
     .select(HUB_COLUMNS)
     .in("region", sidoAliases(sido))
     .neq("slug", excludeSlug)
     .in("status", VISIBLE_STATUS)
-    .limit(500);
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .limit(80);
   if (error) return [];
   const rows = (data ?? []) as unknown as HubRow[];
   const open = byDeadline(rows).filter((r) => {
@@ -408,6 +412,20 @@ export async function listProgramsByCategory(category: string, limit = 100): Pro
     .limit(limit);
   if (error) throw new Error(`분야별 programs 조회 실패: ${error.message}`);
   return withReviewCounts(((data ?? []) as unknown as ProgramRow[]).map(toProgramRecord));
+}
+
+/**
+ * 분야별 공개 건수 — 목록을 받지 않고 세기만 한다(사이트맵의 얇은 분야 판정용).
+ * `listProgramsByCategory(...).length` 와 같은 조건·같은 상태 필터를 쓴다.
+ */
+export async function countVisibleProgramsByCategory(category: string): Promise<number> {
+  const { count, error } = await publicDb()
+    .from("programs")
+    .select("id", { count: "exact", head: true })
+    .eq("category", category)
+    .in("status", VISIBLE_STATUS);
+  if (error) throw new Error(`분야별 programs 건수 조회 실패: ${error.message}`);
+  return count ?? 0;
 }
 
 // ── bookmarks (찜) — 개인 데이터라 캐시 없는 db() 만 쓴다 ─────────
@@ -542,9 +560,10 @@ export async function listProgramsForLlms(limit = 300): Promise<
 
 /** 사이트맵용 — 공개 중인 지원사업 slug·갱신일 */
 export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
-  // 캐시 없는 클라이언트 — /sitemap.xml(재작성 경로)의 Data Cache 가 며칠씩 낡은 목록을 돌려줬다
-  // (11-11 글 8건, 11-17 글 43건 / 실제 53건. 같은 시각 /api/sitemap 은 맞았다). 크롤러만 부르는 경로라 매번 읽어도 된다.
-  const { data, error } = await db()
+  // 2026-11-25: 캐시 없는 db() → publicDb(). 사이트맵 라우트 자체가 15분 ISR 캐시(revalidate)라
+  // 낡은 판 문제는 라우트가 막고, 행을 매번 실시간으로 읽을 필요가 없어졌다.
+  // (11-11 에 며칠 전 판이 나간 것은 Vercel CDN 이 s-maxage 판을 계속 돌려준 탓이었다)
+  const { data, error } = await publicDb()
     .from("programs")
     .select("slug,collected_at,source_updated_at,created_at")
     .in("status", VISIBLE_STATUS)

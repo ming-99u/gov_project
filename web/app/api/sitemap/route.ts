@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { countProgramsByDistrict, listProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
-import { isThinListing, MIN_LISTING_ITEMS } from "@/lib/ad-policy";
+import { countProgramsByDistrict, countVisibleProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
+import { isThinListing } from "@/lib/ad-policy";
 import { RULES_CHECKED_AT } from "@/lib/calc-rules";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
@@ -8,9 +8,12 @@ import { normalizeSido } from "@/lib/regions";
 import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } from "@/lib/site";
 
 // /sitemap.xml → 이 라우트 (next.config.js rewrites)
-// 요청마다 만든다 — 2026-11-11 운영에서 /sitemap.xml 이 며칠 전 판(글 8건)을 계속 돌려줬다(/api/sitemap 은 38건).
-// 정적으로 굳거나 CDN 이 낡은 판을 재사용하지 않게 하고, DB 조회는 publicDb 의 5분 캐시에 맡긴다.
-export const dynamic = "force-dynamic";
+//
+// 2026-11-25 이전에는 `force-dynamic` 이라 크롤러가 부를 때마다 DB 를 여러 번 읽어(사업 행·지역 집계·분야
+// 건수) XML 을 새로 만들었다. 그 작업이 Workers 무료 플랜 CPU 10ms 를 넘겨 `/sitemap.xml` 이
+// 503(error code: 1102)로 끊겼다. 15분마다 한 번만 새로 만들고 그 사이에는 만들어 둔 XML 을 그대로
+// 보낸다 (결과는 R2 ISR 캐시). 15분이면 새 글이 사이트맵에 들어오기에 충분하다 — 예전 CDN 캐시도 5분이었다.
+export const revalidate = 900;
 
 type Entry = { url: string; priority: string; changefreq: string; lastmod?: string };
 
@@ -22,14 +25,21 @@ export async function GET() {
   // 예전엔 통계 RPC(1시간 캐시)로 세서 페이지의 noindex 와 어긋났고, 통계 실패 시 전부 넣었다 → 이제 실패하면 뺀다.
   // 가이드·비교는 DB(curated_pages) 우선 — 새 페이지가 생기면 사이트맵에도 자동으로 들어간다
   const [guides, compares] = await Promise.all([loadGuides(), loadCompares()]);
-  const [programs, posts, districts, categoryCounts] = await Promise.all([
+  // 분야별 건수는 행을 받지 않고 head count 로 센다 — 예전에는 분야마다 목록(최대 5건+후기 수)을 받아 길이만 봤다.
+  const [programs, posts, districts] = await Promise.all([
     listSitemapPrograms().catch(() => []),
     listPublishedPosts().catch(() => []),
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
-    Promise.all(
-      CATEGORY_PAGES.map((c) => listProgramsByCategory(c.category, MIN_LISTING_ITEMS).then((r) => [c.slug, r.length] as const).catch(() => [c.slug, 0] as const))
-    ).then((pairs) => Object.fromEntries(pairs) as Record<string, number>),
   ]);
+  const categoryCounts = Object.fromEntries(
+    await Promise.all(
+      CATEGORY_PAGES.map((c) =>
+        countVisibleProgramsByCategory(c.category)
+          .then((n) => [c.slug, n] as const)
+          .catch(() => [c.slug, 0] as const)
+      )
+    )
+  ) as Record<string, number>;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 목록 페이지는 매일 바뀐다 (KST)
 
   // 시·군·구 허브 — 페이지(hubIsThin)와 같은 기준: 전용 0건이거나 전용+시도 전체 < MIN_LISTING_ITEMS 면 noindex 라 넣지 않는다
@@ -105,7 +115,8 @@ ${[...staticPages, ...sigunguHubs, ...detailPages]
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=0, s-maxage=300",
+      // 만들어 둔 판은 15분 동안 그대로, 그 뒤에는 조금 낡은 판을 먼저 보내고 새로 만든다
+      "Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=86400",
     },
   });
 }

@@ -1,45 +1,34 @@
 /**
  * 메인 — 서버에서 첫 목록(12건)과 통계를 미리 조회해 HTML 에 카드를 담아 보낸다.
  * 검색엔진·AI 크롤러가 자바스크립트 없이도 지원사업 목록을 읽을 수 있게 하기 위함.
- * 필터·검색·페이지 이동은 HomeClient 가 브라우저에서 처리한다.
+ * 필터·검색·페이지 이동은 HomeClient 가 브라우저에서 처리한다(?cat=·?q= 는 클라이언트가 읽는다).
  */
 import HomeClient, { type HomeInitial } from "./HomeClient";
 import { listPrograms, listLatestAndClosing } from "@/lib/db";
 import { getProgramStats } from "@/lib/stats";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
-import { normalizeSido, VALID_REGIONS } from "@/lib/regions";
-import { CATEGORIES } from "@/lib/constants";
 
-// 주소 조건(?cat=, ?q=)을 읽어서 요청마다 그리지만, DB 조회는 5분 캐시(publicDb)를 쓴다
-export const dynamic = "force-dynamic";
+/**
+ * 5분마다 새로 만들고 그 사이에는 만들어 둔 HTML 을 그대로 보낸다 (ISR, 결과는 R2 캐시).
+ *
+ * 2026-11-25 이전에는 `force-dynamic` 이라 방문자마다 서버가 이 화면 전체(카드 12개 + 통계 + 주소
+ * 조건)를 다시 그렸다. 그 렌더가 Workers 무료 플랜 CPU 10ms 를 넘겨 `/` 가 503(error code: 1102)로
+ * 끊겼다. 목록 갱신은 5분이면 충분하고, 조건별 목록은 HomeClient 가 /api/programs 로 받아 덮는다.
+ */
+export const revalidate = 300;
 
-type SP = Record<string, string | string[] | undefined>;
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-
-async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
-  // HomeClient 와 같은 규칙으로 조건을 만든다. 지역을 직접 고르지 않았으면 전국 목록
-  // (로그인 사용자의 저장 지역은 브라우저에서 읽은 뒤 다시 불러온다).
-  const explicitRegion = !!one(sp.region) || one(sp.all) === "1";
-  const region = explicitRegion ? normalizeSido(one(sp.region)) || "" : "";
-  const district = explicitRegion ? one(sp.sigungu) : "";
-  const category = one(sp.cat) || "전체";
-  const query = one(sp.q);
-  const sort = one(sp.sort) || "latest";
-  const offset = String(Math.max(0, parseInt(one(sp.offset) || "0", 10) || 0));
-
-  const validCat = category !== "전체" && (CATEGORIES as readonly string[]).includes(category) ? category : null;
-  const validRegion = region && VALID_REGIONS.has(region) ? region : null;
-
+/** 조건 없는 첫 목록 — 주소 조건은 브라우저가 붙은 뒤 HomeClient 가 읽어 다시 불러온다 */
+async function loadInitial(): Promise<HomeInitial | undefined> {
   const [list, stats, week] = await Promise.all([
     listPrograms({
       includeCommon: true,
-      cat: validCat,
-      q: query,
-      region: validRegion,
-      sigungu: district,
-      sort,
+      cat: null,
+      q: "",
+      region: null,
+      sigungu: "",
+      sort: "latest",
       pageSize: HOME_PAGE_SIZE,
-      offset,
+      offset: "0",
     }).catch((err) => {
       console.error("[home] 첫 목록 조회 실패", err);
       return null;
@@ -50,7 +39,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
   if (!list) return undefined; // 실패하면 브라우저가 다시 시도한다
 
   return {
-    key: homeFilterKey({ category, query, sort, region, district, offset }),
+    key: homeFilterKey({ category: "전체", query: "", sort: "latest", region: "", district: "", offset: "0" }),
     records: list.records,
     next: list.offset,
     stats,
@@ -58,7 +47,7 @@ async function loadInitial(sp: SP): Promise<HomeInitial | undefined> {
   };
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<SP> }) {
-  const initial = await loadInitial(await searchParams);
+export default async function HomePage() {
+  const initial = await loadInitial();
   return <HomeClient initial={initial} />;
 }
