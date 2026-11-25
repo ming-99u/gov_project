@@ -7,7 +7,7 @@
 - 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
 - 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
 - **키 없는 자동화**: GitHub Actions 가 키를 쥐고 수집·반영을 맡고, 피클은 JSON 대기열로만 2차 가공에 참여 (§7-2, [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md))
-- 웹: Next.js 14 (Vercel)
+- 웹: Next.js (Vercel → **Cloudflare Workers 로 이전 중**, [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md))
 
 ---
 
@@ -381,6 +381,17 @@ curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/
 
 ---
 
+### 도메인·DNS
+
+| 구분 | 어디 | 메모 |
+|---|---|---|
+| 도메인 등록(소유·갱신·결제) | **가비아** | `mmiinngg.com`. 등록 이전(Cloudflare Registrar)은 **나중에 따로 검토** — 원가라 갱신비가 싸지만, 옮기면 DNS 도 Cloudflare 만 써야 한다. 조건: 등록·이전 후 60일 경과, 가비아에서 잠금 해제 + 인증(EPP) 코드 |
+| DNS(주소록) | **Cloudflare** (2026-11-25 가비아에서 옮김) | 네임서버 `melnicoff.ns.cloudflare.com`·`wanda.ns.cloudflare.com`. **레코드 추가·수정은 Cloudflare 대시보드에서** — 가비아 DNS 관리 화면은 더 안 쓰인다 |
+
+DNS 레코드(2026-11-25 기준 15개, 전부 DNS only): 루트 A×4·`www`(Google), `gov`(웹), `2hkuv65liyu2`(Google 인증),
+`ming1`~`ming4`(티스토리), `send.gov`·`rsend.gov`·`resend._domainkey.gov`·`_dmarc`(Resend 메일 — 빠지면 메일이 안 나감).
+되돌리기: 가비아에서 네임서버를 `ns.gabia.co.kr`·`ns1.gabia.co.kr`·`ns.gabia.net` 으로.
+
 ## 9. DB 마이그레이션 (pipeline/sql/)
 
 `pipeline/` 에는 이제 **DB 스키마만** 있습니다.
@@ -551,5 +562,6 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
 | [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |
+| [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md) | **Vercel → Cloudflare Workers 전환 계획·진행 기록** — DNS 이동, 운영 값, 전환·되돌리기 |
 | [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md) | **GitHub Actions ↔ 피클 2차 가공 파이프라인** — 시크릿 목록, 대기열 파일 모양, 충돌 방지 규칙 |
 | [`tools/queue/queue.sh`](tools/queue/queue.sh) | 피클 쪽 대기열 도구 (pull·push·result·init) |
