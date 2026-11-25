@@ -28,10 +28,10 @@ import StickyApplyBar from "@/components/StickyApplyBar";
 import { deadlineDisplay } from "@/lib/deadline";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
 import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
-import SelfCheck from "@/components/SelfCheck";
 import DocChecklist from "@/components/DocChecklist";
 import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
+import DetailFloatingNav from "@/components/DetailFloatingNav";
 
 export const revalidate = 300; // 5분마다 새로 만듦 (DB 조회도 5분 캐시)
 
@@ -394,7 +394,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     post.가공본문 && /이런 분이/.test(bodyA) && { id: "who", label: "대상" },
     post.가공본문 && /이만큼/.test(bodyA) && { id: "amount", label: "금액" },
     bodyB && { id: "apply", label: "신청 방법" },
-    detail.selfChecks.length >= 2 && { id: "selfcheck", label: "내 조건" },
+    g?.checklist && g.checklist.length >= 2 && { id: "check", label: "자격 확인" },
     detail.docs.length > 0 && { id: "doccheck", label: "서류" },
     detail.pitfalls.length > 0 && { id: "pitfalls", label: "함정" },
     detail.yearChanges.length > 0 && { id: "year-changes", label: "바뀐 기준" },
@@ -417,6 +417,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(post, source)) }} />
+      <DetailFloatingNav />
       <div className="max-w-5xl mx-auto px-4 py-8">
         <BackButton />
 
@@ -527,11 +528,6 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             </header>
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
-
-            {/* 내 조건 3초 자가진단 — 공고의 핵심 조건을 예/아니오로 답하면 바로 판정 (저장 안 함) */}
-            {detail.selfChecks.length >= 2 && (
-              <SelfCheck items={detail.selfChecks} mode={detail.selfCheckMode} slug={post.슬러그} />
-            )}
 
             {/* 바로가기 — 휴대폰에서 9,000px 넘는 글이라 후기·FAQ 까지 한 번에 내려갈 길을 준다 */}
             {toc.length >= 3 && (

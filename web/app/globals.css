@@ -594,6 +594,13 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .mobile-cta-dday { font-weight: 800; font-size: 14px; white-space: nowrap; padding: 0 2px; }
 .mobile-cta-apply { flex: 1; display: block; text-align: center; color: #fff; font-weight: 700; font-size: 15px; padding: 11px 12px; border-radius: 12px; min-height: 44px; }
 
+/* ── 상세: 왼쪽 아래 따라오는 이동 버튼 (맨 위·맨 밑·뒤로) ──
+   휴대폰은 하단 메뉴 위 기본값에서 시작하고, 실제 높이는 컴포넌트가 재서 inline bottom 으로 덮는다.
+   넓은 화면은 본문(64rem) 바깥 왼쪽 여백에 붙여 글자를 가리지 않게 한다. */
+.detail-float-nav { position: fixed; left: 6px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 41; }
+@media (min-width: 768px) { .detail-float-nav { left: 10px; bottom: 14px; } }
+@media (min-width: 1024px) { .detail-float-nav { left: max(10px, calc((100vw - 64rem) / 2 - 3.5rem)); bottom: 20px; } }
+
 /* ── 홈: 검색 결과 안내 ── */
 .search-result-hint { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: #556982; }
 .search-result-hint strong { color: #1f2a3c; }
