@@ -17,7 +17,7 @@ on:
       limit:
         description: "대기열 최대 건수"
         required: false
-        default: "20"
+        default: "80"
       max_details:
         description: "출처별 상세조회 상한 (하루 한도를 데스크톱과 나눠 쓴다)"
         required: false
