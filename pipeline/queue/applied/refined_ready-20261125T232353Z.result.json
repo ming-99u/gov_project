@@ -1,0 +1,343 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-25T23:23:49+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 17,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 0,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 31,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {
+  "updated": 2,
+  "changes_recorded": 2,
+  "inserted": 15
+ },
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "999000000017",
+   "name": "국가보훈대상자 주택우선공급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "316000000124",
+   "name": "(구로구)난임부부 지원(시술 후 원외약제비 청구)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000151",
+   "name": "경기도 노동자 휴가비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "628000000739",
+   "name": "아이 꿈 수당 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "419000000129",
+   "name": "원주사랑상품권"
+  },
+  {
+   "source": "gov24",
+   "source_id": "401000000109",
+   "name": "신혼부부 전세대출금 이자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "WII000001310",
+   "name": "국가보훈대상자 교육지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "401000000103",
+   "name": "노인일자리 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200005026",
+   "name": "난임치료휴가 급여"
+  },
+  {
+   "source": "gov24",
+   "source_id": "356000000106",
+   "name": "아빠 육아휴직 장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "SD0000008677",
+   "name": "농업재해피해복구비지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "644000000239",
+   "name": "노란우산 공제 가입 장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "644000000229",
+   "name": "소상공인 사회보험료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "352000000115",
+   "name": "결식아동 급식지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "442000000101",
+   "name": "자립준비청년 자립수당 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "630000000660",
+   "name": "대전시 다자녀가정 수도 요금 감면 신청"
+  },
+  {
+   "source": "gov24",
+   "source_id": "630000000656",
+   "name": "대전 전세사기피해자 지원사업 신청"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "311000000146",
+    "name": null,
+    "reason": "원문 부실: 대상·신청 방법이 한 문장(대상 20자·신청 10자)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "383000000554",
+    "name": null,
+    "reason": "원문 부실: 대상 8자·신청 4자로 알려 줄 내용이 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000102",
+    "name": null,
+    "reason": "수요 미달·원문 부실(조회 2,949·블로그 86, 대상 33자)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000111",
+    "name": null,
+    "reason": "수요 미달·원문 부실(조회 2,274·블로그 141, 대상 28자)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "490000000280",
+    "name": null,
+    "reason": "원문 부실: 대상 37자·신청 9자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000116",
+    "name": null,
+    "reason": "원문 부실: 현재 신청 재개 전(신청 방법 4자)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000121",
+    "name": null,
+    "reason": "수요 미달(조회 1,258·블로그 184)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000122",
+    "name": null,
+    "reason": "수요 미달(조회 1,246·블로그 63)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "646000000128",
+    "name": null,
+    "reason": "원문 부실(대상·지원 내용이 같은 한 문장)·일반 사업명으로 블로그 수가 부풀려짐"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000113",
+    "name": null,
+    "reason": "원문 부실: 대상 12자·지원 내용 35자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "523000000189",
+    "name": null,
+    "reason": "원문 부실: 대상 29자·신청 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "359000000108",
+    "name": null,
+    "reason": "원문 부실: 대상·지원 내용이 각 한 문장"
+   },
+   {
+    "source": "gov24",
+    "source_id": "390000000429",
+    "name": null,
+    "reason": "수요 미달(조회 1,720·블로그 164)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "543000000123",
+    "name": null,
+    "reason": "수요 미달(조회 1,151·블로그 154)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "484000000145",
+    "name": null,
+    "reason": "수요 미달·신청 마감 임박(2026-11-27 종료, 조회 1,430·블로그 240)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "374000000559",
+    "name": null,
+    "reason": "수요 미달(조회 1,594·블로그 8)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "477000000113",
+    "name": null,
+    "reason": "원문 부실: 대상 13자·신청 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "404000000130",
+    "name": null,
+    "reason": "수요 미달(조회 1,573·블로그 490)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "352000000107",
+    "name": null,
+    "reason": "원문 부실: 대상·지원 내용이 각 한 문장, 신청 불필요"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00108600005",
+    "name": null,
+    "reason": "원문 부실: 지원 내용이 한 줄(혈액검사·CT)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "540000000106",
+    "name": null,
+    "reason": "원문 부실: 대상 17자·신청 15자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "627000000757",
+    "name": null,
+    "reason": "수요 미달(조회 1,490·블로그 16)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "390000000129",
+    "name": null,
+    "reason": "원문 부실: 대상 32자·신청 10자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "393000000130",
+    "name": null,
+    "reason": "원문 부실: 대상 11자·신청 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "495000000426",
+    "name": null,
+    "reason": "원문 부실: 대상 22자·신청 15자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "449000000508",
+    "name": null,
+    "reason": "원문 부실·수요 미달(조회 1,405·블로그 4)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "452000000126",
+    "name": null,
+    "reason": "원문 부실: 대상 13자·신청 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "629000000116",
+    "name": null,
+    "reason": "원문 부실: 대상 28자·신청 14자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "B55100100009",
+    "name": null,
+    "reason": "원문 부실: 대상 16자·신청 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "135200005058",
+    "name": null,
+    "reason": "2025년 사업으로 신규 신청 기간이 지남·수요 미달(블로그 245)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000115",
+    "name": null,
+    "reason": "수요 미달(조회 1,578·블로그 150)"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 2,
+  "updated": 0,
+  "created": 2,
+  "already_ok": 22,
+  "checked": 24,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "572699fc-a531-4708-bc5f-1328998c2c27",
+    "name": "경기도 노동자 휴가비 지원",
+    "title": "경기도 노동자 휴가비 지원 신청하면서 알게 된 점",
+    "chars": 480,
+    "mode": "create",
+    "action": "created"
+   },
+   {
+    "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
+    "name": "아빠 육아휴직 장려금 지원",
+    "title": "아빠 육아휴직 장려금 지원 신청하면서 알게 된 점",
+    "chars": 344,
+    "mode": "create",
+    "action": "created"
+   }
+  ]
+ }
+}
