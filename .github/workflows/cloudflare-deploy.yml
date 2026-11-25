@@ -1,0 +1,46 @@
+name: Cloudflare 배포
+
+# 이 브랜치에 push 하면 Cloudflare Worker(gov-project)에 올린다.
+# 지금은 이전 시험용 — workers.dev 주소 + 미리보기 DB. 전환할 때 branches 를 main 으로, 시크릿을 운영 값으로 바꾼다.
+# 필요한 저장소 시크릿: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+#   CF_BUILD_SUPABASE_URL, CF_BUILD_SUPABASE_SERVICE_KEY (빌드 때 페이지를 미리 만들 때만 쓴다 — Worker 코드에는 안 들어간다)
+# 실행 중 쓰는 비밀값(DB·로그인·암호화 키)은 Cloudflare Worker 시크릿에 따로 들어 있다.
+on:
+  push:
+    branches: [feature/cloudflare-static-2026-11-25]
+    paths: ["web/**", ".github/workflows/cloudflare-deploy.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: OpenNext 빌드
+        run: npx opennextjs-cloudflare build
+        env:
+          SUPABASE_URL: ${{ secrets.CF_BUILD_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.CF_BUILD_SUPABASE_SERVICE_KEY }}
+          # NEXT_PUBLIC_* 은 빌드 때 화면 코드에 박히는 공개값
+          NEXT_PUBLIC_URL: https://gov-project.bokji-alimi.workers.dev
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_OPERATOR_NAME: ${{ vars.NEXT_PUBLIC_OPERATOR_NAME }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+      - name: 배포 (ISR 캐시를 R2 에 미리 채운 뒤 올림)
+        run: npx opennextjs-cloudflare deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
