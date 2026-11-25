@@ -19,8 +19,8 @@
   새 네임서버: `melnicoff.ns.cloudflare.com`, `wanda.ns.cloudflare.com`
 
 - 2026-11-25 **1단계 — 가비아 네임서버를 Cloudflare 2개로 변경**(안전잠금 해제 + 소유자 인증 필요했음).
-  공용 DNS(1.1.1.1·8.8.8.8)가 바로 Cloudflare NS 를 답함. `gov`·`www`·`ming1` 200, Resend 레코드 응답 동일. Cloudflare 존은 활성화 대기
-  - 변경하면서 가비아 **안전잠금·기관이전 잠금이 둘 다 Off** 가 됨 → 다시 켜야 함
+  공용 DNS(1.1.1.1·8.8.8.8)가 바로 Cloudflare NS 를 답함. `gov`·`www`·`ming1` 200, Resend 레코드 응답 동일. Cloudflare 존 **active**
+  - 변경하면서 꺼진 가비아 안전잠금·기관이전 잠금은 다시 On (확인함)
 - 도메인 **등록**은 가비아에 그대로 둔다. Cloudflare Registrar 로 이전은 나중에 따로 검토(README 8장 「도메인·DNS」)
 
 ## 원칙
