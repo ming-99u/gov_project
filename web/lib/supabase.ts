@@ -4,7 +4,10 @@
  * service_role 키를 사용하므로 **서버(라우트 핸들러·서버 컴포넌트)에서만** 임포트해야 합니다.
  * 클라이언트 컴포넌트에서 임포트하면 키가 번들에 포함됩니다.
  */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+// supabase-js 대신 DB(PostgREST) 부분만 쓴다 — 인증·실시간·스토리지는 안 써서 Worker 번들만 키웠다.
+import { PostgrestClient } from "@supabase/postgrest-js";
+
+type SupabaseClient = PostgrestClient;
 
 let _client: SupabaseClient | null = null;
 let _publicClient: SupabaseClient | null = null;
@@ -18,13 +21,11 @@ function create(cacheInit: RequestInit & { next?: { revalidate?: number; tags?: 
   if (!url || !key) {
     throw new Error("SUPABASE_URL / SUPABASE_SERVICE_KEY 환경변수가 설정되지 않았습니다");
   }
-  return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      // DB가 느려졌을 때 90초씩 매달려 있지 않도록 상한을 둔다.
-      fetch: (input, init) =>
-        fetch(input, { ...init, ...cacheInit, signal: AbortSignal.timeout(DB_TIMEOUT_MS) }),
-    },
+  // supabase-js 와 같은 헤더 — apikey 와 Bearer 둘 다
+  return new PostgrestClient(new URL("rest/v1", url.endsWith("/") ? url : `${url}/`).href, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    // DB가 느려졌을 때 90초씩 매달려 있지 않도록 상한을 둔다.
+    fetch: (input, init) => fetch(input, { ...init, ...cacheInit, signal: AbortSignal.timeout(DB_TIMEOUT_MS) }),
   });
 }
 

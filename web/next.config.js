@@ -46,7 +46,6 @@ const PERSONAL_APIS = [
   "/api/push/:path*",
   "/api/account",
   "/api/match",
-  "/api/chat",
 ];
 
 const nextConfig = {

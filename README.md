@@ -379,14 +379,6 @@ npm run dev            # http://localhost:3001
 curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/notify?dry=1"
 ```
 
-**AI 상담 (`/ask`)** — 회원 전용 채팅. Claude Haiku 5.5 가 `search_programs` 도구로 우리 DB만 검색해 추천하고, 상세 페이지 링크를 붙입니다.
-
-- 키: `ANTHROPIC_API_KEY` (없으면 "준비 중" 화면) — 루트 `.env`에 적고 `make env-sync`
-- 제한: 회원당 하루 20회(`chat_usage` 테이블, `chat_usage_take()`), 질문 500자, 최근 6번 주고받은 대화만 전송. API 오류나 빈 답변으로 끝난 질문은 횟수에서 빼요(`chat_usage_refund()`)
-- 한 질문에 검색은 최대 3번. 마지막 답변 단계는 도구 목록은 그대로 두고 `tool_choice: none` + 마무리 안내를 덧붙여요 (도구 목록을 바꾸면 앞 단계 thinking 블록이 무효가 돼 400)
-- Anthropic 주소는 코드에서 `https://api.anthropic.com`으로 고정 (개발 PC 의 `ANTHROPIC_BASE_URL` 등을 따라가지 않음)
-- 설정값: `web/lib/chat.ts` (모델, 하루 한도, 시스템 프롬프트)
-
 ---
 
 ## 9. DB 마이그레이션 (pipeline/sql/)

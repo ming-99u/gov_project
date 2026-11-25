@@ -93,7 +93,6 @@ function main() {
     'app/api/push/subscribe/route.ts',
     'app/api/bookmarks/route.ts',
     'app/api/account/route.ts',
-    'app/api/chat/route.ts',
     'app/api/match/route.ts',
   ];
   for (const rel of memberRoutes) {
