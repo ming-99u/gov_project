@@ -80,7 +80,10 @@ export default async function RootLayout({
     ? Object.entries(stats.byRegion).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name]) => name)
     : ["서울", "경기", "부산", "인천", "대구", "대전", "광주", "제주"];
   // GA 는 운영 배포에서만 — 미리보기·로컬 방문이 통계에 섞이지 않게 (로컬 확인: web/.env.local 에 GA_DEBUG=1)
-  const gaId = process.env.VERCEL_ENV === "production" || process.env.GA_DEBUG === "1" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
+  // Vercel: 운영 배포만. Cloudflare: VERCEL_ENV 가 없고, GA ID 는 운영 빌드에만 넣는다(make env-cf PROD=1). next dev 는 끔
+  const vercelEnv = process.env.VERCEL_ENV;
+  const gaOn = vercelEnv ? vercelEnv === "production" : process.env.NODE_ENV === "production";
+  const gaId = gaOn || process.env.GA_DEBUG === "1" ? process.env.NEXT_PUBLIC_GA_ID : undefined;
 
   return (
     <html lang="ko" suppressHydrationWarning>

@@ -10,7 +10,7 @@ src = {
     "SUPABASE_URL": "https://prod.example", "SUPABASE_SERVICE_KEY": "prodkey",
     "PREVIEW_SUPABASE_URL": "https://preview.example", "PREVIEW_SUPABASE_SERVICE_KEY": "previewkey",
     "NEXTAUTH_URL": "https://gov.example", "NEXT_PUBLIC_URL": "https://gov.example",
-    "AUTH_SECRET": "s", "GOV_API_KEY": "mcp-only", "ANTHROPIC_API_KEY": "gone", "KAKAO_CLIENT_ID": "",
+    "AUTH_SECRET": "s", "CRON_SECRET": "c", "GOV_API_KEY": "mcp-only", "ANTHROPIC_API_KEY": "gone", "KAKAO_CLIENT_ID": "",
     "NEXT_PUBLIC_GA_ID": "G-1", "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "v",
 }
 
@@ -21,10 +21,12 @@ assert w["NEXTAUTH_URL"] == e.CF_TEST_URL and v["NEXT_PUBLIC_URL"] == e.CF_TEST_
 assert not {"GOV_API_KEY", "ANTHROPIC_API_KEY", "KAKAO_CLIENT_ID", "PREVIEW_SUPABASE_URL"} & set(w)
 assert not any(k.startswith("NEXT_PUBLIC_") for k in w)
 assert "NEXT_PUBLIC_GA_ID" not in v and s["CF_BUILD_SUPABASE_URL"] == "https://preview.example"
+assert s["CRON_SECRET"] == "c" and "NOTIFY_CRON_URL" not in v  # 시험 단계는 크론 꺼짐
 
 # 운영: .env 값 그대로 + GA
 w, s, v = e.cf_plan(src, prod=True)
 assert w["SUPABASE_URL"] == "https://prod.example" and w["NEXTAUTH_URL"] == "https://gov.example"
 assert v["NEXT_PUBLIC_GA_ID"] == "G-1" and s["CF_BUILD_SUPABASE_SERVICE_KEY"] == "prodkey"
+assert v["NOTIFY_CRON_URL"] == "https://gov.example"
 
 print("env_sync cf_plan checks passed")

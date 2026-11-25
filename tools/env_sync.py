@@ -23,6 +23,7 @@ Cloudflare (Workers + GitHub Actions 배포, .github/workflows/cloudflare-deploy
     --prod 는 운영 DB + .env 의 주소(운영 도메인) + 광고·GA — 도메인을 옮길 때 쓴다.
   · Worker 시크릿 = 실행 중 쓰는 서버 키 (NEXT_PUBLIC_* 제외). wrangler secret bulk 로 한 번에.
   · GitHub = 빌드 때만 쓰는 값: 시크릿 CF_BUILD_SUPABASE_URL·_SERVICE_KEY(미리 렌더용), 변수 NEXT_PUBLIC_*.
+    CRON_SECRET 도 시크릿에. --prod 때만 변수 NOTIFY_CRON_URL 을 넣어 알림 크론(notify-cron.yml)을 켠다.
   · 지우지는 않는다 (빈 값·제외 키는 건너뜀).
 """
 
@@ -184,10 +185,14 @@ def cf_plan(src: dict[str, str], prod: bool) -> tuple[dict[str, str], dict[str, 
         base.update({k: CF_TEST_URL for k in URL_KEYS})
     worker = {k: v for k, v in base.items() if v and not k.startswith("NEXT_PUBLIC_")}
     gh_secrets = {f"CF_BUILD_{k}": base[k] for k in ("SUPABASE_URL", "SUPABASE_SERVICE_KEY") if base.get(k)}
+    if base.get("CRON_SECRET"):
+        gh_secrets["CRON_SECRET"] = base["CRON_SECRET"]  # 알림 크론(notify-cron.yml)이 Worker 를 부를 때
     gh_vars = {
         k: v for k, v in base.items()
         if k.startswith("NEXT_PUBLIC_") and v and (prod or k not in CF_PROD_ONLY_PUBLIC)
     }
+    if prod and base.get("NEXT_PUBLIC_URL"):
+        gh_vars["NOTIFY_CRON_URL"] = base["NEXT_PUBLIC_URL"]  # 이 변수가 생기면 알림 크론이 돌기 시작한다
     return worker, gh_secrets, gh_vars
 
 

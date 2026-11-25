@@ -1,0 +1,31 @@
+name: 알림 크론
+
+# 매일 09:00(한국) 운영 사이트의 /api/cron/notify 를 부른다 — Vercel Cron(vercel.json) 대신.
+# 저장소 변수 NOTIFY_CRON_URL(운영 주소)이 있을 때만 돈다. make env-cf PROD=1 이 CRON_SECRET 과 함께 넣는다.
+# 시험 단계(workers.dev·미리보기 DB)에서는 변수가 없어 건너뛴다 — 미리보기 회원에게 알림이 나가지 않게.
+# 수동 실행(workflow_dispatch)에서 dry 를 켜면 보내지 않고 계획만 받는다.
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "보내지 않고 계획만 보기"
+        type: boolean
+        default: true
+
+jobs:
+  notify:
+    if: vars.NOTIFY_CRON_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: /api/cron/notify 호출
+        env:
+          URL: ${{ vars.NOTIFY_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry && '?dry=1' || '' }}
+        run: |
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 300 \
+            -H "Authorization: Bearer $CRON_SECRET" "${URL%/}/api/cron/notify$DRY")
+          head -c 2000 out.json; echo
+          test "$code" = 200
