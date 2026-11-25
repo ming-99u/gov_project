@@ -1,7 +1,7 @@
 # ③ 피클이 쓴 2차 가공 결과를 DB 에 반영한다.
 #
 # 트리거는 셋이다 — ① 피클이 결과를 올린 뒤 보내는 repository_dispatch(refined-ready)
-#                    ② 손으로 돌리는 workflow_dispatch
+#                    ② 손으로 돌리는 workflow_dispatch (seed_community=true 면 기존 글 후기 요약 백필 단독 실행)
 #                    ③ 09:30 KST 안전망(dispatch 를 못 받았을 때). 기본 브랜치의 워크플로 파일로 돌기 때문에
 #                       대기열 브랜치에 워크플로 파일을 둘 필요가 없다.
 # 건마다 **반영 직전에 DB 를 다시 확인**해, 아직 normalized 이고 content_hash 가 그대로인 건만 쓴다 —
@@ -13,6 +13,12 @@ on:
   repository_dispatch:
     types: [refined-ready]
   workflow_dispatch:
+    inputs:
+      seed_community:
+        description: "기존 공개 글의 네이버 요약 후기를 최대 50건 채우기 (백필)"
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: "30 0 * * *" # 00:30 UTC = 09:30 KST — 안전망 (대기열이 비어 있으면 1분 만에 끝난다)
 
@@ -61,7 +67,7 @@ jobs:
               data = json.load(open(p, encoding="utf-8"))
           except Exception:
               data = {}
-          print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or []) + len(data.get("curated") or [])))
+          print("items=%d" % (len(data.get("items") or []) + len(data.get("guides") or []) + len(data.get("curated") or []) + len(data.get("skipped") or [])))
           PY
 
       - name: ③ 반영 (건마다 다시 확인)
@@ -73,6 +79,12 @@ jobs:
             --in "$GITHUB_WORKSPACE/queue/pipeline/queue/refined_ready.json" \
             --report "$RUNNER_TEMP/apply.json" \
             --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: ③-2 기존 글 후기 요약 백필 (수동 선택 시)
+        if: inputs.seed_community == true
+        working-directory: mcp/gov_data
+        run: |
+          uv run python -c "import json; from gov_data.core.pipeline import community_summary_seed; print(json.dumps(community_summary_seed(limit=50), ensure_ascii=False, indent=2))"
 
       - name: 결과 보관 + 대기열 비우기
         if: steps.apply.outcome == 'success'
