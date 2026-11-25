@@ -1,0 +1,55 @@
+name: Cloudflare 배포
+
+# main push → 운영 Worker(gov-project, 운영 DB) / 그 밖의 브랜치 push → 미리보기 Worker(gov-project-preview, 미리보기 DB).
+# Vercel 의 Production·Preview 와 같은 구조. 값은 GitHub 환경(production / preview)별로 따로 들어 있다.
+#   환경 시크릿: CF_BUILD_SUPABASE_URL, CF_BUILD_SUPABASE_SERVICE_KEY (빌드 때 페이지를 미리 만들 때만 — Worker 코드에는 안 들어간다)
+#   환경 변수:   NEXT_PUBLIC_* (화면 코드에 박히는 공개값)
+#   저장소 시크릿: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (tools/cf_github_setup.sh)
+# 값 올리기: make env-cf (미리보기) / make env-cf PROD=1 (운영). 실행 중 쓰는 비밀값은 각 Worker 시크릿에 있다.
+on:
+  push:
+    paths: ["web/**", ".github/workflows/cloudflare-deploy.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+    env:
+      WRANGLER_ENV: ${{ github.ref == 'refs/heads/main' && '' || 'preview' }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: 값이 들어 있는지 확인 (빠지면 다른 DB 로 빌드될 수 있다)
+        run: test -n "$SUPABASE_URL" && test -n "$NEXT_PUBLIC_URL"
+        env:
+          SUPABASE_URL: ${{ secrets.CF_BUILD_SUPABASE_URL }}
+          NEXT_PUBLIC_URL: ${{ vars.NEXT_PUBLIC_URL }}
+      - name: OpenNext 빌드
+        run: npx opennextjs-cloudflare build ${WRANGLER_ENV:+--env $WRANGLER_ENV}
+        env:
+          SUPABASE_URL: ${{ secrets.CF_BUILD_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.CF_BUILD_SUPABASE_SERVICE_KEY }}
+          NEXT_PUBLIC_URL: ${{ vars.NEXT_PUBLIC_URL }}
+          NEXT_PUBLIC_ADSENSE_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_ID }}
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_OPERATOR_NAME: ${{ vars.NEXT_PUBLIC_OPERATOR_NAME }}
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
+      - name: 배포 (ISR 캐시를 R2 에 미리 채운 뒤 올림)
+        run: npx opennextjs-cloudflare deploy ${WRANGLER_ENV:+--env $WRANGLER_ENV}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

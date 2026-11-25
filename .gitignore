@@ -41,3 +41,8 @@ docs/.refine-rules-backup/
 
 # 로컬 백업 (커밋하지 않음)
 _bak/
+
+# Cloudflare (OpenNext) 빌드 산출물
+web/.open-next/
+web/.wrangler/
+web/.dev.vars

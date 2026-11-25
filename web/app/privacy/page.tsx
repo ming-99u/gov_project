@@ -140,11 +140,6 @@ export default function PrivacyPage() {
               <td>이메일 주소, 알림 내용</td>
             </tr>
             <tr>
-              <td>Anthropic PBC (미국)</td>
-              <td>AI 답변 생성</td>
-              <td>입력한 질문</td>
-            </tr>
-            <tr>
               <td>Google LLC (미국)</td>
               <td>
                 광고 제공(애드센스){social.includes("google") ? ", 구글 로그인" : ""}
@@ -170,7 +165,7 @@ export default function PrivacyPage() {
           넘어가요.
         </li>
         <li>
-          <strong>이전되는 국가:</strong> 미국(Vercel·Resend·Anthropic·Google), 호주(Supabase). 카카오·네이버는 국내에서 처리해요.
+          <strong>이전되는 국가:</strong> 미국(Vercel·Resend·Google), 호주(Supabase). 카카오·네이버는 국내에서 처리해요.
         </li>
         <li>
           <strong>이전 시기와 방법:</strong> 회원가입·로그인·맞춤 조건 저장·찜·알림 발송처럼 해당 기능을 쓸 때마다 정보통신망(HTTPS)으로
@@ -181,7 +176,6 @@ export default function PrivacyPage() {
           <a href="https://vercel.com/legal/privacy-policy" {...ext}>Vercel</a>·{" "}
           <a href="https://supabase.com/privacy" {...ext}>Supabase</a>·{" "}
           <a href="https://resend.com/legal/privacy-policy" {...ext}>Resend</a>·{" "}
-          <a href="https://www.anthropic.com/legal/privacy" {...ext}>Anthropic</a>·{" "}
           <a href="https://policies.google.com/privacy?hl=ko" {...ext}>Google</a> 개인정보처리방침에 안내돼 있어요. 그 밖의 문의는 아래
           보호책임자에게 해 주세요.
         </li>

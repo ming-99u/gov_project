@@ -23,6 +23,13 @@ const securityHeaders = [
  */
 const noStore = [{ key: "Cache-Control", value: "private, no-store, max-age=0, must-revalidate" }];
 
+/** 공개 읽기 API 는 다른 사이트에서도 불러 쓸 수 있게 연다 */
+const publicCors = [
+  { key: "Access-Control-Allow-Origin", value: "*" },
+  { key: "Access-Control-Allow-Methods", value: "GET,OPTIONS" },
+  { key: "Access-Control-Allow-Headers", value: "Content-Type" },
+];
+
 const PERSONAL_PATHS = [
   "/mypage",
   "/mypage/:path*",
@@ -39,7 +46,6 @@ const PERSONAL_APIS = [
   "/api/push/:path*",
   "/api/account",
   "/api/match",
-  "/api/chat",
 ];
 
 const nextConfig = {
@@ -58,9 +64,18 @@ const nextConfig = {
     NEXT_PUBLIC_CONTACT_EMAIL: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
   },
+  // vercel.json 에 있던 것 — Cloudflare 에서도 같게 돌도록 Next 설정으로 옮김
+  async rewrites() {
+    return [{ source: "/sitemap.xml", destination: "/api/sitemap" }];
+  },
+  // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로
+  async redirects() {
+    return [{ source: "/og", destination: "/og-default.png", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/api/:route(programs|stats|post|sitemap)/:path*", headers: publicCors },
       ...[...PERSONAL_PATHS, ...PERSONAL_APIS].map((source) => ({ source, headers: noStore })),
     ];
   },

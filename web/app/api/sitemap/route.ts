@@ -7,8 +7,7 @@ import { loadCompares } from "@/lib/compares";
 import { normalizeSido } from "@/lib/regions";
 import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } from "@/lib/site";
 
-// /sitemap.xml → 이 라우트 (vercel.json rewrites)
-export const runtime = "edge";
+// /sitemap.xml → 이 라우트 (next.config.js rewrites)
 // 요청마다 만든다 — 2026-11-11 운영에서 /sitemap.xml 이 며칠 전 판(글 8건)을 계속 돌려줬다(/api/sitemap 은 38건).
 // 정적으로 굳거나 CDN 이 낡은 판을 재사용하지 않게 하고, DB 조회는 publicDb 의 5분 캐시에 맡긴다.
 export const dynamic = "force-dynamic";

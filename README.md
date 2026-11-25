@@ -7,7 +7,7 @@
 - 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
 - 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
 - **키 없는 자동화**: GitHub Actions 가 키를 쥐고 수집·반영을 맡고, 피클은 JSON 대기열로만 2차 가공에 참여 (§7-2, [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md))
-- 웹: Next.js 14 (Vercel)
+- 웹: Next.js (Vercel → **Cloudflare Workers 로 이전 중**, [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md))
 
 ---
 
@@ -379,15 +379,18 @@ npm run dev            # http://localhost:3001
 curl -H "Authorization: Bearer $CRON_SECRET" "https://gov.mmiinngg.com/api/cron/notify?dry=1"
 ```
 
-**AI 상담 (`/ask`)** — 회원 전용 채팅. Claude Haiku 5.5 가 `search_programs` 도구로 우리 DB만 검색해 추천하고, 상세 페이지 링크를 붙입니다.
-
-- 키: `ANTHROPIC_API_KEY` (없으면 "준비 중" 화면) — 루트 `.env`에 적고 `make env-sync`
-- 제한: 회원당 하루 20회(`chat_usage` 테이블, `chat_usage_take()`), 질문 500자, 최근 6번 주고받은 대화만 전송. API 오류나 빈 답변으로 끝난 질문은 횟수에서 빼요(`chat_usage_refund()`)
-- 한 질문에 검색은 최대 3번. 마지막 답변 단계는 도구 목록은 그대로 두고 `tool_choice: none` + 마무리 안내를 덧붙여요 (도구 목록을 바꾸면 앞 단계 thinking 블록이 무효가 돼 400)
-- Anthropic 주소는 코드에서 `https://api.anthropic.com`으로 고정 (개발 PC 의 `ANTHROPIC_BASE_URL` 등을 따라가지 않음)
-- 설정값: `web/lib/chat.ts` (모델, 하루 한도, 시스템 프롬프트)
-
 ---
+
+### 도메인·DNS
+
+| 구분 | 어디 | 메모 |
+|---|---|---|
+| 도메인 등록(소유·갱신·결제) | **가비아** | `mmiinngg.com`. 등록 이전(Cloudflare Registrar)은 **나중에 따로 검토** — 원가라 갱신비가 싸지만, 옮기면 DNS 도 Cloudflare 만 써야 한다. 조건: 등록·이전 후 60일 경과, 가비아에서 잠금 해제 + 인증(EPP) 코드 |
+| DNS(주소록) | **Cloudflare** (2026-11-25 가비아에서 옮김) | 네임서버 `melnicoff.ns.cloudflare.com`·`wanda.ns.cloudflare.com`. **레코드 추가·수정은 Cloudflare 대시보드에서** — 가비아 DNS 관리 화면은 더 안 쓰인다 |
+
+DNS 레코드(2026-11-25 기준 15개, 전부 DNS only): 루트 A×4·`www`(Google), `gov`(웹), `2hkuv65liyu2`(Google 인증),
+`ming1`~`ming4`(티스토리), `send.gov`·`rsend.gov`·`resend._domainkey.gov`·`_dmarc`(Resend 메일 — 빠지면 메일이 안 나감).
+되돌리기: 가비아에서 네임서버를 `ns.gabia.co.kr`·`ns1.gabia.co.kr`·`ns.gabia.net` 으로.
 
 ## 9. DB 마이그레이션 (pipeline/sql/)
 
@@ -460,6 +463,7 @@ git add .env.enc && git commit -m "chore: 시크릿 갱신" && git push
 |---|---|---|
 | `make env-sync` | `web/.env.local` 재생성 + Vercel 운영·미리보기에 **값이 다른 키만** 업로드 | ○ |
 | `make env-check` | `.env`와 Vercel 이 다른 키만 보여줌 (`[same]` `[diff]` `[new]` `[empty]` `[extra]`) | ✕ |
+| `make env-cf` | Cloudflare 미리보기 Worker(`gov-project-preview`, 프리뷰 DB) 시크릿 + GitHub `preview` 환경 빌드 값. `PROD=1` 이면 운영 Worker(`gov-project`, 운영 DB) + `production` 환경. `make env-cf-check` 는 키 이름만 | ✕ |
 | `make env-local` | `web/.env.local`만 재생성 | ✕ |
 | `make encrypt` | `.env` → `.env.enc` | ✕ |
 | `make decrypt` | `.env.enc` → `.env` 복원 + `web/.env.local` 자동 생성 | ✕ |
@@ -558,5 +562,6 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 | [`docs/mcp-design.md`](docs/mcp-design.md) | MCP·스킬 설계, 스키마, DB |
 | [`docs/api-key-status.md`](docs/api-key-status.md) | 출처별 API 신청·키 현황 |
 | [`mcp/gov_data/README.md`](mcp/gov_data/README.md) | MCP 상세, 새 출처 추가 |
+| [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md) | **Vercel → Cloudflare Workers 전환 계획·진행 기록** — DNS 이동, 운영 값, 전환·되돌리기 |
 | [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md) | **GitHub Actions ↔ 피클 2차 가공 파이프라인** — 시크릿 목록, 대기열 파일 모양, 충돌 방지 규칙 |
 | [`tools/queue/queue.sh`](tools/queue/queue.sh) | 피클 쪽 대기열 도구 (pull·push·result·init) |

@@ -19,7 +19,7 @@ SECRET_FILES := .env
 ENC_FILE     := .env.enc
 HASH_FILE    := .env.enc.sha256
 
-.PHONY: help encrypt decrypt secrets-check env-sync env-check env-local test \
+.PHONY: help encrypt decrypt secrets-check env-sync env-check env-local env-cf env-cf-check test \
         lint typecheck check web-lint web-tsc mcp-lint mcp-format mcp-typecheck install-hooks
 
 NPM ?= npm
@@ -39,6 +39,8 @@ help:
 	@echo "환경변수 (원본은 루트 .env 하나):"
 	@echo "  make env-sync  .env -> web/.env.local + Vercel 운영·미리보기"
 	@echo "  make env-check .env 와 Vercel 차이만 보기"
+	@echo "  make env-cf    .env -> Cloudflare Worker 시크릿 + GitHub 빌드 값 (PROD=1 이면 운영)"
+	@echo "  make env-cf-check  올릴 키 이름만 보기"
 	@echo "  make encrypt   .env -> $(ENC_FILE)  (비밀번호 2번 입력)"
 	@echo "  make decrypt   $(ENC_FILE) -> .env + web/.env.local  (비밀번호 1번 입력)"
 
@@ -80,6 +82,12 @@ env-check:
 env-local:
 	@python3 tools/env_sync.py local
 
+env-cf:
+	@python3 tools/env_sync.py cf $(if $(PROD),--prod)
+
+env-cf-check:
+	@python3 tools/env_sync.py cf-check $(if $(PROD),--prod)
+
 # ── 코드 검사 ────────────────────────────────────────────────────────────────
 lint: web-lint mcp-lint
 typecheck: web-tsc mcp-typecheck
@@ -89,6 +97,7 @@ check: lint typecheck test
 test: web/node_modules
 	cd web && $(NPM) test
 	cd mcp/gov_data && uv run --quiet pytest -q
+	python3 tools/test_env_sync.py
 
 web/node_modules:
 	cd web && $(NPM) install

@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProgramStats } from "@/lib/stats";
 
-export const runtime = "edge";
-
 export async function GET() {
   try {
     const stats = await getProgramStats();
