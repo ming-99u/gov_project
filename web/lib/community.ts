@@ -5,7 +5,9 @@
  *  1) **잠근 글의 본문은 서버 밖으로 나가지 않는다.** 비로그인 방문자에게 3번째부터의 글은
  *     제목·분류·날짜만 내보내고 content 는 빈 문자열로 만든다(화면에서만 흐리게 가리는 방식이 아니다).
  *  2) 025 마이그레이션 전 DB(테이블 없음)에서도 500 이 나지 않는다 — 빈 목록 + ready:false.
- *  3) 개인정보 코드(lib/pii.ts)를 임포트하지 않는다. 작성자 이름은 글에 복사해 둔 가린 이름(author_label)만 쓴다.
+ *  3) 개인정보 코드(lib/pii.ts)를 임포트하지 않는다. 작성자 이름은 화면에 내보내지 않는다 —
+ *     DB 의 author_label 은 구분용으로만 남기고(회원 = 김○○, 수집 후기 = 익명(evan)),
+ *     화면·API 로는 늘 "익명" 하나로 내보낸다(DISPLAY_AUTHOR).
  *  4) 읽기는 ISR 페이지가 부를 수 있게 캐시 클라이언트(publicDb), 쓰기·로그인 화면용 읽기는 db(no-store).
  */
 import { db, publicDb } from "./supabase";
@@ -24,6 +26,13 @@ import {
 
 export type { CommunityCategory, CommunityPost, CommunityComment, PostList } from "./community-types";
 import type { CommunityPost, CommunityComment, PostList } from "./community-types";
+
+/**
+ * 화면에 보이는 작성자 — 누가 썼든 늘 "익명".
+ * DB 의 author_label("익명(evan)", "김○○")은 글이 회원 글인지 수집 후기인지 구분하려고 남겨 두는 값이고,
+ * 읽는 사람에게는 어느 쪽도 드러내지 않는다.
+ */
+const DISPLAY_AUTHOR = "익명";
 
 /** 026 이전 DB 에도 있는 칸 */
 const POST_COLS_BASE =
@@ -133,7 +142,7 @@ function toPost(row: PostRow, viewer: Viewer, opts: { locked: boolean; full: boo
     body,
     locked,
     excerpt: opts.preview ? ex.text : "",
-    author: row.author_label || "회원",
+    author: DISPLAY_AUTHOR,
     mine: !!viewer.memberId && row.member_id === viewer.memberId,
     programId: row.program_id,
     programName: row.program_name,
@@ -390,7 +399,7 @@ export async function listComments(postId: string, viewer: Viewer): Promise<Comm
   const toComment = (r: CommentRow): CommunityComment => ({
     id: r.id,
     body: r.content,
-    author: r.author_label || "회원",
+    author: DISPLAY_AUTHOR,
     mine: !!viewer.memberId && r.member_id === viewer.memberId,
     createdAt: r.created_at,
     replies: [],

@@ -291,7 +291,7 @@ export default function CommunityComposer({
         {onCancel && (
           <button type="button" onClick={onCancel} className="btn btn-secondary">취소</button>
         )}
-        <span className="ml-auto text-xs text-[var(--text-subtle)]">작성자 이름은 김○○ 처럼 가려서 보여요</span>
+        <span className="ml-auto text-xs text-[var(--text-subtle)]">작성자 이름은 모두 익명으로 표시돼요</span>
       </div>
     </form>
   );
