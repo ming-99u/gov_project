@@ -4,8 +4,8 @@
  * 원칙
  *  - **코드가 기본값**(lib/calc-rules.ts 의 DEFAULT_CALC_RULES), DB 는 덮어쓰기만 한다.
  *    마이그레이션 전·시드 전·DB 미연결(빌드)·일시 장애에서는 기본값 그대로 계산기가 뜬다.
- *  - 5분 캐시: `publicDb()` 가 Next.js Data Cache 에 PUBLIC_REVALIDATE(300초) 동안 저장하고,
- *    계산기 화면도 `revalidate = 300` 이라 DB 를 고치면 배포 없이 최대 5분 뒤 새 수치로 계산된다.
+ *  - 캐시: 화면은 `revalidate = 300` 이라 5분마다 다시 만들고, DB 규칙 값은 `publicDb()` 의 Data Cache 에
+ *    PUBLIC_REVALIDATE(30분) 동안 남는다 — DB 를 고치면 화면은 5분, 수치는 최대 30분 뒤 바뀐다.
  *  - 잘못된 값이 들어와도 계산이 깨지지 않는다 — 병합은 모양(mergeCalcRule)이 맞는 칸만 반영한다.
  *
  * 이 파일은 서버에서만 쓴다(service_role 키). 클라이언트 컴포넌트는 값을 prop 으로 받는다.

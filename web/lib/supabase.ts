@@ -12,8 +12,17 @@ type SupabaseClient = PostgrestClient;
 let _client: SupabaseClient | null = null;
 let _publicClient: SupabaseClient | null = null;
 
-/** 공개 데이터(지원사업 목록·상세·통계) 캐시 시간(초). 새 사업은 최대 이만큼 늦게 보인다. */
-export const PUBLIC_REVALIDATE = 300;
+/**
+ * 공개 데이터(지원사업 목록·상세·통계) 캐시 시간(초).
+ *
+ * 2026-11-26: 300 → 1800. 상세 페이지(`app/post/[slug]/page.tsx`)가 `revalidate = 1800` 을 선언해도
+ * 여기 fetch TTL 이 300 이면 OpenNext 가 페이지 캐시 TTL 을 더 짧은 fetch 쪽(300초)으로 잡아
+ * `Cache-Control: s-maxage=300` · `x-nextjs-stale-time: 300` 으로 내려갔다(운영 실측).
+ * 상세 재생성이 5분마다 필요해져 무료 플랜 CPU 10ms 안에서 STALE 고정·503 이 되풀이되던 원인이라
+ * 상세 revalidate 와 같은 30분으로 맞춘다. 공고 데이터는 하루 한 번(07:30 수집) 갱신되므로 내용 지연은 없다.
+ * 화면 쪽 주기는 라우트의 `export const revalidate`(목록·커뮤니티·계산기 300, 사이트맵 900)가 그대로 정한다.
+ */
+export const PUBLIC_REVALIDATE = 1800;
 
 function create(cacheInit: RequestInit & { next?: { revalidate?: number; tags?: string[] } }): SupabaseClient {
   const url = process.env.SUPABASE_URL;
