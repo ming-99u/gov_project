@@ -1,268 +1,132 @@
 {
  "schema": "gov-data/refined-ready@1",
- "applied_at": "2026-11-26T10:41:08+00:00",
+ "applied_at": "2026-11-26T21:26:15+00:00",
  "dry_run": false,
  "counts": {
-  "applied": 0,
+  "applied": 20,
   "skipped": 0,
   "errors": 0,
-  "guides_applied": 34,
+  "guides_applied": 0,
   "guides_skipped": 0,
   "guides_errors": 0,
   "curated_applied": 0,
   "curated_skipped": 0,
   "curated_errors": 0,
-  "skips_applied": 0,
+  "skips_applied": 36,
   "skips_skipped": 0,
   "skips_errors": 0
  },
- "published": {},
+ "published": {
+  "inserted": 20
+ },
  "detail_columns_skipped": false,
  "skip_columns_skipped": false,
- "applied": [],
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "O00003000001",
+   "name": "G-하우징"
+  },
+  {
+   "source": "gov24",
+   "source_id": "481000000112",
+   "name": "국가유공자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "531000000105",
+   "name": "난임부부 격려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "365000000390",
+   "name": "임신부 및 배우자 백일해 접종비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "383000000145",
+   "name": "노인 개안수술 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "629000000158",
+   "name": "난임부부 확대 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "300000000108",
+   "name": "출산장려 건강보험 가입지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "135200000112",
+   "name": "생활터 금연환경조성"
+  },
+  {
+   "source": "gov24",
+   "source_id": "473000000117",
+   "name": "출산장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "419100000013",
+   "name": "원주시 산후조리비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "644000000175",
+   "name": "난임부부 한방치료비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "497000000107",
+   "name": "영광군 신생아 양육비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "459000000132",
+   "name": "지역화폐(청양사랑상품권)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "514000000105",
+   "name": "난임부부 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "460000000134",
+   "name": "난임부부 시술비 확대 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "352000000123",
+   "name": "여성장애인 출산비용 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "419000000121",
+   "name": "국가보훈대상자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "554000000205",
+   "name": "다태임신 임산부 교통비 지원(광주시)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "468000000109",
+   "name": "한방 난임부부 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "543000000101",
+   "name": "국가유공자 보훈명예수당"
+  }
+ ],
  "skipped": [],
  "errors": [],
  "guides": {
-  "applied": [
-   {
-    "program_id": "01483339-1c7d-4567-95ff-637e405df3d5",
-    "name": "2026년도 키친인큐베이터 개별·공유주방 25기 및 제조주방 13기 모집",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "70d88a10-5444-432d-8fbd-347615260505",
-    "name": "건강보험 산정특례",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "cd0ea7ee-7cdf-456e-97eb-3c1e584d6daa",
-    "name": "건강보험 임신출산 진료비(국민행복카드)",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "572699fc-a531-4708-bc5f-1328998c2c27",
-    "name": "경기도 노동자 휴가비 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "469031f6-3c66-4527-bdf0-5df5533d3e88",
-    "name": "경기도 어린이청소년 교통비 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "b6f716af-fcd1-4022-ad6f-0619f8fc9ddb",
-    "name": "고양시 출산가구 전월세자금 대출이자 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "31906680-7a14-4821-a894-e2dbcc22dd29",
-    "name": "구직급여",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "35d35123-3a5c-426f-9dcd-0adeb6cad7db",
-    "name": "국민체력100",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
-    "name": "근로·자녀장려금",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
-    "name": "기부식품등 제공사업(푸드뱅크·푸드마켓)",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "2d02ae37-8c79-47fb-a245-84852fa01f33",
-    "name": "기초연금",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "abe18c68-ce6d-4fd8-aa85-3e86b5789d8d",
-    "name": "내집마련 디딤돌 대출",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "d18e8c97-3a95-47b1-ae97-aacc7989637e",
-    "name": "농어가목돈마련 저축장려금",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "71b86059-fd5b-46c4-9e16-350a3dbe4103",
-    "name": "대전 전세사기피해자 지원사업",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "8ad8e767-e40e-4db4-81d4-8a64da7fe928",
-    "name": "대전시 한방난임 치료비 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "e7f75387-f304-49ae-bc60-7ac9044aff15",
-    "name": "대지급금",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
-    "name": "맘편한 코레일",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
-    "name": "버팀목전세자금대출",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "a47d45c1-5fac-4107-9e3c-c6b990cc91f0",
-    "name": "사회적 배려대상자 도시가스요금 경감",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "9bed6dc1-3ccc-42f7-9328-04e1dd72a9c2",
-    "name": "사회통합프로그램",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "ac575886-29db-4f0e-8455-7bcbb10fa74f",
-    "name": "생계급여",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "1d0e0906-311d-4088-87fd-6fed672309f7",
-    "name": "서울 강서구 구민 생활안전보험",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "f0ec5344-c4cf-4a75-be98-49aac7892eca",
-    "name": "서울시 난임부부 시술비 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "da01ad31-96bf-43b4-aca9-fe832572dd27",
-    "name": "아동수당",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
-    "name": "아빠 육아휴직 장려금 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "75f56e64-2a35-4cee-800b-21ad3e2357aa",
-    "name": "영구 불임 예상 난자·정자 냉동 지원사업",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "cf9cfd25-87f6-406a-a451-d9367eb7eae7",
-    "name": "육아휴직급여",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "74de657a-b581-4856-9c28-caa394c45513",
-    "name": "전기 요금 복지할인",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
-    "name": "전문기술인재장학금",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "94fd7bd9-eccf-4404-a6b0-9233bf4ac189",
-    "name": "조산아 및 저체중출생아 본인부담금 경감",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "31fe6023-57eb-4a89-bbd6-9873b8ad8dd2",
-    "name": "주거급여 (맞춤형 급여)",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "89bd9ccb-e8ce-4949-9487-b0b7d3ea9900",
-    "name": "청년주택드림 청약통장",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
-    "name": "체불 근로자 생계비 융자",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   },
-   {
-    "program_id": "6d597bea-c1df-4e51-8163-f729038a80c1",
-    "name": "충주시 다자녀 가정 입학지원금 지원",
-    "reason": "review_style_variety",
-    "community_summary": "updated",
-    "dry_run": false
-   }
-  ],
+  "applied": [],
   "skipped": [],
   "errors": []
  },
@@ -272,17 +136,259 @@
   "errors": []
  },
  "skips": {
-  "applied": [],
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "641000000175",
+    "name": null,
+    "reason": "원문 부실: 지원 내용·신청 방법이 한 줄(금액·기간 없음)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "315000000104",
+    "name": null,
+    "reason": "원문 부실: 지원 내용 30자·신청 방법 없음(신청불필요)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "315000000263",
+    "name": null,
+    "reason": "수요 미달(조회 1,546·블로그 29)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "473000000132",
+    "name": null,
+    "reason": "원문 부실: 대상 27자·지원 내용 26자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "355000000123",
+    "name": null,
+    "reason": "수요 미달(조회 1,387·블로그 231)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "485000000120",
+    "name": null,
+    "reason": "원문 부실: 대상 9자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "154300000073",
+    "name": null,
+    "reason": "원문 부실: 대상 20자·지원 내용 20자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "473000000372",
+    "name": null,
+    "reason": "수요 미달(조회 1,057·블로그 203)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "154300000072",
+    "name": null,
+    "reason": "원문 부실: 선정기준이 시행지침 참조뿐이고 양곡 도정업체·농협만 대상"
+   },
+   {
+    "source": "gov24",
+    "source_id": "444000000134",
+    "name": null,
+    "reason": "원문 부실: 캐시백 적립률·한도가 없어 지원 내용을 알 수 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "355000000117",
+    "name": null,
+    "reason": "원문 부실: 대상 25자·신청 방법 4자, 검사 항목만 나열"
+   },
+   {
+    "source": "gov24",
+    "source_id": "473000000116",
+    "name": null,
+    "reason": "원문 부실: 지원 내용에 수량·금액이 없고 신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000250",
+    "name": null,
+    "reason": "원문 부실: 보장 항목·금액이 단위 없는 표로만 있어 그대로 옮길 수 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00027200004",
+    "name": null,
+    "reason": "원문 부실: 조례 참조만 있어 감면 대상·요금을 알 수 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "494000000110",
+    "name": null,
+    "reason": "원문 부실: 지원 내용 13자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000102",
+    "name": null,
+    "reason": "수요 미달(조회 1,420·블로그 325)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "444000000103",
+    "name": null,
+    "reason": "원문 부실: 대상이 2004~2008년생 등 지난 연도 기준"
+   },
+   {
+    "source": "gov24",
+    "source_id": "452000000322",
+    "name": null,
+    "reason": "수요 미달(조회 1,304·블로그 61)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "629000000102",
+    "name": null,
+    "reason": "신청 기간 종료(1월~6월 모집)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "473000000109",
+    "name": null,
+    "reason": "원문 부실: 지원 내용 39자, '신청대상자 발생시 통보'로 신청 절차 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "392000000102",
+    "name": null,
+    "reason": "수요 미달(조회 1,381·블로그 281)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "303000000311",
+    "name": null,
+    "reason": "수요 미달(조회 1,204·블로그 22)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "352000000120",
+    "name": null,
+    "reason": "수요 미달(조회 1,000·블로그 169)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "473000000128",
+    "name": null,
+    "reason": "원문 부실: 대상 10자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00108600001",
+    "name": null,
+    "reason": "원문 부실: 지원 내용 20자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "374000000557",
+    "name": null,
+    "reason": "수요 미달(조회 1,161·블로그 17)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "519000000107",
+    "name": null,
+    "reason": "원문 부실: 일반 사업명에 대상 연도 나열뿐"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000105",
+    "name": null,
+    "reason": "원문 부실: 대상 33자·지원 내용 27자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "374000000556",
+    "name": null,
+    "reason": "수요 미달(조회 1,060·블로그 14)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "401000000499",
+    "name": null,
+    "reason": "원문 부실: 대상 8자·지원 내용 19자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "553000000588",
+    "name": null,
+    "reason": "수요 미달(조회 974·블로그 14)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "513000000112",
+    "name": null,
+    "reason": "원문 부실: 대상 6자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "149200005025",
+    "name": null,
+    "reason": "원문 부실: 지원 내용 13자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00066700005",
+    "name": null,
+    "reason": "수요 미달(조회 1,027·블로그 5)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "420000000149",
+    "name": null,
+    "reason": "원문 부실: 지원 금액이 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "444000000117",
+    "name": null,
+    "reason": "원문 부실: 대상 27자·신청 방법 4자"
+   }
+  ],
   "skipped": [],
   "errors": []
  },
  "community_summary_seed": {
-  "count": 0,
+  "count": 3,
   "updated": 0,
-  "created": 0,
+  "created": 3,
   "already_ok": 24,
-  "checked": 24,
+  "checked": 27,
   "dry_run": false,
-  "items": []
+  "items": [
+   {
+    "program_id": "7ef34286-518f-4a4f-aec8-490b1ffcc055",
+    "name": "난임부부 격려금 지원",
+    "title": "난임부부 격려금 지원 준비하면서 알게 된 것",
+    "chars": 181,
+    "mode": "create",
+    "action": "created"
+   },
+   {
+    "program_id": "0457b6b9-0c5b-4c68-a804-0674b0612b37",
+    "name": "임신부 및 배우자 백일해 접종비 지원",
+    "title": "임신부 및 배우자 백일해 접종비 지원 해 보고 느낀 점",
+    "chars": 153,
+    "mode": "create",
+    "action": "created"
+   },
+   {
+    "program_id": "d5eb509c-46d9-44be-af4a-6ebf8e12e2bf",
+    "name": "원주시 산후조리비 지원",
+    "title": "원주시 산후조리비 지원 신청 전에 알았으면 좋았을 것",
+    "chars": 196,
+    "mode": "create",
+    "action": "created"
+   }
+  ]
  }
 }
