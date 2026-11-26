@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { useState, useMemo } from "react";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -222,35 +223,35 @@ export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: Jeon
                 ))}
               </ul>
               <div className="hidden overflow-x-auto sm:block">
-                <table className="w-full min-w-[520px] text-xs">
-                  <thead>
-                    <tr className="text-[var(--text-muted)]">
-                      <th className="py-1.5 pr-2 text-left font-semibold">상품</th>
-                      <th className="py-1.5 pr-2 text-right font-semibold">한도</th>
-                      <th className="py-1.5 pr-2 text-right font-semibold">금리</th>
-                      <th className="py-1.5 text-right font-semibold">월 이자</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
+                <Table className="w-full min-w-[520px] text-xs">
+                  <TableHeader>
+                    <TableRow className="text-[var(--text-muted)]">
+                      <TableHeaderCell className="py-1.5 pr-2 text-left font-semibold">상품</TableHeaderCell>
+                      <TableHeaderCell className="py-1.5 pr-2 text-right font-semibold">한도</TableHeaderCell>
+                      <TableHeaderCell className="py-1.5 pr-2 text-right font-semibold">금리</TableHeaderCell>
+                      <TableHeaderCell className="py-1.5 text-right font-semibold">월 이자</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-[var(--border)]">
                     {result.results.map((r) => (
-                      <tr key={r.id} className={result.best?.id === r.id ? "bg-[var(--accent-soft)]" : ""}>
-                        <td className="py-2 pr-2 align-top">
+                      <TableRow key={r.id} className={result.best?.id === r.id ? "bg-[var(--accent-soft)]" : ""}>
+                        <TableCell className="py-2 pr-2 align-top">
                           <span className={`font-semibold ${r.eligible ? "text-[var(--text)]" : "text-[var(--text-subtle)]"}`}>{r.name}</span>
                           {!r.eligible && <span className="mt-0.5 block text-[13px] text-[var(--text-subtle)]">{r.reason}</span>}
-                        </td>
-                        <td className="py-2 pr-2 text-right align-top font-medium text-[var(--text-muted)]">
+                        </TableCell>
+                        <TableCell className="py-2 pr-2 text-right align-top font-medium text-[var(--text-muted)]">
                           {r.eligible ? eok(r.limit) : "—"}
-                        </td>
-                        <td className="py-2 pr-2 text-right align-top font-medium text-[var(--text-muted)]">
+                        </TableCell>
+                        <TableCell className="py-2 pr-2 text-right align-top font-medium text-[var(--text-muted)]">
                           {r.eligible ? `연 ${r.rate}%` : "—"}
-                        </td>
-                        <td className={`py-2 text-right align-top font-semibold ${result.best?.id === r.id ? "text-[var(--accent-dark)]" : "text-[var(--text)]"}`}>
+                        </TableCell>
+                        <TableCell className={`py-2 text-right align-top font-semibold ${result.best?.id === r.id ? "text-[var(--accent-dark)]" : "text-[var(--text)]"}`}>
                           {r.eligible ? `${fmt(r.monthlyInterest)}원` : "—"}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <Text as="p" size="sm" color="secondary" className="mt-2">
                 한도는 호당 한도와 보증금의 70~80% 중 작은 금액이에요. 월 이자는 만기일시상환(이자만 납부) 기준이에요.

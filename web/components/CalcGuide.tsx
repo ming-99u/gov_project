@@ -6,6 +6,8 @@
  *  분류는 계산기 주제와 맞는 것만 — 맞는 게 없으면 섹션을 내지 않는다)
  * 내용은 lib/calc-guides.ts, 수치는 lib/calc-rules.ts.
  */
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -102,24 +104,24 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         <section><Card variant="blue" padding={5}>
           <Heading level={2} className="mb-3">{g.changes.title}</Heading>
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
-              <thead>
-                <tr className="text-left text-[var(--text-muted)]">
-                  <th className="py-1.5 pr-3 font-semibold">항목</th>
-                  <th className="py-1.5 pr-3 font-semibold">이전</th>
-                  <th className="py-1.5 font-semibold">지금</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full text-[14px]">
+              <TableHeader>
+                <TableRow className="text-left text-[var(--text-muted)]">
+                  <TableHeaderCell className="py-1.5 pr-3 font-semibold">항목</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5 pr-3 font-semibold">이전</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5 font-semibold">지금</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {g.changes.rows.map((r) => (
-                  <tr key={r.item} className="border-t border-[var(--accent-border)] align-top">
-                    <td className="py-1.5 pr-3 text-[var(--text)]">{r.item}</td>
-                    <td className="py-1.5 pr-3">{r.prev}</td>
-                    <td className="py-1.5 font-semibold text-[var(--accent-dark)]">{r.now}</td>
-                  </tr>
+                  <TableRow key={r.item} className="border-t border-[var(--accent-border)] align-top">
+                    <TableCell className="py-1.5 pr-3 text-[var(--text)]">{r.item}</TableCell>
+                    <TableCell className="py-1.5 pr-3">{r.prev}</TableCell>
+                    <TableCell className="py-1.5 font-semibold text-[var(--accent-dark)]">{r.now}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           {g.changes.note && <p className="mt-3 text-[14px]">{g.changes.note}</p>}
         </Card></section>
@@ -146,24 +148,24 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               ))}
             </ul>
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[520px] text-right text-[14px]">
-                <thead>
-                  <tr className="text-[var(--text-muted)]">
+              <Table className="w-full min-w-[520px] text-right text-[14px]">
+                <TableHeader>
+                  <TableRow className="text-[var(--text-muted)]">
                     {g.table.head.map((h, i) => (
-                      <th key={h} className={`py-1.5 font-semibold ${i === 0 ? "text-left" : ""}`}>{h}</th>
+                      <TableHeaderCell key={h} className={`py-1.5 font-semibold ${i === 0 ? "text-left" : ""}`}>{h}</TableHeaderCell>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {g.table.rows.map((row) => (
-                    <tr key={row[0]} className="border-t border-[var(--border)]">
+                    <TableRow key={row[0]} className="border-t border-[var(--border)]">
                       {row.map((c, i) => (
-                        <td key={i} className={`py-1.5 ${i === 0 ? "text-left text-[var(--text)]" : i === 1 ? "font-semibold text-[var(--text)]" : ""}`}>{c}</td>
+                        <TableCell key={i} className={`py-1.5 ${i === 0 ? "text-left text-[var(--text)]" : i === 1 ? "font-semibold text-[var(--text)]" : ""}`}>{c}</TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{g.table.note ?? "출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요."}</p>
           </Card></section>
@@ -173,13 +175,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           <Heading level={2} className="mb-3">자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {g.faq.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 font-semibold text-[var(--text)] marker:hidden">
-                  <span className="mr-1.5 text-[var(--accent)]">Q.</span>
-                  {f.q}
-                </summary>
-                <p className="pb-3 text-[14.5px]">{f.a}</p>
-              </details>
+              <Collapsible key={f.q} className="py-2.5" defaultIsOpen={false} trigger={<><span className="mr-1.5 text-[var(--accent)]">Q.</span>{f.q}</>}><p className="pb-3 text-[14.5px]">{f.a}</p></Collapsible>
             ))}
           </div>
         </Card></section>

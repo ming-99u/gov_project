@@ -1,9 +1,11 @@
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
 import { COMPARES, loadCompare, loadCompareSlugs } from "@/lib/compares";
@@ -93,13 +95,13 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
       <div className="mx-auto max-w-3xl px-4 py-10">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-        <nav aria-label="위치" className="mb-4 text-[13px] text-[var(--text-subtle)]">
-          <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-          <span className="mx-1.5">/</span>
-          <Link href="/compare" className="hover:text-[var(--text)]">제도 비교</Link>
-          <span className="mx-1.5">/</span>
-          <span className="text-[var(--text-muted)]">{c.title}</span>
-        </nav>
+        <div className="mb-4">
+          <Breadcrumbs label="위치" separator="›" variant="supporting">
+          <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href="/compare">제도 비교</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{c.title}</BreadcrumbItem>
+        </Breadcrumbs>
+        </div>
 
         <header className="mb-5">
           <span className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-bold" style={{ color: c.color }}>
@@ -146,24 +148,24 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
             ))}
           </dl>
           <div className="hidden overflow-x-auto sm:block">
-            <table className="w-full min-w-[560px] text-[14px]">
-              <thead>
-                <tr className="text-left text-[var(--text-muted)]">
-                  <th className="w-[22%] py-2 pr-3 font-semibold">항목</th>
-                  <th className="py-2 pr-3 font-semibold text-[var(--text)]">{c.a.name}</th>
-                  <th className="py-2 font-semibold text-[var(--text)]">{c.b.name}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full min-w-[560px] text-[14px]">
+              <TableHeader>
+                <TableRow className="text-left text-[var(--text-muted)]">
+                  <TableHeaderCell className="w-[22%] py-2 pr-3 font-semibold">항목</TableHeaderCell>
+                  <TableHeaderCell className="py-2 pr-3 font-semibold text-[var(--text)]">{c.a.name}</TableHeaderCell>
+                  <TableHeaderCell className="py-2 font-semibold text-[var(--text)]">{c.b.name}</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {c.table.rows.map(([item, av, bv]) => (
-                  <tr key={item} className="border-t border-[var(--border)] align-top">
-                    <td className="py-2 pr-3 font-semibold text-[var(--text-muted)]">{item}</td>
-                    <td className="py-2 pr-3 text-[var(--text)]">{av}</td>
-                    <td className="py-2 text-[var(--text)]">{bv}</td>
-                  </tr>
+                  <TableRow key={item} className="border-t border-[var(--border)] align-top">
+                    <TableCell className="py-2 pr-3 font-semibold text-[var(--text-muted)]">{item}</TableCell>
+                    <TableCell className="py-2 pr-3 text-[var(--text)]">{av}</TableCell>
+                    <TableCell className="py-2 text-[var(--text)]">{bv}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Card></section>
 
@@ -229,13 +231,7 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
           <Heading level={2} className="mb-3">자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {c.faqs.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 font-semibold text-[var(--text)] marker:hidden">
-                  <span className="mr-1.5 text-[var(--accent)]">Q.</span>
-                  {f.q}
-                </summary>
-                <p className="pb-3 text-[14.5px] leading-[1.8] text-[var(--text-muted)]">{f.a}</p>
-              </details>
+              <Collapsible key={f.q} className="py-2.5" defaultIsOpen={false} trigger={<><span className="mr-1.5 text-[var(--accent)]">Q.</span>{f.q}</>}><p className="pb-3 text-[14.5px] leading-[1.8] text-[var(--text-muted)]">{f.a}</p></Collapsible>
             ))}
           </div>
         </Card></section>

@@ -1,3 +1,4 @@
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -31,11 +32,12 @@ export default async function GuideHubPage() {
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <nav aria-label="위치" className="mb-4 text-[13px] text-[var(--text-subtle)]">
-          <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-          <span className="mx-1.5">/</span>
-          <span className="text-[var(--text-muted)]">상황별 가이드</span>
-        </nav>
+        <div className="mb-4">
+          <Breadcrumbs label="위치" separator="›" variant="supporting">
+          <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>상황별 가이드</BreadcrumbItem>
+        </Breadcrumbs>
+        </div>
 
         <div className="mb-8">
           <Badge variant="neutral" label="신청 순서가 헷갈릴 때" />

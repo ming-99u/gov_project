@@ -1,5 +1,6 @@
 "use client";
 
+import { Slider } from "@astryxdesign/core/Slider";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -116,15 +117,7 @@ export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: P
                 <Text size="sm" weight="semibold">육아휴직 사용 기간</Text>
                 <Text weight="bold" color="accent">{months}개월</Text>
               </HStack>
-              <input
-                aria-label="육아휴직 사용 기간"
-                type="range"
-                min={1}
-                max={maxMonthsExtended}
-                value={months}
-                onChange={(e) => setMonths(Number(e.target.value))}
-                className="w-full accent-[var(--accent)]"
-              />
+              <Slider label="육아휴직 사용 기간" isLabelHidden valueDisplay="none" min={1} max={maxMonthsExtended} value={months} onChange={(v: number | [number, number]) => setMonths(v as number)} width="100%" />
               <HStack justify="between">
                 <Text size="sm" color="secondary">1개월</Text>
                 <Text size="sm" color="secondary">{maxMonthsExtended}개월</Text>

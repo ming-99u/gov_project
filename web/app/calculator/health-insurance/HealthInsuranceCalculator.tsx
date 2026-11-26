@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableFooter, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
@@ -118,39 +119,39 @@ export default function HealthInsuranceCalculator({ rules, nextSteps }: { rules:
 
               {/* 항목별 상세 (근로자 vs 회사) */}
               <Card elevation="low" padding={0} className="overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead className="bg-[var(--bg)]">
-                    <tr>
-                      <th className="text-left px-4 py-3 text-xs font-semibold text-[var(--text-muted)]">항목</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-[var(--accent)]">근로자 부담</th>
-                      <th className="text-right px-4 py-3 text-xs font-semibold text-[var(--text-subtle)]">회사 부담</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50">
+                <Table className="w-full text-sm">
+                  <TableHeader className="bg-[var(--bg)]">
+                    <TableRow>
+                      <TableHeaderCell className="text-left px-4 py-3 text-xs font-semibold text-[var(--text-muted)]">항목</TableHeaderCell>
+                      <TableHeaderCell className="text-right px-4 py-3 text-xs font-semibold text-[var(--accent)]">근로자 부담</TableHeaderCell>
+                      <TableHeaderCell className="text-right px-4 py-3 text-xs font-semibold text-[var(--text-subtle)]">회사 부담</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-50">
                     {[
                       { label: "건강보험료",   worker: result.healthWorker,  company: result.healthCompany,  color: "#dc2626" },
                       { label: "장기요양보험료", worker: result.ltWorker,      company: result.ltCompany,      color: "#d97706" },
                       { label: "고용보험료",    worker: result.employWorker,  company: result.employCompany,  color: "#0891b2" },
                       { label: "국민연금",      worker: result.pensionWorker, company: result.pensionCompany, color: "#6366f1" },
                     ].map((row) => (
-                      <tr key={row.label}>
-                        <td className="px-4 py-3">
+                      <TableRow key={row.label}>
+                        <TableCell className="px-4 py-3">
                           <span className="w-2 h-2 rounded-full inline-block mr-2" style={{ backgroundColor: row.color }} />
                           {row.label}
-                        </td>
-                        <td className="px-4 py-3 text-right font-semibold text-[var(--text)]">{fmt(row.worker)}원</td>
-                        <td className="px-4 py-3 text-right text-[var(--text-subtle)]">{fmt(row.company)}원</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="px-4 py-3 text-right font-semibold text-[var(--text)]">{fmt(row.worker)}원</TableCell>
+                        <TableCell className="px-4 py-3 text-right text-[var(--text-subtle)]">{fmt(row.company)}원</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                  <tfoot className="bg-[var(--bg)] border-t border-[var(--border)]">
-                    <tr>
-                      <td className="px-4 py-3 font-bold text-[var(--text)]">합계</td>
-                      <td className="px-4 py-3 text-right font-extrabold text-[var(--accent-dark)]">{fmt(result.totalWorker)}원</td>
-                      <td className="px-4 py-3 text-right font-bold text-[var(--text-muted)]">{fmt(result.totalCompany)}원</td>
-                    </tr>
-                  </tfoot>
-                </table>
+                  </TableBody>
+                  <TableFooter className="bg-[var(--bg)] border-t border-[var(--border)]">
+                    <TableRow>
+                      <TableCell className="px-4 py-3 font-bold text-[var(--text)]">합계</TableCell>
+                      <TableCell className="px-4 py-3 text-right font-extrabold text-[var(--accent-dark)]">{fmt(result.totalWorker)}원</TableCell>
+                      <TableCell className="px-4 py-3 text-right font-bold text-[var(--text-muted)]">{fmt(result.totalCompany)}원</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
               </Card>
 
               {/* 연간 환산 */}

@@ -5,8 +5,8 @@
  * 로그인 상태·전체 본문·작성 폼은 CommunityBoard 가 브라우저에서 API 로 받아 덮는다.
  * 그래서 이 페이지는 회원별로 달라지지 않고(ISR 60초) 캐시 페이지로 남는다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Metadata } from "next";
-import Link from "next/link";
 import CommunityBoard from "@/components/CommunityBoard";
 import { listBoardPosts } from "@/lib/community";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -36,11 +36,12 @@ export default async function CommunityPage() {
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="mx-auto max-w-3xl px-4 py-8">
-        <nav aria-label="경로" className="mb-4 text-[13.5px] text-[var(--text-subtle)]">
-          <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-          <span className="mx-1.5">›</span>
-          <span className="text-[var(--text-muted)]">회원 후기·질문</span>
-        </nav>
+        <div className="mb-4">
+          <Breadcrumbs label="경로" separator="›" variant="supporting">
+          <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>회원 후기·질문</BreadcrumbItem>
+        </Breadcrumbs>
+        </div>
         <CommunityBoard initial={initial} />
       </div>
     </div>

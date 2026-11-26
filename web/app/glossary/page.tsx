@@ -2,11 +2,11 @@
  * 복지 용어 사전 — 상세 페이지의 '어려운 말 풀이'가 이곳으로 연결된다.
  * 용어 정의는 lib/glossary.ts 한 곳에서 관리하고, 근거 법령을 함께 보여 준다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Fragment } from "react";
 import AdGate from "@/components/AdGate";
 import { GLOSSARY } from "@/lib/glossary";
@@ -40,11 +40,12 @@ export default function GlossaryPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">복지 용어 사전</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>복지 용어 사전</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-8">
         <Heading level={1}>복지 용어 사전</Heading>

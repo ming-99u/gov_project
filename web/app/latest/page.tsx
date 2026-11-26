@@ -2,6 +2,7 @@
  * 이번 주 새 지원·마감 임박 — 올 때마다 달라지는 페이지 (재방문 이유).
  * 최근 7일 새로 올라온 지원 + 7일 안에 마감하는 지원. 둘 다 적으면 광고·색인을 거둔다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Metadata } from "next";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Card } from "@astryxdesign/core/Card";
@@ -42,11 +43,12 @@ export default async function LatestPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       {isThinListing(total) && <NoAds />}
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">이번 주 새 소식</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>이번 주 새 소식</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-8">
         <Heading level={1}>{TITLE}</Heading>

@@ -1,3 +1,5 @@
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
@@ -95,13 +97,13 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
       <div className="mx-auto max-w-3xl px-4 py-10">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-        <nav aria-label="위치" className="mb-4 text-[13px] text-[var(--text-subtle)]">
-          <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-          <span className="mx-1.5">/</span>
-          <Link href="/guide" className="hover:text-[var(--text)]">상황별 가이드</Link>
-          <span className="mx-1.5">/</span>
-          <span className="text-[var(--text-muted)]">{g.title}</span>
-        </nav>
+        <div className="mb-4">
+          <Breadcrumbs label="위치" separator="›" variant="supporting">
+          <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href="/guide">상황별 가이드</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{g.title}</BreadcrumbItem>
+        </Breadcrumbs>
+        </div>
 
         <header className="mb-6">
           <span className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-bold" style={{ color: g.color }}>
@@ -215,13 +217,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
           <Heading level={2} className="mb-3">자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {g.faqs.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 font-semibold text-[var(--text)] marker:hidden">
-                  <span className="mr-1.5 text-[var(--accent)]">Q.</span>
-                  {f.q}
-                </summary>
-                <p className="pb-3 text-[14.5px] leading-[1.8] text-[var(--text-muted)]">{f.a}</p>
-              </details>
+              <Collapsible key={f.q} className="py-2.5" defaultIsOpen={false} trigger={<><span className="mr-1.5 text-[var(--accent)]">Q.</span>{f.q}</>}><p className="pb-3 text-[14.5px] leading-[1.8] text-[var(--text-muted)]">{f.a}</p></Collapsible>
             ))}
           </div>
         </Card></section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Heading } from "@astryxdesign/core/Heading";
+import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { Button } from "@astryxdesign/core/Button";
@@ -148,7 +150,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   return <div className="home-shell">
     <section className="home-hero">
       <div className="hero-copy">
-        <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
+        <Heading level={1}>몰라서 놓치는 혜택,<br />이제 없도록.</Heading>
         <p>{stats ? <>지금 신청할 수 있는 정부·지자체 지원 <strong>{stats.total}건</strong>을 한곳에 모았어요.</> : "흩어져 있던 정부·지자체 지원을 한곳에 모았어요."}</p>
         <form className="mt-6 flex items-center gap-2" onSubmit={e => {
           e.preventDefault();
@@ -170,7 +172,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       </div>
       {/* 그림 대신 실제 숫자 — 올 때마다 달라지는 칸 */}
       <aside className="hero-week" aria-label="이번 주 소식">
-        <h2>이번 주</h2>
+        <Heading level={2}>이번 주</Heading>
         {initial?.week ? (
           <dl>
             <div><dt>새로 올라온 지원</dt><dd>{initial.week.fresh}건</dd></div>
@@ -189,13 +191,13 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
     </section>
 
     <section className="explore-section" id="explore">
-      <div className="section-heading"><div><h2>어떤 지원을 찾으세요?</h2></div></div>
+      <div className="section-heading"><div><Heading level={2}>어떤 지원을 찾으세요?</Heading></div></div>
       <div className="explore-grid">
         <aside className="region-panel">
-          <div className="region-panel-heading"><h3>지역으로 찾기</h3><Button variant="ghost" size="sm" label="전국 보기" className="shrink-0" onClick={() => selectRegion("")} /></div>
+          <div className="region-panel-heading"><Heading level={3}>지역으로 찾기</Heading><Button variant="ghost" size="sm" label="전국 보기" className="shrink-0" onClick={() => selectRegion("")} /></div>
           <p>지도를 눌러 우리 지역 혜택을 살펴보세요.</p>
-          <div className="region-selects"><select aria-label="시도 선택" value={region} onChange={e => selectRegion(e.target.value)}><option value="">전국 모든 지역</option>{REGIONS.map(r => <option value={r.filter} key={r.filter}>{r.name}{regionCounts ? ` (${regionCounts[r.filter] ?? 0})` : ""}</option>)}</select>
-          {region && <select aria-label="시군구 선택" value={district} onChange={e => selectRegion(region,e.target.value)}><option value="">시·군·구 전체</option>{(SIGUNGU_MAP[region] || []).map(s => <option key={s}>{s}</option>)}</select>}</div>
+          <div className="region-selects"><Selector label="시도 선택" isLabelHidden presentation="adaptive" width="100%" options={[{value: "__all", label: "전국 모든 지역"}, ...REGIONS.map(r => ({value: r.filter, label: `${r.name}${regionCounts ? ` (${regionCounts[r.filter] ?? 0})` : ""}`}))]} value={region || "__all"} onChange={v => selectRegion(!v || v === "__all" ? "" : v)} />
+          {region && <Selector label="시군구 선택" isLabelHidden presentation="adaptive" width="100%" options={[{value: "__all", label: "시·군·구 전체"}, ...(SIGUNGU_MAP[region] || []).map(x => ({value: x, label: x}))]} value={district || "__all"} onChange={v => selectRegion(region, !v || v === "__all" ? "" : v)} />}</div>
           <Button variant="ghost" className="mobile-map-toggle" aria-expanded={mapOpen} aria-controls="region-map-panel" onClick={() => setMapOpen(!mapOpen)} label={mapOpen ? "지도 접기 −" : "지도에서 고르기 +"} />
           <div id="region-map-panel" className={`map-container ${mapOpen ? "map-open" : ""}`}><RegionMap selected={region} onSelect={selectRegion} counts={regionCounts} countsLoading={!stats}/></div>
           <div className="region-note"><span>⌖</span><div><strong>{region ? `${region} ${district}` : "어디에 살든, 놓치지 않게"}</strong><p>{region ? "전국 공통 지원도 함께 보여드려요." : "지역을 선택하면 공통 지원도 함께 찾아요."}{regionCounts && nationwideCount > 0 && <> 지도 숫자는 그 지역 전용 지원이고, 전국 공통 지원 {nationwideCount}건은 어느 지역에서나 함께 보여요.</>}</p></div></div>
@@ -203,7 +205,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
         </aside>
         <div className="results-panel">
           <TabList value={category} onChange={v => update({cat: v === "전체" ? "" : v})} hasDivider>{ALL_CATEGORIES.map(c => <Tab key={c.name} value={c.name} label={categoryLabel(c.name)} />)}</TabList>
-          <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{region && !query && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><select aria-label="정렬 방식" value={sort} onChange={e => update({sort: e.target.value})}><option value="latest">최신 등록순</option><option value="deadline">마감 임박순</option><option value="name">이름순</option></select></div>
+          <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{region && !query && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><Selector label="정렬 방식" isLabelHidden variant="ghost" size="sm" presentation="adaptive" options={[{value: "latest", label: "최신 등록순"}, {value: "deadline", label: "마감 임박순"}, {value: "name", label: "이름순"}]} value={sort} onChange={v => v && update({sort: v})} /></div>
           <div aria-live="polite" aria-busy={loading}>
             {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <Banner status="error" title="잠시 연결이 어려워요" description={error} endContent={<Button label="다시 불러오기" variant="secondary" className="shrink-0" onClick={() => setRetry(v => v+1)} />} /> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap"/></div>}</Fragment>)}</div> : <Card padding={8}><EmptyState headingLevel={3} title="조건에 맞는 지원이 아직 없어요" description={query ? `‘${query}’ 관련 글은 아직 없어요. 정부24 에서 바로 찾아볼 수 있어요.` : "검색어를 바꾸거나 지역과 분야를 넓혀보세요."} actions={<div className="flex flex-wrap justify-center gap-2">{query && <Button label={`정부24 에서 ‘${query.slice(0, 12)}’ 찾기 ↗`} variant="primary" href={`https://www.gov.kr/search?srhQuery=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" />}{calcHint && <Button label={`${calcHint[0]} 계산기로 금액 보기`} href={`/calculator/${calcHint[1]}`} />} <Button label="전체 지원 보기" variant="secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})} /></div>} /></Card>}
           </div>
@@ -217,13 +219,13 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
 
     {/* 상황으로 찾기 — 가이드·비교는 상세 페이지 하단에만 있던 진입점이라 첫 화면에도 둔다 */}
     <section className="home-pathways">
-      <div className="section-heading"><div><h2>상황으로 찾아보세요</h2></div><Link href="/guide">가이드 전체 보기 →</Link></div>
+      <div className="section-heading"><div><Heading level={2}>상황으로 찾아보세요</Heading></div><Link href="/guide">가이드 전체 보기 →</Link></div>
       <div className="pathway-links">
-        <Link href="/guide"><span className="pathway-symbol">☑</span><div><h3>상황별 지원 가이드</h3><p>신혼·퇴사·전세·청년·육아 — 준비서류와 신청 순서를 체크리스트로 정리했어요.</p></div><span>↗</span></Link>
-        <Link href="/compare"><span className="pathway-symbol">⇄</span><div><h3>제도 비교</h3><p>버팀목 vs 신생아 특례처럼 헷갈리는 제도를 조건·금액·중복 수혜로 비교했어요.</p></div><span>↗</span></Link>
+        <Link href="/guide"><span className="pathway-symbol">☑</span><div><Heading level={3}>상황별 지원 가이드</Heading><p>신혼·퇴사·전세·청년·육아 — 준비서류와 신청 순서를 체크리스트로 정리했어요.</p></div><span>↗</span></Link>
+        <Link href="/compare"><span className="pathway-symbol">⇄</span><div><Heading level={3}>제도 비교</Heading><p>버팀목 vs 신생아 특례처럼 헷갈리는 제도를 조건·금액·중복 수혜로 비교했어요.</p></div><span>↗</span></Link>
       </div>
     </section>
-    <section className="home-calculators"><div className="section-heading"><div><h2>신청 전, 미리 계산해 보세요</h2></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><h3>{c.title}</h3><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
-    <section className="home-alert"><div><h2>필요한 지원 소식만 받아보세요.</h2><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Button label="이번 주 새 지원·마감 임박 →" href="/latest" /><Button label="내 조건·알림 설정 →" variant="primary" href="/me" /></div></section>
+    <section className="home-calculators"><div className="section-heading"><div><Heading level={2}>신청 전, 미리 계산해 보세요</Heading></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><Heading level={3}>{c.title}</Heading><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>
+    <section className="home-alert"><div><Heading level={2}>필요한 지원 소식만 받아보세요.</Heading><p>내 지역과 관심 조건을 저장하고, 새로운 지원을 확인하세요.</p></div><div className="flex flex-wrap gap-2"><Button label="이번 주 새 지원·마감 임박 →" href="/latest" /><Button label="내 조건·알림 설정 →" variant="primary" href="/me" /></div></section>
   </div>;
 }

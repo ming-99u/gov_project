@@ -6,6 +6,7 @@
  * 비로그인: 본문 앞 2줄까지만. 그 뒤는 블러 자리표시 + 로그인 안내(본문 전체·댓글은 서버가 보내지 않는다).
  * 로그인: 본문 전체, 댓글·답글 읽기/쓰기, 내 글 수정·삭제.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -122,11 +123,12 @@ export default function CommunityPostView({ post: initialPost, comments: initial
 
   return (
     <div className="space-y-4">
-      <nav aria-label="경로" className="text-[13.5px] text-[var(--text-subtle)]">
-        <Link href="/community" className="hover:text-[var(--text)]">회원 후기·질문</Link>
-        <span className="mx-1.5">›</span>
-        <span>{CATEGORY_LABEL[post.category]}</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/community">회원 후기·질문</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{CATEGORY_LABEL[post.category]}</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <article>
         <Card elevation="low" padding={5}>

@@ -3,10 +3,10 @@
  * 규칙은 Supabase refine_rules 에 있고, gov-data MCP 와 이 화면이 같은 행을 읽고 쓴다.
  * 색인·광고 없음 (lib/ad-policy.ts 의 /admin 규칙, robots noindex).
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Metadata } from "next";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import RulesEditor from "./RulesEditor";
@@ -26,13 +26,13 @@ export default async function AdminRulesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <BackButton fallback="/admin" className="mb-4" />
-      <nav aria-label="경로" className="mb-3 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <Link href="/admin" className="hover:text-[var(--text)]">운영자</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">2차 가공 규칙</span>
-      </nav>
+      <div className="mb-3">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href="/admin">운영자</BreadcrumbItem>
+<BreadcrumbItem isCurrent>2차 가공 규칙</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
       <header className="mb-6">
         <Heading level={1}>2차 가공 규칙</Heading>
         <Text as="p" display="block" color="secondary" className="mt-2 max-w-3xl">

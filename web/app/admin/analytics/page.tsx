@@ -3,6 +3,7 @@
  * GA 태그는 운영 배포에서만 켜지므로 여기 숫자는 운영 사이트 방문만이다.
  * 색인·광고 없음.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card as AxCard } from "@astryxdesign/core/Card";
@@ -83,13 +84,13 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <BackButton fallback="/admin" className="mb-4" />
-      <nav aria-label="경로" className="mb-3 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <Link href="/admin" className="hover:text-[var(--text)]">운영자</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">방문 통계</span>
-      </nav>
+      <div className="mb-3">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href="/admin">운영자</BreadcrumbItem>
+<BreadcrumbItem isCurrent>방문 통계</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <Heading level={1}>방문 통계</Heading>

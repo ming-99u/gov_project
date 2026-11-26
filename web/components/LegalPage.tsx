@@ -2,9 +2,9 @@
  * 소개·문의·약관·개인정보처리방침이 함께 쓰는 틀.
  * 제목, 마지막 수정일, 다른 신뢰 페이지로 가는 링크를 같은 모양으로 보여준다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
-import Link from "next/link";
 import { TRUST_PAGES } from "@/lib/site";
 
 export default function LegalPage({
@@ -24,11 +24,12 @@ export default function LegalPage({
 }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">{title}</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{title}</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-8">
         <Heading level={1}>{title}</Heading>

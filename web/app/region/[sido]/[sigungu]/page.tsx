@@ -3,13 +3,13 @@
  * "의령군 지원금", "포천시 지원사업" 같은 지역 검색어의 입구. 그 시군구 전용 사업 + 시도 전체 사업을 마감 순으로.
  * 건수가 적으면(lib/ad-policy.ts MIN_LISTING_ITEMS) 광고를 거두고 색인에서 뺀다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
@@ -120,13 +120,13 @@ export default async function SigunguHub({ params }: { params: Promise<Params> }
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {hubIsThin(local.length, total) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <Link href={`/region/${encodeURIComponent(sido)}`} className="hover:text-[var(--text)]">{sido}</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">{sigungu}</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href={`/region/${encodeURIComponent(sido)}`}>{sido}</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{sigungu}</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-6">
         <Heading level={1}>

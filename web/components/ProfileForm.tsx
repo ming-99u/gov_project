@@ -1,5 +1,7 @@
 "use client";
 
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { Selector } from "@astryxdesign/core/Selector";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
@@ -71,35 +73,25 @@ export default function ProfileForm({
       {/* 가구원 수 + 출생연도 */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="household" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
-            가구원 수
-          </label>
-          <select
-            id="household"
-            value={value.householdSize}
-            onChange={(e) => set("householdSize", Number(e.target.value))}
-            className="input px-3"
-          >
-            {Array.from({ length: 8 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}인 가구
-              </option>
-            ))}
-          </select>
+          <Selector
+            label="가구원 수"
+            presentation="adaptive"
+            width="100%"
+            options={Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}인 가구` }))}
+            value={String(value.householdSize)}
+            onChange={(v) => v && set("householdSize", Number(v))}
+          />
         </div>
 
         <div>
-          <label htmlFor="birthDate" className="mb-1.5 block text-[13.5px] font-semibold text-[var(--text)]">
-            생년월일
-          </label>
-          {/* 달력 UI 를 직접 만들지 않는다. 사업 자격이 만 나이라 생일까지 있어야 경계가 정확하다 */}
-          <input
-            id="birthDate"
-            type="date"
-            max={new Date().toISOString().slice(0, 10)}
-            value={value.birthDate ?? ""}
-            onChange={(e) => set("birthDate", e.target.value === "" ? null : e.target.value)}
-            className="input px-3"
+          {/* 사업 자격이 만 나이라 생일까지 있어야 경계가 정확하다. 터치 기기에서는 기기의 날짜 선택기가 뜬다 */}
+          <DateInput
+            label="생년월일"
+            width="100%"
+            placeholder="연도-월-일"
+            max={new Date().toISOString().slice(0, 10) as React.ComponentProps<typeof DateInput>["max"]}
+            value={(value.birthDate ?? undefined) as React.ComponentProps<typeof DateInput>["value"]}
+            onChange={(v) => set("birthDate", v ?? null)}
           />
         </div>
       </div>
@@ -148,38 +140,26 @@ export default function ProfileForm({
           거주 지역
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <select
-            id="region"
-            value={value.region ?? ""}
-            onChange={(e) => onChange({ ...value, region: e.target.value || null, district: null })}
-            className="input px-3"
-          >
-            <option value="">선택 안 함 (지역 상관없이 보기)</option>
-            {SIDO_LIST.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <Selector
+            label="거주 시·도"
+            isLabelHidden
+            presentation="adaptive"
+            width="100%"
+            options={[{ value: "__none", label: "선택 안 함 (지역 상관없이 보기)" }, ...SIDO_LIST.map((x) => ({ value: x, label: x }))]}
+            value={value.region ?? "__none"}
+            onChange={(v) => onChange({ ...value, region: !v || v === "__none" ? null : v, district: null })}
+          />
 
-          <select
-            id="district"
-            aria-label="거주 시·군·구"
-            value={value.district ?? ""}
-            onChange={(e) => set("district", e.target.value || null)}
-            disabled={!value.region}
-            className="input px-3 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <option value="">
-              {value.region ? "시·군·구 선택 (선택)" : "시·군·구 (시도 먼저)"}
-            </option>
-            {value.region &&
-              sigunguListFor(value.region).map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-          </select>
+          <Selector
+            label="거주 시·군·구"
+            isLabelHidden
+            presentation="adaptive"
+            width="100%"
+            isDisabled={!value.region}
+            options={[{ value: "__none", label: value.region ? "시·군·구 선택 (선택)" : "시·군·구 (시도 먼저)" }, ...(value.region ? sigunguListFor(value.region).map((x) => ({ value: x, label: x })) : [])]}
+            value={value.district ?? "__none"}
+            onChange={(v) => set("district", !v || v === "__none" ? null : v)}
+          />
         </div>
         {value.region && (
           <Text as="p" display="block" color="secondary" className="mt-2">

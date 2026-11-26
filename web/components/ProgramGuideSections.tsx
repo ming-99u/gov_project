@@ -2,6 +2,8 @@
  * 상세 페이지 해설 칸 — programs.guide 에 내용이 있는 칸만 그린다.
  * 상단 4문장(GuideQuick)과 본문 아래 칸들(ProgramGuideSections)로 나뉜다.
  */
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Table, TableBody, TableCell, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
@@ -187,18 +189,18 @@ export default function ProgramGuideSections({
         <section><Card elevation="low" padding={6}>
           <SectionHeading color={color}>비슷한 제도와 뭐가 다른가요</SectionHeading>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <tbody>
+            <Table className="w-full text-sm">
+              <TableBody>
                 {guide.compare.map((c) => (
-                  <tr key={c.name} className="border-t border-[var(--border)] align-top first:border-t-0">
-                    <th scope="row" className="w-32 py-2.5 pr-3 text-left font-semibold text-[var(--text)]">
+                  <TableRow key={c.name} className="border-t border-[var(--border)] align-top first:border-t-0">
+                    <TableHeaderCell scope="row" className="w-32 py-2.5 pr-3 text-left font-semibold text-[var(--text)]">
                       {c.slug ? <Link href={`/post/${encodeURIComponent(c.slug)}`} className="underline underline-offset-2">{c.name}</Link> : c.name}
-                    </th>
-                    <td className="py-2.5 leading-relaxed text-[var(--text-muted)]">{c.diff}</td>
-                  </tr>
+                    </TableHeaderCell>
+                    <TableCell className="py-2.5 leading-relaxed text-[var(--text-muted)]">{c.diff}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </Card></section>
       )}
@@ -208,13 +210,7 @@ export default function ProgramGuideSections({
           <SectionHeading color={color} id="faq">{name} 자주 묻는 질문</SectionHeading>
           <div className="divide-y divide-[var(--border)]">
             {guide.faq.map((f) => (
-              <details key={f.q}>
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 text-sm font-semibold text-[var(--text)]">
-                  <span className="mr-1.5" style={{ color }}>Q.</span>
-                  {f.q}
-                </summary>
-                <p className="pb-3 text-sm leading-relaxed text-[var(--text-muted)]">{f.a}</p>
-              </details>
+              <Collapsible key={f.q} className="py-2.5" defaultIsOpen={false} trigger={<><span className="mr-1.5" style={{ color }}>Q.</span>{f.q}</>}><p className="pb-3 text-sm leading-relaxed text-[var(--text-muted)]">{f.a}</p></Collapsible>
             ))}
           </div>
         </Card></section>

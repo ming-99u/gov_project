@@ -1,3 +1,4 @@
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -441,17 +442,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         <BackButton />
 
         {/* 경로 */}
-        <nav aria-label="현재 위치" className="mt-3 text-xs text-[var(--text-subtle)] [&_a]:py-3.5">
-          <Link href="/" className="hover:text-[var(--accent-dark)]">홈</Link>
+        <div className="mt-3">
+          <Breadcrumbs label="현재 위치" separator="›" variant="supporting">
+          <BreadcrumbItem href="/">홈</BreadcrumbItem>
           {post.카테고리 && (
             <>
-              <span className="mx-1.5">›</span>
-              <Link href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`} className="hover:text-[var(--accent-dark)]">
-                {categoryLabel(post.카테고리)} 지원사업
-              </Link>
+<BreadcrumbItem href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(post.카테고리)}&all=1`}>{categoryLabel(post.카테고리)} 지원사업</BreadcrumbItem>
             </>
           )}
-        </nav>
+        </Breadcrumbs>
+        </div>
 
         <div className="flex flex-col lg:flex-row gap-6 mt-4">
           {/* ── 본문 ── */}

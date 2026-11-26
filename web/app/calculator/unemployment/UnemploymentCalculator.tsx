@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
@@ -232,27 +233,27 @@ export default function UnemploymentCalculator({ rules, nextSteps }: { rules: Un
               <Card elevation="low" padding={5}>
                 <VStack gap={3}>
                   <Heading level={2}>수급일수 기준표</Heading>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-[var(--text-muted)]">
-                        <th className="text-left py-1.5 font-semibold">피보험기간</th>
-                        <th className="text-center py-1.5 font-semibold">50세 미만</th>
-                        <th className="text-center py-1.5 font-semibold">50세 이상·장애</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
+                  <Table className="w-full text-sm">
+                    <TableHeader>
+                      <TableRow className="text-[var(--text-muted)]">
+                        <TableHeaderCell className="text-left py-1.5 font-semibold">피보험기간</TableHeaderCell>
+                        <TableHeaderCell className="text-center py-1.5 font-semibold">50세 미만</TableHeaderCell>
+                        <TableHeaderCell className="text-center py-1.5 font-semibold">50세 이상·장애</TableHeaderCell>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-slate-50">
                       {rules.benefitDays.map(([limit, u, o], i) => {
                         const prev = i === 0 ? "6개월" : `${rules.benefitDays[i - 1][0]}년`;
                         return [limit === null ? `${prev} 이상` : `${prev}~${limit}년 미만`, u, o] as const;
                       }).map(([label, u, o]) => (
-                        <tr key={String(label)} className={result.benefitDays === (age === "under50" ? u : o) ? "bg-[var(--accent-soft)]" : ""}>
-                          <td className="py-1.5 text-[var(--text-muted)]">{label}</td>
-                          <td className={`py-1.5 text-center font-medium ${age === "under50" && result.benefitDays === u ? "text-[var(--accent-dark)] font-bold" : "text-[var(--text-muted)]"}`}>{u}일</td>
-                          <td className={`py-1.5 text-center font-medium ${age === "over50"  && result.benefitDays === o ? "text-[var(--accent-dark)] font-bold" : "text-[var(--text-muted)]"}`}>{o}일</td>
-                        </tr>
+                        <TableRow key={String(label)} className={result.benefitDays === (age === "under50" ? u : o) ? "bg-[var(--accent-soft)]" : ""}>
+                          <TableCell className="py-1.5 text-[var(--text-muted)]">{label}</TableCell>
+                          <TableCell className={`py-1.5 text-center font-medium ${age === "under50" && result.benefitDays === u ? "text-[var(--accent-dark)] font-bold" : "text-[var(--text-muted)]"}`}>{u}일</TableCell>
+                          <TableCell className={`py-1.5 text-center font-medium ${age === "over50"  && result.benefitDays === o ? "text-[var(--accent-dark)] font-bold" : "text-[var(--text-muted)]"}`}>{o}일</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </VStack>
               </Card>
 

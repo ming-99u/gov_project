@@ -1,5 +1,6 @@
 "use client";
 
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Card } from "@astryxdesign/core/Card";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -368,15 +369,12 @@ export default function MyConditionsPage() {
                     )}
 
                     {excluded.length > 0 && (
-                      <details className="mt-6 rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                          <Text weight="bold" className="text-[14.5px]">
+                      <Card className="mt-6" padding={3}><Collapsible defaultIsOpen={false} trigger={<span className="flex w-full items-center justify-between gap-3"><Text weight="bold" className="text-[14.5px]">
                             제외된 사업과 이유 보기
                           </Text>
                           <span className="shrink-0">
                             <Text color="secondary" hasTabularNumbers>{excluded.length}건</Text>
-                          </span>
-                        </summary>
+                          </span></span>}>
                         <Text as="p" display="block" color="secondary" className="mt-2.5">
                           내 조건과 맞지 않아 뺀 사업입니다. 나이·소득·거주 지역이 바뀌면 다시
                           해당될 수 있으니, 조건을 고친 뒤 다시 확인해보세요.
@@ -401,7 +399,7 @@ export default function MyConditionsPage() {
                             </li>
                           ))}
                         </ul>
-                      </details>
+                      </Collapsible></Card>
                     )}
                   </div>
                 )}
@@ -500,14 +498,11 @@ function MaybeGroup({
       )}
       <CardGrid items={items.slice(0, MAYBE_FIRST)} />
       {items.length > MAYBE_FIRST && (
-        <details className="mt-4">
-          <summary className="btn btn-secondary w-full cursor-pointer list-none">
-            나머지 {items.length - MAYBE_FIRST}건 더 보기
-          </summary>
+        <div className="mt-4"><Collapsible defaultIsOpen={false} trigger={<>나머지 {items.length - MAYBE_FIRST}건 더 보기</>}>
           <div className="mt-4">
             <CardGrid items={items.slice(MAYBE_FIRST)} />
           </div>
-        </details>
+        </Collapsible></div>
       )}
     </div>
   );

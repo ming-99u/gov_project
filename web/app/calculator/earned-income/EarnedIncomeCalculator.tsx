@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { useState, useMemo } from "react";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -199,31 +200,31 @@ export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: Ea
 
                 <Card elevation="low" padding={5}>
                   <Heading level={2} className="mb-3">가구유형별 구간</Heading>
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="text-[var(--text-muted)]">
-                        <th className="py-1.5 text-left font-semibold">총급여액 등</th>
-                        <th className="py-1.5 text-center font-semibold">단독</th>
-                        <th className="py-1.5 text-center font-semibold">홑벌이</th>
-                        <th className="py-1.5 text-center font-semibold">맞벌이</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
+                  <Table className="w-full text-xs">
+                    <TableHeader>
+                      <TableRow className="text-[var(--text-muted)]">
+                        <TableHeaderCell className="py-1.5 text-left font-semibold">총급여액 등</TableHeaderCell>
+                        <TableHeaderCell className="py-1.5 text-center font-semibold">단독</TableHeaderCell>
+                        <TableHeaderCell className="py-1.5 text-center font-semibold">홑벌이</TableHeaderCell>
+                        <TableHeaderCell className="py-1.5 text-center font-semibold">맞벌이</TableHeaderCell>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-[var(--border)]">
                       {[
                         ["점증 구간", `${unit(rules.riseEnd.single)} 미만`, `${unit(rules.riseEnd.singleEarner)} 미만`, `${unit(rules.riseEnd.dual)} 미만`],
                         ["평탄 (최대)", `${unit(rules.flatEnd.single)} 미만`, `${unit(rules.flatEnd.singleEarner)} 미만`, `${unit(rules.flatEnd.dual)} 미만`],
                         ["점감 구간", `${unit(rules.incomeCap.single)} 미만`, `${unit(rules.incomeCap.singleEarner)} 미만`, `${unit(rules.incomeCap.dual)} 미만`],
                         ["최대 지급액", unit(rules.maxAmount.single), unit(rules.maxAmount.singleEarner), unit(rules.maxAmount.dual)],
                       ].map(([label, ...cells]) => (
-                        <tr key={label}>
-                          <td className="py-1.5 text-[var(--text-muted)]">{label}</td>
+                        <TableRow key={label}>
+                          <TableCell className="py-1.5 text-[var(--text-muted)]">{label}</TableCell>
                           {cells.map((c, i) => (
-                            <td key={i} className="py-1.5 text-center font-medium text-[var(--text-muted)]">{c}</td>
+                            <TableCell key={i} className="py-1.5 text-center font-medium text-[var(--text-muted)]">{c}</TableCell>
                           ))}
-                        </tr>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                   <Text as="p" size="sm" color="secondary" className="mt-2">단독 400만 원·홑벌이 700만 원·맞벌이 800만 원까지는 번 만큼 비례해서 늘어나요.</Text>
                 </Card>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { DateInput } from "@astryxdesign/core/DateInput";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import CalcIcon from "@/components/CalcIcon";
@@ -87,23 +88,21 @@ export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcR
               {/* 근무 기간 — 날짜 입력은 네이티브 그대로 (DateInput 은 번들 한도 때문에 쓰지 않는다) */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="sev-join" className="block text-sm font-semibold text-[var(--text)] mb-1.5">입사일</label>
-                  <input
-                    id="sev-join"
-                    type="date"
-                    value={joinDate}
-                    onChange={(e) => { setJoinDate(e.target.value); setCalculated(false); }}
-                    className="w-full px-3 py-2.5 rounded-[var(--r-md)] text-sm text-[var(--text)] bg-white border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all"
+                  <DateInput
+                    label="입사일"
+                    width="100%"
+                    placeholder="연도-월-일"
+                    value={(joinDate || undefined) as React.ComponentProps<typeof DateInput>["value"]}
+                    onChange={(v) => { setJoinDate(v ?? ""); setCalculated(false); }}
                   />
                 </div>
                 <div>
-                  <label htmlFor="sev-leave" className="block text-sm font-semibold text-[var(--text)] mb-1.5">퇴사일</label>
-                  <input
-                    id="sev-leave"
-                    type="date"
-                    value={leaveDate}
-                    onChange={(e) => { setLeaveDate(e.target.value); setCalculated(false); }}
-                    className="w-full px-3 py-2.5 rounded-[var(--r-md)] text-sm text-[var(--text)] bg-white border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all"
+                  <DateInput
+                    label="퇴사일"
+                    width="100%"
+                    placeholder="연도-월-일"
+                    value={(leaveDate || undefined) as React.ComponentProps<typeof DateInput>["value"]}
+                    onChange={(v) => { setLeaveDate(v ?? ""); setCalculated(false); }}
                   />
                 </div>
               </div>

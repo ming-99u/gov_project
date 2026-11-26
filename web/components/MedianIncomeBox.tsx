@@ -1,6 +1,7 @@
 /**
  * "기준 중위소득 N% 이하" 를 원화로 — 공고문에 비율이 나올 때만 그린다.
  */
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import Link from "next/link";
@@ -40,29 +41,29 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
           ))}
         </ul>
         {/* 비율이 하나면 휴대폰 폭에 맞추고, 여러 개일 때만 가로 스크롤 */}
-        <table
+        <Table
           className="hidden w-full whitespace-nowrap text-right text-[14px] sm:table"
           style={{ minWidth: 60 + 110 * percents.length }}
         >
-          <thead>
-            <tr className="text-[var(--text-subtle)]">
-              <th className="py-1.5 text-left font-semibold">가구원</th>
+          <TableHeader>
+            <TableRow className="text-[var(--text-subtle)]">
+              <TableHeaderCell className="py-1.5 text-left font-semibold">가구원</TableHeaderCell>
               {percents.map((p) => (
-                <th key={p} className="py-1.5 font-semibold">{p}% 이하</th>
+                <TableHeaderCell key={p} className="py-1.5 font-semibold">{p}% 이하</TableHeaderCell>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((r) => (
-              <tr key={r.household} className="border-t border-[var(--border)]">
-                <td className="py-1.5 text-left text-[var(--text)]">{r.household}인</td>
+              <TableRow key={r.household} className="border-t border-[var(--border)]">
+                <TableCell className="py-1.5 text-left text-[var(--text)]">{r.household}인</TableCell>
                 {r.amounts.map((a, i) => (
-                  <td key={i} className="py-1.5 font-semibold" style={{ color: i === 0 ? color : undefined }}>{won(a)}</td>
+                  <TableCell key={i} className="py-1.5 font-semibold" style={{ color: i === 0 ? color : undefined }}>{won(a)}</TableCell>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-subtle)]">
         출처: 보건복지부 {MEDIAN_YEAR}년 기준 중위소득 고시. 실제 심사는 소득에 재산 환산액을 더한 &lsquo;소득인정액&rsquo;으로 하는 경우가 많아요.{" "}

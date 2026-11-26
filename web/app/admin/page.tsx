@@ -2,6 +2,7 @@
  * 운영자 홈 (/admin) — 한눈에 보는 운영 상태. 운영자(lib/admin.ts)만.
  * 숫자는 캐시 없이 매 요청 조회한다. 광고 없음·noindex.
  */
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
@@ -92,26 +93,26 @@ export default async function AdminHome() {
             <Card elevation="low" padding={5}>
               <Heading level={3} accessibilityLevel={2} className="mb-3">수집 창고(staging) — 출처별 단계 <Text size="sm" weight="normal" color="secondary">총 {o.staging.total.toLocaleString()}건</Text></Heading>
               <div className="overflow-x-auto">
-                <table className="w-full text-[14px]">
-                  <thead>
-                    <tr className="text-left text-[var(--text-subtle)]">
-                      <th className="py-1 pr-2 font-semibold">출처</th>
+                <Table className="w-full text-[14px]">
+                  <TableHeader>
+                    <TableRow className="text-left text-[var(--text-subtle)]">
+                      <TableHeaderCell className="py-1 pr-2 font-semibold">출처</TableHeaderCell>
                       {["normalized", "pending_detail", "filtered", "skipped", "refined", "published"].map((s) => (
-                        <th key={s} className="py-1 pr-2 text-right font-semibold">{STAGE_LABEL[s]}</th>
+                        <TableHeaderCell key={s} className="py-1 pr-2 text-right font-semibold">{STAGE_LABEL[s]}</TableHeaderCell>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {Object.entries(o.staging.bySourceStage).map(([src, stages]) => (
-                      <tr key={src} className="border-t border-[var(--border)]">
-                        <td className="py-1 pr-2 font-mono text-[var(--text)]">{src}</td>
+                      <TableRow key={src} className="border-t border-[var(--border)]">
+                        <TableCell className="py-1 pr-2 font-mono text-[var(--text)]">{src}</TableCell>
                         {["normalized", "pending_detail", "filtered", "skipped", "refined", "published"].map((s) => (
-                          <td key={s} className="py-1 pr-2 text-right text-[var(--text-muted)]">{stages[s] ?? 0}</td>
+                          <TableCell key={s} className="py-1 pr-2 text-right text-[var(--text-muted)]">{stages[s] ?? 0}</TableCell>
                         ))}
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               <p className="mt-2 text-[13px] text-[var(--text-subtle)]">가공 대기·걸러짐은 리필 후보예요. 영구 스킵은 2차 가공에서 뺀 건(수요 미달·원문 부실)이라 다시 올라오지 않아요. 리필은 PC의 gov-daily 또는 클라우드 Claude Code(&quot;출처별 5건씩 리필해줘&quot;).</p>
             </Card>
@@ -200,63 +201,63 @@ function CloudflarePanel({ cf }: { cf: CfResult }) {
             ) · CPU 무료 한도 요청당 {FREE_CPU_MS}ms
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
-              <thead>
-                <tr className="text-left text-[var(--text-subtle)]">
-                  <th className="py-1 pr-2 font-semibold">Worker</th>
-                  <th className="py-1 pr-2 text-right font-semibold">오늘 요청</th>
-                  <th className="py-1 pr-2 text-right font-semibold">7일 요청</th>
-                  <th className="py-1 pr-2 text-right font-semibold">오늘 오류</th>
-                  <th className="py-1 pr-2 text-right font-semibold">CPU 중간값</th>
-                  <th className="py-1 pr-2 text-right font-semibold">CPU 상위 1%</th>
-                  <th className="py-1 pr-2 font-semibold">정상 아닌 응답(오늘)</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full text-[14px]">
+              <TableHeader>
+                <TableRow className="text-left text-[var(--text-subtle)]">
+                  <TableHeaderCell className="py-1 pr-2 font-semibold">Worker</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 text-right font-semibold">오늘 요청</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 text-right font-semibold">7일 요청</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 text-right font-semibold">오늘 오류</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 text-right font-semibold">CPU 중간값</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 text-right font-semibold">CPU 상위 1%</TableHeaderCell>
+                  <TableHeaderCell className="py-1 pr-2 font-semibold">정상 아닌 응답(오늘)</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {cf.metrics.workers.map((w) => (
-                  <tr key={w.name} className="border-t border-[var(--border)]">
-                    <td className="py-1 pr-2 text-[var(--text)]">{w.label} <span className="font-mono text-[12px] text-[var(--text-subtle)]">{w.name}</span></td>
-                    <td className="py-1 pr-2 text-right">{nf(w.today.requests)}</td>
-                    <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(w.week.requests)}</td>
-                    <td className={`py-1 pr-2 text-right ${w.today.errors ? "font-semibold text-[var(--danger)]" : "text-[var(--text-muted)]"}`}>{nf(w.today.errors)}</td>
-                    <td className={`py-1 pr-2 text-right ${(w.today.cpuP50Ms ?? 0) > FREE_CPU_MS ? "font-semibold text-[var(--danger)]" : ""}`}>{w.today.cpuP50Ms == null ? "—" : `${w.today.cpuP50Ms}ms`}</td>
-                    <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{w.today.cpuP99Ms == null ? "—" : `${w.today.cpuP99Ms}ms`}</td>
-                    <td className="py-1 pr-2 text-[13px] text-[var(--text-muted)]">
+                  <TableRow key={w.name} className="border-t border-[var(--border)]">
+                    <TableCell className="py-1 pr-2 text-[var(--text)]">{w.label} <span className="font-mono text-[12px] text-[var(--text-subtle)]">{w.name}</span></TableCell>
+                    <TableCell className="py-1 pr-2 text-right">{nf(w.today.requests)}</TableCell>
+                    <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(w.week.requests)}</TableCell>
+                    <TableCell className={`py-1 pr-2 text-right ${w.today.errors ? "font-semibold text-[var(--danger)]" : "text-[var(--text-muted)]"}`}>{nf(w.today.errors)}</TableCell>
+                    <TableCell className={`py-1 pr-2 text-right ${(w.today.cpuP50Ms ?? 0) > FREE_CPU_MS ? "font-semibold text-[var(--danger)]" : ""}`}>{w.today.cpuP50Ms == null ? "—" : `${w.today.cpuP50Ms}ms`}</TableCell>
+                    <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{w.today.cpuP99Ms == null ? "—" : `${w.today.cpuP99Ms}ms`}</TableCell>
+                    <TableCell className="py-1 pr-2 text-[13px] text-[var(--text-muted)]">
                       {Object.entries(w.today.problems).map(([k, n]) => `${PROBLEM_LABEL[k] ?? k} ${nf(n)}`).join(" · ") || "—"}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           {cf.metrics.zone.daily.length > 0 && (
             <>
               <Heading level={4} accessibilityLevel={3} className="mt-4 mb-1">mmiinngg.com 도메인 전체 (최근 7일)</Heading>
               <div className="overflow-x-auto">
-                <table className="w-full text-[14px]">
-                  <thead>
-                    <tr className="text-left text-[var(--text-subtle)]">
-                      <th className="py-1 pr-2 font-semibold">날짜</th>
-                      <th className="py-1 pr-2 text-right font-semibold">요청</th>
-                      <th className="py-1 pr-2 text-right font-semibold">캐시</th>
-                      <th className="py-1 pr-2 text-right font-semibold">페이지뷰</th>
-                      <th className="py-1 pr-2 text-right font-semibold">방문자</th>
-                      <th className="py-1 pr-2 text-right font-semibold">위협 차단</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className="w-full text-[14px]">
+                  <TableHeader>
+                    <TableRow className="text-left text-[var(--text-subtle)]">
+                      <TableHeaderCell className="py-1 pr-2 font-semibold">날짜</TableHeaderCell>
+                      <TableHeaderCell className="py-1 pr-2 text-right font-semibold">요청</TableHeaderCell>
+                      <TableHeaderCell className="py-1 pr-2 text-right font-semibold">캐시</TableHeaderCell>
+                      <TableHeaderCell className="py-1 pr-2 text-right font-semibold">페이지뷰</TableHeaderCell>
+                      <TableHeaderCell className="py-1 pr-2 text-right font-semibold">방문자</TableHeaderCell>
+                      <TableHeaderCell className="py-1 pr-2 text-right font-semibold">위협 차단</TableHeaderCell>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {cf.metrics.zone.daily.map((d) => (
-                      <tr key={d.date} className="border-t border-[var(--border)]">
-                        <td className="py-1 pr-2 font-mono">{d.date}</td>
-                        <td className="py-1 pr-2 text-right">{nf(d.requests)}</td>
-                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.cached)}</td>
-                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.pageViews)}</td>
-                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.uniques)}</td>
-                        <td className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.threats)}</td>
-                      </tr>
+                      <TableRow key={d.date} className="border-t border-[var(--border)]">
+                        <TableCell className="py-1 pr-2 font-mono">{d.date}</TableCell>
+                        <TableCell className="py-1 pr-2 text-right">{nf(d.requests)}</TableCell>
+                        <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.cached)}</TableCell>
+                        <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.pageViews)}</TableCell>
+                        <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.uniques)}</TableCell>
+                        <TableCell className="py-1 pr-2 text-right text-[var(--text-muted)]">{nf(d.threats)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </>
           )}

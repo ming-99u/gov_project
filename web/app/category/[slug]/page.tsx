@@ -2,6 +2,7 @@
  * 분야별 고정 주소 페이지 — /category/birth 등 6개
  * 검색엔진·AI 가 "출산 지원금", "청년 지원사업" 같은 검색어로 찾을 수 있는 목록 페이지.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -10,7 +11,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
@@ -112,11 +112,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
       {isThinListing(programs.length) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)] [&_a]:py-3.5">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">{page.label} 지원사업</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{page.label} 지원사업</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-6">
         <Heading level={1} className="flex items-center gap-2">

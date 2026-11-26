@@ -1,6 +1,7 @@
 /**
  * 바뀐 내용 — 공고 원문이 바뀐 날짜와 칸. 정보가 언제 기준인지 보여 줘 신뢰를 높인다.
  */
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import type { ProgramChange } from "@/lib/db";
@@ -29,11 +30,10 @@ export default function ProgramChanges({ changes }: { changes: ProgramChange[] }
             <p className="font-medium text-[var(--text)]">
               {c.changed_at.slice(0, 10)} · {LABEL[c.field] ?? c.field}
             </p>
-            <details className="mt-1">
-              <summary className="cursor-pointer py-3 text-[14px] text-[var(--text-muted)]">바뀐 내용 보기</summary>
+            <Collapsible defaultIsOpen={false} trigger="바뀐 내용 보기">
               <p className="mt-1.5 text-[14px] text-[var(--text-subtle)] line-through">{clip(c.before)}</p>
               <p className="mt-1 text-[14px] text-[var(--text)]">{clip(c.after)}</p>
-            </details>
+            </Collapsible>
           </Card></li>
         ))}
       </ul>
