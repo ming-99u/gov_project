@@ -1754,6 +1754,29 @@ def _dedupe_sentences(lines: list[str], against: list[str] | None = None) -> lis
     return out
 
 
+def _is_casual(line: str) -> bool:
+    """이 문장이 반말·음슴체인가 — 해요체("…요.")로 끝나지 않으면 그쪽으로 본다."""
+    s = re.sub(r"\s+", " ", line or "").strip()
+    if not s:
+        return False
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", s) if x.strip()]
+    haeyo = sum(1 for x in sents if x.strip().endswith(("요.", "까요?", "요?")))
+    return haeyo * 2 < len(sents)
+
+
+def _pick_same_voice(lines: list[str]) -> list[str]:
+    """한 글은 한 사람이 쓴 글이다 — 말투가 같은 문장만 잡아 쓴다.
+
+    서로 다른 사람의 후기를 한 글에 섮으면 **한 사람이 여러 경우를 겪은 것처럼** 읽힌다.
+    첫 후기의 말투를 기준으로 삼고, 결이 다른 후기는 그 사업 후기 칸에만 남긴다.
+    """
+    if not lines:
+        return []
+    base = _is_casual(lines[0])
+    picked = [s for s in lines if _is_casual(s) == base]
+    return picked or lines[:1]
+
+
 def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str] | None:
     """해설의 후기·팁 → 게시판 후기 글 (제목, 본문). 옮길 내용이 없으면 None (글을 만들지 않는다).
 
@@ -1766,7 +1789,9 @@ def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str
     tips = [t for t in (g.get("tips") or []) if isinstance(t, dict) and str(t.get("text") or "").strip()]
     site_tips = [str(t.get("text") if isinstance(t, dict) else t).strip() for t in (g.get("site_tips") or [])]
 
-    said = _dedupe_sentences([s for s in (_experience_sentence(r.get("summary")) for r in reviews[:3]) if s])
+    said = _dedupe_sentences(
+        _pick_same_voice([s for s in (_experience_sentence(r.get("summary")) for r in reviews[:3]) if s])
+    )
     knowhow = [s for s in (_experience_sentence(t.get("text")) for t in tips[:5]) if s]
     knowhow += [s for s in (_experience_sentence(t) for t in site_tips[:4]) if s]
     # 팁이 후기와 같은 말이면 빼고, 팁끼리 겹쳐도 한 번만 — 같은 소리를 두 번 하면 분량만 는다

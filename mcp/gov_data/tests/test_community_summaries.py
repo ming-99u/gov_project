@@ -174,6 +174,18 @@ def test_summary_text_varies_between_programs():
         assert body.count("등본은 미리 떼어 두면 한 번에 끝나요.") <= 1
 
 
+def test_summary_text_keeps_one_voice():
+    """서로 다른 말투의 후기를 한 글에 섮지 않는다 — 한 사람이 여러 경우를 겪은 것처럼 읽힌다."""
+    guide = {
+        "reviews": [
+            {"summary": "휴대폰으로 10분이면 끝났어요. 보호자 명의 지역화폐로 받았어요.", "site": "네이버 블로그", "url": "https://b.com/1", "date": "2026-08"},
+            {"summary": "아이 교통카드를 새로 사서 등록했음. 한 번 등록하면 다시 안 해도 됨.", "site": "네이버 블로그", "url": "https://b.com/2", "date": "2026-09"},
+        ]
+    }
+    _, body = pipeline.community_summary_text(guide, "아이 교통비")
+    assert "끝났어요" in body and "등록했음" not in body
+
+
 # ── 저장(동기화) ────────────────────────────────────────────
 def test_sync_creates_then_updates(monkeypatch):
     fake = FakeCommunity()
