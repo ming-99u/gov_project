@@ -1,0 +1,6 @@
+/* Astryx 시험 화면 전용 스타일. 레이어 순서는 app/globals.css 맨 위에서 정한다.
+   tailwind-theme.css(유틸리티 이름 재매핑)는 사이트 전체 클래스 뜻을 바꾸므로 넣지 않는다. */
+@import "@astryxdesign/theme-neutral/fonts.css";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";

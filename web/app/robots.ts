@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 
 // 개인 화면·API·로그인은 색인 제외. 검색엔진과 AI 검색 크롤러는 명시적으로 허용.
-const PRIVATE = ["/api/", "/me", "/mypage", "/auth/", "/admin/"];
+const PRIVATE = ["/api/", "/me", "/mypage", "/auth/", "/admin/", "/lab/"];
 const AI_BOTS = [
   "GPTBot", "OAI-SearchBot", "ChatGPT-User",
   "ClaudeBot", "Claude-SearchBot", "Claude-User",
