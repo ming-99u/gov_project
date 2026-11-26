@@ -1,5 +1,7 @@
 "use client";
 
+import { Badge } from "@astryxdesign/core/Badge";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { useRouter, usePathname } from "next/navigation";
 import { ALL_CATEGORIES, categoryLabel } from "@/lib/constants";
 
@@ -20,42 +22,20 @@ export default function RegionCategoryTabs({ activeCat, counts }: RegionCategory
     }
   };
 
+  // 홈(HomeClient)의 분야 탭과 같은 모양 — 좁으면 가로로 밀린다
   return (
-    <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
-      {ALL_CATEGORIES.map(({ name, color }) => {
-        const isActive = activeCat === name;
+    <TabList value={activeCat} onChange={handleChange} hasDivider>
+      {ALL_CATEGORIES.map(({ name }) => {
         const count = name === "전체" ? undefined : counts?.[name];
-
         return (
-          <button
+          <Tab
             key={name}
-            onClick={() => handleChange(name)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-200"
-            style={
-              isActive
-                ? { backgroundColor: `${color}14`, color, border: `1.5px solid ${color}40`, fontWeight: 700 }
-                : { background: "transparent", color: "var(--text-muted)", border: "1.5px solid var(--border)", fontWeight: 500 }
-            }
-          >
-            {isActive && (
-              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-            )}
-            {categoryLabel(name)}
-            {count !== undefined && count > 0 && (
-              <span
-                className="text-[13px] font-bold px-1.5 py-0.5 rounded-full tabular-nums"
-                style={
-                  isActive
-                    ? { backgroundColor: `${color}20`, color }
-                    : { backgroundColor: "var(--border)", color: "var(--text-subtle)" }
-                }
-              >
-                {count}
-              </span>
-            )}
-          </button>
+            value={name}
+            label={categoryLabel(name)}
+            endContent={count !== undefined && count > 0 ? <Badge label={count} /> : undefined}
+          />
         );
       })}
-    </div>
+    </TabList>
   );
 }

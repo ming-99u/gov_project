@@ -5,6 +5,11 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import CategoryIcon from "@/components/CategoryIcon";
@@ -114,40 +119,37 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       </nav>
 
       <header className="mb-6">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
+        <Heading level={1} className="flex items-center gap-2">
           <CategoryIcon name={page.category} className="h-6 w-6" />
           {page.label} 정부지원사업 모음
-        </h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-[1.75] text-[var(--text-muted)]">{page.intro}</p>
-        <p className="mt-3 text-[14px] text-[var(--text-subtle)]">
+        </Heading>
+        <Text as="p" display="block" color="secondary" className="mt-2 max-w-2xl text-[15px] leading-[1.75]">{page.intro}</Text>
+        <Text as="p" display="block" color="secondary" className="mt-3">
           지금 볼 수 있는 {page.label} 지원은 <strong className="text-[var(--text)]">{programs.length}건</strong>이에요
           {nationwide > 0 && <> (전국 공통 {nationwide}건 포함)</>}.
-        </p>
+        </Text>
       </header>
 
       {/* 다른 분야 */}
       <nav aria-label="다른 분야" className="mb-6 flex flex-wrap gap-2">
         {CATEGORY_PAGES.map((c) => (
-          <Link
+          <Button
             key={c.slug}
             href={`/category/${c.slug}`}
             aria-current={c.slug === page.slug ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center rounded-full border px-3.5 text-[14px] transition-colors ${
-              c.slug === page.slug
-                ? "border-[var(--text)] bg-[var(--text)] font-semibold text-white"
-                : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-            }`}
-          >
-            {c.label}
-          </Link>
+            variant={c.slug === page.slug ? "primary" : "secondary"}
+            label={c.label}
+            className="min-h-[44px] shrink-0"
+          />
         ))}
       </nav>
 
       {programs.length === 0 ? (
-        <div className="py-20 text-center text-[var(--text-subtle)]">
-          <p className="text-sm">아직 모아둔 {page.label} 지원이 없어요. 곧 채워 넣을게요.</p>
-          <Link href="/" className="mt-2 inline-block text-xs underline">전체 지원 보기</Link>
-        </div>
+        <EmptyState
+          headingLevel={2}
+          title={`아직 모아둔 ${page.label} 지원이 없어요. 곧 채워 넣을게요.`}
+          actions={<Button href="/" label="전체 지원 보기" />}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {programs.map((rec, i) => (
@@ -169,17 +171,16 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
       {/* 지역별로 보기 — 이 분야 글이 있는 시도만 (없는 곳은 빈 화면으로 보내게 된다) */}
       {SIDO_LIST.some((s) => regionCount[s]) && <section className="mt-12 border-t border-[var(--border)] pt-8">
-        <h2 className="mb-3 text-sm font-semibold text-[var(--text-muted)]">지역별로 보기</h2>
+        <Heading level={2} className="mb-3">지역별로 보기</Heading>
         <div className="flex flex-wrap gap-2">
           {SIDO_LIST.filter((s) => regionCount[s]).map((sido) => (
-            <Link
+            <Button
               key={sido}
               href={`/region/${encodeURIComponent(sido)}?cat=${encodeURIComponent(page.category)}`}
-              className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-            >
-              {sido}
-              <span className="ml-1 font-semibold text-[#3569e8]">{regionCount[sido]}</span>
-            </Link>
+              label={sido}
+              endContent={<Badge variant="info" label={regionCount[sido]} />}
+              className="min-h-[44px] shrink-0"
+            />
           ))}
         </div>
       </section>}

@@ -1,3 +1,5 @@
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
@@ -37,7 +39,7 @@ export default async function CompareHubPage() {
 
         <div className="mb-8">
           <Badge variant="neutral" label="“둘 다 받을 수 있나?”" />
-          <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">제도 비교</h1>
+          <Heading level={1}>제도 비교</Heading>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             이름은 비슷한데 조건과 금액이 다른 제도를 나란히 놓았습니다. 중복으로 받을 수 있는지, 한쪽을 고르면
             얼마나 차이가 나는지 표로 확인하세요.
@@ -51,7 +53,7 @@ export default async function CompareHubPage() {
                 <div className="h-[3px] w-full shrink-0" style={{ background: c.color }} />
                 <div className="flex flex-1 flex-col p-4">
                   <span className="mb-2 text-[13px] font-bold" style={{ color: c.color }}>{c.short}</span>
-                  <h2 className="mb-1 text-[17px] font-bold leading-snug text-[var(--text)]">{c.title}</h2>
+                  <Heading level={2} className="mb-1">{c.title}</Heading>
                   <p className="flex-1 text-[15px] leading-relaxed text-[var(--text-muted)]">{c.description}</p>
                   <span className="mt-3 flex items-center gap-0.5 text-[14px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
                     비교표 보기
@@ -65,13 +67,11 @@ export default async function CompareHubPage() {
           ))}
         </div>
 
-        <div className="mt-8 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5">
-          <h2 className="mb-2 text-base font-bold text-[var(--text)]">신청 순서가 궁금하다면</h2>
+        <Card elevation="low" padding={5} className="mt-8">
+          <Heading level={2} className="mb-2">신청 순서가 궁금하다면</Heading>
           <p className="mb-3 text-[15px] text-[var(--text-muted)]">상황별 가이드에서 준비서류와 신청 순서를 체크리스트로 볼 수 있어요.</p>
-          <Link href="/guide" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-            상황별 가이드 보기 →
-          </Link>
-        </div>
+          <Button href="/guide" label="상황별 가이드 보기 →" />
+        </Card>
       </div>
     </div>
   );

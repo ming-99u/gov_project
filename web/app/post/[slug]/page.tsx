@@ -1,4 +1,8 @@
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
 import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -454,40 +458,32 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           <article className="flex-1 min-w-0 space-y-4">
             {/* 마감 정리가 내린 글(소프트 딜리트) — 목록·검색에서는 빠졌고 주소로만 들어온 사람에게 이유와 대안을 준다 */}
             {post.마감 && (
-              <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] p-4 sm:p-5">
-                <p className="text-[15px] font-bold text-[var(--text)]">마감된 지원사업입니다</p>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
-                  신청 기간이 끝나 목록과 검색에서 내려갔어요. 내용은 참고용으로 남겨 두었으니,
-                  지금 신청할 수 있는 비슷한 지원은 아래 ‘이런 지원사업도 있어요’에서 확인해 보세요.
-                </p>
-                {deadline && (
-                  <p className="mt-1.5 text-[13px] text-[var(--text-subtle)]">신청 기간: {deadline}</p>
-                )}
-              </div>
+              <Banner
+                status="warning"
+                title="마감된 지원사업입니다"
+                description={
+                  <>
+                    <span className="block">
+                      신청 기간이 끝나 목록과 검색에서 내려갔어요. 내용은 참고용으로 남겨 두었으니,
+                      지금 신청할 수 있는 비슷한 지원은 아래 ‘이런 지원사업도 있어요’에서 확인해 보세요.
+                    </span>
+                    {deadline && <span className="mt-1.5 block">신청 기간: {deadline}</span>}
+                  </>
+                }
+              />
             )}
-            <header id="post-header" className="bg-white rounded-2xl p-6 sm:p-8 border border-[var(--border)] shadow-xs">
+            <header id="post-header"><Card elevation="low" padding={6}>
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {dday && (
-                  <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${dl.closed ? "bg-stone-100 text-stone-500" : dl.days !== null && dl.days <= 7 ? "bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger-border)]" : "bg-[var(--bg)] text-[var(--text)] border border-[var(--border)]"}`}>
-                    {dday}
-                  </span>
+                  <Badge variant={!dl.closed && dl.days !== null && dl.days <= 7 ? "error" : "neutral"} label={dday} />
                 )}
                 {post.카테고리 && (
-                  <span
-                    className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                    style={{ backgroundColor: `${color}15`, color, border: `1px solid ${color}30` }}
-                  >
-                    {categoryLabel(post.카테고리)}
-                  </span>
+                  <Badge label={categoryLabel(post.카테고리)} style={{ backgroundColor: `${color}15`, color, border: `1px solid ${color}30` }} />
                 )}
                 {/* 회원 후기가 쌓였으면 제목 바로 위에서 보여 준다 — 눌러서 아래 후기 칸으로 내려간다 */}
                 {reviewTotal > 0 && (
-                  <a
-                    href="#community"
-                    className="text-xs font-semibold px-2.5 py-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-dark)] hover:brightness-95"
-                    aria-label={`회원 후기·꿀팁 ${reviewTotal}건 — 후기 칸으로 이동`}
-                  >
-                    회원 후기 {reviewTotal}
+                  <a href="#community" className="hover:brightness-95" aria-label={`회원 후기·꿀팁 ${reviewTotal}건 — 후기 칸으로 이동`}>
+                    <Badge variant="info" label={`회원 후기 ${reviewTotal}`} />
                   </a>
                 )}
                 {region && (regionHref ? (
@@ -498,9 +494,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   <span className="text-xs text-[var(--text-subtle)]">{region}</span>
                 ))}
               </div>
-              <h1 className="text-2xl sm:text-[28px] font-bold leading-snug text-[var(--text)]" style={{ letterSpacing: "-0.02em" }}>
+              <Heading level={1}>
                 {post.제목}
-              </h1>
+              </Heading>
               {post.요약 && (
                 <p className="mt-3 text-base sm:text-lg leading-relaxed text-[var(--text-muted)]">{plainText(post.요약)}</p>
               )}
@@ -538,7 +534,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   </div>
                 )}
               </div>
-            </header>
+            </Card></header>
 
             {post.해설?.quick && <GuideQuick quick={post.해설.quick} color={color} />}
 
@@ -546,9 +542,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             {toc.length >= 3 && (
               <nav aria-label="이 글에서 바로가기" className="flex flex-wrap gap-2">
                 {toc.map((t) => (
-                  <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-                    {t.label}
-                  </a>
+                  <Button key={t.id} href={`#${t.id}`} label={t.label} size="lg" />
                 ))}
               </nav>
             )}
@@ -563,45 +557,45 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
 
             {!post.가공본문 && !post.요약 && (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[13.5px] text-[var(--text-muted)]">
-                <span className="font-semibold text-[var(--text)]">정부 원문 그대로 보여 드려요</span>
-                <span>쉬운 말 정리와 해설은 준비 중이에요.</span>
-                {post.공식URL && (
-                  <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="ml-auto underline underline-offset-2 text-[var(--accent-dark)]">
+              <Banner
+                status="info"
+                title="정부 원문 그대로 보여 드려요"
+                description="쉬운 말 정리와 해설은 준비 중이에요."
+                endContent={post.공식URL ? (
+                  <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[var(--accent-dark)]">
                     원문 보기 ↗
                   </a>
-                )}
-              </div>
+                ) : undefined}
+              />
             )}
 
             {post.가공본문 && post.본문_HTML ? (
-              <div className="prose prose-lg max-w-none rounded-2xl p-6 sm:p-8 bg-white border border-[var(--border)] shadow-xs prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
+              <Card elevation="low" padding={0}><div className="prose prose-lg max-w-none p-6 sm:p-8 prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
                 {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
                 <div className="not-prose -mx-6 sm:-mx-8">
                   <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
                 </div>
                 {bodyB && <div dangerouslySetInnerHTML={{ __html: bodyB }} />}
-              </div>
+              </div></Card>
             ) : post.본문_HTML ? (
               <>
-                <div
-                  className="prose prose-lg max-w-none rounded-2xl p-6 bg-white border border-[var(--border)] shadow-xs"
-                  dangerouslySetInnerHTML={{ __html: legacyHtml ?? "" }}
-                />
+                <Card elevation="low" padding={0}>
+                  <div className="prose prose-lg max-w-none p-6" dangerouslySetInnerHTML={{ __html: legacyHtml ?? "" }} />
+                </Card>
                 <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
               </>
             ) : (
-              <div className="bg-white rounded-2xl p-6 space-y-5 border border-[var(--border)] shadow-xs">
+              <Card elevation="low" padding={6}><div className="space-y-5">
                 {post.지원대상 && (
                   <section>
-                    <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
-                      <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+                    <Heading level={2} className="mb-3">
+                      <span className="mr-2 w-0.5 h-4 rounded-full inline-block align-middle" style={{ backgroundColor: color }} />
                       이런 분이 받을 수 있어요
-                    </h2>
-                    <div className="rounded-xl p-4 text-sm text-[var(--text-muted)] leading-relaxed whitespace-pre-line bg-[var(--bg)] border border-[var(--border)]">
-                      {post.지원대상}
-                    </div>
+                    </Heading>
+                    <Card variant="muted" padding={4}>
+                      <div className="text-sm text-[var(--text-muted)] leading-relaxed whitespace-pre-line">{post.지원대상}</div>
+                    </Card>
                   </section>
                 )}
 
@@ -609,13 +603,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
                 {post.신청방법 && (
                   <section>
-                    <h2 className="flex items-center gap-2 font-semibold text-[var(--text)] text-base mb-3">
-                      <span className="w-0.5 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+                    <Heading level={2} className="mb-3">
+                      <span className="mr-2 w-0.5 h-4 rounded-full inline-block align-middle" style={{ backgroundColor: color }} />
                       신청은 이렇게 해요
-                    </h2>
+                    </Heading>
                     <div className="space-y-2">
                       {post.신청방법.split(/\n|(?=\d+\.)/).filter((s) => s.trim()).map((step, i) => (
-                        <div key={i} className="flex items-start gap-3 rounded-xl p-3 bg-[var(--bg)] border border-[var(--border)]">
+                        <Card key={i} variant="muted" padding={3}><div className="flex items-start gap-3">
                           <span
                             className="flex-shrink-0 w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center mt-0.5"
                             style={{ backgroundColor: color }}
@@ -623,12 +617,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                             {i + 1}
                           </span>
                           <p className="text-sm text-[var(--text-muted)] leading-relaxed [&_a]:underline [&_a]:underline-offset-2" dangerouslySetInnerHTML={{ __html: linkifyHtml(plainText(step.replace(/^\d+\.\s*/, "").trim())) }} />
-                        </div>
+                        </div></Card>
                       ))}
                     </div>
                   </section>
                 )}
-              </div>
+              </div></Card>
             )}
 
             <MedianIncomeBox percents={medianPercents} color={color} />
@@ -669,8 +663,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
                 외부로 나가기 전에 계산기·상황 가이드·내 조건(/me)을 거치게 한다. 이 자리에는 광고를 두지 않는다(버튼 인접 금지). */}
-            <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
-              <h2 className="text-base font-semibold text-[var(--text)]">신청 전에 같이 보면 좋아요</h2>
+            <section><Card elevation="low" padding={6}>
+              <Heading level={2}>신청 전에 같이 보면 좋아요</Heading>
               <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">공식 사이트로 넘어가기 전에, 금액과 내 조건을 먼저 확인해 보세요.</p>
               <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {tools.slice(0, 2).map((t) => (
@@ -712,28 +706,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {tools.slice(2).map((t) => (
-                  <Link
-                    key={t.href}
-                    href={t.href}
-                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-                  >
-                    {t.label} →
-                  </Link>
+                  <Button key={t.href} href={t.href} label={`${t.label} →`} size="lg" />
                 ))}
                 {catPage && (
-                  <Link
-                    href={`/category/${catPage.slug}`}
-                    className="rounded-full border inline-flex min-h-[44px] items-center px-3.5 text-[14px] font-medium"
-                    style={{ color, borderColor: `${color}40`, backgroundColor: `${color}0d` }}
-                  >
-                    {catPage.label} 지원 전체 보기 →
-                  </Link>
+                  <Button href={`/category/${catPage.slug}`} label={`${catPage.label} 지원 전체 보기 →`} size="lg" />
                 )}
               </div>
-            </section>
+            </Card></section>
 
             {primaryHref && (
-              <div id="apply-cta" className="rounded-2xl p-6 text-center bg-white border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
+              <Card id="apply-cta" elevation="low" padding={6} className="text-center" style={{ borderTop: `3px solid ${color}` }}>
                 <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
                 {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
                 <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
@@ -754,7 +736,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                     <BookmarkButton programId={post.id} name={post.제목} size="lg" />
                   </div>
                 )}
-              </div>
+              </Card>
             )}
 
             {/* 같은 지역·같은 분야 카드 — 브라우저가 /api/post/related 로 받아 그린다 (DetailRelated.tsx).
@@ -780,7 +762,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
           {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}
           <aside className="lg:w-64 space-y-4 sidebar-sticky self-start hidden lg:block max-h-[calc(100vh-92px)] overflow-y-auto">
-            <div className="bg-white rounded-2xl p-5 border border-[var(--border)] shadow-xs" style={{ borderTop: `3px solid ${color}` }}>
+            <Card elevation="low" padding={5} style={{ borderTop: `3px solid ${color}` }}>
               <p className="text-xs text-[var(--text-subtle)] mb-1">신청 기간</p>
               <p className={`text-sm font-semibold mb-4 ${dday ? (dl.closed ? "text-stone-500" : "text-[var(--danger)]") : "text-[var(--accent-dark)]"}`}>
                 {deadline}
@@ -789,7 +771,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               {primaryHref && (
                 <Button label="신청 방법 보기 ↓" variant="ghost" width="100%" href={applyAnchor} />
               )}
-            </div>
+            </Card>
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
             {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             <GlossaryBox terms={terms} variant="side" />

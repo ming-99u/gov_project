@@ -1,3 +1,4 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { ContactEmail } from "@/components/LegalPage";
@@ -79,9 +80,9 @@ export default function AboutPage() {
       </p>
 
       <h2>운영자</h2>
-      <p className="not-prose mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--text-muted)]">
-        신청 접수와 최종 자격 판단은 각 사업의 공식 기관에서 해요. 복지알리미는 그 정보를 읽기 쉽게 정리해 보여 드리는 곳이에요.
-      </p>
+      <div className="not-prose mt-2">
+        <Banner status="info" title="신청 접수와 최종 자격 판단은 각 사업의 공식 기관에서 해요. 복지알리미는 그 정보를 읽기 쉽게 정리해 보여 드리는 곳이에요." />
+      </div>
       <ul>
         <li>운영: {OPERATOR.name}</li>
         <li>

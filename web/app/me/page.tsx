@@ -3,6 +3,9 @@
 import { Card } from "@astryxdesign/core/Card";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -183,15 +186,15 @@ export default function MyConditionsPage() {
       <section className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto max-w-5xl px-4 pb-8 pt-10 sm:pt-14">
           <span className="eyebrow">내 조건</span>
-          <h1 className="display mt-3 text-[var(--text)]">
+          <Heading level={1} className="display mt-3">
             받을 수 있는 것만
             <br />
             골라서 보기
-          </h1>
-          <p className="lead mt-4">
+          </Heading>
+          <Text as="p" display="block" className="lead mt-4">
             나이·소득·가구 상황을 한 번 입력하면, 조건에 맞는 지원사업만 추려서 보여드립니다.
             정부 사이트를 하나씩 돌며 자격을 확인하지 않아도 됩니다.
-          </p>
+          </Text>
         </div>
       </section>
 
@@ -233,14 +236,13 @@ export default function MyConditionsPage() {
 
         {/* 알림 안내 — 설정은 찜·알림 화면 한곳에서 */}
         {!editing && isAuthed && (
-          <Link
-            href="/mypage"
-            className="mb-8 -mt-4 flex items-center gap-3 rounded-[var(--r-md)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 text-[14px] text-[var(--text)] transition-colors hover:border-[var(--accent)]"
-          >
-            <span aria-hidden="true">🔔</span>
-            <span className="flex-1">이 조건에 맞는 새 지원이 올라오면 알림으로 받아보세요.</span>
-            <span className="shrink-0 font-semibold text-[var(--accent)]">알림 설정 →</span>
-          </Link>
+          <div className="mb-8 -mt-4">
+            <Banner
+              status="info"
+              title="이 조건에 맞는 새 지원이 올라오면 알림으로 받아보세요."
+              endContent={<Button href="/mypage" label="알림 설정 →" size="sm" className="shrink-0" />}
+            />
+          </div>
         )}
 
         {/* 결과 */}
@@ -270,7 +272,7 @@ export default function MyConditionsPage() {
             {!loading && !error && items && (
               <>
                 {/* 요약 — 셋을 한 줄에. 제외도 숫자로 보여야 "내가 왜 못 보는지"가 남지 않는다 */}
-                <div className="mb-6 rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
+                <Card className="mb-6 px-4 py-3.5">
                   <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
                     <Stat label="조건 충족" value={likely.length} tone="accent" />
                     <span aria-hidden="true" className="text-[var(--text-subtle)]">
@@ -282,23 +284,23 @@ export default function MyConditionsPage() {
                     </span>
                     <Stat label="제외" value={excluded.length} />
                   </div>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-subtle)]">
+                  <Text as="p" display="block" color="secondary" className="mt-1.5">
                     같은 조건을 공고문에 적힌 자격 요건과 하나씩 대조한 결과예요. 공고문에만 적힌
                     요건은 자동으로 판정하지 못합니다.
-                  </p>
-                </div>
+                  </Text>
+                </Card>
 
                 {likely.length > 0 && (
                   <section className="mb-10">
                     <div className="section-head">
-                      <h2>조건 충족</h2>
-                      <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">
+                      <Heading level={2}>조건 충족</Heading>
+                      <Text color="secondary" hasTabularNumbers>
                         {likely.length}건
-                      </span>
+                      </Text>
                     </div>
-                    <p className="mb-4 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
+                    <Text as="p" display="block" color="secondary" className="mb-4">
                       입력한 조건을 공고문 요건과 대조해 모두 넘긴 사업입니다.
-                    </p>
+                    </Text>
                     <CardGrid items={likely} />
                   </section>
                 )}
@@ -306,15 +308,15 @@ export default function MyConditionsPage() {
                 {maybe.length > 0 && (
                   <section className="mb-10">
                     <div className="section-head">
-                      <h2>확인 필요</h2>
-                      <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">
+                      <Heading level={2}>확인 필요</Heading>
+                      <Text color="secondary" hasTabularNumbers>
                         {maybe.length}건
-                      </span>
+                      </Text>
                     </div>
-                    <p className="mb-5 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
+                    <Text as="p" display="block" color="secondary" className="mb-5">
                       아직 판정을 마치지 못한 사업입니다. 이유가 세 가지라, 할 일도 세 갈래로
                       나눠 두었습니다.
-                    </p>
+                    </Text>
 
                     {maybeNeedInput.length > 0 && (
                       <MaybeGroup
@@ -350,35 +352,35 @@ export default function MyConditionsPage() {
                 {(excluded.length > 0 || items.length === 0) && (
                   <div className="mb-10">
                     {items.length === 0 && (
-                      <Card elevation="low" className="p-10 text-center">
-                        <p className="text-[15px] font-semibold text-[var(--text)]">
-                          조건에 맞는 사업을 찾지 못했습니다
-                        </p>
-                        <p className="mx-auto mt-2 max-w-md text-[13.5px] leading-relaxed text-[var(--text-muted)]">
-                          조건을 조금 넓혀보시거나, 전체 목록에서 직접 찾아보세요. 매일 새 공고가
-                          올라옵니다.
-                        </p>
-                        <div className="mt-5 flex justify-center gap-2">
-                          <Button label="조건 수정" variant="secondary" onClick={() => setEditing(true)} />
-                          <Button label="전체 목록 보기" variant="primary" href="/" />
-                        </div>
+                      <Card elevation="low" padding={8}>
+                        <EmptyState
+                          headingLevel={2}
+                          title="조건에 맞는 사업을 찾지 못했습니다"
+                          description="조건을 조금 넓혀보시거나, 전체 목록에서 직접 찾아보세요. 매일 새 공고가 올라옵니다."
+                          actions={
+                            <>
+                              <Button label="조건 수정" variant="secondary" onClick={() => setEditing(true)} />
+                              <Button label="전체 목록 보기" variant="primary" href="/" />
+                            </>
+                          }
+                        />
                       </Card>
                     )}
 
                     {excluded.length > 0 && (
                       <details className="mt-6 rounded-[var(--r-lg)] border border-[var(--border)] bg-[var(--surface)] px-4 py-3.5">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                          <span className="text-[14.5px] font-bold text-[var(--text)]">
+                          <Text weight="bold" className="text-[14.5px]">
                             제외된 사업과 이유 보기
-                          </span>
-                          <span className="shrink-0 text-[13px] tabular-nums text-[var(--text-subtle)]">
-                            {excluded.length}건
+                          </Text>
+                          <span className="shrink-0">
+                            <Text color="secondary" hasTabularNumbers>{excluded.length}건</Text>
                           </span>
                         </summary>
-                        <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                        <Text as="p" display="block" color="secondary" className="mt-2.5">
                           내 조건과 맞지 않아 뺀 사업입니다. 나이·소득·거주 지역이 바뀌면 다시
                           해당될 수 있으니, 조건을 고친 뒤 다시 확인해보세요.
-                        </p>
+                        </Text>
                         <ul className="mt-2 divide-y divide-[var(--border)]">
                           {excluded.map((x) => (
                             <li
@@ -393,11 +395,9 @@ export default function MyConditionsPage() {
                                   {x.name}
                                 </Link>
                               ) : (
-                                <span className="text-[14px] font-semibold text-[var(--text)]">
-                                  {x.name}
-                                </span>
+                                <Text weight="semibold">{x.name}</Text>
                               )}
-                              <span className="text-[13px] text-[var(--text-muted)]">{x.reason}</span>
+                              <Text color="secondary">{x.reason}</Text>
                             </li>
                           ))}
                         </ul>
@@ -407,7 +407,8 @@ export default function MyConditionsPage() {
                 )}
 
                 {/* 정확성에 대한 정직한 안내 — 신뢰의 근거 */}
-                <div className="mt-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-[13px] leading-relaxed text-[var(--text-muted)]">
+                <Card variant="muted" className="mt-10">
+                  <Text as="p" display="block" color="secondary">
                   이 결과는 공고문에 적힌 자격 요건을 자동으로 읽어 대조한 <b className="text-[var(--text)]">추정</b>입니다.
                   최종 자격은 기관 심사로 결정되므로, 신청 전 각 사업의 공식 공고를 반드시 확인해주세요.
                   {!isAuthed && (
@@ -419,7 +420,8 @@ export default function MyConditionsPage() {
                       하시면 조건을 저장해두고 새 공고가 열릴 때 알림을 받을 수 있습니다.
                     </>
                   )}
-                </div>
+                  </Text>
+                </Card>
               </>
             )}
           </>
@@ -432,10 +434,8 @@ export default function MyConditionsPage() {
 function Summary({ label, value }: { label: string; value: string }) {
   return (
     <span className="flex items-baseline gap-1.5">
-      <span className="text-[13px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
-        {label}
-      </span>
-      <span className="text-[14px] font-bold text-[var(--text)]">{value}</span>
+      <Text color="secondary" weight="semibold">{label}</Text>
+      <Text weight="bold">{value}</Text>
     </span>
   );
 }
@@ -451,7 +451,7 @@ function Stat({
 }) {
   return (
     <span className="flex items-baseline gap-1.5">
-      <span className="text-[13px] font-semibold text-[var(--text-subtle)]">{label}</span>
+      <Text color="secondary" weight="semibold">{label}</Text>
       <span
         className={
           tone === "accent"
@@ -461,7 +461,7 @@ function Stat({
       >
         {value}
       </span>
-      <span className="text-[12.5px] text-[var(--text-subtle)]">건</span>
+      <Text color="secondary">건</Text>
     </span>
   );
 }
@@ -491,10 +491,10 @@ function MaybeGroup({
   return (
     <div className="mb-8">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h3 className="text-[15px] font-bold text-[var(--text)]">{title}</h3>
-        <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">{items.length}건</span>
+        <Heading level={3}>{title}</Heading>
+        <Text color="secondary" hasTabularNumbers>{items.length}건</Text>
       </div>
-      <p className="mb-3 text-[13px] leading-relaxed text-[var(--text-muted)]">{hint}</p>
+      <Text as="p" display="block" color="secondary" className="mb-3">{hint}</Text>
       {onEdit && (
         <Button label="조건 수정하고 다시 보기" variant="secondary" size="sm" onClick={onEdit} />
       )}

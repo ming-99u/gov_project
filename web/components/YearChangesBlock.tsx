@@ -4,20 +4,19 @@
  * programs.year_changes (migration 022) 를 2차 가공이 채운다 — 금액·소득 기준·기간·대상이 해마다 바뀌는
  * 사업에서 "작년 기준으로 알고 있으면 떨어지는" 지점을 표로 보여 준다. 값이 없으면 블록을 그리지 않는다.
  */
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
 import type { YearChange } from "@/lib/detail-blocks";
 
 export default function YearChangesBlock({ changes, color }: { changes: YearChange[]; color: string }) {
   if (!changes.length) return null;
   const hasPairs = changes.some((c) => c.before || c.after);
   return (
-    <section
-      className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-6"
-      aria-labelledby="year-changes"
-    >
-      <h2 id="year-changes" className="mb-1 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
-        <span aria-hidden="true" className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
+    <section aria-labelledby="year-changes"><Card variant="blue" padding={6}>
+      <Heading level={2} id="year-changes" className="mb-1">
+        <span aria-hidden="true" className="mr-2 inline-block h-4 w-0.5 rounded-full align-middle" style={{ backgroundColor: color }} />
         전년 대비 바뀐 기준
-      </h2>
+      </Heading>
       <p className="mb-3 text-[13px] text-[var(--text-subtle)]">
         지난해 기준으로 알고 있으면 조건에서 어긋날 수 있어요. 신청 전에 지금 기준을 확인하세요.
       </p>
@@ -57,6 +56,6 @@ export default function YearChangesBlock({ changes, color }: { changes: YearChan
         </ul>
       )}
       <p className="mt-3 text-[13px] text-[var(--text-subtle)]">바뀐 기준은 공고 원문과 담당 기관 안내로 확인해 주세요.</p>
-    </section>
+    </Card></section>
   );
 }

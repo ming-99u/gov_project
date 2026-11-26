@@ -3,6 +3,10 @@
  * 최근 7일 새로 올라온 지원 + 7일 안에 마감하는 지원. 둘 다 적으면 광고·색인을 거둔다.
  */
 import type { Metadata } from "next";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
@@ -45,15 +49,15 @@ export default async function LatestPage() {
       </nav>
 
       <header className="mb-8">
-        <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>{TITLE}</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-[1.75] text-[var(--text-muted)]">{DESCRIPTION}</p>
-        <p className="mt-2 text-[13.5px] text-[var(--text-subtle)]">{today} 기준</p>
+        <Heading level={1}>{TITLE}</Heading>
+        <Text as="p" display="block" color="secondary" className="mt-2 max-w-2xl text-[15px] leading-[1.75]">{DESCRIPTION}</Text>
+        <Text as="p" display="block" color="secondary" className="mt-2">{today} 기준</Text>
       </header>
 
       <section className="mb-10" aria-labelledby="closing">
-        <h2 id="closing" className="mb-3 text-lg font-bold text-[var(--text)]">
+        <Heading level={2} id="closing" className="mb-3">
           마감 임박 <span className="text-[var(--danger)]">{closingTotal}</span>
-        </h2>
+        </Heading>
         {closing.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {closing.map((p) => (
@@ -61,36 +65,40 @@ export default async function LatestPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--text-subtle)]">7일 안에 마감하는 지원이 없어요.</p>
+          <Card elevation="low" padding={6}>
+            <Text as="p" display="block" justify="center" color="secondary">7일 안에 마감하는 지원이 없어요.</Text>
+          </Card>
         )}
       </section>
 
       {closing.length > 0 && fresh.length > 0 && <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap mb-10" />}
 
       <section className="mb-10" aria-labelledby="fresh">
-        <h2 id="fresh" className="mb-1 text-lg font-bold text-[var(--text)]">
+        <Heading level={2} id="fresh" className="mb-1">
           이번 주 새 소식 <span className="text-[var(--accent)]">{freshTotal}</span>
-          {freshTotal > fresh.length && <span className="ml-2 text-[13px] font-normal text-[var(--text-subtle)]">최근 {fresh.length}건을 보여 드려요</span>}
-        </h2>
-        <p className="mb-3 text-[13.5px] text-[var(--text-subtle)]">
+          {freshTotal > fresh.length && <Text color="secondary" weight="normal" className="ml-2">최근 {fresh.length}건을 보여 드려요</Text>}
+        </Heading>
+        <Text as="p" display="block" color="secondary" className="mb-3">
           <strong className="text-[var(--accent)]">새 공고</strong>는 최근 7일 안에 공고·접수가 시작된 지원,{" "}
           <strong>새로 정리</strong>는 공고는 전부터 있었지만 이번 주에 쉬운 말로 정리해 올린 지원이에요.
-        </p>
+        </Text>
         {fresh.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {fresh.map((p) => (
               <div key={p.id} className="relative">
-                <span className={`absolute -top-2 right-3 z-10 rounded-full px-2 py-0.5 text-[13px] font-bold ${p.kind === "new" ? "bg-[var(--accent)] text-white" : "bg-white text-[var(--text-muted)] border border-[var(--border)]"}`}>
-                  {p.kind === "new" ? "새 공고" : "새로 정리"}
+                <span className="absolute -top-2 right-3 z-10">
+                  <Badge variant={p.kind === "new" ? "info" : "neutral"} label={p.kind === "new" ? "새 공고" : "새로 정리"} />
                 </span>
                 <ProgramCard data={p} />
               </div>
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--text-subtle)]">
-            이번 주에 새로 올라온 지원이 아직 없어요. <Link href="/" className="underline">전체 지원 보기</Link>
-          </p>
+          <Card elevation="low" padding={6}>
+            <Text as="p" display="block" justify="center" color="secondary">
+              이번 주에 새로 올라온 지원이 아직 없어요. <Link href="/" className="underline">전체 지원 보기</Link>
+            </Text>
+          </Card>
         )}
       </section>
 

@@ -1,3 +1,4 @@
+import { Heading } from "@astryxdesign/core/Heading";
 import { Card } from "@astryxdesign/core/Card";
 import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
@@ -128,9 +129,7 @@ export default function CalculatorHubPage() {
 
         <div className="mb-8">
           <Badge variant="neutral" label="신청 전, 간편하게 확인" />
-          <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">
-            생활 계산기
-          </h1>
+          <Heading level={1}>생활 계산기</Heading>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             퇴직금부터 복지 자격까지, 자주 찾는 계산을 한곳에 모았습니다.
             입력한 값은 브라우저를 벗어나지 않습니다.
@@ -158,9 +157,7 @@ export default function CalculatorHubPage() {
                     {c.tag && <Badge variant="info" label={c.tag} />}
                   </div>
 
-                  <h2 className="mb-1 text-[17px] font-bold text-[var(--text)]">
-                    {c.title}
-                  </h2>
+                  <Heading level={2} className="mb-1">{c.title}</Heading>
                   <p className="flex-1 text-[15px] leading-relaxed text-[var(--text-muted)]">
                     {c.desc}
                   </p>

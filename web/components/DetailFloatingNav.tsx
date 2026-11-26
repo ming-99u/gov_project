@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -55,7 +56,6 @@ export default function DetailFloatingNav() {
     else router.push("/");
   };
 
-  const button = "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]";
 
   return (
     <div
@@ -64,21 +64,21 @@ export default function DetailFloatingNav() {
       role="group"
       aria-label="페이지 이동"
     >
-      <button type="button" className={button} onClick={() => scrollTo(0)} aria-label="맨 위로 가기" title="맨 위로">
+      <Button isIconOnly variant="ghost" label="맨 위로 가기" tooltip="맨 위로" onClick={() => scrollTo(0)} icon={
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 19V5M5 12l7-7 7 7" />
         </svg>
-      </button>
-      <button type="button" className={button} onClick={() => scrollTo(document.documentElement.scrollHeight)} aria-label="맨 밑으로 가기" title="맨 밑으로">
+      } />
+      <Button isIconOnly variant="ghost" label="맨 밑으로 가기" tooltip="맨 밑으로" onClick={() => scrollTo(document.documentElement.scrollHeight)} icon={
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 5v14M5 12l7 7 7-7" />
         </svg>
-      </button>
-      <button type="button" className={button} onClick={back} aria-label="뒤로 가기" title="뒤로 가기">
+      } />
+      <Button isIconOnly variant="ghost" label="뒤로 가기" tooltip="뒤로 가기" onClick={back} icon={
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
-      </button>
+      } />
     </div>
   );
 }

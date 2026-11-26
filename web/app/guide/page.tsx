@@ -1,3 +1,5 @@
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
@@ -37,7 +39,7 @@ export default async function GuideHubPage() {
 
         <div className="mb-8">
           <Badge variant="neutral" label="신청 순서가 헷갈릴 때" />
-          <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">상황별 지원 가이드</h1>
+          <Heading level={1}>상황별 지원 가이드</Heading>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             지원금은 많은데 &ldquo;그래서 뭘 먼저 하지?&rdquo;에서 막히기 쉬워요. 상황마다 준비서류와 신청 순서를
             체크리스트로 묶었습니다. 각 단계에서 바로 계산기와 제도 비교로 넘어갈 수 있어요.
@@ -53,7 +55,7 @@ export default async function GuideHubPage() {
                   <span className="mb-2 text-[13px] font-bold" style={{ color: g.color }}>
                     {g.steps.length}단계 체크리스트
                   </span>
-                  <h2 className="mb-1 text-[17px] font-bold text-[var(--text)]">{g.title}</h2>
+                  <Heading level={2} className="mb-1">{g.title}</Heading>
                   <p className="flex-1 text-[15px] leading-relaxed text-[var(--text-muted)]">{g.short}</p>
                   <span className="mt-3 flex items-center gap-0.5 text-[14px] font-semibold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
                     순서 보기
@@ -67,13 +69,11 @@ export default async function GuideHubPage() {
           ))}
         </div>
 
-        <div className="mt-8 rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5">
-          <h2 className="mb-2 text-base font-bold text-[var(--text)]">제도끼리 헷갈릴 때는</h2>
+        <Card elevation="low" padding={5} className="mt-8">
+          <Heading level={2} className="mb-2">제도끼리 헷갈릴 때는</Heading>
           <p className="mb-3 text-[15px] text-[var(--text-muted)]">겹치는 제도는 조건과 중복 수혜 여부를 표로 비교해 두었어요.</p>
-          <Link href="/compare" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-            제도 비교 전체 보기 →
-          </Link>
-        </div>
+          <Button href="/compare" label="제도 비교 전체 보기 →" />
+        </Card>
       </div>
     </div>
   );

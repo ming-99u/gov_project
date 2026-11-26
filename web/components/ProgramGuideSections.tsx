@@ -2,6 +2,10 @@
  * 상세 페이지 해설 칸 — programs.guide 에 내용이 있는 칸만 그린다.
  * 상단 4문장(GuideQuick)과 본문 아래 칸들(ProgramGuideSections)로 나뉜다.
  */
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
 import Link from "next/link";
 import type { ProgramGuide } from "@/lib/program-guide";
 import type { DetailBlocks } from "@/lib/detail-blocks";
@@ -9,14 +13,12 @@ import DocChecklist from "./DocChecklist";
 import PitfallsBlock from "./PitfallsBlock";
 import YearChangesBlock from "./YearChangesBlock";
 
-const card = "rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs";
-
-function Heading({ children, color, id }: { children: React.ReactNode; color: string; id?: string }) {
+function SectionHeading({ children, color, id }: { children: React.ReactNode; color: string; id?: string }) {
   return (
-    <h2 id={id} className="mb-3 flex items-center gap-2 text-base font-semibold text-[var(--text)]">
-      <span className="inline-block h-4 w-0.5 rounded-full" style={{ backgroundColor: color }} />
+    <Heading level={2} id={id} className="mb-3">
+      <span className="mr-2 inline-block h-4 w-0.5 rounded-full align-middle" style={{ backgroundColor: color }} />
       {children}
-    </h2>
+    </Heading>
   );
 }
 
@@ -29,8 +31,8 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
     { k: "어디서", v: quick.where },
   ].filter((r) => r.v);
   return (
-    <section className={card} aria-label="한눈에 보기">
-      <Heading color={color}>한눈에 보기</Heading>
+    <section aria-label="한눈에 보기"><Card elevation="low" padding={6}>
+      <SectionHeading color={color}>한눈에 보기</SectionHeading>
       <dl className="space-y-2.5">
         {rows.map((r) => (
           <div key={r.k} className="flex gap-3 text-[15px] leading-relaxed">
@@ -39,7 +41,7 @@ export function GuideQuick({ quick, color }: { quick: NonNullable<ProgramGuide["
           </div>
         ))}
       </dl>
-    </section>
+    </Card></section>
   );
 }
 
@@ -70,8 +72,8 @@ export default function ProgramGuideSections({
     <>
       {/* 항목이 하나뿐이면 체크리스트로 보여 줄 게 없다 — 본문의 대상 설명으로 충분 */}
       {guide.checklist && guide.checklist.length >= 2 && (
-        <section className={card}>
-          <Heading color={color} id="check">나도 받을 수 있을까? 체크해 보세요</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color} id="check">나도 받을 수 있을까? 체크해 보세요</SectionHeading>
           {guide.checklistMode === "any" && (
             <p className="mb-2 text-xs font-semibold text-[var(--accent-dark)]">이 중 하나에 해당하면 돼요</p>
           )}
@@ -86,50 +88,50 @@ export default function ProgramGuideSections({
           <p className="mt-3 text-xs text-[var(--text-subtle)]">
             {guide.checklistMode === "any" ? "하나라도 해당하면 신청해 볼 만해요." : "모두 해당하면 신청해 볼 만해요."} 최종 자격은 담당 기관 심사로 정해져요.
           </p>
-        </section>
+        </Card></section>
       )}
 
       {guide.examples && (
-        <section className={card}>
-          <Heading color={color}>이런 분은 받을 수 있어요 · 없어요</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color}>이런 분은 받을 수 있어요 · 없어요</SectionHeading>
           <ul className="space-y-2.5">
             {guide.examples.map((e) => (
-              <li key={e.case} className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-3">
-                <span
-                  className={`mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold ${
-                    e.eligible ? "bg-[var(--accent-soft)] text-[var(--accent-dark)]" : "bg-[var(--danger-soft)] text-[var(--danger)]"
-                  }`}
-                >
-                  {e.eligible ? "대상" : "대상 아님"}
-                </span>
-                <div className="text-sm leading-relaxed">
-                  <p className="font-medium text-[var(--text)]">{e.case}</p>
-                  <p className="mt-0.5 text-[var(--text-muted)]">{e.reason}</p>
-                </div>
+              <li key={e.case}>
+                <Card variant="muted" padding={3}>
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 shrink-0">
+                      <Badge variant={e.eligible ? "success" : "error"} label={e.eligible ? "대상" : "대상 아님"} />
+                    </span>
+                    <div className="text-sm leading-relaxed">
+                      <p className="font-medium text-[var(--text)]">{e.case}</p>
+                      <p className="mt-0.5 text-[var(--text-muted)]">{e.reason}</p>
+                    </div>
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-xs text-[var(--text-subtle)]">공고의 조건을 예시에 적용해 본 결과예요. 실제 판단은 담당 기관 심사로 정해져요.</p>
-        </section>
+        </Card></section>
       )}
 
       {interactiveDocs && detail && slug && <DocChecklist docs={detail.docs} slug={slug} />}
 
       {guide.documents && !interactiveDocs && (
-        <section className={card}>
-          <Heading color={color} id="docs">준비할 서류</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color} id="docs">준비할 서류</SectionHeading>
           <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-[var(--text-muted)]">
             {guide.documents.map((d) => (
               <li key={d}>{d}</li>
             ))}
           </ul>
-        </section>
+        </Card></section>
       )}
 
       {/* 후기에서 확인한 실무 정보 — 공식 원문과 섞이지 않게 칸을 따로 둔다(출처 사이트·원문 링크는 화면에 내지 않는다) */}
       {guide.tips && (
-        <section className={card}>
-          <Heading color={color} id="tips">신청해 본 분들이 알려 준 점</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color} id="tips">신청해 본 분들이 알려 준 점</SectionHeading>
           <ul className="space-y-2.5 text-sm leading-relaxed text-[var(--text)]">
             {guide.tips.map((t) => (
               <li key={t.text} className="flex gap-2">
@@ -141,13 +143,13 @@ export default function ProgramGuideSections({
           <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-subtle)]">
             신청해 본 분들이 알려 준 경험이에요. 지역이나 시기에 따라 다를 수 있으니 신청 전에 담당 기관에 확인해 주세요.
           </p>
-        </section>
+        </Card></section>
       )}
 
       {/* 사이트 회원 후기에서 확인한 점 — 네이버 후기와 칸을 나누고, 바로 아래 회원 후기 칸으로 보낸다 */}
       {guide.siteTips && (
-        <section className={`${card} border-[var(--accent-border)] bg-[var(--accent-soft)]`}>
-          <Heading color={color}>회원 후기에서 확인한 점</Heading>
+        <section><Card variant="blue" padding={6}>
+          <SectionHeading color={color}>회원 후기에서 확인한 점</SectionHeading>
           <ul className="space-y-2.5 text-sm leading-relaxed text-[var(--text)]">
             {guide.siteTips.map((t) => (
               <li key={t} className="flex gap-2">
@@ -162,28 +164,28 @@ export default function ProgramGuideSections({
               회원 후기 전체 보기 →
             </a>
           </p>
-        </section>
+        </Card></section>
       )}
 
       {/* 함정·탈락 사유 — programs.pitfalls 가 있으면 그걸, 없으면 guide.mistakes 를 같은 모양으로 */}
       {interactivePitfalls && detail ? (
         <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />
       ) : guide.mistakes && (
-        <section className={card}>
-          <Heading color={color}>이런 점을 많이 놓쳐요</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color}>이런 점을 많이 놓쳐요</SectionHeading>
           <ul className="space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
             {guide.mistakes.map((m) => (
-              <li key={m} className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2.5">{m}</li>
+              <li key={m}><Banner status="warning" title={m} /></li>
             ))}
           </ul>
-        </section>
+        </Card></section>
       )}
 
       {detail && detail.yearChanges.length > 0 && <YearChangesBlock changes={detail.yearChanges} color={color} />}
 
       {guide.compare && (
-        <section className={card}>
-          <Heading color={color}>비슷한 제도와 뭐가 다른가요</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color}>비슷한 제도와 뭐가 다른가요</SectionHeading>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
@@ -198,12 +200,12 @@ export default function ProgramGuideSections({
               </tbody>
             </table>
           </div>
-        </section>
+        </Card></section>
       )}
 
       {guide.faq && (
-        <section className={card}>
-          <Heading color={color} id="faq">{name} 자주 묻는 질문</Heading>
+        <section><Card elevation="low" padding={6}>
+          <SectionHeading color={color} id="faq">{name} 자주 묻는 질문</SectionHeading>
           <div className="divide-y divide-[var(--border)]">
             {guide.faq.map((f) => (
               <details key={f.q}>
@@ -215,11 +217,11 @@ export default function ProgramGuideSections({
               </details>
             ))}
           </div>
-        </section>
+        </Card></section>
       )}
       {guide.sources && (
-        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-5">
-          <h2 className="mb-2 text-sm font-semibold text-[var(--text)]">참고한 공식 자료</h2>
+        <section><Card variant="muted" padding={5}>
+          <Heading level={2} className="mb-2">참고한 공식 자료</Heading>
           <ul className="space-y-1 text-[14px]">
             {guide.sources.map((s) => (
               <li key={s.url}>
@@ -230,7 +232,7 @@ export default function ProgramGuideSections({
             ))}
           </ul>
           <p className="mt-2 text-[13px] text-[var(--text-subtle)]">원문 공고에 없는 내용은 위 공식 자료로 확인해 보강했어요.</p>
-        </section>
+        </Card></section>
       )}
     </>
   );

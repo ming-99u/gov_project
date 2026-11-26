@@ -1,3 +1,7 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -85,8 +89,6 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
-  const h2 = "mb-3 text-base font-bold text-[var(--text)]";
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -106,20 +108,18 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
             <span className="h-[3px] w-5 rounded-full" style={{ background: g.color }} aria-hidden="true" />
             {g.steps.length}단계 체크리스트
           </span>
-          <h1 className="text-[1.5rem] font-extrabold leading-snug text-[var(--text)]">{g.title}</h1>
+          <Heading level={1}>{g.title}</Heading>
           <p className="mt-2 text-[15px] leading-[1.8] text-[var(--text-muted)]">{g.intro}</p>
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {g.who.map((w) => (
-              <li key={w} className="rounded-full border border-[var(--border)] bg-white px-3 py-1 text-[13px] text-[var(--text-muted)]">
-                {w}
-              </li>
+              <li key={w}><Badge variant="neutral" label={w} /></li>
             ))}
           </ul>
         </header>
 
         {/* 준비서류 — 먼저 훑고 시작할 수 있게 */}
-        <section className="mb-4 rounded-[var(--r-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5">
-          <h2 className="mb-2 text-sm font-bold text-[var(--accent-dark)]">미리 챙겨 두면 좋은 서류</h2>
+        <section className="mb-4"><Card variant="blue" padding={5}>
+          <Heading level={2} className="mb-2">미리 챙겨 두면 좋은 서류</Heading>
           <ul className="space-y-1 text-[14px] text-[var(--text)]">
             {g.documents.map((d) => (
               <li key={d} className="flex gap-2">
@@ -128,12 +128,12 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
               </li>
             ))}
           </ul>
-        </section>
+        </Card></section>
 
         {/* 단계 */}
         <div className="space-y-4">
           {g.steps.map((s, i) => (
-            <section key={s.phase} className={card}>
+            <section key={s.phase}><Card elevation="low" padding={5}>
               <div className="mb-3 flex items-start gap-3">
                 <span
                   className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
@@ -142,7 +142,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
                 >
                   {i + 1}
                 </span>
-                <h2 className="text-[16px] font-bold leading-snug text-[var(--text)]">{s.phase}</h2>
+                <Heading level={2}>{s.phase}</Heading>
               </div>
               <ul className="space-y-2.5">
                 {s.items.map((it) => (
@@ -154,7 +154,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
                   </li>
                 ))}
               </ul>
-            </section>
+            </Card></section>
           ))}
         </div>
 
@@ -162,52 +162,39 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
         <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap my-6" />
 
         {/* 관련 계산기 */}
-        <section className={card}>
-          <h2 className={h2}>이 상황에서 바로 계산해 보세요</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">이 상황에서 바로 계산해 보세요</Heading>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {g.calculators.map((c) => (
-              <Link
-                key={c.href}
-                href={c.href}
-                className="flex min-h-[48px] items-center justify-between rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] px-4 text-[14.5px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-              >
-                {c.label}
-                <span aria-hidden="true">→</span>
-              </Link>
+              <Button key={c.href} href={c.href} label={`${c.label} →`} width="100%" />
             ))}
           </div>
           {g.compares.length > 0 && (
             <>
-              <h3 className="mb-2 mt-4 text-sm font-semibold text-[var(--text)]">헷갈리는 제도는 비교로</h3>
+              <Heading level={3} className="mb-2 mt-4">헷갈리는 제도는 비교로</Heading>
               <div className="flex flex-wrap gap-2">
                 {g.compares.map((c) => (
-                  <Link
-                    key={c.href}
-                    href={c.href}
-                    className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-                  >
-                    {c.label} →
-                  </Link>
+                  <Button key={c.href} href={c.href} label={`${c.label} →`} />
                 ))}
               </div>
             </>
           )}
-        </section>
+        </Card></section>
 
         {/* 지금 신청할 수 있는 연결 사업 — programs 를 그때그때 읽는다 (마감·모집 상태가 수집 결과를 따라감) */}
         {related.length > 0 && (
-          <section className={`${card} mt-4`}>
-            <h2 className={h2}>지금 신청할 수 있는 지원사업</h2>
+          <section className="mt-4"><Card elevation="low" padding={5}>
+            <Heading level={2} className="mb-3">지금 신청할 수 있는 지원사업</Heading>
             <p className="mb-1 text-[13px] text-[var(--text-subtle)]">
               매일 수집한 지원사업 중 이 상황에 맞는 것만 골랐어요. 마감일은 수집 결과를 따릅니다.
             </p>
             <CuratedProgramList items={related} />
-          </section>
+          </Card></section>
         )}
 
         {/* 관련 지원사업 */}
-        <section className={`${card} mt-4`}>
-          <h2 className={h2}>관련 지원사업 모아 보기</h2>
+        <section className="mt-4"><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">관련 지원사업 모아 보기</Heading>
           <ul className="divide-y divide-[var(--border)]">
             {g.programs.map((p) => (
               <li key={p.href}>
@@ -221,11 +208,11 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
               </li>
             ))}
           </ul>
-        </section>
+        </Card></section>
 
         {/* FAQ */}
-        <section className={`${card} mt-4`}>
-          <h2 className={h2}>자주 묻는 질문</h2>
+        <section className="mt-4"><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {g.faqs.map((f) => (
               <details key={f.q} className="group">
@@ -237,7 +224,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
               </details>
             ))}
           </div>
-        </section>
+        </Card></section>
 
         <p className="mt-6 text-[14px] leading-[1.8] text-[var(--text-muted)]">
           조건과 금액은 해마다 바뀌어요. 신청 전에 아래 공식 사이트에서 확인해 주세요:{" "}
@@ -248,15 +235,9 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
         </p>
 
         <div className="mt-6 flex flex-wrap gap-2">
-          <Link href="/guide" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-            다른 상황 가이드 →
-          </Link>
-          <Link href="/compare" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-            제도 비교 →
-          </Link>
-          <Link href="/me" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[14px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]">
-            내 조건으로 맞춤 지원 보기 →
-          </Link>
+          <Button href="/guide" label="다른 상황 가이드 →" />
+          <Button href="/compare" label="제도 비교 →" />
+          <Button href="/me" label="내 조건으로 맞춤 지원 보기 →" />
         </div>
       </div>
     </div>

@@ -12,8 +12,9 @@
  *
  * 두 자리(변경 이력 / 추천 카드)에 따로 그리지만 요청은 한 번만 나간다 — 같은 주소의 약속을 모듈에서 재사용한다.
  */
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import ProgramCard from "./ProgramCard";
 import ProgramChanges from "./ProgramChanges";
 import type { ProgramChange, ProgramRecord } from "@/lib/db";
@@ -106,10 +107,10 @@ export default function DetailPrograms({
     <>
       {same.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-            <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+          <Heading level={2} className="mb-4">
+            <span className="mr-2 w-1 h-4 rounded-full inline-block align-middle" style={{ backgroundColor: color }} />
             {regionLabel}에서 받을 수 있는 다른 지원
-          </h2>
+          </Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {same.map((rec) => (
               <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
@@ -117,9 +118,7 @@ export default function DetailPrograms({
           </div>
           {regionHref && (
             <div className="mt-4 text-center">
-              <Link href={regionHref} className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]">
-                {regionLabel} 지원사업 전체 보기 →
-              </Link>
+              <Button href={regionHref} label={`${regionLabel} 지원사업 전체 보기 →`} />
             </div>
           )}
         </section>
@@ -127,10 +126,10 @@ export default function DetailPrograms({
 
       {related.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-base font-bold text-[var(--text)] mb-4 flex items-center gap-2">
-            <span className="w-1 h-4 rounded-full inline-block" style={{ backgroundColor: color }} />
+          <Heading level={2} className="mb-4">
+            <span className="mr-2 w-1 h-4 rounded-full inline-block align-middle" style={{ backgroundColor: color }} />
             이런 지원사업도 있어요
-          </h2>
+          </Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {related.map((rec) => (
               <ProgramCard key={rec.id} data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
@@ -138,13 +137,7 @@ export default function DetailPrograms({
           </div>
           {categoryHref && categoryLabel && (
             <div className="mt-4 text-center">
-              <Link
-                href={categoryHref}
-                className="inline-flex items-center gap-1.5 text-sm font-medium px-4 py-2 rounded-xl border transition-colors"
-                style={{ color, borderColor: `${color}30`, backgroundColor: `${color}08` }}
-              >
-                {categoryLabel} 지원사업 전체 보기 →
-              </Link>
+              <Button href={categoryHref} label={`${categoryLabel} 지원사업 전체 보기 →`} />
             </div>
           )}
         </section>
