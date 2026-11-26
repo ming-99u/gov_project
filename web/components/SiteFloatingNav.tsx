@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import FloatingNav from "./FloatingNav";
 
 /**
- * 사이트 공통 왼쪽 아래 이동 버튼 (맨 위 · 맨 밑 · 뒤로).
+ * 사이트 공통 오른쪽 아래 이동 버튼 (맨 위 · 맨 밑).
  *
  * - 위아래로 긴 화면(홈·목록·카테고리·지역·가이드·계산기 등)에서 스크롤을 오갈 때 쓴다.
  * - 상세(/post/…)는 페이지가 직접 그리므로 여기서는 빼 둔다 — 두 번 그려지면 버튼이 겹친다.
