@@ -1811,8 +1811,8 @@ def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str
         paras = [_mix([lead, block_said, ending])]
     elif shape == 5:  # 붙임말 없이 경험담과 팁만
         paras = [block_said, block_tip]
-    else:  # 도입 + 팁 + 경험담 + 마무리
-        paras = [_mix([lead, block_tip_first]), block_said]
+    else:  # 팁 + 경험담 + 마무리 (도입은 팁을 여는 말이 대신한다)
+        paras = [block_tip_first, block_said]
         if ending:
             paras.append(ending)
 
