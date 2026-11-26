@@ -155,7 +155,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ? g.reviews
         .map((x) => {
           const o = (x ?? {}) as Record<string, unknown>;
-          const summary = str(o.summary, 200);
+          const summary = str(o.summary, 400); // 규칙 9항: 1~4문장(400자)까지
           const site = str(o.site, 30);
           const title = str(o.title, 80);
           const url = typeof o.url === "string" ? o.url.trim() : "";

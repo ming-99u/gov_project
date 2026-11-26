@@ -106,12 +106,18 @@ def test_author_label_is_anonymous_nickname():
 
 def test_summary_text_reads_like_a_person_review():
     title, body = pipeline.community_summary_text(GUIDE, "청년 월세 지원")
-    assert title.startswith("청년 월세 지원") and title.endswith(("후기", "점", "입금까지", "겪은 일"))
+    # 제목은 사업 이름으로 시작하고, 틀에 박힌 한 가지 모양이 아니라 여러 모양 중 하나다 (7항)
+    assert title.startswith("청년 월세 지원")
+    assert title in {t.format(name="청년 월세 지원") for t in pipeline.SUMMARY_TITLES}
     # 경험담 말투 — 전언("…다는 후기예요")이 남지 않는다
     assert "온라인 신청 후 3주 만에 입금됐어요." in body
     assert "주민센터 방문이 더 빨랐어요." in body
-    assert "등본은 미리 떼어 두면 한 번에 끝나요." in body
-    assert "현금영수증을 꼭 챙기세요." in body
+    # 팁은 글의 모양에 따라 들어가기도 하고 빠지기도 한다 — 어느 모양이든 원문 문장을 우리 말로 다듬어 쓴다
+    all_bodies = "\n".join(
+        pipeline.community_summary_text(GUIDE, f"청년 월세 지원 {i}")[1] for i in range(1, 12)
+    )
+    assert "등본은 미리 떼어 두면 한 번에 끝나요." in all_bodies
+    assert "현금영수증을 꼭 챙기세요." in all_bodies
     # 출처·요약 티가 나는 말은 제목·본문 어디에도 없다
     for word in SOURCE_WORDS:
         assert word not in title and word not in body
@@ -147,10 +153,25 @@ def test_summary_text_drops_lines_that_name_the_source():
 
 
 def test_summary_text_truncates_long_guides():
-    guide = {"tips": [{"text": "가" * 200 + "요."} for _ in range(5)], "site_tips": [{"text": "나" * 200 + "요."}] * 4}
+    guide = {
+        "reviews": [{"summary": f"{c * 300}요."} for c in "가나다"],
+        "tips": [{"text": f"{c * 300}요."} for c in "라마바"],
+    }
     _, body = pipeline.community_summary_text(guide, "사업")
     assert len(body) <= pipeline.SUMMARY_MAX_CHARS + 1
     assert body.endswith("…")
+
+
+def test_summary_text_varies_between_programs():
+    """사업마다 글의 모양·제목이 달라야 한다 — 같은 틀로 읽히면 안 된다(2026-11-26 지적)."""
+    names = ["청년 월세 지원", "기초연금", "구직급여", "아동수당", "내집마련 디딤돌 대출", "생계급여", "주거급여"]
+    built = [pipeline.community_summary_text(GUIDE, n) for n in names]
+    assert len({t.split(" ", 1)[1] for t, _ in built}) > 2  # 제목 꼬리가 한 가지로 고정되지 않는다
+    bodies = [b for _, b in built]
+    assert len({b.split("\n\n")[0][:20] for b in bodies}) > 1  # 첫 문단 모양도 갈린다
+    # 같은 말을 두 번 싣지 않는다 (후기와 팁이 겹치면 팁을 뺀다)
+    for _, body in built:
+        assert body.count("등본은 미리 떼어 두면 한 번에 끝나요.") <= 1
 
 
 # ── 저장(동기화) ────────────────────────────────────────────

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import re
@@ -400,7 +401,7 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 if not isinstance(x, dict):
                     errs.append(f"reviews[{i}] 는 {{summary, site, url, date, title?}}")
                     continue
-                summary = text(x.get("summary"), 200, f"reviews[{i}].summary")
+                summary = text(x.get("summary"), 400, f"reviews[{i}].summary")  # 규칙 9항: 1~4문장(400자)까지
                 site = text(x.get("site"), 30, f"reviews[{i}].site")
                 title = text(x.get("title"), 80, f"reviews[{i}].title") if x.get("title") else None
                 url = (x.get("url") or "").strip()
@@ -1499,19 +1500,104 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
 # 글은 늘 같은 닉네임(store.SUMMARY_AUTHOR)으로 올라가고, 읽는 사람에게는 회원이 쓴 후기와 똑같이 보여야 한다.
 # 그래서 제목·본문에 출처(네이버·블로그·카페), 원작성자, 날짜, 원문 링크, "요약" 같은 메타 표현을 남기지 않는다.
 # guide 의 후기 문장은 이미 우리 말로 새로 쓴 것이므로, 말투만 신청자 본인 경험담으로 다듬어 잇는다.
+#
+# 2026-11-26 개편 — 글마다 **다른 사람이 쓴 것처럼** 보이게 한다.
+#   예전에는 제목 5종·도입문 3종·마무리 1종을 돌려 쓰고 본문도 "도입 + 후기 + 팁 + 마무리" 한 모양이라
+#   34건이 같은 틀로 읽혔다(사용자 지적). 지금은 ①글의 모양(문단 구성)을 7가지로 나누고 ②도입·연결·마무리
+#   문장을 붙이는 글과 안 붙이는 글을 섞으며 ③제목도 짧은 것부터 긴 것까지 골고루 쓴다.
+#   문장 자체의 말투는 `guide.reviews`·`guide.tips` 에 사람마다 다르게 적어 두는 몫이고, 이 함수는
+#   그 문장을 고정된 틀로 **다시 포장하지 않는다** (포장이 곧 정형화였다).
+#   같은 사업이면 늘 같은 글이 나온다(이름 해시) — 다시 돌려도 결과가 같아야 멱등하게 저장된다.
 SUMMARY_TITLES = (
-    "{name} 직접 신청해 본 후기",
-    "{name} 신청하면서 알게 된 점",
-    "{name} 받아 보고 정리한 후기",
-    "{name} 신청 준비부터 입금까지",
-    "{name} 해 보면서 겪은 일",
+    "{name} 신청하고 받기까지",
+    "{name} 직접 해 봤어요",
+    "{name} 준비하면서 알게 된 것",
+    "{name} 후기",
+    "{name} 신청 전에 알았으면 좋았을 것",
+    "{name} 해 보고 남기는 기록",
+    "{name} 받았어요",
+    "{name} 신청, 이 순서로 하면 편해요",
+    "{name} 겪은 대로 적어 둠",
+    "{name} 신청하면서 헤맨 것들",
+    "{name} 서류부터 입금까지",
+    "{name} 해 보고 느낀 점",
 )
-SUMMARY_OPENERS = (
-    "{name}, 저도 직접 신청해서 받아 봤어요. 준비하면서 알게 된 것들을 적어 둘게요.",
-    "이번에 {name} 신청하면서 겪은 일을 적어 봐요. 다음에 하실 분들께 도움이 됐으면 해요.",
-    "{name} 준비하면서 헷갈렸던 것들, 제 경험대로 정리해 봤어요.",
+# 도입 문장 — 붙이는 글과 안 붙이는 글이 섞이게 한다. 본문이 해요체면 해요체 도입.
+SUMMARY_LEADS = (
+    "이거 저도 해 봤어요.",
+    "신청할 때 제일 궁금했던 게 이거였어요.",
+    "결론부터 말하면 생각보다 간단했어요.",
+    "검색해도 제 경험담이 없어서 직접 남겨요.",
+    "처음엔 반신반의했는데, 받고 나니 허무할 만큼 간단했어요.",
+    "주변에 물어볼 사람이 없어서 혼자 알아봤어요.",
+    "기록해 두려고 적어요.",
+    "혹시 궁금해하실까 봐 적어 둬요.",
+    "처음 해 보는 거라 많이 찾아봤어요.",
+    "이거 하나 때문에 반나절 썼어요.",
+    "결론부터 말하면 어렵지 않아요.",
+    "주민센터에서 물어본 것까지 적어요.",
+    "이건 꼭 적어 두고 싶었어요.",
+    "안내문만 보고 하려니 막막했어요.",
+    "제가 겪은 그대로 적어요.",
+    "해 보니까 어렵지 않았어요.",
+    "늦게 안 게 아쉬워서 적어 둬요.",
+    "주변에 물어보기 애매해서 혼자 찾아봤어요.",
+    "처음이라 이것저것 검색했어요.",
+    "한 번 해 두면 다음이 편해요.",
+    "제 기준으로 정리해 둘게요.",
 )
-SUMMARY_CLOSING = "지역이나 시기에 따라 다를 수 있으니, 신청 전에 공식 안내문도 한 번 같이 확인해 보세요."
+# 팁을 경험담보다 앞에 두는 글에는 팁을 여는 말을 따로 쓴다.
+SUMMARY_TIP_FIRST = (
+    "먼저 알려 둘 것부터.",
+    "준비물부터 적어요.",
+    "이것부터 보세요.",
+    "알아 두면 좋은 것부터.",
+    "미리 알아 두면 좋은 것.",
+    "이건 먼저 적어 둘게요.",
+)
+# 팁 문단을 여는 말 — 팁을 붙이는 글에서만 쓴다.
+SUMMARY_TIP_LEADS = (
+    "덧붙이면,",
+    "준비하면서 알게 된 것도 있어요.",
+    "이건 미리 알았으면 좋았을 것들.",
+    "하나 더.",
+    "참고로,",
+    "제가 헤맨 부분은 이거예요.",
+)
+# 마무리 — 대부분의 글에는 마무리가 없다(사람이 쓴 글은 보통 그냥 끝난다).
+SUMMARY_ENDINGS = (
+    "사람마다 형편이 달라서 결과는 다를 수 있어요.",
+    "처리 상황에 따라 다를 수 있어요.",
+    "제 경우는 이랬다는 것만 참고하세요.",
+    "지역이나 시기에 따라 다를 수 있으니 신청 전에 공식 안내문도 같이 보세요.",
+)
+# 본문이 반말·음슴체로 적힌 글에는 같은 말투의 붙임말을 쓴다 (해요체 도입 + 반말 본문 같은 어색한 섞임을 막는다).
+SUMMARY_LEADS_CASUAL = (
+    "이거 저도 해 봤음.",
+    "직접 해 봤는데 생각보다 간단했어.",
+    "찾아봐도 경험담이 없어서 내가 남김.",
+    "나처럼 헤매는 사람 있으면 참고하라고 적어 둠.",
+    "혹시 나처럼 헤매는 사람 있을까 봐 적어 둠.",
+    "결론부터 말하면 그냥 하면 됨.",
+    "별거 아니었음.",
+    "생각보다 금방 끝남.",
+    "정보가 없어서 혼자 고생했음.",
+    "해 보고 적음.",
+    "생각보다 별거 없었음.",
+    "혼자 알아본 것들 적어 둠.",
+    "다음에 또 할 일 있으면 보려고 남김.",
+)
+SUMMARY_TIP_LEADS_CASUAL = (
+    "덧붙이면,",
+    "알아 두면 좋은 것들.",
+    "이건 미리 알았으면 했음.",
+    "하나 더,",
+)
+SUMMARY_ENDINGS_CASUAL = (
+    "사람마다 다를 수 있음.",
+    "처리 상황에 따라 다를 수 있음.",
+    "내 경우는 이랬다는 것만 참고해.",
+)
 SUMMARY_MAX_CHARS = 1800
 # 이 말이 남아 있으면 출처·요약 티가 난다 — 그 문장은 글에 넣지 않는다.
 SUMMARY_FORBIDDEN = (
@@ -1540,7 +1626,7 @@ _HEDGE_TAILS = (
 
 
 # 문장으로 맺어진 모양 — 이걸로 끝나지 않으면 꼬리를 떼다 깨진 것이므로 글에 싣지 않는다
-_FINISHED = ("요.", "죠.", "네요.", "까요?", "습니다.", "입니다.", "다.", "?", "!")
+_FINISHED = ("요.", "죠.", "네요.", "까요?", "습니다.", "입니다.", "다.", "음.", "임.", "함.", "?", "!")
 
 
 def _strip_hedge(s: str) -> str:
@@ -1606,7 +1692,15 @@ def _experience_sentence(text: object) -> str | None:
     s = re.sub(r"\((?:[^()]*(?:네이버|블로그|카페|티스토리|브런치|커뮤니티|원문)[^()]*)\)", "", s).strip()
     if any(w in s for w in SUMMARY_FORBIDDEN):
         return None
+    # 음슴체("…했음.", "…임.")는 사람마다 섞어 쓰는 말투다 — 해요체로 바꾸면 오히려 말이 깨진다
+    if re.search(r"(?:음|임|함)\.$", s) and "다고" not in s:
+        return s
+    # 전언("…다고 해요")으로 끝난 문장만 해요체로 고친다. 이미 신청자가 쓴 말투(해요체·반말·음슴체)면
+    # 손대지 않고 그대로 싣는다 — 규칙 9항의 "사람마다 다른 말투"는 문장을 써 둔 쪽이 정한다.
+    had_hedge = any(p.search(s) for p in _HEDGE_TAILS)
     s = _strip_hedge(s)
+    if not had_hedge:
+        return s if (len(s) > 3 and s.endswith((".", "?", "!"))) else None
     core = s.rstrip(".!?")
     s = _as_haeyo(core) + (s[len(core) :] or ".")
     if not s.strip():
@@ -1619,39 +1713,120 @@ def _experience_sentence(text: object) -> str | None:
     return s
 
 
+def _summary_hash(name: str) -> int:
+    """이름으로 정해지는 고정 순번 — 같은 해설이면 늘 같은 모양의 글이 나온다(멱등)."""
+    return int(hashlib.sha1(name.encode("utf-8")).hexdigest(), 16)
+
+
 def _summary_pick(name: str) -> tuple[int, int]:
-    """이름으로 정해지는 고정 순번 — 같은 해설이면 늘 같은 제목·첫 문장이 나온다(멱등)."""
-    h = int(hashlib.sha1(name.encode("utf-8")).hexdigest(), 16)
-    return h % len(SUMMARY_TITLES), h // 7 % len(SUMMARY_OPENERS)
+    """제목 순번 — 예전 이름을 그대로 둔다(부르는 곳이 있을 수 있다)."""
+    h = _summary_hash(name)
+    return h % len(SUMMARY_TITLES), h // 7 % len(SUMMARY_LEADS)
+
+
+def _same_saying(a: str, b: str) -> bool:
+    """두 문장이 같은 말인가 — 후기와 팁이 같은 체험을 두 번 싣지 않게 하는 기준.
+
+    같은 뜻을 말만 바꾼 문장은 글자 지문으로는 안 잡힌다 — 두 글자씩 묶어(바이그램) 얼마나 겹치는지로 본다.
+    """
+    if not a or not b:
+        return False
+    if a.strip(" .") == b.strip(" ."):
+        return True
+
+    def grams(s: str) -> set[str]:
+        t = re.sub(r"[^가-힣0-9A-Za-z]", "", s)
+        return {t[i : i + 2] for i in range(max(0, len(t) - 1))}
+
+    ga, gb = grams(a), grams(b)
+    if not ga or not gb:
+        return False
+    overlap = len(ga & gb) / min(len(ga), len(gb))  # 짧은 쪽이 긴 쪽에 얼마나 들어 있나
+    return overlap >= 0.35
+
+
+def _dedupe_sentences(lines: list[str], against: list[str] | None = None) -> list[str]:
+    """같은 말을 한 번만 — 이미 넣은 문장(against)과 겹치는 것도 뺀다."""
+    out: list[str] = []
+    for s in lines:
+        if any(_same_saying(s, other) for other in (against or []) + out):
+            continue
+        out.append(s)
+    return out
 
 
 def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str] | None:
-    """해설의 후기·팁 → 게시판 후기 글 (제목, 본문). 옮길 내용이 없으면 None (글을 만들지 않는다)."""
+    """해설의 후기·팁 → 게시판 후기 글 (제목, 본문). 옮길 내용이 없으면 None (글을 만들지 않는다).
+
+    모양을 7가지로 나눠 사업마다 다르게 조립한다 — 도입·연결·마무리가 있는 글도 있고, 경험담만 짧게 적은
+    글도 있으며, 팁을 앞세운 글도 있다. 어떤 모양을 쓸지는 사업 이름 해시로 정해 늘 같은 결과가 나온다.
+    """
     g = guide if isinstance(guide, dict) else {}
     label = (str(name).strip() or "지원사업")[:60]
     reviews = [r for r in (g.get("reviews") or []) if isinstance(r, dict) and str(r.get("summary") or "").strip()]
     tips = [t for t in (g.get("tips") or []) if isinstance(t, dict) and str(t.get("text") or "").strip()]
     site_tips = [str(t.get("text") if isinstance(t, dict) else t).strip() for t in (g.get("site_tips") or [])]
 
-    said = [s for s in (_experience_sentence(r.get("summary")) for r in reviews[:3]) if s]
+    said = _dedupe_sentences([s for s in (_experience_sentence(r.get("summary")) for r in reviews[:3]) if s])
     knowhow = [s for s in (_experience_sentence(t.get("text")) for t in tips[:5]) if s]
     knowhow += [s for s in (_experience_sentence(t) for t in site_tips[:4]) if s]
+    # 팁이 후기와 같은 말이면 빼고, 팁끼리 겹쳐도 한 번만 — 같은 소리를 두 번 하면 분량만 는다
+    knowhow = _dedupe_sentences(knowhow, against=said)
     if not (said or knowhow):
         return None
 
-    t_idx, o_idx = _summary_pick(label)
-    paras = [SUMMARY_OPENERS[o_idx].format(name=label)]
-    if said:
-        paras.append(" ".join(said))
-    if knowhow:
-        lead = "제가 챙긴 것들도 적어 둘게요." if said else "준비하면서 알게 된 점들이에요."
-        paras.append(lead + " " + " ".join(knowhow))
-    paras.append(SUMMARY_CLOSING)
-    body = "\n\n".join(paras)
+    h = _summary_hash(label)
+    # 본문이 반말·음슴체로 적힌 글이면 붙임말도 같은 말투로 (해요체 도입 + 반말 본문 섮임을 막는다)
+    body_lines = said + knowhow
+    haeyo = sum(1 for s in body_lines if s.endswith(("요.", "까요?")))
+    casual = bool(body_lines) and haeyo * 3 < len(body_lines) * 2
+    if casual:
+        lead = SUMMARY_LEADS_CASUAL[h // 11 % len(SUMMARY_LEADS_CASUAL)]
+        tip_lead = SUMMARY_TIP_LEADS_CASUAL[h // 53 % len(SUMMARY_TIP_LEADS_CASUAL)]
+        ending = None if h // 997 % 5 < 3 else SUMMARY_ENDINGS_CASUAL[h // 3701 % len(SUMMARY_ENDINGS_CASUAL)]
+    else:
+        lead = SUMMARY_LEADS[h // 11 % len(SUMMARY_LEADS)]
+        tip_lead = SUMMARY_TIP_LEADS[h // 53 % len(SUMMARY_TIP_LEADS)]
+        ending = None if h // 997 % 5 < 3 else SUMMARY_ENDINGS[h // 3701 % len(SUMMARY_ENDINGS)]
+    block_said = " ".join(said)
+    block_tip = (tip_lead + " " + " ".join(knowhow)).strip() if knowhow else ""
+    tip_first = SUMMARY_TIP_FIRST[h // 131 % len(SUMMARY_TIP_FIRST)] if knowhow else ""
+    block_tip_first = (tip_first + " " + " ".join(knowhow)).strip() if knowhow else ""
+    shape = h % 7
+
+    if not said:  # 팁만 있는 해설
+        paras = [block_tip]
+    elif not knowhow:  # 경험담만 있는 해설
+        paras = [_mix([lead, block_said, ending])] if shape % 2 else [_mix([lead, block_said])]
+    elif shape == 0:  # 경험담 → 팁
+        paras = [_mix([lead, block_said]), block_tip]
+    elif shape == 1:  # 팁 → 경험담
+        paras = [block_tip_first, block_said]
+    elif shape == 2:  # 경험담만 짧게 (팁은 뺀다)
+        paras = [block_said]
+    elif shape == 3:  # 한 문장씩 줄을 바꿔 적은 일기체
+        paras = [line for line in said if line]
+        if knowhow:
+            paras.append(block_tip)
+    elif shape == 4:  # 도입 + 경험담 + 마무리 (팁 없이)
+        paras = [_mix([lead, block_said, ending])]
+    elif shape == 5:  # 붙임말 없이 경험담과 팁만
+        paras = [block_said, block_tip]
+    else:  # 도입 + 팁 + 경험담 + 마무리
+        paras = [_mix([lead, block_tip_first]), block_said]
+        if ending:
+            paras.append(ending)
+
+    body = "\n\n".join(p for p in paras if p)
     if len(body) > SUMMARY_MAX_CHARS:
         body = body[:SUMMARY_MAX_CHARS].rstrip() + "…"
-    title = SUMMARY_TITLES[t_idx].format(name=label)[:80]
+    title = SUMMARY_TITLES[h // 7 % len(SUMMARY_TITLES)].format(name=label)[:80]
     return title, body
+
+
+def _mix(parts: list[str | None]) -> str:
+    """도입·본문·마무리를 한 문단으로 — 빈 칸은 건너뛴다."""
+    return " ".join(p for p in parts if p)
 
 
 def summary_is_current(row: dict | None, title: str, content: str) -> bool:
