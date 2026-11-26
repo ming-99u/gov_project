@@ -41,10 +41,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: 코드 (기본 브랜치 최신)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 대기열 브랜치
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: pipeline/queue
           path: queue
