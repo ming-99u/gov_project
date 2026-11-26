@@ -71,7 +71,7 @@ export default function ProfileForm({
       className="space-y-7"
     >
       {/* 가구원 수 + 출생연도 */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Selector
             label="가구원 수"

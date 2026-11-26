@@ -71,7 +71,7 @@ export default function BookmarkList() {
             const href = f.슬러그 ? `/post/${encodeURIComponent(f.슬러그)}` : f.공식URL;
             return (
               <li key={it.id} className={`flex items-center gap-3 py-3 ${closed ? "opacity-50" : ""}`}>
-                <span className="w-[62px] shrink-0 text-center">
+                <span className="min-w-[62px] shrink-0 text-center">
                   <Badge variant={days !== null && days >= 0 && days <= 7 ? "error" : "neutral"} label={dDayLabel(days)} />
                 </span>
                 <div className="min-w-0 flex-1">

@@ -85,8 +85,8 @@ export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcR
           <Card elevation="low" padding={5}>
             <VStack gap={4}>
 
-              {/* 근무 기간 — 날짜 입력은 네이티브 그대로 (DateInput 은 번들 한도 때문에 쓰지 않는다) */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* 근무 기간 — 좁은 화면에서는 날짜 칸이 넘쳐서 한 줄에 하나씩 */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <DateInput
                     label="입사일"
