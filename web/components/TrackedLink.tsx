@@ -13,7 +13,7 @@ export default function TrackedLink({ event, params, internal, href, onClick, ch
     onClick?.(e);
   };
   // 버튼 모양 링크 — 글자만 받는다
-  if (button) return <Button label={String(children)} variant={button} href={href} onClick={() => track(event, params)} />;
+  if (button) return <Button label={String(children)} variant={button} size="lg" href={href} target={rest.target} rel={rest.rel} onClick={() => track(event, params)} />;
   if (internal) {
     const { className } = rest;
     return <Link href={href} className={className} onClick={handle}>{children}</Link>;

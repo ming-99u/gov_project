@@ -4,16 +4,19 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeRedirect } from "@/lib/safe-url";
-import Link from "next/link";
+import AuthShell from "@/components/AuthShell";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Link as AxLink } from "@astryxdesign/core/Link";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Card } from "@astryxdesign/core/Card";
+import { Divider } from "@astryxdesign/core/Divider";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import SocialButtons from "@/components/SocialButtons";
 import type { ProviderId } from "@/lib/oauth-providers";
-
-const inputClass = `
-  w-full px-4 py-3 rounded-xl text-sm text-[var(--text)] placeholder-stone-400
-  bg-white border border-[var(--border)]
-  focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]
-  transition-all
-`.trim();
 
 export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   const router = useRouter();
@@ -35,8 +38,7 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const set = (name: keyof typeof form) => (v: string) => setForm((prev) => ({ ...prev, [name]: v.slice(0, name === "email" || name === "name" ? 50 : undefined) }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,122 +71,60 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] text-sm font-extrabold text-white" style={{ background: "var(--accent)" }} aria-hidden="true">복</span>
-            <span className="text-lg font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)] transition-colors">복지알리미</span>
-          </Link>
-          <h1 className="text-[var(--text-muted)] text-sm mt-3 font-normal">무료로 가입하고 맞춤 알림을 받으세요</h1>
-        </div>
+    <AuthShell title="무료로 가입하고 맞춤 알림을 받으세요">
+      <SocialButtons enabled={enabled} callbackUrl={next === "/" ? "/me" : next} />
+      {enabled.length > 0 && (
+        <Text size="sm" color="secondary">
+          소셜 계정으로 시작하면 <AxLink href="/terms" hasUnderline color="inherit">이용약관</AxLink>·{" "}
+          <AxLink href="/privacy" hasUnderline color="inherit">개인정보 수집·이용</AxLink>·{" "}
+          <AxLink href="/privacy#overseas" hasUnderline color="inherit">개인정보 국외 이전</AxLink>에 동의하고,
+          만 14세 이상임을 확인한 것으로 봐요.
+        </Text>
+      )}
+      {enabled.length > 0 && <Divider label="또는 이메일로 가입" />}
 
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-xs">
+      <form onSubmit={handleSubmit}>
+        <VStack gap={3}>
+          <TextInput label="이메일" type="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder="your@email.com" />
+          <TextInput label="이름" autoComplete="name" value={form.name} onChange={set("name")} placeholder="알림에서 부를 이름 (선택)" />
+          <TextInput label="비밀번호 (8자 이상)" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} placeholder="••••••••" />
+          <TextInput label="비밀번호 확인" type="password" autoComplete="new-password" value={form.passwordConfirm} onChange={set("passwordConfirm")} placeholder="••••••••" />
 
-          <SocialButtons enabled={enabled} callbackUrl={next === "/" ? "/me" : next} />
-          {enabled.length > 0 && (
-            <p className="text-[13px] leading-relaxed text-[var(--text-subtle)] -mt-2">
-              소셜 계정으로 시작하면 <Link href="/terms" className="underline underline-offset-2">이용약관</Link>·{" "}
-              <Link href="/privacy" className="underline underline-offset-2">개인정보 수집·이용</Link>·{" "}
-              <Link href="/privacy#overseas" className="underline underline-offset-2">개인정보 국외 이전</Link>에 동의하고,
-              만 14세 이상임을 확인한 것으로 봐요.
-            </p>
-          )}
-
-          {enabled.length > 0 && (
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-[var(--border)]" />
-              <span className="text-xs text-[var(--text-subtle)]">또는 이메일로 가입</span>
-              <div className="h-px flex-1 bg-[var(--border)]" />
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {[
-              { label: "이메일 *", name: "email", type: "email", placeholder: "your@email.com", required: true, auto: "email" },
-              { label: "이름",     name: "name",  type: "text",  placeholder: "알림에서 부를 이름 (선택)", required: false, auto: "name" },
-            ].map((f) => (
-              <div key={f.name}>
-                <label htmlFor={`signup-${f.name}`} className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">{f.label}</label>
-                <input id={`signup-${f.name}`} autoComplete={f.auto} type={f.type} name={f.name} value={form[f.name as keyof typeof form]}
-                  onChange={handleChange} required={f.required} placeholder={f.placeholder} maxLength={50}
-                  className={inputClass} />
-              </div>
-            ))}
-
-            <div>
-              <label htmlFor="signup-password" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 * (8자 이상)</label>
-              <input id="signup-password" autoComplete="new-password" type="password" name="password" value={form.password} onChange={handleChange}
-                required placeholder="••••••••" className={inputClass} />
-            </div>
-            <div>
-              <label htmlFor="signup-confirm" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">비밀번호 확인 *</label>
-              <input id="signup-confirm" autoComplete="new-password" type="password" name="passwordConfirm" value={form.passwordConfirm} onChange={handleChange}
-                required placeholder="••••••••" className={inputClass} />
-            </div>
-
-            <fieldset className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 space-y-2 text-[14px]">
+          <Card variant="muted" padding={3}>
+            <VStack gap={2} as="fieldset">
               <legend className="sr-only">약관·개인정보 동의</legend>
-              <label className="flex items-center gap-2 font-semibold text-[var(--text)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]"
-                  checked={agree.age14 && agree.terms && agree.privacy && agree.overseas && agree.marketing}
-                  onChange={(e) => toggleAll(e.target.checked)} />
-                모두 동의해요
-              </label>
-              <div className="h-px bg-[var(--border)]" />
-              <label className="flex items-start gap-2 text-[var(--text-muted)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-[var(--accent)]" checked={agree.age14}
-                  onChange={(e) => setAgree((a) => ({ ...a, age14: e.target.checked }))} />
-                <span>[필수] 만 14세 이상이에요</span>
-              </label>
-              <label className="flex items-start gap-2 text-[var(--text-muted)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-[var(--accent)]" checked={agree.terms}
-                  onChange={(e) => setAgree((a) => ({ ...a, terms: e.target.checked }))} />
-                <span>[필수] <Link href="/terms" target="_blank" className="underline underline-offset-2">이용약관</Link>에 동의해요</span>
-              </label>
-              <label className="flex items-start gap-2 text-[var(--text-muted)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-[var(--accent)]" checked={agree.privacy}
-                  onChange={(e) => setAgree((a) => ({ ...a, privacy: e.target.checked }))} />
-                <span>[필수] <Link href="/privacy" target="_blank" className="underline underline-offset-2">개인정보 수집·이용</Link>에 동의해요</span>
-              </label>
-              <label className="flex items-start gap-2 text-[var(--text-muted)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-[var(--accent)]" checked={agree.overseas}
-                  onChange={(e) => setAgree((a) => ({ ...a, overseas: e.target.checked }))} />
-                <span>
-                  [필수]{" "}
-                  <Link href="/privacy#overseas" target="_blank" className="underline underline-offset-2">개인정보 국외 이전</Link>에 동의해요
-                  <span className="block text-[12.5px] text-[var(--text-subtle)] leading-relaxed">
-                    데이터 보관은 Supabase 호주(ap-southeast-2) 리전, 메일 발송은 미국 Resend로 처리돼요.
-                  </span>
-                </span>
-              </label>
-              <label className="flex items-start gap-2 text-[var(--text-muted)] cursor-pointer">
-                <input type="checkbox" className="h-4 w-4 mt-0.5 accent-[var(--accent)]" checked={agree.marketing}
-                  onChange={(e) => setAgree((a) => ({ ...a, marketing: e.target.checked }))} />
-                <span>[선택] 새 지원·마감 알림을 이메일로 받을게요</span>
-              </label>
-            </fieldset>
+              <CheckboxInput label="모두 동의해요" value={agree.age14 && agree.terms && agree.privacy && agree.overseas && agree.marketing} onChange={toggleAll} />
+              <Divider />
+              <HStack gap={2} align="start" justify="between">
+                <CheckboxInput label="[필수] 만 14세 이상이에요" value={agree.age14} onChange={(v) => setAgree((a) => ({ ...a, age14: v }))} />
+              </HStack>
+              <HStack gap={2} align="start" justify="between">
+                <CheckboxInput label="[필수] 이용약관에 동의해요" value={agree.terms} onChange={(v) => setAgree((a) => ({ ...a, terms: v }))} />
+                <span className="shrink-0 whitespace-nowrap"><AxLink href="/terms" target="_blank" size="sm" hasUnderline color="secondary">보기</AxLink></span>
+              </HStack>
+              <HStack gap={2} align="start" justify="between">
+                <CheckboxInput label="[필수] 개인정보 수집·이용에 동의해요" value={agree.privacy} onChange={(v) => setAgree((a) => ({ ...a, privacy: v }))} />
+                <span className="shrink-0 whitespace-nowrap"><AxLink href="/privacy" target="_blank" size="sm" hasUnderline color="secondary">보기</AxLink></span>
+              </HStack>
+              <HStack gap={2} align="start" justify="between">
+                <CheckboxInput label="[필수] 개인정보 국외 이전에 동의해요" description="데이터 보관은 Supabase 호주(ap-southeast-2) 리전, 메일 발송은 미국 Resend로 처리돼요." value={agree.overseas} onChange={(v) => setAgree((a) => ({ ...a, overseas: v }))} />
+                <span className="shrink-0 whitespace-nowrap"><AxLink href="/privacy#overseas" target="_blank" size="sm" hasUnderline color="secondary">보기</AxLink></span>
+              </HStack>
+              <HStack gap={2} align="start" justify="between">
+                <CheckboxInput label="[선택] 새 지원·마감 알림을 이메일로 받을게요" value={agree.marketing} onChange={(v) => setAgree((a) => ({ ...a, marketing: v }))} />
+              </HStack>
+            </VStack>
+          </Card>
 
-            {error && (
-              <p className="text-xs text-[var(--danger)] px-3 py-2.5 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger-border)]">
-                {error}
-              </p>
-            )}
+          {error && <Banner status="error" title={error} />}
+          <Button type="submit" variant="primary" size="lg" width="100%" label={loading ? "가입 중..." : "무료 회원가입"} isDisabled={loading || !allRequired} />
+        </VStack>
+      </form>
 
-            <button type="submit" disabled={loading || !allRequired}
-              className="w-full py-3 bg-[var(--text)] hover:bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs mt-1">
-              {loading ? "가입 중..." : "무료 회원가입"}
-            </button>
-          </form>
-
-          <p className="text-center text-xs text-[var(--text-muted)]">
-            이미 계정이 있으신가요?{" "}
-            <Link href={`/auth/login${next === "/" ? "" : `?callbackUrl=${encodeURIComponent(next)}`}`} className="text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium transition-colors">
-              로그인
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+      <Text size="sm" color="secondary" justify="center" display="block">
+        이미 계정이 있으신가요?{" "}
+        <AxLink href={`/auth/login${next === "/" ? "" : `?callbackUrl=${encodeURIComponent(next)}`}`} weight="medium">로그인</AxLink>
+      </Text>
+    </AuthShell>
   );
 }

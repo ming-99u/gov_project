@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import AuthShell from "@/components/AuthShell";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Text } from "@astryxdesign/core/Text";
+import { Link as AxLink } from "@astryxdesign/core/Link";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
 
 // lib/password-reset.ts 의 MIN_PASSWORD_LENGTH 와 같은 값. 거기서 가져오면 node:crypto 가
 // 클라이언트 번들로 딸려 온다 — 서버가 어차피 다시 검사하므로 여기선 숫자만 둔다.
 const MIN_PASSWORD_LENGTH = 8;
-
-const inputClass = `
-  w-full px-4 py-3 rounded-xl text-sm text-[var(--text)] placeholder-stone-400
-  bg-white border border-[var(--border)]
-  focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)]
-  transition-all
-`.trim();
 
 export default function ResetForm() {
   const router = useRouter();
@@ -55,66 +54,30 @@ export default function ResetForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] text-sm font-extrabold text-white" style={{ background: "var(--accent)" }} aria-hidden="true">복</span>
-            <span className="text-lg font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)] transition-colors">복지알리미</span>
-          </Link>
-          <p className="text-[var(--text-muted)] text-sm mt-3">새 비밀번호를 정해 주세요</p>
-        </div>
-
-        <div className="bg-white rounded-2xl p-7 space-y-5 border border-[var(--border)] shadow-xs">
-          {!token ? (
-            <div className="space-y-4">
-              <p className="text-sm leading-relaxed text-[var(--text)]">링크가 올바르지 않아요.</p>
-              <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                메일의 버튼을 다시 눌러 주세요. 주소가 잘려서 붙여진 걸 수도 있어요.
-              </p>
-              <Link href="/auth/forgot" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-xs">
-                링크 다시 받기
-              </Link>
-            </div>
-          ) : done ? (
-            <div className="space-y-4" role="status">
-              <p className="text-sm leading-relaxed text-[var(--text)]">
-                비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.
-              </p>
-              <Link href="/auth/login" className="block w-full text-center py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold shadow-xs">
-                로그인하러 가기
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div>
-                <label htmlFor="reset-password" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호</label>
-                <input id="reset-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                  required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password"
-                  placeholder={`${MIN_PASSWORD_LENGTH}자 이상`} className={inputClass} />
-              </div>
-              <div>
-                <label htmlFor="reset-confirm" className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">새 비밀번호 확인</label>
-                <input id="reset-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                  required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password"
-                  placeholder="한 번 더" className={inputClass} />
-              </div>
-
-              {error && (
-                <p className="text-xs text-[var(--danger)] px-3 py-2.5 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger-border)]">
-                  {error}{" "}
-                  <Link href="/auth/forgot" className="underline underline-offset-2">링크 다시 받기</Link>
-                </p>
-              )}
-
-              <button type="submit" disabled={loading}
-                className="w-full py-3 bg-[var(--text)] text-white rounded-xl text-sm font-semibold disabled:opacity-50 transition-colors shadow-xs mt-1">
-                {loading ? "바꾸는 중..." : "비밀번호 바꾸기"}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+    <AuthShell title="새 비밀번호를 정해 주세요">
+      {!token ? (
+        <VStack gap={4}>
+          <Text as="p">링크가 올바르지 않아요.</Text>
+          <Text as="p" size="sm" color="secondary">
+            메일의 버튼을 다시 눌러 주세요. 주소가 잘려서 붙여진 걸 수도 있어요.
+          </Text>
+          <Button label="링크 다시 받기" variant="primary" size="lg" width="100%" href="/auth/forgot" />
+        </VStack>
+      ) : done ? (
+        <VStack gap={4} role="status">
+          <Text as="p">비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.</Text>
+          <Button label="로그인하러 가기" variant="primary" size="lg" width="100%" href="/auth/login" />
+        </VStack>
+      ) : (
+        <form onSubmit={handleSubmit}>
+          <VStack gap={3}>
+            <TextInput label="새 비밀번호" type="password" autoComplete="new-password" value={password} onChange={setPassword} placeholder={`${MIN_PASSWORD_LENGTH}자 이상`} />
+            <TextInput label="새 비밀번호 확인" type="password" autoComplete="new-password" value={confirm} onChange={setConfirm} placeholder="한 번 더" />
+            {error && <Banner status="error" title={error} endContent={<Button label="링크 다시 받기" size="sm" href="/auth/forgot" />} />}
+            <Button type="submit" variant="primary" size="lg" width="100%" label={loading ? "바꾸는 중..." : "비밀번호 바꾸기"} isDisabled={loading} />
+          </VStack>
+        </form>
+      )}
+    </AuthShell>
   );
 }

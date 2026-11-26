@@ -1,5 +1,6 @@
 "use client";
 
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { Button } from "@astryxdesign/core/Button";
 import Link from "next/link";
@@ -146,15 +147,14 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       <div className="hero-copy">
         <h1>몰라서 놓치는 혜택,<br />이제 없도록.</h1>
         <p>{stats ? <>지금 신청할 수 있는 정부·지자체 지원 <strong>{stats.total}건</strong>을 한곳에 모았어요.</> : "흩어져 있던 정부·지자체 지원을 한곳에 모았어요."}</p>
-        <form className="hero-search" onSubmit={e => {
+        <form className="mt-6 flex items-center gap-2" onSubmit={e => {
           e.preventDefault();
           const q = search.trim();
           if (q === query) { resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); return; } // 주소가 안 바뀌면 바로 내려간다
           update({q}, {scroll: true});
         }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-          <input aria-label="지원사업 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="사업명·지역·분야 검색" />
-          <button type="submit">검색</button>
+          <TextInput label="지원사업 검색" isLabelHidden type="search" size="lg" startIcon="search" width="100%" value={search} onChange={setSearch} placeholder="사업명·지역·분야 검색" enterKeyHint="search" />
+          <Button type="submit" variant="primary" size="lg" label="검색" className="shrink-0" />
         </form>
         {query && !loading && !error && (
           <p className="search-result-hint" aria-live="polite">

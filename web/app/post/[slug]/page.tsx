@@ -1,3 +1,4 @@
+import { Button } from "@astryxdesign/core/Button";
 import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -532,9 +533,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   <div className="flex items-center gap-2 lg:hidden">
                     {post.id && <BookmarkButton programId={post.id} name={post.제목} size="sm" />}
                     {primaryHref && (
-                      <a href={applyAnchor} className="inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-semibold min-h-[44px]" style={{ color, borderColor: `${color}55` }}>
-                        신청 방법 보기 ↓
-                      </a>
+                      <Button label="신청 방법 보기 ↓" href={applyAnchor} />
                     )}
                   </div>
                 )}
@@ -741,8 +740,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   href={primaryHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block px-8 py-3 rounded-xl text-white font-semibold hover:opacity-90 transition-opacity shadow-xs"
-                  style={{ backgroundColor: color }}
+                  button="primary"
                 >
                   {cta.label}
                 </TrackedLink>
@@ -789,9 +787,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </p>
               {post.id && <BookmarkButton programId={post.id} name={post.제목} size="lg" />}
               {primaryHref && (
-                <a href={applyAnchor} className="mt-3 block text-center text-[14px] font-medium underline underline-offset-2" style={{ color }}>
-                  신청 방법 보기 ↓
-                </a>
+                <Button label="신청 방법 보기 ↓" variant="ghost" width="100%" href={applyAnchor} />
               )}
             </div>
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}

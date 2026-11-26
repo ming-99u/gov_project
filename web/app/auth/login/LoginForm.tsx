@@ -4,9 +4,8 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeRedirect } from "@/lib/safe-url";
-import Link from "next/link";
+import AuthShell from "@/components/AuthShell";
 import { VStack } from "@astryxdesign/core/VStack";
-import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
 import { Link as AxLink } from "@astryxdesign/core/Link";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -42,45 +41,30 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
   };
 
   return (
-    <VStack align="center" padding={4} minHeight="100vh" justify="center">
-      <VStack gap={6} width="100%" maxWidth={384}>
-        {/* 로고 */}
-        <VStack gap={3} align="center">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="brand-mark" aria-hidden="true">복<span/></span>
-            <Text size="lg" weight="semibold">복지알리미</Text>
-          </Link>
-          <Text as="h1" color="secondary">로그인하여 맞춤 알림을 받으세요</Text>
+    <AuthShell title="로그인하여 맞춤 알림을 받으세요">
+      <SocialButtons enabled={enabled} callbackUrl={callbackUrl} />
+      {enabled.length > 0 && (
+        <Text size="sm" color="secondary">
+          처음 소셜 계정으로 시작하면 <AxLink href="/terms" hasUnderline color="inherit">이용약관</AxLink>과{" "}
+          <AxLink href="/privacy" hasUnderline color="inherit">개인정보처리방침</AxLink>에 동의한 것으로 봐요.
+        </Text>
+      )}
+      {enabled.length > 0 && <Divider label="또는 이메일로" />}
+
+      <form onSubmit={handleSubmit}>
+        <VStack gap={3}>
+          <TextInput label="이메일" type="email" autoComplete="email" value={email} onChange={setEmail} placeholder="your@email.com" />
+          <TextInput label="비밀번호" type="password" autoComplete="current-password" value={password} onChange={setPassword} placeholder="••••••••" />
+          <AxLink href="/auth/forgot" size="sm" color="secondary">비밀번호를 잊으셨나요?</AxLink>
+          {error && <Banner status="error" title={error} />}
+          <Button type="submit" variant="primary" size="lg" width="100%" label={loading ? "로그인 중..." : "로그인"} isDisabled={loading} />
         </VStack>
+      </form>
 
-        <Card elevation="low" padding={6}>
-          <VStack gap={5}>
-            <SocialButtons enabled={enabled} callbackUrl={callbackUrl} />
-            {enabled.length > 0 && (
-              <Text size="sm" color="secondary">
-                처음 소셜 계정으로 시작하면 <AxLink href="/terms" hasUnderline color="inherit">이용약관</AxLink>과{" "}
-                <AxLink href="/privacy" hasUnderline color="inherit">개인정보처리방침</AxLink>에 동의한 것으로 봐요.
-              </Text>
-            )}
-            {enabled.length > 0 && <Divider label="또는 이메일로" />}
-
-            <form onSubmit={handleSubmit}>
-              <VStack gap={3}>
-                <TextInput label="이메일" type="email" autoComplete="email" value={email} onChange={setEmail} placeholder="your@email.com" />
-                <TextInput label="비밀번호" type="password" autoComplete="current-password" value={password} onChange={setPassword} placeholder="••••••••" />
-                <AxLink href="/auth/forgot" size="sm" color="secondary">비밀번호를 잊으셨나요?</AxLink>
-                {error && <Banner status="error" title={error} />}
-                <Button type="submit" variant="primary" size="lg" width="100%" label={loading ? "로그인 중..." : "로그인"} isDisabled={loading} />
-              </VStack>
-            </form>
-
-            <Text size="sm" color="secondary" justify="center" display="block">
-              계정이 없으신가요?{" "}
-              <AxLink href={`/auth/signup${callbackUrl === "/" ? "" : `?callbackUrl=${encodeURIComponent(callbackUrl)}`}`} weight="medium">회원가입</AxLink>
-            </Text>
-          </VStack>
-        </Card>
-      </VStack>
-    </VStack>
+      <Text size="sm" color="secondary" justify="center" display="block">
+        계정이 없으신가요?{" "}
+        <AxLink href={`/auth/signup${callbackUrl === "/" ? "" : `?callbackUrl=${encodeURIComponent(callbackUrl)}`}`} weight="medium">회원가입</AxLink>
+      </Text>
+    </AuthShell>
   );
 }

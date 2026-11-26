@@ -1,5 +1,7 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -196,16 +198,16 @@ export default function MyConditionsPage() {
       <div className="mx-auto max-w-5xl px-4 py-8">
         {/* 조건 입력 / 요약 */}
         {editing ? (
-          <div className="card mx-auto max-w-2xl p-6 sm:p-8">
+          <Card elevation="low" className="mx-auto max-w-2xl p-6 sm:p-8">
             <ProfileForm
               value={draft}
               onChange={setDraft}
               onSubmit={handleSubmit}
               saving={saving}
             />
-          </div>
+          </Card>
         ) : (
-          <div className="card mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 sm:px-5">
+          <Card elevation="low" className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 sm:px-5">
             <Summary label="가구" value={`${draft.householdSize}인`} />
             {koreanAge(draft.birthDate) !== null && (
               <Summary label="나이" value={`만 ${koreanAge(draft.birthDate)}세`} />
@@ -226,7 +228,7 @@ export default function MyConditionsPage() {
               />
             )}
             <Button label="조건 수정" variant="secondary" size="sm" onClick={() => setEditing(true)} />
-          </div>
+          </Card>
         )}
 
         {/* 알림 안내 — 설정은 찜·알림 화면 한곳에서 */}
@@ -262,9 +264,7 @@ export default function MyConditionsPage() {
             )}
 
             {error && (
-              <div className="card border border-[var(--danger-border)] bg-[var(--danger-soft)] p-5 text-[14px] text-[var(--danger)]">
-                {error}
-              </div>
+              <Banner status="error" title={error} />
             )}
 
             {!loading && !error && items && (
@@ -350,7 +350,7 @@ export default function MyConditionsPage() {
                 {(excluded.length > 0 || items.length === 0) && (
                   <div className="mb-10">
                     {items.length === 0 && (
-                      <div className="card p-10 text-center">
+                      <Card elevation="low" className="p-10 text-center">
                         <p className="text-[15px] font-semibold text-[var(--text)]">
                           조건에 맞는 사업을 찾지 못했습니다
                         </p>
@@ -362,7 +362,7 @@ export default function MyConditionsPage() {
                           <Button label="조건 수정" variant="secondary" onClick={() => setEditing(true)} />
                           <Button label="전체 목록 보기" variant="primary" href="/" />
                         </div>
-                      </div>
+                      </Card>
                     )}
 
                     {excluded.length > 0 && (
