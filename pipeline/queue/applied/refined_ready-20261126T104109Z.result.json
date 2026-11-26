@@ -1,0 +1,288 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-26T10:41:08+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 0,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 34,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {},
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "01483339-1c7d-4567-95ff-637e405df3d5",
+    "name": "2026년도 키친인큐베이터 개별·공유주방 25기 및 제조주방 13기 모집",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "70d88a10-5444-432d-8fbd-347615260505",
+    "name": "건강보험 산정특례",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "cd0ea7ee-7cdf-456e-97eb-3c1e584d6daa",
+    "name": "건강보험 임신출산 진료비(국민행복카드)",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "572699fc-a531-4708-bc5f-1328998c2c27",
+    "name": "경기도 노동자 휴가비 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "469031f6-3c66-4527-bdf0-5df5533d3e88",
+    "name": "경기도 어린이청소년 교통비 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "b6f716af-fcd1-4022-ad6f-0619f8fc9ddb",
+    "name": "고양시 출산가구 전월세자금 대출이자 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "31906680-7a14-4821-a894-e2dbcc22dd29",
+    "name": "구직급여",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "35d35123-3a5c-426f-9dcd-0adeb6cad7db",
+    "name": "국민체력100",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
+    "name": "근로·자녀장려금",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
+    "name": "기부식품등 제공사업(푸드뱅크·푸드마켓)",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "2d02ae37-8c79-47fb-a245-84852fa01f33",
+    "name": "기초연금",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "abe18c68-ce6d-4fd8-aa85-3e86b5789d8d",
+    "name": "내집마련 디딤돌 대출",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "d18e8c97-3a95-47b1-ae97-aacc7989637e",
+    "name": "농어가목돈마련 저축장려금",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "71b86059-fd5b-46c4-9e16-350a3dbe4103",
+    "name": "대전 전세사기피해자 지원사업",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "8ad8e767-e40e-4db4-81d4-8a64da7fe928",
+    "name": "대전시 한방난임 치료비 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "e7f75387-f304-49ae-bc60-7ac9044aff15",
+    "name": "대지급금",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
+    "name": "맘편한 코레일",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
+    "name": "버팀목전세자금대출",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "a47d45c1-5fac-4107-9e3c-c6b990cc91f0",
+    "name": "사회적 배려대상자 도시가스요금 경감",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "9bed6dc1-3ccc-42f7-9328-04e1dd72a9c2",
+    "name": "사회통합프로그램",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "ac575886-29db-4f0e-8455-7bcbb10fa74f",
+    "name": "생계급여",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "1d0e0906-311d-4088-87fd-6fed672309f7",
+    "name": "서울 강서구 구민 생활안전보험",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "f0ec5344-c4cf-4a75-be98-49aac7892eca",
+    "name": "서울시 난임부부 시술비 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "da01ad31-96bf-43b4-aca9-fe832572dd27",
+    "name": "아동수당",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
+    "name": "아빠 육아휴직 장려금 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "75f56e64-2a35-4cee-800b-21ad3e2357aa",
+    "name": "영구 불임 예상 난자·정자 냉동 지원사업",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "cf9cfd25-87f6-406a-a451-d9367eb7eae7",
+    "name": "육아휴직급여",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "74de657a-b581-4856-9c28-caa394c45513",
+    "name": "전기 요금 복지할인",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
+    "name": "전문기술인재장학금",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "94fd7bd9-eccf-4404-a6b0-9233bf4ac189",
+    "name": "조산아 및 저체중출생아 본인부담금 경감",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "31fe6023-57eb-4a89-bbd6-9873b8ad8dd2",
+    "name": "주거급여 (맞춤형 급여)",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "89bd9ccb-e8ce-4949-9487-b0b7d3ea9900",
+    "name": "청년주택드림 청약통장",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
+    "name": "체불 근로자 생계비 융자",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "6d597bea-c1df-4e51-8163-f729038a80c1",
+    "name": "충주시 다자녀 가정 입학지원금 지원",
+    "reason": "review_style_variety",
+    "community_summary": "updated",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "updated": 0,
+  "created": 0,
+  "already_ok": 24,
+  "checked": 24,
+  "dry_run": false,
+  "items": []
+ }
+}

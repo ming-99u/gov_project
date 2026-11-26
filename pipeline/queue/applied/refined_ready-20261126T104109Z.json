@@ -1,0 +1,916 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "note": "후기 말투·길이·구성 다양화(2026-11-26) — 기존 34건의 guide.reviews 문장과 tips 를 다시 씀",
+ "items": [],
+ "guides": [
+  {
+   "program_id": "01483339-1c7d-4567-95ff-637e405df3d5",
+   "name": "2026년도 키친인큐베이터 개별·공유주방 25기 및 제조주방 13기 모집",
+   "reason": "review_style_variety",
+   "guide_hash": "6e29609ee7389727db296769039bd13e",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/butter_burn/223949717413",
+      "date": "2025-07",
+      "site": "네이버 블로그",
+      "title": "25년 베이킹 사업 이야기",
+      "summary": "친구랑 둘이 공유주방 20기에 지원해서 붙었어요. 면접은 발표 4분에 질의응답 3분이었고, 대기실에서 시식을 준비해 온 팀이 꽤 많았어요. 붙고 나서는 매달 위생·안전 교육과 즉석판매 신고 교육, 특강, 전문가 품평회가 이어졌어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/moons0927/224133008143",
+      "date": "2026-01",
+      "site": "네이버 블로그",
+      "title": "연간회고 | 남길 것을 걸러낸 해 2025",
+      "summary": "2025년 7월 21기에 선정됐어요. 처음 생각과 달리 B2B 납품으로 이어졌고, 즉석판매 영업신고를 하고 첫 판매와 첫 출고까지 해 보면서 운영 방식을 잡았어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "70d88a10-5444-432d-8fbd-347615260505",
+   "name": "건강보험 산정특례",
+   "reason": "review_style_variety",
+   "guide_hash": "f8f5e9100f0e48ae605b5016f3eda04b",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/milkyway_701/224404145821",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "title": "[건강보험] 산정특례 제도 총정리!",
+      "summary": "암 진단받은 날 대학병원 의사가 먼저 알려 줘서 공단까지 안 가고 병원에서 그날 바로 등록을 끝냈어. 등록되니까 공단에서 완료 알림이 왔고, 홈페이지에서 내역도 확인했어."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/milkyway_701/224404145821",
+      "text": "등록이 안 된 것 같으면 진료받은 병원 원무과에 먼저 물어봐."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "cd0ea7ee-7cdf-456e-97eb-3c1e584d6daa",
+   "name": "건강보험 임신출산 진료비(국민행복카드)",
+   "reason": "review_style_variety",
+   "guide_hash": "c80be901b5e35e7dbcb15757c50aace3",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/kongkongzworld/224463068663",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "[임산부혜택] 국민행복카드 쌍둥이 지원금 임신출산바우처 200만원",
+      "summary": "쌍둥이 임신 중. 카드 받는다고 끝이 아니라 공단에 카드를 따로 등록해야 이용권을 쓸 수 있음. 카드사 심사 때 필요한 건강보험 자격득실 확인서는 공단 앱에서 바로 보낼 수 있었음."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "572699fc-a531-4708-bc5f-1328998c2c27",
+   "name": "경기도 노동자 휴가비 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "88df015ad7bee6a0c703d19630001f4f",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/joyonghanyuza/224353085133",
+      "date": "2026-07",
+      "site": "네이버 블로그",
+      "summary": "선정되고 15만원 입금했더니 다음 날 확인 문자 왔어. 적립금으로 5성급 호텔에서 하루 묵었는데, 성수기 주말인데도 25만원 지원받으니 부담이 확 줄더라."
+     },
+     {
+      "url": "https://m.blog.naver.com/alfks40408/224304317017",
+      "date": "2026-06",
+      "site": "네이버 블로그",
+      "summary": "서류를 사진 캡처로 냈다가 보완 요청 받았어. 소득금액증명원은 뒷장까지, 계약서는 기간 전체가 들어가야 해. 다시 내고 나서야 선정 안내랑 입금 계좌 문자가 왔어."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/alfks40408/224304317017",
+      "text": "소득금액증명원은 2장이면 2장 다, 계약서는 해당 기간 전체를 넣어야 해. 한 장만 내면 보완 걸려."
+     },
+     {
+      "url": "https://m.blog.naver.com/alfks40408/224304317017",
+      "text": "선정되면 문자로 본인부담금 15만원 넣을 계좌를 알려 주고, 입금 다음 날 확인 문자가 와."
+     },
+     {
+      "url": "https://m.blog.naver.com/joyonghanyuza/224353085133",
+      "text": "적립금은 본인부담금부터 먼저 깎여서, 쓰다가 환불하면 본인부담금만 돌려받아."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "469031f6-3c66-4527-bdf0-5df5533d3e88",
+   "name": "경기도 어린이청소년 교통비 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "1488397c588f192bd8337b2fbbfdca48",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/nana-st79/224367272380",
+      "date": "2026-08",
+      "site": "네이버 블로그",
+      "title": "2026 경기도 어린이·청소년 교통비 지원 신청방법｜신청기간·대상·....",
+      "summary": "휴대폰으로 10분이면 끝났어요. 아이 명의 가족카드로 등록하고 보호자 명의 지역화폐로 받았어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/starwisdom-/224383713261",
+      "date": "2026-08",
+      "site": "네이버 블로그",
+      "title": "경기도 어린이 청소년 교통비 지원금 언제 들어올까?｜2026년 지급일....",
+      "summary": "아이 교통카드를 새로 사서 등록했어요. 마이페이지에서 분기별 신청 상태를 볼 수 있고, 한 번 등록하면 분기마다 다시 신청하지 않아도 돼요."
+     },
+     {
+      "url": "https://m.blog.naver.com/obujaroo/224423221788",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "title": "경기도 어린이 청소년 교통비 지원, 연간 24만원 환급! 나도 받을 수 ....",
+      "summary": "올해 초에 신청해 뒀는데 2분기 지원금이 11월로 밀렸다는 안내를 받았어요. 저는 아직 기다리는 중이에요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/starwisdom-/224383713261",
+      "text": "한 번 등록하면 분기마다 사용액이 자동 정산돼요. 다만 매년 1분기에는 거주지를 다시 인증하라는 안내가 와요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "b6f716af-fcd1-4022-ad6f-0619f8fc9ddb",
+   "name": "고양시 출산가구 전월세자금 대출이자 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "2c1ed8667b5751406e3c7232ccd703f9",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/immigrate_kyung/224136186025",
+      "date": "2026-01",
+      "site": "네이버 블로그",
+      "title": "2026년 고양시 출산가구 전월세자금 대출이자 지원, 신청방법, 자격....",
+      "summary": "첫째 낳고 신청해서 이자를 한 번에 받았어요. 출산 직후라 주거비 부담이 꽤 줄었어요. 접수는 동 행정복지센터 방문만 됐어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/immigrate_kyung/224136186025",
+      "text": "2026년에는 1월 5일부터 30일까지만 동 행정복지센터 방문으로 받았어요. 온라인과 우편은 안 됐어요. 홈페이지에는 사업 기간만 12월 31일까지로 적혀 있어서 헷갈리기 쉬워요."
+     },
+     {
+      "url": "https://m.blog.naver.com/immigrate_kyung/224136186025",
+      "text": "해마다 다시 신청해야 해요. 자동으로 이어지지 않아요."
+     },
+     {
+      "url": "https://m.blog.naver.com/immigrate_kyung/224136186025",
+      "text": "결과는 4월 말쯤 문자로 왔어요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "31906680-7a14-4821-a894-e2dbcc22dd29",
+   "name": "구직급여",
+   "reason": "review_style_variety",
+   "guide_hash": "8f1e68b365cfc0afb18c2b2e0d4725db",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/imgaji/224471949379",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "실업급여 신청 후기 - 고용24 구직신청, 온라인교육부터 고용센터 방....",
+      "summary": "회사가 이직확인서 처리했는지 고용24에서 먼저 확인함. 구직신청이랑 온라인 교육 마치고 고용센터 감. 첫 교육 날짜가 안 맞아서 다음 날 한 번 더 갔음."
+     },
+     {
+      "url": "https://m.blog.naver.com/basket277/224470195855",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "구직급여 신청방법부터 1차 이후 실업인정 실전 후기",
+      "summary": "1차 실업인정은 고용24에서 온라인으로 냈음. 인정일 오전에 보내니 접수 알림톡 옴. 지원 내역은 공고랑 지원 일시가 보이게 화면을 저장해 둠."
+     },
+     {
+      "url": "https://m.blog.naver.com/kkkklog/224473388133",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "내 경험 40대 비자발적 퇴사 _ 4차 실업인정 센터 방문 (방문시간, 준....",
+      "summary": "4차 실업인정은 인터넷으로 안 돼서 고용센터 직접 감. 뽑아 간 구직활동 확인서 말고도 취업 사이트 앱 지원 내역을 창구에서 보여 달라고 했음."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "35d35123-3a5c-426f-9dcd-0adeb6cad7db",
+   "name": "국민체력100",
+   "reason": "review_style_variety",
+   "guide_hash": "162581edc3d6c534ec473c9486f5f51c",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/sudi_daily/224414021980",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "summary": "홈페이지에서 예약하고 화성 체력인증센터 다녀왔어. 한 타임에 두 명만 받아서 주말은 예약이 빡빡해. 예약 10분 전부터 들어갈 수 있어."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
+   "name": "근로·자녀장려금",
+   "reason": "review_style_variety",
+   "guide_hash": "3763570e893cb64333276fc34782ac4a",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/1989178/224403853190",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "title": "2026 근로장려금 이의신청 후기",
+      "summary": "재산이 실제보다 많게 잡힌 결과가 나왔어요. 월세 계약서랑 공과금 납부 자료를 내고 다시 심사받았고, 담당자 처리가 늦어져 서류 낸 지 열흘쯤 뒤에 입금됐어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/1989178/224403853190",
+      "text": "결과가 이상하면 홈택스에서 이의신청부터 하기보다 관할 세무서 담당자에게 먼저 전화해 보세요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
+   "name": "기부식품등 제공사업(푸드뱅크·푸드마켓)",
+   "reason": "review_style_variety",
+   "guide_hash": "9fed53492528ee3c0b833a6f6768b891",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/sinnyzoe/224452368441",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "그냥드림 사업 관악 푸드뱅크 마켓 후기",
+      "summary": "서울 푸드뱅크마켓에 그냥드림 받으러 직접 가 봤어요. 누구나 받는 줄 알았는데 현장에서 이름과 형편을 확인했고, 가구에 수입이 없어야 한다는 안내를 받고 물품은 못 받았어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "2d02ae37-8c79-47fb-a245-84852fa01f33",
+   "name": "기초연금",
+   "reason": "review_style_variety",
+   "guide_hash": "f079815586eb7769e6f2d3de33a00bdf",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/jangbotong/224405332723",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "title": "기초연금 신청 후기, 준비부터 결과까지 솔직 정리",
+      "summary": "어머니 대신 자녀가 신청했어요. 위임장과 신분증 사본을 챙겨 갔고요. 생일 한 달 전부터 신청할 수 있는 걸 몰라 한 달쯤 늦게 접수했어요. 조사 기간에는 연락이 없어서 1355에 전화해 진행 상황을 물었어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/jangbotong/224405332723",
+      "text": "자녀가 대신 신청할 때는 위임장과 대리인 신분증 사본을 챙기세요."
+     },
+     {
+      "url": "https://m.blog.naver.com/jangbotong/224405332723",
+      "text": "주소지 주민센터가 아니어도 가까운 국민연금공단 지사에서 접수할 수 있어요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "abe18c68-ce6d-4fd8-aa85-3e86b5789d8d",
+   "name": "내집마련 디딤돌 대출",
+   "reason": "review_style_variety",
+   "guide_hash": "54413428e5d55be2d32e59582913c783",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/dan_1005/224471661498",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "보금자리론에서 신생아 특례 디딤돌대출 대환 후기 및 주의사항",
+      "summary": "기금e든든으로 넣었는데 사전 자산심사에서 부적격이 나왔어. 안내에 따라 이의신청하고 서류 내서 적격으로 바꿨고, 희망일보다 실행은 일주일 늦어졌어."
+     },
+     {
+      "url": "https://m.blog.naver.com/paros_cafe/224471555015",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "생애최초 디딤돌대출 잔금일 후기｜법무사 만남부터 소유권 이전, ....",
+      "summary": "잔금일에는 부동산에서 법무사랑 만나 서류 확인하고, 대출금 들어오는 걸 기다렸다가 잔금 쳤어. 그다음 전입신고 하고 등본이랑 전입세대확인서를 은행에 냈고."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/dan_1005/224471661498",
+      "text": "기금e든든에서는 대출 희망일을 접수일로부터 50일 뒤 날짜부터 고를 수 있어. 잔금에 맞추려면 일찍 넣어야 해."
+     },
+     {
+      "url": "https://m.blog.naver.com/dan_1005/224471661498",
+      "text": "자산심사 통과하면 고른 은행 지점에서 서류 목록을 안내받아 직접 가서 내야 해. 은행과 지점마다 서류가 달라."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "d18e8c97-3a95-47b1-ae97-aacc7989637e",
+   "name": "농어가목돈마련 저축장려금",
+   "reason": "review_style_variety",
+   "guide_hash": "b2f1067c34a7883471c6d2a2af398294",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/2099_1_1/223914666238",
+      "date": "2025-06",
+      "site": "네이버 블로그",
+      "title": "[농어가목돈마련저축] | 농어민자산형성 | 가입 서류",
+      "summary": "농업경영체 등록 마치고 직접 가입함. 농협은행이 아니라 지역 단위 조합 농협에서 해야 했고, 서류는 발급 3개월 이내에 주민번호 13자리 다 나온 걸로 챙겨 감."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/2099_1_1/223914666238",
+      "text": "농협은행 지점 말고 지역 단위 조합(지역 농협)에서 가입해야 함. 방문 전에 확인하고 가."
+     },
+     {
+      "url": "https://m.blog.naver.com/2099_1_1/223914666238",
+      "text": "서류는 발급한 지 3개월 안 된 것, 주민등록번호 13자리가 다 나온 것으로 챙겨."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "71b86059-fd5b-46c4-9e16-350a3dbe4103",
+   "name": "대전 전세사기피해자 지원사업",
+   "reason": "review_style_variety",
+   "guide_hash": "831ee95d4fabfaa8b7877e36bf0d552c",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/minzy_1993/224200435357",
+      "date": "2026-03",
+      "site": "네이버 블로그",
+      "summary": "정부24에서 온라인으로 넣었어요. 신청서, 개인정보 동의서, 주민등록등본 세 개만 준비하면 됐어요. 2월 둘째 주에 넣고 그달 27일에 들어왔어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "8ad8e767-e40e-4db4-81d4-8a64da7fe928",
+   "name": "대전시 한방난임 치료비 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "88f6f6569a4853a93f69d5e944c998dd",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/mingvely_90/224480618526",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "summary": "대전 한방난임치료 사업에 선정돼서 다니던 한의원에서 상담받고 한약을 먹었어요. 임신 준비할 때부터 다니던 곳이라 이야기하기 편했어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "e7f75387-f304-49ae-bc60-7ac9044aff15",
+   "name": "대지급금",
+   "reason": "review_style_variety",
+   "guide_hash": "bf7dacd2b64fad8c3de92c329c59dc4e",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/myloveme22/224468286825",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "[내돈받아내기 프로젝트 3탄] 체불 임금 등·사업주 확인서 발급, 간이대지급금",
+      "summary": "퇴직하고 진정 넣은 사람임. 감독관한테 요청한 확인서가 두 달 가까이 안 나와서 고용노동부 노동포털에서 직접 온라인 신청했더니 다음 날 발급, 근로복지공단 청구 다음 날 입금됐음."
+     },
+     {
+      "url": "https://m.blog.naver.com/thszxl/224438394924",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "간이대지급금 신청 및 지급 후기 | 체불임금 등 사업주 확인서 재발급",
+      "summary": "확인서에 퇴직급여 칸이 빠져 있어서 처음엔 임금분만 들어옴. 감독관한테 문의해 확인서 다시 받고 추가 신청해서 이틀 뒤 퇴직급여분 받음. 받은 확인서 항목은 꼭 살펴봐."
+     },
+     {
+      "url": "https://m.blog.naver.com/yae_rang/224457792142",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "간이대지급금 후기: 임금체불신고부터 지급명령까지",
+      "summary": "확인서를 소송제기용으로만 받아서 첫 신청이 반려됐음. 법원 지급명령 확정된 뒤 다시 넣어서 한 달 반쯤 뒤에 받음. 확인서 받을 때 대지급금 청구용으로 달라고 감독관한테 먼저 물어봐."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
+   "name": "맘편한 코레일",
+   "reason": "review_style_variety",
+   "guide_hash": "dfbd32762801bdda5d8bc15a300c9582",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/woaini_0830/224462126463",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "임산부 KTX 할인 40% 신청방법·예매 후기｜맘편한 코레일",
+      "summary": "남편이랑 KTX 예매했어. 일반 승차권 조회가 아니라 코레일 앱 할인상품 메뉴에서 조회해야 할인 표가 보여. 등록 승인까지 며칠 걸릴 수 있으니 여행 전에 미리 신청해 둬."
+     },
+     {
+      "url": "https://m.blog.naver.com/jday23/224465247554",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "[임신정보] 임산부 KTX 할인 등록방법｜맘편한 코레일 신청 후기",
+      "summary": "정부24 맘편한 임신 서비스로 신청한 사람임. 코레일 멤버십 회원번호를 몰라서 보건소 방문할 때는 못 넣었고, 온라인으로 넣고 나서 접수 알림 받고 처리중 상태까지 확인함."
+     },
+     {
+      "url": "https://m.blog.naver.com/hhwrihh0309/224462245378",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "2026 KTX 임산부 할인 맘편한 코레일 예약 방법",
+      "summary": "친정어머니랑 아이랑 셋이 타려고 했는데, 동행 1명에 유아도 포함이라 세 명을 한 번에 예매할 수 없었음. 본인이랑 아이만 할인 표로 사고 어머니 표는 일반 예매로 따로 샀음."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
+   "name": "버팀목전세자금대출",
+   "reason": "review_style_variety",
+   "guide_hash": "b5f1663ce1b7f8ede9ae4a5c8f41024a",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/gpwls75369/224475408938",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "신축 행복주택 첫 입주 비대면 청년버팀목전세대출 후기 (기금e든든....",
+      "summary": "기금e든든으로 신청했다가 다음 날 부적격 안내를 받았어요. 입주할 공공임대주택 때문이라는 걸 알고 이의신청을 냈더니 곧 적격으로 바뀌었어요. 신축이라 등기부등본 대신 사용검사확인증이 나올 때까지 기다렸고요."
+     },
+     {
+      "url": "https://m.blog.naver.com/n_n72/224465777087",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "우리은행 버팀목전세대출 비대면 후기｜직장인 필독★/제출서류",
+      "summary": "은행 사이트에서 비대면으로 넣었는데 일주일 넘게 연락이 없었어요. 고객센터에 확인해 보니 접수가 누락돼 있었어요. 그 뒤 메시지로 서류 13가지를 안내받아 냈어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/gpwls75369/224475408938",
+      "text": "입주 예정일 한 달쯤 전에 기금e든든으로 신청했어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/n_n72/224465777087",
+      "text": "비대면은 서류 이름만 알려 줘서 어디까지 표시해 발급해야 하는지 헷갈려요. 잔금일이 가까우면 은행에 직접 가는 편이 나아요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "a47d45c1-5fac-4107-9e3c-c6b990cc91f0",
+   "name": "사회적 배려대상자 도시가스요금 경감",
+   "reason": "review_style_variety",
+   "guide_hash": "89bb7c2ec517e53dfc33a7192a5abaa9",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/willow1225/224466987074",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "다자녀 도시가스 감면 할인 방법 난방비 지원 신청 후기",
+      "summary": "세 자녀 가정이에요. 출생신고 때 행복출산 원스톱서비스로 한꺼번에 신청했더니 도시가스 감면은 청구서에 찍혀 나왔어요. 다만 지역난방 지원은 빠져 있어서 공급 회사에 전화해 따로 신청했어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "9bed6dc1-3ccc-42f7-9328-04e1dd72a9c2",
+   "name": "사회통합프로그램",
+   "reason": "review_style_variety",
+   "guide_hash": "759615ae3ee3459edfdf118bfddb6de6",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/na27_/224461737231",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "국제결혼 | 귀화종합평가 합격, 귀화 신청을 할 준비가 되었습니다.",
+      "summary": "결혼이민자인 배우자가 0단계부터 5단계까지 다 듣고 귀화종합평가에 합격하기까지 1년 10개월쯤 걸렸어요. 단계마다 3개월 정도였고요. 평가 접수는 열리는 날 오전 9시에 몰려서 서울권은 경쟁이 세요. 면접은 생년월일 순이라 젊은 응시자는 3~4시간 기다릴 각오를 해야 해요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "ac575886-29db-4f0e-8455-7bcbb10fa74f",
+   "name": "생계급여",
+   "reason": "review_style_variety",
+   "guide_hash": "a49ed7e4467936f52ac515538c7d3f26",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/tkaektn913/224472989723",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "기초생활수급자 신청 후기 생계급여 주거급여 자격조건 및 신청 방....",
+      "summary": "일을 그만두고 소득이 없어서 주민센터에서 상담부터 했어요. 생계급여랑 주거급여를 같이 신청해 선정됐어요. 결과까지 두세 달 걸린다는 안내를 받아서 그 사이 긴급생계지원도 넣었어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/tkaektn913/224472989723",
+      "text": "월세로 살아서 임대차계약서를 같이 냈어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/tkaektn913/224472989723",
+      "text": "심사에 두세 달 걸릴 수 있다고 해서 그동안 생활비로 긴급생계지원을 같이 신청했고, 2주쯤 뒤에 받았어요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "1d0e0906-311d-4088-87fd-6fed672309f7",
+   "name": "서울 강서구 구민 생활안전보험",
+   "reason": "review_style_variety",
+   "guide_hash": "4dad94a550a9f2cf5993ec42533b34eb",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/didclrldy/223959841598",
+      "date": "2025-08",
+      "site": "네이버 블로그",
+      "title": "[일상기록] 강서구 생활안전보험 전화상담/신청/결과 후기!",
+      "summary": "걷다가 발목 다쳐서 전화로 상담했더니 필요한 자료 목록을 메일로 보내 줬어. 안내대로 자료 메일로 회신해서 청구했고, 보험금은 보험사 두 곳에서 나눠서 신청한 날이랑 그다음 날 들어왔어."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "f0ec5344-c4cf-4a75-be98-49aac7892eca",
+   "name": "서울시 난임부부 시술비 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "02864860f1f0e3583a5132a21abdc3b6",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/jdk9122/224458010396",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "summary": "사실혼이라 보증서랑 보증인 신분증 사본까지 챙겨 갔어요. 그런데 결혼식 날짜가 아니라 주민등록등본의 주소와 거주 이력으로 사실혼을 확인했어요. 등본, 가족관계증명서(상세), 두 사람 신분증을 준비해 가면 한 번에 끝나요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "da01ad31-96bf-43b4-aca9-fe832572dd27",
+   "name": "아동수당",
+   "reason": "review_style_variety",
+   "guide_hash": "2a6f7882b38ddedeb9fe87929d2e0759",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/hee9810107/224463656954",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "고양시 출생신고 준비물부터 출산지원금까지｜부모급여·아동수당 ....",
+      "summary": "출생신고하러 주민센터 간 김에 아동수당까지 출산 관련 지원을 한 번에 신청했어요. 첫 지급이 언제인지는 담당자가 알려 줬는데, 신청할 때 꼭 물어보세요."
+     },
+     {
+      "url": "https://m.blog.naver.com/sweetis610/224432993902",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "아동수당 계좌변경 방법｜복지로 앱에서 자녀 통장으로 직접 바꿔....",
+      "summary": "부모 계좌로 받던 걸 아이 명의 통장으로 바꾸고 싶어서 복지로 앱에서 직접 변경했어요. 마치니까 제출 완료 문자가 왔고, 화면 순서대로 따라 하면 어렵지 않아요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/hee9810107/224463656954",
+      "text": "출생신고하러 간 김에 아동수당과 다른 출산 지원을 한 번에 신청할 수 있어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/sweetis610/224432993902",
+      "text": "지급 계좌는 복지로 앱의 복지급여 계좌변경 메뉴에서 아이 명의 통장으로 바꿀 수 있어요."
+     },
+     {
+      "url": "https://m.blog.naver.com/sweetis610/224432993902",
+      "text": "계좌 변경은 25일 지급 전에 처리돼야 하니 미리 신청하고, 그달에 반영됐는지는 주민센터에 확인하세요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
+   "name": "아빠 육아휴직 장려금 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "46de42d9ce55ce107e2065c3883466c3",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/chun-siks/224327849526",
+      "date": "2026-06",
+      "site": "네이버 블로그",
+      "summary": "육아휴직확인서랑 육아휴직급여 지급결정통지서를 고용보험 홈페이지에서 뽑아서 신분증, 통장 사본이랑 같이 동 행정복지센터에 냈어. 서류 쓰는 데 10분도 안 걸렸고 일주일쯤 뒤에 들어왔어."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/chun-siks/224327849526",
+      "text": "장려금은 달마다 다시 행정복지센터에 가서 신청서 쓰고 통지서 내야 해."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "75f56e64-2a35-4cee-800b-21ad3e2357aa",
+   "name": "영구 불임 예상 난자·정자 냉동 지원사업",
+   "reason": "review_style_variety",
+   "guide_hash": "3d0641219893c89a9b0f4ce314602b49",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/diggie_dk/224461932281",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "미혼 난자 동결 일기 #중간점검 (난자 냉동 비용, 보험)",
+      "summary": "난소 수술 앞두고 난자를 냉동한 미혼 여성의 이야기예요. 상담부터 채취 뒤 경과 확인까지 병원에 여섯 번 갔어요. 미혼은 비용이 전부 비급여라 부담이 커서, 관할 보건소 지원을 신청하려고 해요."
+     },
+     {
+      "url": "https://m.blog.naver.com/dididi_5/224460433094",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "유방상피내암 난자냉동 후기｜난자냉동 과정, 비용",
+      "summary": "유방 치료를 앞두고 난자를 냉동했어요. 생리 2일차에 시작해서 주사 맞으며 병원에 다섯 번 갔고, 다른 난자냉동 지원은 소득 기준에 걸렸는데 이 사업은 대상이 돼서 지원금을 받게 됐어요."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "cf9cfd25-87f6-406a-a451-d9367eb7eae7",
+   "name": "육아휴직급여",
+   "reason": "review_style_variety",
+   "guide_hash": "9b9d653437af1b381db987472e6bd072",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/jjeunpick/224456435619",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "육아휴직 급여 신청 방법｜고용24 온라인 신청 절차 및 실제 후기",
+      "summary": "회사가 육아휴직 확인서를 등록을 안 해서 고용24에서 신청이 처음부터 막힘. 담당자한테 요청해서 등록된 뒤에야 신청했음."
+     },
+     {
+      "url": "https://m.blog.naver.com/economy_log/224476446584",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "육아휴직 급여 신청방법·지급일, 7일 만에 입금 후기",
+      "summary": "휴직 시작하고 한 달 지나서 고용24로 처음 신청함. 7일 만에 입금. 알림톡에 적힌 지급기한보다 일찍 들어옴."
+     },
+     {
+      "url": "https://m.blog.naver.com/osyto123/224472450377",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "육아휴직급여 신청방법 재신청 후기 | 지급일 급여 계산 금액 (2개월....",
+      "summary": "두 번째 달은 첨부 서류 없이 신청서만 냈음. 다음 날 접수 알림 받고 일주일 만에 입금."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "74de657a-b581-4856-9c28-caa394c45513",
+   "name": "전기 요금 복지할인",
+   "reason": "review_style_variety",
+   "guide_hash": "a124e756f47dfcd91209c61be3cca9ac",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/rkwhr7383/224428491388",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "한전 신생아 전기세 감면 출산가구 전기요금 할인 신청방법 후기",
+      "summary": "둘째 출생신고 하고 나서 한전 ON에서 복지할인을 신청했어요. 접수 완료 문자까지 받았고, 아파트라서 관리사무소에도 신청했다고 알려 뒀어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/rkwhr7383/224428491388",
+      "text": "한전 ON 복지할인 신청에서 유형을 '다자녀/대가족/출산가구'로 고르면 돼요. 고객번호를 모르면 주소로 검색해서 넣으면 됩니다."
+     },
+     {
+      "url": "https://m.blog.naver.com/rkwhr7383/224428491388",
+      "text": "주민등록등본을 보면서 전입일자와 가구원 최종변동일, 가구원 정보를 입력했어요. 등본 미리 떼어 두면 빨라요."
+     },
+     {
+      "url": "https://m.blog.naver.com/rkwhr7383/224428491388",
+      "text": "아파트라면 관리사무소에도 한전 할인 신청 사실을 알려 주세요."
+     },
+     {
+      "url": "https://m.blog.naver.com/rkwhr7383/224428491388",
+      "text": "고객센터 123으로 전화하는 게 제일 간단한데 상담원 연결까지 기다려야 해요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
+   "name": "전문기술인재장학금",
+   "reason": "review_style_variety",
+   "guide_hash": "ab395f4ad5e6da9566dd9ddffc9a4356",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/junioryk/224340889672",
+      "date": "2026-07",
+      "site": "네이버 블로그",
+      "title": "전문기술인재장학금 TMI",
+      "summary": "편입한 전문대에서 2년 연속 받았어. 학교 홈페이지 공고 보고 학교에 서류 냈고, 학교에서 선발 연락 오면 한국장학재단 홈페이지에서 한 번 더 신청해야 끝나. 신청 기간이 갑자기 줄어든 적도 있으니 공지 자주 봐."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "94fd7bd9-eccf-4404-a6b0-9233bf4ac189",
+   "name": "조산아 및 저체중출생아 본인부담금 경감",
+   "reason": "review_style_variety",
+   "guide_hash": "e99b7ca5e3acacb73736defcd0e4827b",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/djeldlei/224469517983",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "대학병원 진료비 26,410원인데 1,300원만 냈어요｜조산아·저체중출생....",
+      "summary": "쌍둥이 아빠예요. 병원에서 확인란 채워진 신청서를 받아 공단 홈페이지에서 직접 넣었는데, 서류가 준비돼 있어서 입력은 금방 끝났어요. 결과는 문자로 왔고, 쌍둥이는 아이마다 따로 등록됐는지 확인해야 해요."
+     },
+     {
+      "url": "https://m.blog.naver.com/jjuine_log/224457231357",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "[육아정보] 조산아 및 저체중 출생아 외래진료비 본인부담률 경감 ....",
+      "summary": "쌍둥이 엄마임. 공단 모바일 앱으로 신청했고 등록 끝나니까 알림톡이 옴. 요즘 감기로 병원 자주 다니는데 약국에서도 경감이 적용돼서 도움이 됨."
+     },
+     {
+      "url": "https://m.blog.naver.com/aging2001/224431481912",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "조산아/저체중아 외래진료비 본인부담금 경감 신청 후기(신청방법, ....",
+      "summary": "32주에 태어난 아기 아빠예요. 공단 지사에 직접 가서 신청했어요. 서류 발급은 어렵지 않아서 다 챙겨 갔고, 퇴원하고도 외래가 이어지니 미루지 말고 빨리 등록해 두세요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/djeldlei/224469517983",
+      "text": "병원에 신청서를 달라고 하면 출생 확인란 채우고 직인을 찍어 줘요. 그래서 출생증명서를 따로 안 냈어요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "31fe6023-57eb-4a89-bbd6-9873b8ad8dd2",
+   "name": "주거급여 (맞춤형 급여)",
+   "reason": "review_style_variety",
+   "guide_hash": "03946d39c36ee91b892b66be63465e2b",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/tkaektn913/224472989723",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "기초생활수급자 신청 후기 생계급여 주거급여 자격조건 및 신청 방....",
+      "summary": "주민센터에서 상담하고 생계급여랑 주거급여를 같이 신청해서 선정됐어요. 월세로 살아서 임대차계약서를 냈고, 결과까지 두세 달 걸릴 수 있다고 안내받았어요."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/tkaektn913/224472989723",
+      "text": "서류 내고 추가 서류가 필요하면 따로 연락이 와요. 심사는 두세 달 걸릴 수 있어요."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "89bd9ccb-e8ce-4949-9487-b0b7d3ea9900",
+   "name": "청년주택드림 청약통장",
+   "reason": "review_style_variety",
+   "guide_hash": "ada63b30c1eb23e86cfa4e0e770e0c69",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/tori-emo/224467480864",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "청년주택드림청약통장 청약 당첨 후기｜청약당첨부터 중도인출로 ....",
+      "summary": "기존 청약통장 전환해서 유지하다가 청약에 당첨됐어. 계약금 내려고 통장은 안 깨고 은행 창구에서 중도인출 받았음. 창구 직원도 여러 번 확인하면서 처리해서, 필요한 서류 미리 물어보고 가는 게 좋아."
+     },
+     {
+      "url": "https://m.blog.naver.com/butterbitte/224466201580",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "IM뱅크 청년주택드림 청약통장 해지 후기",
+      "summary": "아파트 매매하게 돼서 통장 해지했는데, 가입한 은행은 온라인 해지가 안 돼서 영업점에 직접 감. 고객센터에 먼저 전화해 서류 확인하고 갔고 창구 처리는 금방 끝났음."
+     }
+    ],
+    "tips": [
+     {
+      "url": "https://m.blog.naver.com/tori-emo/224467480864",
+      "text": "청약에 당첨되면 계약금 낼 목적으로 통장 안 깨고 중도인출 받을 수 있음. 조건과 금액은 은행에 직접 확인해야 해."
+     },
+     {
+      "url": "https://m.blog.naver.com/tori-emo/224467480864",
+      "text": "중도인출할 때 은행에서 전국 단위 세목별 과세증명서(주택 재산세)를 내라고 했음."
+     },
+     {
+      "url": "https://m.blog.naver.com/butterbitte/224466201580",
+      "text": "은행에 따라 해지는 영업점에 가야 하고, 지방세 세목별 과세증명서는 인터넷으로 뽑아 감."
+     },
+     {
+      "url": "https://m.blog.naver.com/butterbitte/224466201580",
+      "text": "중간에 해지하면 연말정산으로 받은 혜택을 돌려내야 한다고 안내받음. 해지 전에 창구에서 확인해 봐."
+     }
+    ]
+   }
+  },
+  {
+   "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
+   "name": "체불 근로자 생계비 융자",
+   "reason": "review_style_variety",
+   "guide_hash": "3437bc52f06c2f08b3cd2525e06ea1ca",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/pandalap/224470948747",
+      "date": "2026-11",
+      "site": "네이버 블로그",
+      "title": "체불근로자 생계비 융자 신청 후기｜신청방법부터",
+      "summary": "재직 중에 신청한 사람임. 근로복지넷으로 넣으니 담당자가 체불확인서, 근로계약서, 급여 내역 같은 서류를 요청했고 보증 승인은 하루 만에 남. 승인 뒤에 은행에서 대출을 따로 신청해야 입금됨."
+     },
+     {
+      "url": "https://m.blog.naver.com/mingming0286/224442311085",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "체불근로자 생계비 융자 신청방법 총정리",
+      "summary": "재직 중에 신청함. 회사 직인 받은 재직자용 체불확인서로 진행해서 서류가 수월했음. 다만 신용보증료가 대출 실행 때 먼저 빠져서 실제 입금액은 신청 금액보다 적었음."
+     },
+     {
+      "url": "https://m.blog.naver.com/yae_rang/224459238000",
+      "date": "2026-10",
+      "site": "네이버 블로그",
+      "title": "체불임금 받는 법, 임금체불 진정부터 지급명령·간이대지급금 입금",
+      "summary": "퇴직한 지 한참 지나서 제도를 알고 신청했다가 퇴직 후 신청 기한을 넘겨 거절됨. 생활비 급하면 임금체불 진정 넣는 단계에서 융자부터 알아보는 게 좋음."
+     }
+    ],
+    "tips": []
+   }
+  },
+  {
+   "program_id": "6d597bea-c1df-4e51-8163-f729038a80c1",
+   "name": "충주시 다자녀 가정 입학지원금 지원",
+   "reason": "review_style_variety",
+   "guide_hash": "1e96c7c594fc2d0329d9afde90fc37e7",
+   "guide_patch": {
+    "reviews": [
+     {
+      "url": "https://m.blog.naver.com/lane404/224404322660",
+      "date": "2026-09",
+      "site": "네이버 블로그",
+      "title": "충주시 다자녀 가정 입학지원금 둘째 입학시키며 신청해본 후기",
+      "summary": "둘째 초등학교 입학 때 신청했어. 현금이 아니라 부모 명의 충주사랑상품권 카드에 충전되는 방식이라, 상품권 앱 가입하고 카드 등록을 미리 해 두면 편해. 정부24 앱에서 검색해 몇 분 만에 접수했음."
+     },
+     {
+      "url": "https://m.blog.naver.com/wdf131418/223853712730",
+      "date": "2025-05",
+      "site": "네이버 블로그",
+      "title": "다자녀 가정 입학지원금 신청서 온라인접수후기 및 준비물, 정부24어플",
+      "summary": "둘째 입학 때 정부24 보조금24에서 온라인으로 접수했어요. 부모 명의 충주사랑상품권 카드 사진과 가족관계증명서를 첨부하는데 사진이 2MB를 넘으면 안 올라갔어요. PC에서 마지막 단계에 오류가 나서 모바일 정부24 앱으로 다시 했고, 아이 주민번호를 잘못 적으면 담당 부서에서 확인 전화가 와요."
+     }
+    ],
+    "tips": []
+   }
+  }
+ ],
+ "curated": [],
+ "skipped": []
+}
