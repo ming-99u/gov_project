@@ -1,0 +1,26 @@
+{
+  "name": "bokji",
+  "like": "neutral",
+  "mode": "both",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#3569e8",
+      "source": "dial"
+    },
+    {
+      "thing": "font",
+      "value": "Pretendard Variable",
+      "source": "dial",
+      "on": "body"
+    },
+    {
+      "thing": "font",
+      "value": "Pretendard Variable",
+      "source": "dial",
+      "on": "heading"
+    }
+  ],
+  "lifted": [],
+  "palette": "c7c678ae6fd6d1da7700d95fa7aca31bc154081fad85585b3249a2a846426a46"
+}

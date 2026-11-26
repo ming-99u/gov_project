@@ -6,6 +6,7 @@
  *  - 알림 받기: 이메일(members.email_notify)·브라우저 알림(push_subscriptions)
  *  - 새 지원사업 알림 조건: 맞춤 혜택(/me)에 저장한 조건(user_profiles)을 그대로 쓴다
  */
+import { Button } from "@astryxdesign/core/Button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -73,8 +74,8 @@ export default function MyPage() {
               찜한 지원의 마감 7일 전·하루 전 알림, 내 조건에 맞는 새 지원 알림을 이메일·브라우저로 받을 수 있어요. 지금 찜한 목록은 로그인하면 계정으로 옮겨져요.
             </p>
             <div className="mt-3 flex gap-2">
-              <Link href="/auth/login?callbackUrl=/mypage" className="btn btn-primary">로그인</Link>
-              <Link href="/auth/signup?callbackUrl=/mypage" className="btn btn-secondary">회원가입</Link>
+              <Button label="로그인" variant="primary" href="/auth/login?callbackUrl=/mypage" />
+              <Button label="회원가입" variant="secondary" href="/auth/signup?callbackUrl=/mypage" />
             </div>
           </section>
         </div>

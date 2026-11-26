@@ -2,6 +2,7 @@
  * 운영자 홈 (/admin) — 한눈에 보는 운영 상태. 운영자(lib/admin.ts)만.
  * 숫자는 캐시 없이 매 요청 조회한다. 광고 없음·noindex.
  */
+import { Button } from "@astryxdesign/core/Button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -50,10 +51,10 @@ export default async function AdminHome() {
           <p className="mt-1 text-[14px] text-[var(--text-subtle)]">로그인: {admin} · 숫자는 지금 기준</p>
         </div>
         <nav className="flex flex-wrap gap-2 text-[14px]">
-          <Link href="/admin/analytics" className="btn btn-primary">방문 통계 →</Link>
-          <Link href="/admin/rules" className="btn btn-primary">2차 가공 규칙 편집 →</Link>
-          <Link href="/latest" className="btn btn-secondary">새 소식 페이지</Link>
-          <Link href="/" className="btn btn-secondary">사이트 홈</Link>
+          <Button label="방문 통계 →" variant="primary" href="/admin/analytics" />
+          <Button label="2차 가공 규칙 편집 →" variant="primary" href="/admin/rules" />
+          <Button label="새 소식 페이지" variant="secondary" href="/latest" />
+          <Button label="사이트 홈" variant="secondary" href="/" />
         </nav>
       </header>
 

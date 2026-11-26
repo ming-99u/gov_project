@@ -1,4 +1,9 @@
+/* Astryx 와 같이 쓰는 레이어 순서 — 반드시 tailwind import 보다 위 (아래에 두면 Astryx reset 이 유틸리티를 이긴다) */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
 /* Tailwind v4 — 기존 tailwind.config.ts(색·폰트 크기·typography 플러그인)를 그대로 쓴다 */
 @config "../tailwind.config.ts";
 
@@ -472,18 +477,8 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 :focus-visible { outline: 3px solid #8cabff; outline-offset: 4px; }
 .skip-link { position: fixed; top: -80px; left: 16px; z-index: 100; padding: 12px 20px; background: white; color: #2454c6; }
 .skip-link:focus { top: 8px; }
-.site-header { height: 82px; border-bottom: 1px solid var(--border); background: #fff; }
-.site-nav { max-width: 1120px; height: 100%; margin: auto; display: flex; align-items: center; gap: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 800; letter-spacing: -.9px; white-space: nowrap; }
 .brand-mark { position: relative; display: grid; place-items: center; width: 33px; height: 35px; border-radius: 11px 11px 11px 3px; background: #3569e8; color: white; font-size: 18px; }
 .brand-mark span { position: absolute; width: 6px; height: 6px; background: #a6c0ff; border: 2px solid white; border-radius: 50%; right: -2px; top: -2px; }
-.brand-dot { color: #3569e8; margin-left: -9px; }
-.desktop-nav { display: flex; gap: 32px; height: 100%; align-items: center; }
-.desktop-nav a { height: 100%; display: flex; align-items: center; position: relative; color: #687487; font-size: 15px; font-weight: 600; }
-.desktop-nav a[aria-current] { color: #2454c6; }
-.desktop-nav a[aria-current]:after { content: ''; height: 3px; position: absolute; bottom: 0; left: 0; right: 0; background: #3569e8; border-radius: 4px; }
-.nav-account { margin-left: auto; display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 600; }
-.nav-signup { display: flex; gap: 20px; padding: 11px 17px; border-radius: 9px; background: #f1f5fc; color: #2b4f90; }
 .mobile-nav { display: none; }
 .home-shell { max-width: 1120px; margin: auto; }
 .home-hero { display: grid; grid-template-columns: 1fr 292px; gap: 78px; padding: 58px 0 38px; align-items: center; }

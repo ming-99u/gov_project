@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useState } from "react";
 import {
   CONDITION_GROUPS,
@@ -244,9 +245,7 @@ export default function ProfileForm({
       </div>
 
       <div className="flex items-center gap-3 border-t border-[var(--border)] pt-5">
-        <button type="submit" disabled={saving} className="btn btn-primary">
-          {saving ? "저장 중…" : "조건 저장하고 결과 보기"}
-        </button>
+        <Button label={saving ? "저장 중…" : "조건 저장하고 결과 보기"} variant="primary" type="submit" isDisabled={saving} />
         <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
           입력한 내용은 맞춤 결과와 알림에만 쓰입니다.
         </p>

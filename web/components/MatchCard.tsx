@@ -1,5 +1,7 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -40,11 +42,9 @@ export default function MatchCard({ item }: { item: MatchItem }) {
   // 마감은 판단보다 먼저다 — 조건이 맞아도 내일 마감이면 오늘 알아야 한다
   const dl = deadlineDisplay(f.마감일);
   const deadlineBadge = !f.마감일 ? null : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
-    <span className="badge badge-danger">{dl.dday}</span>
+    <Badge variant="error" label={dl.dday} />
   ) : (
-    <span className="badge badge-neutral">
-      {dl.closed ? "마감" : dl.days === null ? "상시모집" : dl.dday}
-    </span>
+    <Badge variant="neutral" label={dl.closed ? "마감" : dl.days === null ? "상시모집" : dl.dday} />
   );
   // '확인 필요' 세 갈래 중 어느 것인지 — 카드마다 다음에 할 일을 말해 준다
   const checkNote =
@@ -61,7 +61,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
   const external = !f.슬러그 && !!f.공식URL;
 
   const body = (
-    <article className="card card-hover group flex h-full flex-col p-5">
+    <Card elevation="low" className="card-hover group flex h-full flex-col p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
           className="inline-flex items-center gap-1.5 text-[13px] font-bold"
@@ -72,15 +72,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {deadlineBadge}
-          <span
-            className={
-              match.verdict === "likely"
-                ? "badge badge-accent"
-                : "badge badge-neutral"
-            }
-          >
-            {match.verdict === "likely" ? "조건 충족" : "확인 필요"}
-          </span>
+          <Badge variant={match.verdict === "likely" ? "info" : "neutral"} label={match.verdict === "likely" ? "조건 충족" : "확인 필요"} />
         </span>
       </div>
 
@@ -173,7 +165,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
           </span>
         </div>
       </div>
-    </article>
+    </Card>
   );
 
   if (!href) return body;

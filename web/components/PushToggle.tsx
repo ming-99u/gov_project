@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 
 /** base64url VAPID 공개키 → Uint8Array (푸시 API 요구 형식) */
@@ -119,13 +120,12 @@ export default function PushToggle() {
 
   return (
     <div className="space-y-2">
-      <button
+      <Button
+        label={state === "working" ? "처리 중…" : state === "on" ? "브라우저 알림 끄기" : "브라우저 알림 켜기"}
+        variant={state === "on" ? "secondary" : "primary"}
         onClick={state === "on" ? disable : enable}
-        disabled={state === "working"}
-        className={state === "on" ? "btn btn-secondary" : "btn btn-primary"}
-      >
-        {state === "working" ? "처리 중…" : state === "on" ? "브라우저 알림 끄기" : "브라우저 알림 켜기"}
-      </button>
+        isDisabled={state === "working"}
+      />
       {state === "on" && (
         <p className="text-[13px] text-[var(--text-subtle)]">
           이 브라우저로 새 공고 알림을 받습니다.

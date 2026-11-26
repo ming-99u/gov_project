@@ -1,3 +1,5 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadGuides } from "@/lib/guides";
@@ -34,7 +36,7 @@ export default async function GuideHubPage() {
         </nav>
 
         <div className="mb-8">
-          <span className="badge badge-neutral mb-3">신청 순서가 헷갈릴 때</span>
+          <Badge variant="neutral" label="신청 순서가 헷갈릴 때" />
           <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">상황별 지원 가이드</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             지원금은 많은데 &ldquo;그래서 뭘 먼저 하지?&rdquo;에서 막히기 쉬워요. 상황마다 준비서류와 신청 순서를
@@ -45,7 +47,7 @@ export default async function GuideHubPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {guides.map((g) => (
             <Link key={g.slug} href={`/guide/${g.slug}`} className="block rounded-[var(--r-lg)]" aria-label={`${g.title} 열기`}>
-              <article className="card card-hover group flex h-full flex-col overflow-hidden">
+              <Card elevation="low" className="card-hover group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: g.color }} />
                 <div className="flex flex-1 flex-col p-4">
                   <span className="mb-2 text-[13px] font-bold" style={{ color: g.color }}>
@@ -60,7 +62,7 @@ export default async function GuideHubPage() {
                     </svg>
                   </span>
                 </div>
-              </article>
+              </Card>
             </Link>
           ))}
         </div>

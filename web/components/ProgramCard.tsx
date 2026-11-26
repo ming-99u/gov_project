@@ -1,5 +1,7 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import BookmarkButton from "./BookmarkButton";
@@ -42,7 +44,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const deadline = !f.마감일 ? (
     <span className="text-[13px] text-[var(--text-subtle)]">일정 확인 필요</span>
   ) : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
-    <span className="badge badge-danger">{dl.dday}</span>
+    <Badge variant="error" label={dl.dday} />
   ) : dl.days === null && dl.dday === "상시" && dl.text === "상시 신청 가능" ? (
     <span className="text-[13px] font-semibold text-[var(--text-subtle)]">상시모집</span>
   ) : (
@@ -59,7 +61,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     : null;
 
   return (
-    <article className={`card card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
+    <Card elevation="low" className={`card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
       {detailHref && (
         <Link
           href={detailHref}
@@ -85,9 +87,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
           {reviewCount > 0 && (
-            <span className="badge badge-accent shrink-0" title={`회원 후기·꿀팁 ${reviewCount}건`}>
-              후기 {reviewCount}
-            </span>
+            <Badge variant="info" label={`후기 ${reviewCount}`} />
           )}
           <span className="min-w-0 truncate text-right">{deadline}</span>
         </span>
@@ -157,6 +157,6 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           </span>
         </span>
       </div>
-    </article>
+    </Card>
   );
 }

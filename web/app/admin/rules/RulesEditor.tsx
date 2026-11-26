@@ -4,6 +4,7 @@
  * 2차 가공 규칙 편집기 — 휴대폰 브라우저에서도 고칠 수 있게 단순한 textarea.
  * 저장하면 새 버전이 되고, 이전 버전은 오른쪽(아래) 이력에서 불러와 되돌릴 수 있다.
  */
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
 
 interface Version {
@@ -97,12 +98,8 @@ export default function RulesEditor() {
             placeholder="무엇을 왜 바꿨나요 (이력에 남아요)"
             className="min-w-[200px] flex-1 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
           />
-          <button type="button" onClick={save} disabled={!dirty || busy} className="btn btn-primary text-sm disabled:opacity-40">
-            {busy ? "저장 중…" : "새 버전으로 저장"}
-          </button>
-          <button type="button" onClick={() => setBody(loadedBody)} disabled={!dirty || busy} className="btn btn-secondary text-sm disabled:opacity-40">
-            되돌리기
-          </button>
+          <Button label={busy ? "저장 중…" : "새 버전으로 저장"} variant="primary" onClick={save} isDisabled={!dirty || busy} />
+          <Button label="되돌리기" variant="secondary" onClick={() => setBody(loadedBody)} isDisabled={!dirty || busy} />
         </div>
         {status && (
           <p className="mt-2 text-[14px] text-[var(--text-muted)]" role="status">

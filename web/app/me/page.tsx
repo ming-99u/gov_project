@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -224,12 +225,7 @@ export default function MyConditionsPage() {
                   .join(" · ")}
               />
             )}
-            <button
-              onClick={() => setEditing(true)}
-              className="btn btn-secondary ml-auto h-8 px-3 text-[13.5px]"
-            >
-              조건 수정
-            </button>
+            <Button label="조건 수정" variant="secondary" size="sm" onClick={() => setEditing(true)} />
           </div>
         )}
 
@@ -363,12 +359,8 @@ export default function MyConditionsPage() {
                           올라옵니다.
                         </p>
                         <div className="mt-5 flex justify-center gap-2">
-                          <button onClick={() => setEditing(true)} className="btn btn-secondary">
-                            조건 수정
-                          </button>
-                          <Link href="/" className="btn btn-primary">
-                            전체 목록 보기
-                          </Link>
+                          <Button label="조건 수정" variant="secondary" onClick={() => setEditing(true)} />
+                          <Button label="전체 목록 보기" variant="primary" href="/" />
                         </div>
                       </div>
                     )}
@@ -504,9 +496,7 @@ function MaybeGroup({
       </div>
       <p className="mb-3 text-[13px] leading-relaxed text-[var(--text-muted)]">{hint}</p>
       {onEdit && (
-        <button onClick={onEdit} className="btn btn-secondary mb-4 h-8 px-3 text-[13px]">
-          조건 수정하고 다시 보기
-        </button>
+        <Button label="조건 수정하고 다시 보기" variant="secondary" size="sm" onClick={onEdit} />
       )}
       <CardGrid items={items.slice(0, MAYBE_FIRST)} />
       {items.length > MAYBE_FIRST && (

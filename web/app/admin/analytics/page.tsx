@@ -3,6 +3,7 @@
  * GA 태그는 운영 배포에서만 켜지므로 여기 숫자는 운영 사이트 방문만이다.
  * 색인·광고 없음.
  */
+import { Button } from "@astryxdesign/core/Button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -93,8 +94,8 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
           </p>
         </div>
         <nav className="flex flex-wrap gap-2 text-[14px]">
-          <Link href="/admin/analytics?fresh=1" className="btn btn-secondary">지금 새로 불러오기</Link>
-          <a href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">GA 열기 ↗</a>
+          <Button label="지금 새로 불러오기" variant="secondary" href="/admin/analytics?fresh=1" />
+          <Button label="GA 열기 ↗" variant="secondary" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" />
         </nav>
       </header>
 

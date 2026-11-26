@@ -6,6 +6,7 @@
  * 비로그인: 본문 앞 2줄까지만. 그 뒤는 블러 자리표시 + 로그인 안내(본문 전체·댓글은 서버가 보내지 않는다).
  * 로그인: 본문 전체, 댓글·답글 읽기/쓰기, 내 글 수정·삭제.
  */
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -161,7 +162,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
             </div>
             <div className="mt-3 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4 text-center">
               <p className="text-[13.5px] text-[var(--text-muted)]">본문 전체는 로그인한 회원에게 열려요.</p>
-              <Link href={loginHref} className="btn btn-primary mt-2.5 inline-flex">로그인하고 전체 보기</Link>
+              <Button label="로그인하고 전체 보기" variant="primary" href={loginHref} />
             </div>
           </div>
         ) : (
@@ -211,7 +212,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
         {!loggedIn ? (
           <div className="mt-3 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] px-4 py-6 text-center">
             <p className="text-[13.5px] text-[var(--text-muted)]">댓글은 로그인한 회원에게만 보여요.</p>
-            <Link href={loginHref} className="btn btn-secondary mt-2.5 inline-flex">로그인하고 댓글 보기</Link>
+            <Button label="로그인하고 댓글 보기" variant="secondary" href={loginHref} />
           </div>
         ) : (
           <>
@@ -244,7 +245,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
                           placeholder="답글을 남겨 보세요"
                           aria-label="답글"
                         />
-                        <button type="button" disabled={busy} onClick={() => addComment(c.id)} className="btn btn-primary disabled:opacity-60">등록</button>
+                        <Button label="등록" variant="primary" onClick={() => addComment(c.id)} isDisabled={busy} />
                       </div>
                     )}
 
@@ -281,7 +282,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
                 placeholder="댓글을 남겨 보세요"
                 aria-label="댓글"
               />
-              <button type="button" disabled={busy} onClick={() => addComment(null)} className="btn btn-primary disabled:opacity-60">댓글 등록</button>
+              <Button label="댓글 등록" variant="primary" onClick={() => addComment(null)} isDisabled={busy} />
             </div>
           </>
         )}

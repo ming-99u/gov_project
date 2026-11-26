@@ -1,3 +1,5 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
 import { Metadata } from "next";
 import CalcIcon from "@/components/CalcIcon";
@@ -125,7 +127,7 @@ export default function CalculatorHubPage() {
       <div className="mx-auto max-w-5xl px-4 py-10">
 
         <div className="mb-8">
-          <span className="badge badge-neutral mb-3">신청 전, 간편하게 확인</span>
+          <Badge variant="neutral" label="신청 전, 간편하게 확인" />
           <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">
             생활 계산기
           </h1>
@@ -143,7 +145,7 @@ export default function CalculatorHubPage() {
               className="block rounded-[var(--r-lg)]"
               aria-label={`${c.title} 열기`}
             >
-              <article className="card card-hover calculator-hub-card group flex h-full flex-col overflow-hidden">
+              <Card elevation="low" className="card-hover calculator-hub-card group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: c.color }} />
                 <div className="flex flex-1 flex-col p-4">
                   <div className="mb-2.5 flex items-start justify-between gap-2">
@@ -153,7 +155,7 @@ export default function CalculatorHubPage() {
                     >
                       <CalcIcon name={c.slug} className="h-[18px] w-[18px]" />
                     </span>
-                    {c.tag && <span className="badge badge-accent">{c.tag}</span>}
+                    {c.tag && <Badge variant="info" label={c.tag} />}
                   </div>
 
                   <h2 className="mb-1 text-[17px] font-bold text-[var(--text)]">
@@ -170,7 +172,7 @@ export default function CalculatorHubPage() {
                     </svg>
                   </span>
                 </div>
-              </article>
+              </Card>
             </Link>
           ))}
         </div>

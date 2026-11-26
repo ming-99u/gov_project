@@ -7,8 +7,8 @@
  * 로그인: 전체 열람·작성·내 글 수정/삭제.
  * 처음 그림(초기 HTML)은 서버가 비로그인 판으로 그려 두고, 이 컴포넌트가 로그인 상태에 맞게 다시 받는다.
  */
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
@@ -97,15 +97,9 @@ export default function CommunityBoard({ initial }: Props) {
             </p>
           </div>
           {loggedIn ? (
-            <button
-              type="button"
-              onClick={() => { setEditing(null); setComposerProgram(null); setWriting((v) => !v); }}
-              className="btn btn-primary"
-            >
-              {writing ? "닫기" : "글쓰기"}
-            </button>
+            <Button label={writing ? "닫기" : "글쓰기"} variant="primary" onClick={() => { setEditing(null); setComposerProgram(null); setWriting((v) => !v); }} />
           ) : (
-            <Link href={loginHref} className="btn btn-primary">로그인하고 글쓰기</Link>
+            <Button label="로그인하고 글쓰기" variant="primary" href={loginHref} />
           )}
         </div>
 
@@ -198,8 +192,8 @@ export default function CommunityBoard({ initial }: Props) {
           <p className="text-[14px] font-semibold text-[var(--text)]">본문 전체와 댓글은 회원에게 열려요</p>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">무료로 가입하면 후기를 끝까지 읽고, 내 경험도 남길 수 있어요.</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Link href={loginHref} className="btn btn-primary">로그인</Link>
-            <Link href={`/auth/signup?callbackUrl=${encodeURIComponent(pathname)}`} className="btn btn-secondary">회원가입</Link>
+            <Button label="로그인" variant="primary" href={loginHref} />
+            <Button label="회원가입" variant="secondary" href={`/auth/signup?callbackUrl=${encodeURIComponent(pathname)}`} />
           </div>
         </div>
       )}

@@ -1,3 +1,5 @@
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCompares } from "@/lib/compares";
@@ -34,7 +36,7 @@ export default async function CompareHubPage() {
         </nav>
 
         <div className="mb-8">
-          <span className="badge badge-neutral mb-3">&ldquo;둘 다 받을 수 있나?&rdquo;</span>
+          <Badge variant="neutral" label="“둘 다 받을 수 있나?”" />
           <h1 className="text-[1.6rem] font-extrabold text-[var(--text)]">제도 비교</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             이름은 비슷한데 조건과 금액이 다른 제도를 나란히 놓았습니다. 중복으로 받을 수 있는지, 한쪽을 고르면
@@ -45,7 +47,7 @@ export default async function CompareHubPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {compares.map((c) => (
             <Link key={c.slug} href={`/compare/${c.slug}`} className="block rounded-[var(--r-lg)]" aria-label={`${c.title} 비교 보기`}>
-              <article className="card card-hover group flex h-full flex-col overflow-hidden">
+              <Card elevation="low" className="card-hover group flex h-full flex-col overflow-hidden">
                 <div className="h-[3px] w-full shrink-0" style={{ background: c.color }} />
                 <div className="flex flex-1 flex-col p-4">
                   <span className="mb-2 text-[13px] font-bold" style={{ color: c.color }}>{c.short}</span>
@@ -58,7 +60,7 @@ export default async function CompareHubPage() {
                     </svg>
                   </span>
                 </div>
-              </article>
+              </Card>
             </Link>
           ))}
         </div>

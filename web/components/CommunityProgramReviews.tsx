@@ -11,6 +11,7 @@
  * 상세 페이지는 5분 캐시(ISR)라 회원별 화면을 서버에서 그릴 수 없다. 그래서 처음 그림(초기 HTML)은
  * 서버가 만든 비로그인 판을 쓰고, 로그인 상태·새 글은 이 컴포넌트가 API 로 다시 받아 덮는다.
  */
+import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -164,9 +165,7 @@ export default function CommunityProgramReviews({ programId, programName, initia
             <p className="text-[13.5px] text-[var(--text-muted)]">
               실전 꿀팁 <strong className="text-[var(--text)]">{Math.max(data.lockedCount, locked.length)}개</strong>가 더 있어요.
             </p>
-            <Link href={loginHref} className="btn btn-primary mt-2.5 inline-flex">
-              로그인하고 실전 꿀팁 {Math.max(data.lockedCount, locked.length)}개 더 보기
-            </Link>
+            <Button label={`로그인하고 실전 꿀팁 ${Math.max(data.lockedCount, locked.length)}개 더 보기`} variant="primary" href={loginHref} />
             <p className="mt-2 text-[12px] text-[var(--text-subtle)]">
               무료 회원이면 전체 후기와 댓글이 열려요. <Link href={`/auth/signup?callbackUrl=${encodeURIComponent(`${pathname}#community`)}`} className="underline underline-offset-2">회원가입</Link>
             </p>
@@ -183,11 +182,9 @@ export default function CommunityProgramReviews({ programId, programName, initia
           <p className="text-[14px] font-semibold text-[var(--text)]">아직 등록된 후기가 없어요</p>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">첫 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요.</p>
           {loggedIn ? (
-            <button type="button" onClick={() => setWriting(true)} className="btn btn-secondary mt-3 inline-flex">
-              첫 후기 남기기
-            </button>
+            <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
           ) : (
-            <Link href={loginHref} className="btn btn-secondary mt-3 inline-flex">로그인하고 첫 후기 남기기</Link>
+            <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
           )}
         </div>
       ) : null}

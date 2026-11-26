@@ -6,6 +6,7 @@
  * 로그인 확인은 부모(화면)가 한다. 여기서는 보내기만 하고, 검증·권한은 서버가 다시 본다
  * (POST /api/community/posts, PATCH /api/community/posts/[id]).
  */
+import { Button } from "@astryxdesign/core/Button";
 import { useEffect, useState } from "react";
 import {
   COMMUNITY_CATEGORIES, LIMITS, OUTCOME_CHOICES,
@@ -285,11 +286,9 @@ export default function CommunityComposer({
       {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-[13px] text-[var(--danger)]">{error}</p>}
 
       <div className="mt-4 flex items-center gap-2">
-        <button type="submit" disabled={busy} className="btn btn-primary disabled:opacity-60">
-          {busy ? "저장 중…" : editing ? "수정 저장" : "등록하기"}
-        </button>
+        <Button label={busy ? "저장 중…" : editing ? "수정 저장" : "등록하기"} variant="primary" type="submit" isDisabled={busy} />
         {onCancel && (
-          <button type="button" onClick={onCancel} className="btn btn-secondary">취소</button>
+          <Button label="취소" variant="secondary" onClick={onCancel} />
         )}
         <span className="ml-auto text-xs text-[var(--text-subtle)]">작성자 이름은 모두 익명으로 표시돼요</span>
       </div>

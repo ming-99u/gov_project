@@ -14,7 +14,10 @@
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.17",
+    "@astryxdesign/theme-neutral": "0.7.17",
     "@opennextjs/cloudflare": "^1.20.18",
+    "@stylexjs/stylex": "0.19.2",
     "@supabase/postgrest-js": "^2.119.2",
     "bcryptjs": "^3.0.3",
     "next": "^16.4.6",
@@ -24,6 +27,7 @@
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.17",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
     "@types/bcryptjs": "^3.0.0",

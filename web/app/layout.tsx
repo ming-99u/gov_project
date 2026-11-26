@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import AstryxProviders from "@/components/AstryxProviders";
 import { SessionProvider } from "next-auth/react";
 import BookmarkProvider from "@/components/BookmarkProvider";
 import RouteTracker from "@/components/RouteTracker";
@@ -95,6 +96,7 @@ export default async function RootLayout({
       </head>
       <body className="bg-[var(--bg)] text-[var(--text)] antialiased" suppressHydrationWarning>
         {/* 로그인 정보는 페이지가 열린 뒤 브라우저가 받는다 — 서버에서 auth() 를 부르면 모든 페이지가 캐시 불가가 된다 */}
+        <AstryxProviders>
         <SessionProvider>
           {/* Google AdSense — 광고 지면이 있는 경로에서만 (로그인·가입·/me·/mypage·소개·404 는 싣지 않는다) */}
           <AdSenseScript clientId={adsenseId} />
@@ -235,6 +237,7 @@ export default async function RootLayout({
           </footer>
         </BookmarkProvider>
         </SessionProvider>
+        </AstryxProviders>
       </body>
     </html>
   );
