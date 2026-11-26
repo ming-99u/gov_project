@@ -5,5 +5,6 @@
   끝낸 항목은 지우지 말고 처리 날짜를 붙여 A-2 또는 C 장으로 **옮긴다**.
 - 데이터 수집·가공은 Claude Desktop + gov-data MCP(`mcp/gov_data`) + 스킬(`skills/`)로 한다. 구 Python 파이프라인(`pipeline/scripts`)은 삭제됐고 `pipeline/sql`(DB 스키마)만 남았다.
 - 2차 가공 규칙의 원본은 DB `refine_rules` (현재 행 `is_current`). `docs/refine-rules.md` 는 참고 사본.
+- UI 디자인은 Astryx(Meta 디자인 시스템)로 한다. `frontend-design` 스킬은 쓰지 않는다. 자세한 것은 `web/CLAUDE.md`.
 - 검사: `make check` (web ESLint·tsc·테스트 + mcp ruff·pyright·pytest). 커밋 전에 돌린다.
 - 상세 설계·문서 목록은 `README.md` 12장.
