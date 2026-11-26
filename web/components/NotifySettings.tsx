@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import PushToggle from "./PushToggle";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
 
 /** 알림 받는 방법 (찜·알림 화면) — 이메일 members.email_notify · 브라우저 알림 push_subscriptions */
 export default function NotifySettings() {
@@ -39,34 +43,24 @@ export default function NotifySettings() {
   if (!loaded) return <div className="skeleton-shimmer h-24 w-full rounded-[var(--r-lg)]" />;
 
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
-      <h2 className="mb-1.5 text-sm font-semibold text-[var(--text)]">알림 받는 방법</h2>
+    <Card elevation="low" padding={5}>
+      <Heading level={3} accessibilityLevel={2}>알림 받는 방법</Heading>
 
-      <p className="mb-4 text-xs leading-relaxed text-[var(--text-subtle)]">
+      <Text as="p" display="block" size="sm" color="secondary" className="mb-4 mt-1.5">
         찜한 지원 마감 알림과 내 조건에 맞는 새 지원 알림을 받을 방법이에요. 새 지원은 하루 최대 3건, 같은 사업은 다시 보내지 않아요.
-      </p>
+      </Text>
 
       <div className="space-y-5">
         {/* 이메일 */}
         <div>
           <div className="rule-label mb-2.5">이메일</div>
           {email ? (
-            <label className="flex cursor-pointer items-start gap-2.5">
-              <input
-                type="checkbox"
-                checked={emailNotify}
-                onChange={(e) => toggleEmail(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
-              />
-              <span className="text-[14px] leading-relaxed text-[var(--text)]">
-                {email} 으로 받기
-              </span>
-            </label>
+            <Switch label={`${email} 으로 받기`} value={emailNotify} onChange={toggleEmail} />
           ) : (
-            <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
+            <Text as="p" display="block" color="secondary">
               등록된 이메일이 없습니다. 소셜 가입에서 이메일 제공에 동의하지 않은
               경우에 이렇게 보여요. 브라우저 알림으로 받아보세요.
-            </p>
+            </Text>
           )}
         </div>
 
@@ -76,6 +70,6 @@ export default function NotifySettings() {
           <PushToggle />
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

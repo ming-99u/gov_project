@@ -4,6 +4,10 @@
  * 색인·광고 없음.
  */
 import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card as AxCard } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -36,21 +40,21 @@ function Delta({ cur, prev }: { cur: number; prev: number }) {
 
 function Stat({ label, value, cur, prev, k }: { label: string; value: string; cur: GaSummary; prev: GaSummary; k: keyof GaSummary }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
-      <p className="text-xs text-[var(--text-subtle)]">{label}</p>
-      <p className="mt-1 text-2xl font-bold text-[var(--text)]">{value}</p>
-      <p className="mt-0.5 text-xs"><Delta cur={cur[k]} prev={prev[k]} /></p>
-    </div>
+    <AxCard elevation="low" padding={5}>
+      <Text as="p" display="block" size="sm" color="secondary">{label}</Text>
+      <Text as="p" display="block" size="2xl" weight="bold" hasTabularNumbers className="mt-1">{value}</Text>
+      <Text as="p" display="block" size="sm" className="mt-0.5"><Delta cur={cur[k]} prev={prev[k]} /></Text>
+    </AxCard>
   );
 }
 
 function Card({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
-      <h2 className="mb-3 text-sm font-semibold text-[var(--text)]">{title}</h2>
+    <AxCard elevation="low" padding={5}>
+      <Heading level={3} accessibilityLevel={2} className="mb-3">{title}</Heading>
       {children}
-      {note && <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{note}</p>}
-    </div>
+      {note && <Text as="p" display="block" color="secondary" className="mt-2">{note}</Text>}
+    </AxCard>
   );
 }
 
@@ -88,10 +92,10 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       </nav>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>방문 통계</h1>
-          <p className="mt-1 text-[14px] text-[var(--text-subtle)]">
+          <Heading level={1}>방문 통계</Heading>
+          <Text as="p" display="block" color="secondary" className="mt-1">
             Google 애널리틱스 · 운영 사이트 방문만{res.ok && ` · ${fmtKst(res.report.fetchedAt)} 기준 (10분마다 갱신)`}
-          </p>
+          </Text>
         </div>
         <nav className="flex flex-wrap gap-2 text-[14px]">
           <Button label="지금 새로 불러오기" variant="secondary" href="/admin/analytics?fresh=1" />
@@ -100,20 +104,26 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
       </header>
 
       {!res.ok && res.reason === "not_configured" && (
-        <p className="rounded-xl border border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--text-muted)]">
-          환경변수 <code>{res.missing.join(", ")}</code> 가 없어 통계를 불러올 수 없어요. Vercel 운영·미리보기에 넣고 다시 배포해 주세요.
-        </p>
+        <Banner
+          status="warning"
+          title={<>환경변수 <code>{res.missing.join(", ")}</code> 가 없어 통계를 불러올 수 없어요. Vercel 운영·미리보기에 넣고 다시 배포해 주세요.</>}
+        />
       )}
       {!res.ok && res.reason === "error" && (
-        <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm">
-          <p className="font-semibold">통계를 불러오지 못했어요</p>
-          <p className="mt-1 break-all text-[14px]">{res.message}</p>
-          {res.serviceEmail && /permission|PERMISSION_DENIED|권한/i.test(res.message) && (
-            <p className="mt-2 text-[14px]">
-              GA 관리 › 속성 액세스 관리에서 <code className="break-all">{res.serviceEmail}</code> 에 <b>뷰어</b> 권한을 주세요.
-            </p>
-          )}
-        </div>
+        <Banner
+          status="error"
+          title="통계를 불러오지 못했어요"
+          description={
+            <>
+              <span className="block break-all">{res.message}</span>
+              {res.serviceEmail && /permission|PERMISSION_DENIED|권한/i.test(res.message) && (
+                <span className="mt-2 block">
+                  GA 관리 › 속성 액세스 관리에서 <code className="break-all">{res.serviceEmail}</code> 에 <b>뷰어</b> 권한을 주세요.
+                </span>
+              )}
+            </>
+          }
+        />
       )}
 
       {res.ok && (() => {
@@ -122,10 +132,10 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         return (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="최근 7일 요약">
-              <div className="col-span-2 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5 shadow-xs sm:col-span-4">
-                <p className="text-xs text-[var(--accent-dark)]">지금 접속 중 (최근 30분)</p>
-                <p className="mt-1 text-2xl font-bold text-[var(--text)]">{r.realtimeUsers === null ? "—" : `${fmt(r.realtimeUsers)}명`}</p>
-              </div>
+              <AxCard variant="blue" elevation="low" padding={5} className="col-span-2 sm:col-span-4">
+                <Text as="p" display="block" size="sm" color="accent">지금 접속 중 (최근 30분)</Text>
+                <Text as="p" display="block" size="2xl" weight="bold" hasTabularNumbers className="mt-1">{r.realtimeUsers === null ? "—" : `${fmt(r.realtimeUsers)}명`}</Text>
+              </AxCard>
               <Stat label="방문자 (7일)" value={fmt(r.current.activeUsers)} cur={r.current} prev={r.previous} k="activeUsers" />
               <Stat label="방문 수 (7일)" value={fmt(r.current.sessions)} cur={r.current} prev={r.previous} k="sessions" />
               <Stat label="페이지뷰 (7일)" value={fmt(r.current.pageViews)} cur={r.current} prev={r.previous} k="pageViews" />
@@ -146,7 +156,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     ))}
                   </div>
                 ) : (
-                  <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                  <Text as="p" display="block" color="secondary">아직 쌓인 데이터가 없어요.</Text>
                 )}
                 {r.daily.length > 0 && (
                   <div className="mt-1 flex justify-between text-[13px] text-[var(--text-subtle)]">
@@ -173,7 +183,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     ))}
                   </ol>
                 ) : (
-                  <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                  <Text as="p" display="block" color="secondary">아직 쌓인 데이터가 없어요.</Text>
                 )}
               </Card>
 
@@ -182,7 +192,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   {r.channels.length ? (
                     <Bars rows={r.channels.map((c) => ({ label: c.channel, value: c.sessions }))} />
                   ) : (
-                    <p className="text-[14px] text-[var(--text-subtle)]">아직 쌓인 데이터가 없어요.</p>
+                    <Text as="p" display="block" color="secondary">아직 쌓인 데이터가 없어요.</Text>
                   )}
                 </Card>
                 <Card
@@ -192,7 +202,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                   {r.pageTypes?.length ? (
                     <Bars rows={r.pageTypes.map((t) => ({ label: PAGE_TYPE_LABEL[t.type] ?? t.type, value: t.pageViews }))} />
                   ) : (
-                    <p className="text-[14px] text-[var(--text-subtle)]">{r.pageTypes === null ? "맞춤 측정기준 미등록" : "아직 쌓인 데이터가 없어요."}</p>
+                    <Text as="p" display="block" color="secondary">{r.pageTypes === null ? "맞춤 측정기준 미등록" : "아직 쌓인 데이터가 없어요."}</Text>
                   )}
                 </Card>
               </div>

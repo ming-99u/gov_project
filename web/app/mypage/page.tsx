@@ -7,7 +7,12 @@
  *  - 새 지원사업 알림 조건: 맞춤 혜택(/me)에 저장한 조건(user_profiles)을 그대로 쓴다
  */
 import { Button } from "@astryxdesign/core/Button";
-import Link from "next/link";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Link as AxLink } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -53,7 +58,7 @@ export default function MyPage() {
   if (status === "loading") {
     return (
       <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center">
-        <div className="text-[var(--text-subtle)] text-sm">로딩 중...</div>
+        <Text color="secondary">로딩 중...</Text>
       </div>
     );
   }
@@ -64,20 +69,21 @@ export default function MyPage() {
       <div className="min-h-screen bg-[var(--bg)]">
         <div className="max-w-xl mx-auto px-4 py-8 space-y-4">
           <div className="mb-6">
-            <h1 className="text-xl font-semibold text-[var(--text)]">찜한 지원</h1>
-            <p className="text-sm text-[var(--text-muted)] mt-1">이 브라우저에 찜해 둔 지원이에요.</p>
+            <Heading level={1}>찜한 지원</Heading>
+            <Text as="p" display="block" color="secondary" className="mt-1">이 브라우저에 찜해 둔 지원이에요.</Text>
           </div>
           <BookmarkList />
-          <section className="rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-5">
-            <h2 className="text-sm font-semibold text-[var(--text)]">로그인하면 마감 전에 알려드려요</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-              찜한 지원의 마감 7일 전·하루 전 알림, 내 조건에 맞는 새 지원 알림을 이메일·브라우저로 받을 수 있어요. 지금 찜한 목록은 로그인하면 계정으로 옮겨져요.
-            </p>
-            <div className="mt-3 flex gap-2">
+          <Banner
+            status="info"
+            collapsible={false}
+            title="로그인하면 마감 전에 알려드려요"
+            description="찜한 지원의 마감 7일 전·하루 전 알림, 내 조건에 맞는 새 지원 알림을 이메일·브라우저로 받을 수 있어요. 지금 찜한 목록은 로그인하면 계정으로 옮겨져요."
+          >
+            <HStack gap={2}>
               <Button label="로그인" variant="primary" href="/auth/login?callbackUrl=/mypage" />
               <Button label="회원가입" variant="secondary" href="/auth/signup?callbackUrl=/mypage" />
-            </div>
-          </section>
+            </HStack>
+          </Banner>
         </div>
       </div>
     );
@@ -88,13 +94,13 @@ export default function MyPage() {
       {showWelcome && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-[var(--text)]/40 backdrop-blur-sm" />
-          <div className="relative bg-white rounded-2xl w-full max-w-md p-7 z-10 shadow-2xl border border-[var(--border)]">
+          <Card elevation="high" padding={6} className="relative z-10 w-full max-w-md">
             <div className="text-center mb-6">
               <div className="text-4xl mb-3">🎉</div>
-              <h2 className="text-lg font-semibold text-[var(--text)] mb-1.5">가입을 환영합니다!</h2>
-              <p className="text-sm text-[var(--text-muted)]">
+              <Heading level={2} justify="center">가입을 환영합니다!</Heading>
+              <Text as="p" display="block" color="secondary" justify="center" className="mt-1.5">
                 알림을 켜 두면 놓치기 쉬운 마감과<br />내 조건에 맞는 새 지원을 알려드려요
-              </p>
+              </Text>
             </div>
             <div className="space-y-2 mb-6">
               {[
@@ -102,37 +108,35 @@ export default function MyPage() {
                 { e: "✦", t: "내 조건에 맞는 새 지원", d: "맞춤 혜택에 조건을 저장하면 새 공고를 골라 알려드려요" },
                 { e: "🔔", t: "이메일 · 브라우저 알림", d: "원하는 방법으로 받을 수 있어요" },
               ].map((item) => (
-                <div key={item.t} className="flex items-start gap-3 p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
-                  <span className="text-lg mt-0.5 w-5 text-center text-[var(--accent)]">{item.e}</span>
-                  <div>
-                    <p className="text-sm font-medium text-[var(--text)]">{item.t}</p>
-                    <p className="text-xs text-[var(--text-subtle)]">{item.d}</p>
-                  </div>
-                </div>
+                <Card key={item.t} variant="muted" padding={3}>
+                  <HStack gap={3} align="start">
+                    <span className="text-lg mt-0.5 w-5 text-center text-[var(--accent)]">{item.e}</span>
+                    <div>
+                      <Text as="p" display="block" weight="medium">{item.t}</Text>
+                      <Text as="p" display="block" size="sm" color="secondary">{item.d}</Text>
+                    </div>
+                  </HStack>
+                </Card>
               ))}
             </div>
-            <div className="flex gap-2">
-              <button
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                label="나중에 하기"
+                variant="secondary"
+                size="lg"
+                width="100%"
                 onClick={() => { setShowWelcome(false); router.push(afterWelcome); }}
-                className="flex-1 py-2.5 rounded-xl text-sm text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] hover:bg-[var(--bg)] transition-all"
-              >
-                나중에 하기
-              </button>
-              <button
-                onClick={() => setShowWelcome(false)}
-                className="flex-1 py-2.5 bg-[var(--accent)] text-white rounded-xl text-sm font-semibold transition-colors shadow-xs"
-              >
-                지금 설정하기 →
-              </button>
+              />
+              <Button label="지금 설정하기 →" variant="primary" size="lg" width="100%" onClick={() => setShowWelcome(false)} />
             </div>
-          </div>
+          </Card>
         </div>
       )}
 
       <div className="max-w-xl mx-auto px-4 py-8 space-y-4">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-[var(--text)]">찜·알림 설정</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">찜한 지원의 마감과, 내 조건에 맞는 새 지원을 알려드려요</p>
+          <Heading level={1}>찜·알림 설정</Heading>
+          <Text as="p" display="block" color="secondary" className="mt-1">찜한 지원의 마감과, 내 조건에 맞는 새 지원을 알려드려요</Text>
         </div>
 
         {/* 찜한 지원 — 마감 임박 알림 대상 */}
@@ -142,26 +146,28 @@ export default function MyPage() {
         <NotifySettings />
 
         {/* 새 지원사업 알림 조건 — 맞춤 혜택 조건을 그대로 쓴다 */}
-        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+        <Card elevation="low" padding={5}>
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-semibold text-[var(--text)]">새 지원사업 알림 조건</h2>
-            <Link href="/me" className="shrink-0 text-xs font-semibold text-[var(--accent)]">
-              {profile ? "조건 수정하기 →" : "조건 저장하기 →"}
-            </Link>
+            <Heading level={3} accessibilityLevel={2}>새 지원사업 알림 조건</Heading>
+            <span className="shrink-0">
+              <AxLink href="/me" weight="semibold">
+                {profile ? "조건 수정하기 →" : "조건 저장하기 →"}
+              </AxLink>
+            </span>
           </div>
-          <p className="text-xs leading-relaxed text-[var(--text-subtle)]">
+          <Text as="p" display="block" size="sm" color="secondary">
             맞춤 혜택에서 저장한 조건으로 새 공고를 골라 알려드려요.
-          </p>
-          <div className="mt-3 rounded-xl bg-[var(--bg)] px-4 py-3 text-sm text-[var(--text)]">
+          </Text>
+          <Card variant="muted" padding={3} className="mt-3">
             {profile === undefined ? (
-              <span className="text-[var(--text-subtle)]">불러오는 중…</span>
+              <Text color="secondary">불러오는 중…</Text>
             ) : profile ? (
-              profileSummary(profile)
+              <Text>{profileSummary(profile)}</Text>
             ) : (
-              <span className="text-[var(--text-muted)]">아직 저장한 조건이 없어요. 조건을 저장해야 새 지원 알림을 받을 수 있어요.</span>
+              <Text color="secondary">아직 저장한 조건이 없어요. 조건을 저장해야 새 지원 알림을 받을 수 있어요.</Text>
             )}
-          </div>
-        </section>
+          </Card>
+        </Card>
 
         {/* 회원 탈퇴 — 눌러야 펼쳐진다 */}
         <DeleteAccount />

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import AstryxProviders from "@/components/AstryxProviders";
+import { Link as AxLink } from "@astryxdesign/core/Link";
+import { Text } from "@astryxdesign/core/Text";
+import { Heading } from "@astryxdesign/core/Heading";
 import { SessionProvider } from "next-auth/react";
 import BookmarkProvider from "@/components/BookmarkProvider";
 import RouteTracker from "@/components/RouteTracker";
-import Link from "next/link";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
@@ -132,62 +134,38 @@ export default async function RootLayout({
                 {/* 브랜드 */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-[13px] font-extrabold text-white"
-                      style={{ background: "var(--accent)" }}
-                      aria-hidden="true"
-                    >
-                      복
-                    </span>
-                    <span className="font-bold text-[var(--text)] text-sm" style={{ letterSpacing: "-0.03em" }}>
-                      복지알리미
-                    </span>
+                    <Text weight="bold">복지알리미</Text>
                   </div>
-                  <p className="text-xs text-[var(--text-subtle)] leading-relaxed">
+                  <Text as="p" display="block" size="sm" color="secondary">
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
-                  </p>
-                  <p className="text-[13px] text-[var(--text-subtle)] mt-3">
+                  </Text>
+                  <Text as="p" display="block" size="sm" color="secondary">
                     © {new Date().getFullYear()} 복지알리미 · 공식 정부 사이트가 아닙니다
-                  </p>
+                  </Text>
                 </div>
 
                 {/* 카테고리 링크 */}
                 <div>
-                  <h3 className="eyebrow mb-3.5">카테고리</h3>
+                  <Heading level={3} className="eyebrow mb-3.5">카테고리</Heading>
                   <ul className="space-y-2">
                     <li>
-                      <Link href="/latest" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
-                        이번 주 새 지원·마감 임박
-                      </Link>
+                      <AxLink href="/latest" size="sm" color="secondary" weight="semibold">이번 주 새 지원·마감 임박</AxLink>
                     </li>
                     <li>
-                      <Link href="/glossary" className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors">
-                        복지 용어 사전
-                      </Link>
+                      <AxLink href="/glossary" size="sm" color="secondary">복지 용어 사전</AxLink>
                     </li>
                     <li>
-                      <Link href="/guide" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
-                        상황별 지원 가이드
-                      </Link>
+                      <AxLink href="/guide" size="sm" color="secondary" weight="semibold">상황별 지원 가이드</AxLink>
                     </li>
                     <li>
-                      <Link href="/compare" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
-                        제도 비교
-                      </Link>
+                      <AxLink href="/compare" size="sm" color="secondary" weight="semibold">제도 비교</AxLink>
                     </li>
                     <li>
-                      <Link href="/community" className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--accent-dark)] transition-colors">
-                        회원 후기·꿀팁 &amp; 질문
-                      </Link>
+                      <AxLink href="/community" size="sm" color="secondary" weight="semibold">회원 후기·꿀팁 &amp; 질문</AxLink>
                     </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>
-                        <Link
-                          href={`/category/${c.slug}`}
-                          className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
-                        >
-                          {c.label} 지원사업
-                        </Link>
+                        <AxLink href={`/category/${c.slug}`} size="sm" color="secondary">{c.label} 지원사업</AxLink>
                       </li>
                     ))}
                   </ul>
@@ -195,16 +173,11 @@ export default async function RootLayout({
 
                 {/* 지역 링크 */}
                 <div>
-                  <h3 className="eyebrow mb-3.5">지역별</h3>
+                  <Heading level={3} className="eyebrow mb-3.5">지역별</Heading>
                   <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {footerRegions.map((name) => ({ name, filter: name })).map((item) => (
                       <li key={item.filter}>
-                        <Link
-                          href={`/region/${encodeURIComponent(item.filter)}`}
-                          className="text-xs text-[var(--text-subtle)] hover:text-[var(--accent-dark)] transition-colors"
-                        >
-                          {item.name} 지원사업
-                        </Link>
+                        <AxLink href={`/region/${encodeURIComponent(item.filter)}`} size="sm" color="secondary">{item.name} 지원사업</AxLink>
                       </li>
                     ))}
                   </ul>
@@ -217,21 +190,14 @@ export default async function RootLayout({
                   <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2">
                     {TRUST_PAGES.map((p) => (
                       <li key={p.href}>
-                        <Link
-                          href={p.href}
-                          className={`text-xs transition-colors hover:text-[var(--accent-dark)] ${
-                            p.href === "/privacy" ? "font-semibold text-[var(--text-muted)]" : "text-[var(--text-subtle)]"
-                          }`}
-                        >
-                          {p.label}
-                        </Link>
+                        <AxLink href={p.href} size="sm" color="secondary" weight={p.href === "/privacy" ? "semibold" : "normal"}>{p.label}</AxLink>
                       </li>
                     ))}
                   </ul>
                 </nav>
-                <p className="text-xs text-[var(--text-subtle)]">
+                <Text as="p" display="block" size="sm" color="secondary">
                   본 사이트는 공공데이터를 활용하며 공식 정부 사이트가 아닙니다
-                </p>
+                </Text>
               </div>
             </div>
           </footer>

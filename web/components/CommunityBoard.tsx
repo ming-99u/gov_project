@@ -7,6 +7,13 @@
  * 로그인: 전체 열람·작성·내 글 수정/삭제.
  * 처음 그림(초기 HTML)은 서버가 비로그인 판으로 그려 두고, 이 컴포넌트가 로그인 상태에 맞게 다시 받는다.
  */
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { VStack } from "@astryxdesign/core/VStack";
 import { Button } from "@astryxdesign/core/Button";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -87,15 +94,15 @@ export default function CommunityBoard({ initial }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+      <Card elevation="low" padding={5}>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>회원 후기·꿀팁 &amp; 질문</h1>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--text-muted)]">
+          <VStack gap={1.5}>
+            <Heading level={1}>회원 후기·꿀팁 &amp; 질문</Heading>
+            <Text as="p" display="block" size="sm" color="secondary">
               직접 신청해 본 회원이 남긴 결과·소요기간·막혔던 점, 그리고 서류·자격 질문을 모았어요.
               {!loggedIn && " 글 목록과 앞부분은 누구나 볼 수 있고, 전체 내용과 댓글은 로그인하면 열려요."}
-            </p>
-          </div>
+            </Text>
+          </VStack>
           {loggedIn ? (
             <Button label={writing ? "닫기" : "글쓰기"} variant="primary" onClick={() => { setEditing(null); setComposerProgram(null); setWriting((v) => !v); }} />
           ) : (
@@ -105,24 +112,17 @@ export default function CommunityBoard({ initial }: Props) {
 
         <nav aria-label="게시판 분류" className="mt-4 flex flex-wrap gap-1.5">
           {tabs.map((t) => (
-            <button
+            <ToggleButton
               key={t.value ?? "all"}
-              type="button"
-              onClick={() => setCategory(t.value)}
-              aria-pressed={category === t.value}
-              className={`rounded-full border px-3.5 py-2 text-[13.5px] font-semibold ${
-                category === t.value
-                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
-                  : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)]"
-              }`}
-            >
-              {t.label}
-            </button>
+              label={t.label}
+              isPressed={category === t.value}
+              onPressedChange={() => setCategory(t.value)}
+            />
           ))}
         </nav>
-      </div>
+      </Card>
 
-      {notice && <p role="status" className="rounded-xl bg-white px-3 py-2 text-[13px] text-[var(--text-muted)]">{notice}</p>}
+      {notice && <Banner status="info" title={notice} role="status" />}
 
       {writing && loggedIn && (
         <CommunityComposer
@@ -148,16 +148,19 @@ export default function CommunityBoard({ initial }: Props) {
       )}
 
       {!data.ready ? (
-        <p className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-white px-4 py-10 text-center text-[13.5px] text-[var(--text-subtle)]">
-          회원 게시판을 준비하고 있어요. 곧 이 자리에서 후기와 질문을 볼 수 있어요.
-        </p>
+        <Card padding={8}>
+          <Text as="p" display="block" justify="center" size="sm" color="secondary">
+            회원 게시판을 준비하고 있어요. 곧 이 자리에서 후기와 질문을 볼 수 있어요.
+          </Text>
+        </Card>
       ) : data.items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-white px-4 py-10 text-center">
-          <p className="text-[15px] font-semibold text-[var(--text)]">
-            {category ? "이 분류에는 아직 글이 없어요" : "아직 등록된 글이 없어요"}
-          </p>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">첫 글을 남기면 다음 사람에게 가장 큰 도움이 돼요.</p>
-        </div>
+        <Card>
+          <EmptyState
+            isCompact
+            title={category ? "이 분류에는 아직 글이 없어요" : "아직 등록된 글이 없어요"}
+            description="첫 글을 남기면 다음 사람에게 가장 큰 도움이 돼요."
+          />
+        </Card>
       ) : (
         <ul className={`space-y-2.5 ${loading ? "opacity-60" : ""}`}>
           {data.items.map((post) => (
@@ -176,26 +179,26 @@ export default function CommunityBoard({ initial }: Props) {
 
       {hasMore && (
         <div className="text-center">
-          <button
-            type="button"
-            disabled={loading}
+          <Button
+            label={loading ? "불러오는 중…" : "더 보기"}
+            variant="secondary"
+            isDisabled={loading}
             onClick={() => load(category, data.items.length)}
-            className="rounded-xl border border-[var(--border)] bg-white px-4 py-2.5 text-[13.5px] font-medium text-[var(--text-muted)] disabled:opacity-60"
-          >
-            {loading ? "불러오는 중…" : "더 보기"}
-          </button>
+          />
         </div>
       )}
 
       {!loggedIn && data.items.length > 0 && (
-        <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5 text-center">
-          <p className="text-[14px] font-semibold text-[var(--text)]">본문 전체와 댓글은 회원에게 열려요</p>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">무료로 가입하면 후기를 끝까지 읽고, 내 경험도 남길 수 있어요.</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Button label="로그인" variant="primary" href={loginHref} />
-            <Button label="회원가입" variant="secondary" href={`/auth/signup?callbackUrl=${encodeURIComponent(pathname)}`} />
-          </div>
-        </div>
+        <Card variant="muted" padding={5}>
+          <VStack gap={1} align="center">
+            <Text weight="semibold" justify="center">본문 전체와 댓글은 회원에게 열려요</Text>
+            <Text size="sm" color="secondary" justify="center">무료로 가입하면 후기를 끝까지 읽고, 내 경험도 남길 수 있어요.</Text>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              <Button label="로그인" variant="primary" href={loginHref} />
+              <Button label="회원가입" variant="secondary" href={`/auth/signup?callbackUrl=${encodeURIComponent(pathname)}`} />
+            </div>
+          </VStack>
+        </Card>
       )}
     </div>
   );

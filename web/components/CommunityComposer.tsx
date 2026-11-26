@@ -6,7 +6,14 @@
  * 로그인 확인은 부모(화면)가 한다. 여기서는 보내기만 하고, 검증·권한은 서버가 다시 본다
  * (POST /api/community/posts, PATCH /api/community/posts/[id]).
  */
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useEffect, useState } from "react";
 import {
   COMMUNITY_CATEGORIES, LIMITS, OUTCOME_CHOICES,
@@ -32,10 +39,6 @@ interface PickedProgram {
   name: string;
   meta?: string;
 }
-
-const inputCls =
-  "w-full rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-[15px] text-[var(--text)] " +
-  "outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/15";
 
 export default function CommunityComposer({
   programId,
@@ -133,165 +136,163 @@ export default function CommunityComposer({
   }
 
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-semibold text-[var(--text)]">
-          {editing ? "글 고치기" : "후기·질문 남기기"}
-        </h3>
-        {program?.name && !editing && (
-          <span className="text-xs text-[var(--text-subtle)] line-clamp-1">{program.name}</span>
-        )}
-      </div>
-
-      {/* 지원사업 연결 — 게시판에서만 바꿀 수 있다. 고르지 않으면 일반 후기·질문으로 올라간다 */}
-      {allowProgramChange && !editing && (
-        <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-          <p className="text-[13px] font-semibold text-[var(--text)]">
-            지원사업 연결 <span className="font-normal text-[var(--text-subtle)]">— 선택. 하지 않으면 일반 후기·질문으로 올라가요</span>
-          </p>
-          {program ? (
-            <div className="mt-2 flex items-center gap-2 rounded-xl border border-[var(--accent-border)] bg-white px-3 py-2">
-              <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[var(--accent-dark)]">
-                {program.name || "선택한 지원사업"}
-              </span>
-              <button
-                type="button"
-                onClick={() => { setProgram(null); setQuery(""); }}
-                className="shrink-0 text-[12.5px] text-[var(--text-muted)] underline underline-offset-2"
-              >
-                연결 해제
-              </button>
-            </div>
-          ) : (
-            <>
-              <input
-                className={`${inputCls} mt-2`}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="사업명으로 찾기 — 예: 청년 월세"
-                aria-label="지원사업 검색"
-              />
-              {query.trim().length >= 2 && (
-                <ul className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border)] bg-white">
-                  {searching && <li className="px-3 py-2 text-[13px] text-[var(--text-subtle)]">찾는 중…</li>}
-                  {!searching && results.length === 0 && (
-                    <li className="px-3 py-2 text-[13px] text-[var(--text-subtle)]">검색 결과가 없어요. 이름을 짧게 적어 보세요.</li>
-                  )}
-                  {results.map((r) => (
-                    <li key={r.id} className="border-t border-[var(--border)] first:border-t-0">
-                      <button
-                        type="button"
-                        onClick={() => { setProgram(r); setQuery(""); }}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[var(--surface-subtle)]"
-                      >
-                        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-[var(--text)]">{r.name}</span>
-                        {r.meta && <span className="shrink-0 text-[12px] text-[var(--text-subtle)]">{r.meta}</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+    <form onSubmit={submit}>
+      <Card elevation="low" padding={5}>
+        <div className="flex items-center justify-between gap-3">
+          <Heading level={3}>
+            {editing ? "글 고치기" : "후기·질문 남기기"}
+          </Heading>
+          {program?.name && !editing && (
+            <Text size="sm" color="secondary" maxLines={1}>{program.name}</Text>
           )}
         </div>
-      )}
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {COMMUNITY_CATEGORIES.map((c) => (
-          <button
-            key={c.value}
-            type="button"
-            onClick={() => setCategory(c.value)}
-            aria-pressed={category === c.value}
-            className={`rounded-full border px-3.5 py-2 text-[13.5px] font-semibold transition-colors ${
-              category === c.value
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
-                : "border-[var(--border)] bg-white text-[var(--text-muted)] hover:border-[var(--border-strong)]"
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-1.5 text-xs text-[var(--text-subtle)]">
-        {COMMUNITY_CATEGORIES.find((c) => c.value === category)?.hint}
-      </p>
-
-      <label className="mt-4 block text-[13px] font-semibold text-[var(--text)]" htmlFor="community-title">제목</label>
-      <input
-        id="community-title"
-        className={`${inputCls} mt-1.5`}
-        value={title}
-        maxLength={LIMITS.title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder={isReview ? "예: 서울 청년월세 지원, 3주 만에 입금됐어요" : "궁금한 점을 한 줄로"}
-      />
-
-      <label className="mt-3 block text-[13px] font-semibold text-[var(--text)]" htmlFor="community-content">내용</label>
-      <textarea
-        id="community-content"
-        className={`${inputCls} mt-1.5 min-h-[132px] leading-relaxed`}
-        value={content}
-        maxLength={LIMITS.content}
-        onChange={(e) => setContent(e.target.value)}
-        placeholder={
-          isReview
-            ? "언제 신청했고, 무엇이 걸렸고, 어떻게 해결했는지 적어 주세요. 금액·자격은 공식 공고와 다를 수 있어요."
-            : "상황(지역·나이·가구)을 함께 적으면 답을 받기 쉬워요."
-        }
-      />
-      <p className="mt-1 text-right text-xs text-[var(--text-subtle)]">{content.length}/{LIMITS.content}</p>
-
-      {isReview && (
-        <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
-          <p className="text-[13px] font-semibold text-[var(--text)]">실전 꿀팁 <span className="font-normal text-[var(--text-subtle)]">— 비워도 돼요</span></p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {OUTCOME_CHOICES.map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => setOutcome(outcome === o ? "" : o)}
-                aria-pressed={outcome === o}
-                className={`rounded-full border px-3 py-1.5 text-[13px] ${
-                  outcome === o
-                    ? "border-[var(--accent)] bg-white font-semibold text-[var(--accent-dark)]"
-                    : "border-[var(--border)] bg-white text-[var(--text-muted)]"
-                }`}
-              >
-                {o}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <input
-              className={inputCls}
-              value={duration}
-              maxLength={LIMITS.tip}
-              onChange={(e) => setDuration(e.target.value)}
-              placeholder="소요기간 — 예: 신청부터 입금까지 3주"
-              aria-label="소요기간"
-            />
-            <input
-              className={inputCls}
-              value={docs}
-              maxLength={LIMITS.tip}
-              onChange={(e) => setDocs(e.target.value)}
-              placeholder="막혔던 서류·팁 — 예: 재직증명서 최근 1개월"
-              aria-label="막혔던 서류·팁"
-            />
-          </div>
-        </div>
-      )}
-
-      {error && <p role="alert" className="mt-3 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-[13px] text-[var(--danger)]">{error}</p>}
-
-      <div className="mt-4 flex items-center gap-2">
-        <Button label={busy ? "저장 중…" : editing ? "수정 저장" : "등록하기"} variant="primary" type="submit" isDisabled={busy} />
-        {onCancel && (
-          <Button label="취소" variant="secondary" onClick={onCancel} />
+        {/* 지원사업 연결 — 게시판에서만 바꿀 수 있다. 고르지 않으면 일반 후기·질문으로 올라간다 */}
+        {allowProgramChange && !editing && (
+          <Card variant="muted" padding={3} className="mt-4">
+            <Text as="p" display="block" size="sm" weight="semibold">
+              지원사업 연결 <Text size="sm" weight="normal" color="secondary">— 선택. 하지 않으면 일반 후기·질문으로 올라가요</Text>
+            </Text>
+            {program ? (
+              <div className="mt-2 flex items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  <Text size="sm" weight="semibold" color="accent" maxLines={1}>
+                    {program.name || "선택한 지원사업"}
+                  </Text>
+                </span>
+                <Button label="연결 해제" variant="ghost" size="sm" onClick={() => { setProgram(null); setQuery(""); }} />
+              </div>
+            ) : (
+              <div className="mt-2">
+                <TextInput
+                  label="지원사업 검색"
+                  isLabelHidden
+                  value={query}
+                  onChange={setQuery}
+                  placeholder="사업명으로 찾기 — 예: 청년 월세"
+                  width="100%"
+                />
+                {query.trim().length >= 2 && (
+                  <ul className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border)] bg-white">
+                    {searching && <li className="px-3 py-2 text-[14px] text-[var(--text-subtle)]">찾는 중…</li>}
+                    {!searching && results.length === 0 && (
+                      <li className="px-3 py-2 text-[14px] text-[var(--text-subtle)]">검색 결과가 없어요. 이름을 짧게 적어 보세요.</li>
+                    )}
+                    {results.map((r) => (
+                      <li key={r.id} className="border-t border-[var(--border)] first:border-t-0">
+                        <button
+                          type="button"
+                          onClick={() => { setProgram(r); setQuery(""); }}
+                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-[var(--surface-subtle)]"
+                        >
+                          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--text)]">{r.name}</span>
+                          {r.meta && <span className="shrink-0 text-[13px] text-[var(--text-subtle)]">{r.meta}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </Card>
         )}
-        <span className="ml-auto text-xs text-[var(--text-subtle)]">작성자 이름은 모두 익명으로 표시돼요</span>
-      </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {COMMUNITY_CATEGORIES.map((c) => (
+            <ToggleButton
+              key={c.value}
+              label={c.label}
+              isPressed={category === c.value}
+              onPressedChange={() => setCategory(c.value)}
+            />
+          ))}
+        </div>
+        <div className="mt-1.5">
+          <Text as="p" display="block" size="sm" color="secondary">
+            {COMMUNITY_CATEGORIES.find((c) => c.value === category)?.hint}
+          </Text>
+        </div>
+
+        <div className="mt-4">
+          <TextInput
+            label="제목"
+            value={title}
+            onChange={(v) => setTitle(v.slice(0, LIMITS.title))}
+            placeholder={isReview ? "예: 서울 청년월세 지원, 3주 만에 입금됐어요" : "궁금한 점을 한 줄로"}
+            width="100%"
+          />
+        </div>
+
+        <div className="mt-3">
+          <TextArea
+            label="내용"
+            rows={5}
+            value={content}
+            htmlMaxLength={LIMITS.content}
+            onChange={setContent}
+            placeholder={
+              isReview
+                ? "언제 신청했고, 무엇이 걸렸고, 어떻게 해결했는지 적어 주세요. 금액·자격은 공식 공고와 다를 수 있어요."
+                : "상황(지역·나이·가구)을 함께 적으면 답을 받기 쉬워요."
+            }
+            width="100%"
+          />
+        </div>
+        <div className="mt-1 text-right">
+          <Text size="sm" color="secondary">{content.length}/{LIMITS.content}</Text>
+        </div>
+
+        {isReview && (
+          <Card variant="muted" padding={3} className="mt-2">
+            <Text as="p" display="block" size="sm" weight="semibold">실전 꿀팁 <Text size="sm" weight="normal" color="secondary">— 비워도 돼요</Text></Text>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {OUTCOME_CHOICES.map((o) => (
+                <ToggleButton
+                  key={o}
+                  label={o}
+                  size="sm"
+                  isPressed={outcome === o}
+                  onPressedChange={() => setOutcome(outcome === o ? "" : o)}
+                />
+              ))}
+            </div>
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <TextInput
+                label="소요기간"
+                isLabelHidden
+                value={duration}
+                onChange={(v) => setDuration(v.slice(0, LIMITS.tip))}
+                placeholder="소요기간 — 예: 신청부터 입금까지 3주"
+                width="100%"
+              />
+              <TextInput
+                label="막혔던 서류·팁"
+                isLabelHidden
+                value={docs}
+                onChange={(v) => setDocs(v.slice(0, LIMITS.tip))}
+                placeholder="막혔던 서류·팁 — 예: 재직증명서 최근 1개월"
+                width="100%"
+              />
+            </div>
+          </Card>
+        )}
+
+        {error && (
+          <div className="mt-3">
+            <Banner status="error" title={error} role="alert" />
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button label={busy ? "저장 중…" : editing ? "수정 저장" : "등록하기"} variant="primary" type="submit" isDisabled={busy} />
+          {onCancel && (
+            <Button label="취소" variant="secondary" onClick={onCancel} />
+          )}
+          <span className="ml-auto">
+            <Text size="sm" color="secondary">작성자 이름은 모두 익명으로 표시돼요</Text>
+          </span>
+        </div>
+      </Card>
     </form>
   );
 }

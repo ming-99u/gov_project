@@ -1,7 +1,16 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
+import { Card } from "@astryxdesign/core/Card";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Badge } from "@astryxdesign/core/Badge";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
@@ -63,171 +72,154 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <div className="max-w-2xl mx-auto px-4 py-10">
+      <div className="mx-auto max-w-2xl px-4 py-10">
 
         {/* 헤더 */}
-        <div className="mb-6">
-          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-[var(--text-subtle)] hover:text-[var(--text)] mb-4 transition-colors">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            계산기 목록
-          </Link>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="apartment" className="h-5 w-5" /></div>
-            <div>
-              <h1 className="text-xl font-extrabold text-[var(--text)]">청약 가점 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">가점제 84점 만점 기준</p>
+        <VStack gap={3} align="start" className="mb-6">
+          <Button
+            variant="ghost"
+            size="sm"
+            href="/calculator"
+            label="계산기 목록"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            }
+          />
+          <HStack gap={3} align="center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]">
+              <CalcIcon name="apartment" className="h-5 w-5" />
             </div>
-          </div>
-        </div>
+            <VStack gap={0.5}>
+              <Heading level={1}>청약 가점 계산기</Heading>
+              <Text as="p" size="sm" color="secondary">
+                가점제 84점 만점 기준
+              </Text>
+            </VStack>
+          </HStack>
+        </VStack>
 
         {/* 실시간 결과 미리보기 */}
-        <div
-          className="rounded-[var(--r-lg)] p-5 mb-4 text-white transition-all"
-          style={{ background: `linear-gradient(135deg, ${result.grade.color}, ${result.grade.color}cc)` }}
-        >
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-white/70 text-xs mb-1">내 청약 가점</p>
-              <p className="text-4xl font-extrabold">{result.total}<span className="text-xl font-semibold text-white/60"> / 84점</span></p>
-            </div>
-            <span className="text-sm font-bold bg-white/20 px-3 py-1.5 rounded-full">{result.grade.label}</span>
-          </div>
-          <p className="text-white/80 text-xs mt-2">{result.grade.desc}</p>
-          {/* 항목별 소계 */}
-          <div className="flex gap-4 mt-3 pt-3 border-t border-white/20 text-xs">
-            <span className="text-white/70">무주택 <strong className="text-white">{result.noHomePt}점</strong></span>
-            <span className="text-white/70">부양가족 <strong className="text-white">{result.dependentPt}점</strong></span>
-            <span className="text-white/70">청약통장 <strong className="text-white">{result.savingPt}점</strong></span>
-          </div>
-        </div>
+        <Card variant="blue" padding={5} className="mb-4">
+          <VStack gap={2}>
+            <HStack justify="between" align="end">
+              <VStack gap={1}>
+                <Text as="p" size="sm" color="secondary">내 청약 가점</Text>
+                <Text as="p" size="4xl" weight="bold" color="accent">{result.total}<Text size="xl" weight="semibold" color="secondary"> / 84점</Text></Text>
+              </VStack>
+              <Badge
+                variant={result.total >= 70 ? "success" : result.total >= 55 ? "info" : result.total >= 40 ? "warning" : "error"}
+                label={result.grade.label}
+              />
+            </HStack>
+            <Text as="p" size="sm">{result.grade.desc}</Text>
+            <Divider />
+            {/* 항목별 소계 */}
+            <HStack gap={4} wrap="wrap">
+              <Text size="sm" color="secondary">무주택 <Text size="sm" weight="bold" color="primary">{result.noHomePt}점</Text></Text>
+              <Text size="sm" color="secondary">부양가족 <Text size="sm" weight="bold" color="primary">{result.dependentPt}점</Text></Text>
+              <Text size="sm" color="secondary">청약통장 <Text size="sm" weight="bold" color="primary">{result.savingPt}점</Text></Text>
+            </HStack>
+          </VStack>
+        </Card>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-6">
+        <Card elevation="low" padding={5}>
+          <VStack gap={6}>
 
-          {/* 무주택 기간 */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-[var(--text)]">
-                무주택 기간 <span className="text-[var(--text-subtle)] font-normal">(최대 32점)</span>
-              </label>
-              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.noHomePt}점</span>
-            </div>
-            <div className="flex items-center gap-2 mb-3">
-              <label className="flex items-center gap-2 text-xs text-[var(--text-muted)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isUnder30}
-                  onChange={(e) => setIsUnder30(e.target.checked)}
-                  className="w-4 h-4 rounded border-[var(--border-strong)] text-[var(--accent-dark)]"
-                />
-                만 30세 미만 미혼
-                <span className="text-[var(--text-subtle)]">(0점 고정)</span>
-              </label>
-            </div>
-            {!isUnder30 && (
-              <div className="relative">
-                <input
-                  type="number"
-                  min={0}
-                  max={15}
+            {/* 무주택 기간 */}
+            <VStack gap={2}>
+              <HStack justify="between" align="center">
+                <Text size="sm" weight="semibold">
+                  무주택 기간 <Text size="sm" color="secondary">(최대 32점)</Text>
+                </Text>
+                <Text weight="bold" color="accent">{result.noHomePt}점</Text>
+              </HStack>
+              <CheckboxInput label="만 30세 미만 미혼 (0점 고정)" value={isUnder30} onChange={setIsUnder30} />
+              {!isUnder30 && (
+                <TextInput
+                  label="무주택 기간 (년)"
+                  inputMode="numeric"
                   value={noHomeYears}
-                  onChange={(e) => setNoHomeYears(e.target.value)}
+                  onChange={(v) => setNoHomeYears(v.replace(/[^0-9]/g, ""))}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">년</span>
-              </div>
-            )}
-            <p className="text-[13px] text-[var(--text-subtle)] mt-1.5">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</p>
-          </div>
+              )}
+              <Text as="p" size="sm" color="secondary">만 30세 이상 또는 혼인한 경우 무주택 기간이 인정됩니다</Text>
+            </VStack>
 
-          {/* 부양가족 수 */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-xs font-semibold text-[var(--text)]">
-                부양가족 수 <span className="text-[var(--text-subtle)] font-normal">(최대 35점)</span>
-              </label>
-              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.dependentPt}점</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setDependents(Math.max(0, dependents - 1))}
-                className="w-10 h-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] font-bold text-lg hover:border-[var(--accent)] transition-colors"
-              >−</button>
-              <div className="flex-1 text-center">
-                <span className="text-2xl font-extrabold text-[var(--text)]">{dependents}</span>
-                <span className="text-sm text-[var(--text-subtle)] ml-1">명</span>
-              </div>
-              <button
-                onClick={() => setDependents(Math.min(6, dependents + 1))}
-                className="w-10 h-10 rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] font-bold text-lg hover:border-[var(--accent)] transition-colors"
-              >+</button>
-            </div>
-            <p className="text-[13px] text-[var(--text-subtle)] mt-2">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</p>
-            {/* 가점표 미니 */}
-            <div className="mt-2 grid grid-cols-7 gap-1">
-              {[0,1,2,3,4,5,6].map((n) => (
-                <div
-                  key={n}
-                  className={`text-center py-1.5 rounded-lg text-xs transition-all ${
-                    dependents === n ? "bg-[var(--accent-soft)] text-[var(--accent-dark)] font-bold border border-[var(--accent-border)]" : "bg-[var(--bg)] text-[var(--text-muted)]"
-                  }`}
-                >
-                  <div className="font-semibold">{n}명</div>
-                  <div className="text-[13px]">{getDependentPt(n)}pt</div>
+            {/* 부양가족 수 */}
+            <VStack gap={2}>
+              <HStack justify="between" align="center">
+                <Text size="sm" weight="semibold">
+                  부양가족 수 <Text size="sm" color="secondary">(최대 35점)</Text>
+                </Text>
+                <Text weight="bold" color="accent">{result.dependentPt}점</Text>
+              </HStack>
+              <HStack gap={3} align="center">
+                <Button label="−" onClick={() => setDependents(Math.max(0, dependents - 1))} />
+                <div className="flex-1 text-center">
+                  <Text size="2xl" weight="bold">{dependents}</Text>
+                  <Text size="sm" color="secondary"> 명</Text>
                 </div>
-              ))}
-            </div>
-          </div>
+                <Button label="+" onClick={() => setDependents(Math.min(6, dependents + 1))} />
+              </HStack>
+              <Text as="p" size="sm" color="secondary">배우자·직계존비속 중 주민등록표 등본에 등재된 세대원 (본인 제외)</Text>
+              {/* 가점표 미니 */}
+              <div className="grid grid-cols-7 gap-1">
+                {[0,1,2,3,4,5,6].map((n) => (
+                  <div
+                    key={n}
+                    className={`text-center py-1.5 rounded-lg text-xs transition-all ${
+                      dependents === n ? "bg-[var(--accent-soft)] text-[var(--accent-dark)] font-bold border border-[var(--accent-border)]" : "bg-[var(--bg)] text-[var(--text-muted)]"
+                    }`}
+                  >
+                    <div className="font-semibold">{n}명</div>
+                    <div className="text-[13px]">{getDependentPt(n)}pt</div>
+                  </div>
+                ))}
+              </div>
+            </VStack>
 
-          {/* 청약통장 가입기간 */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-[var(--text)]">
-                청약통장 가입기간 <span className="text-[var(--text-subtle)] font-normal">(최대 17점)</span>
-              </label>
-              <span className="text-sm font-bold text-[var(--accent-dark)]">{result.savingPt}점</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="relative">
-                <input
-                  type="number"
-                  min={0}
+            {/* 청약통장 가입기간 */}
+            <VStack gap={2}>
+              <HStack justify="between" align="center">
+                <Text size="sm" weight="semibold">
+                  청약통장 가입기간 <Text size="sm" color="secondary">(최대 17점)</Text>
+                </Text>
+                <Text weight="bold" color="accent">{result.savingPt}점</Text>
+              </HStack>
+              <div className="grid grid-cols-2 gap-3">
+                <TextInput
+                  label="가입기간 (년)"
+                  inputMode="numeric"
                   value={savingYears}
-                  onChange={(e) => setSavingYears(e.target.value)}
+                  onChange={(v) => setSavingYears(v.replace(/[^0-9]/g, ""))}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">년</span>
-              </div>
-              <div className="relative">
-                <input
-                  type="number"
-                  min={0}
-                  max={11}
+                <TextInput
+                  label="가입기간 (개월)"
+                  inputMode="numeric"
                   value={savingMonths}
-                  onChange={(e) => setSavingMonths(e.target.value)}
+                  onChange={(v) => setSavingMonths(v.replace(/[^0-9]/g, ""))}
                   placeholder="0"
-                  className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right font-semibold"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">개월</span>
               </div>
-            </div>
-          </div>
-        </div>
+            </VStack>
+          </VStack>
+        </Card>
 
         {/* 점수 상세 카드 */}
-        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
-          <h2 className="text-sm font-bold text-[var(--text)] mb-3">항목별 점수</h2>
+        <Card elevation="low" padding={5} className="mt-4">
+          <Heading level={2} className="mb-3">항목별 점수</Heading>
           {[
             { label: "무주택 기간",       score: result.noHomePt,    max: 32, color: "#059669" },
             { label: "부양가족 수",       score: result.dependentPt, max: 35, color: "#0891b2" },
             { label: "청약통장 가입기간", score: result.savingPt,    max: 17, color: "#d97706" },
           ].map((item) => (
             <div key={item.label} className="mb-3">
-              <div className="flex justify-between text-xs mb-1">
+              <div className="flex justify-between text-sm mb-1">
                 <span className="text-[var(--text-muted)]">{item.label}</span>
                 <span className="font-bold" style={{ color: item.color }}>{item.score} / {item.max}점</span>
               </div>
@@ -239,16 +231,17 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
               </div>
             </div>
           ))}
-          <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-3 mt-2">
-            <span className="text-[var(--text)]">합계</span>
-            <span style={{ color: result.grade.color }}>{result.total} / 84점</span>
-          </div>
-        </div>
+          <Divider />
+          <HStack justify="between" className="mt-3">
+            <Text size="sm" weight="bold">합계</Text>
+            <span className="text-sm font-bold" style={{ color: result.grade.color }}>{result.total} / 84점</span>
+          </HStack>
+        </Card>
 
         {/* 지역별 당첨 커트라인 참고 */}
-        <div className="mt-4 bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
-          <h2 className="text-sm font-bold text-[var(--text)] mb-3">지역별 평균 당첨 커트라인 (참고)</h2>
-          <div className="space-y-2 text-xs">
+        <Card elevation="low" padding={5} className="mt-4">
+          <Heading level={2} className="mb-3">지역별 평균 당첨 커트라인 (참고)</Heading>
+          <div className="space-y-2 text-sm">
             {[
               { region: "서울 강남·서초·송파", range: "65~75점", color: "#dc2626" },
               { region: "서울 기타",           range: "55~68점", color: "#d97706" },
@@ -262,21 +255,20 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
               </div>
             ))}
           </div>
-          <p className="text-[13px] text-[var(--text-subtle)] mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</p>
-        </div>
+          <Text as="p" size="sm" color="secondary" className="mt-2">※ 단지·면적·시기에 따라 크게 달라질 수 있습니다</Text>
+        </Card>
 
         {/* 결과 아래 — 방금 점수 조건으로 확인해 볼 만한 지원사업·준비서류 (lib/calc-next-steps.ts) */}
-        {touched && <CalcNextSteps items={nextSteps} calc="apartment" />}
+        {touched && <div className="mt-4"><CalcNextSteps items={nextSteps} calc="apartment" /></div>}
 
         <div className="mt-6 text-center">
-          <a
+          <Button
+            variant="ghost"
             href="https://www.applyhome.co.kr"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium"
-          >
-            청약홈에서 실제 공고 확인 →
-          </a>
+            label="청약홈에서 실제 공고 확인 →"
+          />
         </div>
       </div>
     </div>

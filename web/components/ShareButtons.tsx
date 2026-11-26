@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@astryxdesign/core/Button";
 import { track } from "@/lib/track";
 
 /**
@@ -50,20 +51,22 @@ export default function ShareButtons({ title, text, url, slug }: { title: string
     track("share_click", { slug, method: "kakao" });
   }
 
-  const btn = "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[13.5px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors min-h-[44px]";
   return (
     <div className="flex flex-wrap items-center gap-2" aria-label="공유">
       {kakaoKey && (
         <>
           <script async src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js" crossOrigin="anonymous" />
-          <button type="button" onClick={kakao} className={btn} style={{ background: "#FEE500", borderColor: "#FEE500", color: "#191600" }}>카카오톡 공유</button>
+          {/* 카카오 브랜드 색 규정 — 노랑 바탕·검정 글자는 그대로 둔다 */}
+          <Button label="카카오톡 공유" size="lg" onClick={kakao} style={{ background: "#FEE500", borderColor: "#FEE500", color: "#191600" }} />
         </>
       )}
-      <button type="button" onClick={share} className={btn}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-        공유하기
-      </button>
-      <button type="button" onClick={copy} className={btn} aria-live="polite">{copied ? "복사했어요 ✓" : "링크 복사"}</button>
+      <Button
+        label="공유하기"
+        size="lg"
+        onClick={share}
+        icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>}
+      />
+      <Button label={copied ? "복사했어요 ✓" : "링크 복사"} size="lg" onClick={copy} aria-live="polite" />
     </div>
   );
 }

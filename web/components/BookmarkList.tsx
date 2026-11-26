@@ -3,6 +3,13 @@
 /** 마이페이지 "찜한 지원" — 마감 임박 순, 마감 지난 건 흐리게.
  *  로그인: DB(/api/bookmarks) / 비로그인: 브라우저에 저장된 id 로 공개 정보만 조회(/api/programs/by-ids) */
 import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import { useEffect, useState } from "react";
 import { useBookmarks } from "./BookmarkProvider";
 import { daysUntil, dDayLabel, deadlineEnd } from "@/lib/deadline";
@@ -39,27 +46,23 @@ export default function BookmarkList() {
     .sort((a, b) => rank(a.days) - rank(b.days));
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+    <Card elevation="low" padding={5}>
       <div className="mb-1.5 flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-[var(--text)]">찜한 지원</h2>
-        {items && <span className="text-xs text-[var(--text-subtle)]">{items.length}건</span>}
+        <Heading level={3} accessibilityLevel={2}>찜한 지원</Heading>
+        {items && <Text size="sm" color="secondary">{items.length}건</Text>}
       </div>
-      <p className="mb-4 text-xs text-[var(--text-subtle)]">
+      <Text as="p" display="block" size="sm" color="secondary" className="mb-4">
         {loggedIn
           ? "마감 7일 전과 하루 전에 알림을 보내드려요. (상시 모집은 알림이 없어요)"
           : "이 브라우저에 저장된 찜이에요. 로그인하면 다른 기기에서도 보이고 마감 전에 알려드려요."}
-      </p>
+      </Text>
 
       {error ? (
-        <p className="py-6 text-center text-sm text-[var(--text-muted)]">찜 목록을 불러오지 못했어요.</p>
+        <Banner status="error" title="찜 목록을 불러오지 못했어요." />
       ) : items === null ? (
         <div className="space-y-2">{[0, 1].map((i) => <div key={i} className="skeleton-shimmer h-14 rounded-xl" />)}</div>
       ) : rows.length === 0 ? (
-        <p className="py-6 text-center text-sm leading-relaxed text-[var(--text-muted)]">
-          아직 찜한 지원이 없어요.
-          <br />
-          지원사업 카드의 ♡ 를 누르면 여기에 모여요.
-        </p>
+        <EmptyState isCompact headingLevel={3} title="아직 찜한 지원이 없어요." description="지원사업 카드의 ♡ 를 누르면 여기에 모여요." />
       ) : (
         <ul className="divide-y divide-[var(--border)]">
           {rows.map(({ it, days }) => {
@@ -68,12 +71,8 @@ export default function BookmarkList() {
             const href = f.슬러그 ? `/post/${encodeURIComponent(f.슬러그)}` : f.공식URL;
             return (
               <li key={it.id} className={`flex items-center gap-3 py-3 ${closed ? "opacity-50" : ""}`}>
-                <span
-                  className={`w-[62px] shrink-0 text-center text-[13px] font-bold ${
-                    days !== null && days >= 0 && days <= 7 ? "text-[var(--danger)]" : "text-[var(--text-subtle)]"
-                  }`}
-                >
-                  {dDayLabel(days)}
+                <span className="w-[62px] shrink-0 text-center">
+                  <Badge variant={days !== null && days >= 0 && days <= 7 ? "error" : "neutral"} label={dDayLabel(days)} />
                 </span>
                 <div className="min-w-0 flex-1">
                   {href ? (
@@ -81,28 +80,25 @@ export default function BookmarkList() {
                       {f.사업명}
                     </Link>
                   ) : (
-                    <p className="line-clamp-1 text-sm font-semibold text-[var(--text)]">{f.사업명}</p>
+                    <Text as="p" display="block" weight="semibold" maxLines={1}>{f.사업명}</Text>
                   )}
-                  <p className="line-clamp-1 text-xs text-[var(--text-subtle)]">
+                  <Text as="p" display="block" size="sm" color="secondary" maxLines={1}>
                     {f.카테고리} · {plainText(f.지원금액) || "지원 내용은 공고 확인"}
-                  </p>
+                  </Text>
                 </div>
                 {has(it.id) && (
-                  <button
-                    type="button"
-                    onClick={() => toggle(it.id)}
-                    className="shrink-0 text-xs text-[var(--text-subtle)] hover:text-[var(--text)]"
-                    aria-label={`${f.사업명} 찜 해제`}
-                  >
-                    해제
-                  </button>
+                  <span className="shrink-0">
+                    <Button variant="ghost" size="sm" label={`${f.사업명} 찜 해제`} onClick={() => toggle(it.id)}>
+                      해제
+                    </Button>
+                  </span>
                 )}
               </li>
             );
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 

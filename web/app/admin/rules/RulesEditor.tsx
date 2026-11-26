@@ -5,6 +5,13 @@
  * 저장하면 새 버전이 되고, 이전 버전은 오른쪽(아래) 이력에서 불러와 되돌릴 수 있다.
  */
 import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { useEffect, useState } from "react";
 
 interface Version {
@@ -78,60 +85,63 @@ export default function RulesEditor() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
       <section>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-[var(--text-subtle)]">
-          <span>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <Text color="secondary">
             현재 버전 <strong className="text-[var(--text)]">{current?.version ?? "—"}</strong>
             {current && <> · {current.created_at.slice(0, 16).replace("T", " ")} · {current.created_by}</>}
+          </Text>
+          <span className="flex items-center gap-2">
+            <Text color="secondary">{body.length.toLocaleString()}자</Text>
+            {dirty && <Badge variant="warning" label="수정됨" />}
           </span>
-          <span>{body.length.toLocaleString()}자{dirty && <strong className="ml-2 text-[var(--danger)]">수정됨</strong>}</span>
         </div>
-        <textarea
+        <TextArea
+          label="규칙 본문"
+          isLabelHidden
           value={body}
-          onChange={(e) => setBody(e.target.value)}
-          spellCheck={false}
-          className="h-[70vh] w-full resize-y rounded-xl border border-[var(--border)] bg-white p-4 font-mono text-[14px] leading-[1.6] outline-none focus:border-[var(--accent)]"
+          onChange={setBody}
+          hasSpellCheck={false}
+          rows={28}
+          width="100%"
+          controlClassName="font-mono"
         />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <TextInput
+            label="변경 메모"
+            isLabelHidden
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={setNote}
             placeholder="무엇을 왜 바꿨나요 (이력에 남아요)"
-            className="min-w-[200px] flex-1 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+            containerClassName="min-w-[200px] flex-1"
           />
           <Button label={busy ? "저장 중…" : "새 버전으로 저장"} variant="primary" onClick={save} isDisabled={!dirty || busy} />
           <Button label="되돌리기" variant="secondary" onClick={() => setBody(loadedBody)} isDisabled={!dirty || busy} />
         </div>
-        {status && (
-          <p className="mt-2 text-[14px] text-[var(--text-muted)]" role="status">
-            {status}
-          </p>
-        )}
+        {status && <Banner status="info" title={status} role="status" className="mt-2" />}
       </section>
 
       <aside>
-        <h2 className="mb-2 text-sm font-semibold text-[var(--text)]">버전 이력</h2>
-        <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-white">
-          {history.map((v) => (
-            <li key={v.id} className="px-3 py-2.5 text-[13.5px]">
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-semibold text-[var(--text)]">
-                  {v.version}
-                  {v.is_current && <span className="ml-1.5 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[13px] text-[var(--accent-dark)]">현재</span>}
-                </span>
-                {!v.is_current && (
-                  <button type="button" onClick={() => loadVersion(v.id)} className="text-[var(--accent-dark)] underline underline-offset-2">
-                    불러오기
-                  </button>
-                )}
-              </div>
-              <div className="mt-0.5 text-[var(--text-subtle)]">
-                {v.created_at.slice(0, 16).replace("T", " ")} · {v.created_by}
-              </div>
-              {v.note && <div className="mt-0.5 text-[var(--text-muted)]">{v.note}</div>}
-            </li>
-          ))}
-          {!history.length && <li className="px-3 py-3 text-[13.5px] text-[var(--text-subtle)]">아직 이력이 없어요.</li>}
-        </ul>
+        <Heading level={3} accessibilityLevel={2} className="mb-2">버전 이력</Heading>
+        <Card padding={0}>
+          <ul className="divide-y divide-[var(--border)]">
+            {history.map((v) => (
+              <li key={v.id} className="px-3 py-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Text type="code" weight="semibold">{v.version}</Text>
+                    {v.is_current && <Badge variant="info" label="현재" />}
+                  </span>
+                  {!v.is_current && <Button label="불러오기" variant="ghost" size="sm" onClick={() => loadVersion(v.id)} />}
+                </div>
+                <Text as="div" display="block" color="secondary" className="mt-0.5">
+                  {v.created_at.slice(0, 16).replace("T", " ")} · {v.created_by}
+                </Text>
+                {v.note && <Text as="div" display="block" className="mt-0.5">{v.note}</Text>}
+              </li>
+            ))}
+            {!history.length && <li className="px-3 py-3"><Text color="secondary">아직 이력이 없어요.</Text></li>}
+          </ul>
+        </Card>
       </aside>
     </div>
   );
