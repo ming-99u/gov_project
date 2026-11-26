@@ -7,6 +7,10 @@
  * 서버에는 아무것도 보내지 않는다(누가 무엇을 준비했는지 수집하지 않는다).
  * 항목 이름으로 저장하므로 서류 목록이 늘거나 순서가 바뀌어도 체크가 엉뚱한 줄에 붙지 않는다.
  */
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { Heading } from "@astryxdesign/core/Heading";
 import { useEffect, useMemo, useState } from "react";
 import { track } from "@/lib/track";
 
@@ -47,11 +51,11 @@ export default function DocChecklist({ docs, slug }: { docs: string[]; slug: str
   };
 
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs" aria-labelledby="doccheck">
+    <section aria-labelledby="doccheck"><Card elevation="low" padding={6}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="doccheck" className="text-base font-semibold text-[var(--text)]">
+        <Heading level={2} id="doccheck">
           서류 준비 체크리스트
-        </h2>
+        </Heading>
         <p className="text-[13.5px] font-semibold text-[var(--accent-dark)]" aria-live="polite">
           {done}/{docs.length} 준비됨
         </p>
@@ -68,31 +72,8 @@ export default function DocChecklist({ docs, slug }: { docs: string[]; slug: str
         {docs.map((doc) => {
           const on = checked.includes(doc);
           return (
-            <li key={doc}>
-              <button
-                type="button"
-                onClick={() => toggle(doc, on ? done - 1 : done + 1)}
-                aria-pressed={on}
-                className="flex min-h-[44px] w-full items-start gap-2.5 py-2.5 text-left"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[12px] transition-colors ${
-                    on
-                      ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                      : "border-[var(--border-strong)] bg-white text-transparent"
-                  }`}
-                >
-                  ✓
-                </span>
-                <span
-                  className={`text-[14.5px] leading-relaxed transition-colors ${
-                    on ? "text-[var(--text-subtle)] line-through" : "text-[var(--text)]"
-                  }`}
-                >
-                  {doc}
-                </span>
-              </button>
+            <li key={doc} className="py-2.5">
+              <CheckboxInput label={doc} value={on} onChange={() => toggle(doc, on ? done - 1 : done + 1)} width="100%" />
             </li>
           );
         })}
@@ -101,15 +82,9 @@ export default function DocChecklist({ docs, slug }: { docs: string[]; slug: str
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--text-subtle)]">
         <span>{done === docs.length ? "모두 준비했어요. 신청 기간을 확인하세요." : `남은 서류 ${docs.length - done}개`}</span>
         {ready && done > 0 && (
-          <button
-            type="button"
-            onClick={() => save([])}
-            className="min-h-[44px] px-1 underline underline-offset-2 hover:text-[var(--text)]"
-          >
-            체크 지우기
-          </button>
+          <Button variant="ghost" label="체크 지우기" onClick={() => save([])} />
         )}
       </div>
-    </section>
+    </Card></section>
   );
 }

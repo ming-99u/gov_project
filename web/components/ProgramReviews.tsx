@@ -4,6 +4,10 @@
  * 공식 사실(금액·자격)과 섞이지 않게 게시물 아래쪽 별도 섹션에 두고, 개인 경험이라는 점을 분명히 적는다.
  * 화면에는 작성자를 "익명"으로만 적고, 어느 사이트에서 왔는지(사이트 이름·원문 링크)도 드러내지 않는다.
  */
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
 import type { ProgramReview } from "@/lib/program-guide";
 import { josa } from "@/lib/seo";
 
@@ -22,12 +26,16 @@ export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
   const reviews = all.filter((r) => recent(r.date));
   if (!reviews.length) return null;
   return (
-    <a href="#reviews" className="block rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 hover:border-[var(--border-strong)]">
-      <p className="text-[14px] font-semibold text-[var(--text)]">
-        직접 신청해 본 사람들 이야기 <span className="text-[var(--accent-dark)]">{reviews.length}건</span>
-      </p>
-      <p className="mt-1 line-clamp-3 text-[14px] leading-relaxed text-[var(--text-muted)]">{reviews[0].summary}</p>
-      <p className="mt-2 text-xs font-medium text-[var(--accent-dark)]">후기 모두 보기 ↓</p>
+    <a href="#reviews" className="block">
+      <Card variant="muted" padding={4}>
+        <VStack gap={1}>
+          <Text size="sm" weight="semibold">
+            직접 신청해 본 사람들 이야기 <Text size="sm" weight="semibold" color="accent">{reviews.length}건</Text>
+          </Text>
+          <Text size="sm" color="secondary" maxLines={3} hasTruncateTooltip={false}>{reviews[0].summary}</Text>
+          <Text size="sm" weight="medium" color="accent">후기 모두 보기 ↓</Text>
+        </VStack>
+      </Card>
     </a>
   );
 }
@@ -36,20 +44,28 @@ export default function ProgramReviews({ reviews: all, name }: { reviews: Progra
   const reviews = all.filter((r) => recent(r.date));
   if (!reviews.length) return null;
   return (
-    <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-6" aria-labelledby="reviews">
-      <h2 id="reviews" className="text-base font-semibold text-[var(--text)]">직접 신청해 본 사람들 이야기</h2>
-      <p className="mt-1 text-[14px] text-[var(--text-muted)]">{josa(name, "을", "를")} 신청해 본 분들이 남긴 경험과 준비 팁이에요.</p>
-      <ul className="mt-4 space-y-3">
-        {reviews.map((r) => (
-          <li key={r.url} className="rounded-xl border border-[var(--border)] bg-white px-4 py-3.5">
-            <p className="text-sm leading-relaxed text-[var(--text)]">{r.summary}</p>
-            <p className="mt-2 text-xs text-[var(--text-subtle)]">익명 · {r.date.replace("-", ".")}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-subtle)]">
-        개인 경험이라 지역·시기·상황에 따라 다를 수 있어요. 정확한 금액과 자격은 위의 공식 정보를 확인해 주세요.
-      </p>
+    <section aria-labelledby="reviews">
+      <Card variant="muted" padding={6}>
+        <Heading level={2} id="reviews">직접 신청해 본 사람들 이야기</Heading>
+        <Text as="p" display="block" size="sm" color="secondary">{josa(name, "을", "를")} 신청해 본 분들이 남긴 경험과 준비 팁이에요.</Text>
+        <ul className="mt-4 space-y-3">
+          {reviews.map((r) => (
+            <li key={r.url}>
+              <Card padding={4}>
+                <VStack gap={2}>
+                  <Text as="p" display="block" size="sm">{r.summary}</Text>
+                  <Text as="p" display="block" size="sm" color="secondary">익명 · {r.date.replace("-", ".")}</Text>
+                </VStack>
+              </Card>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3">
+          <Text as="p" display="block" size="sm" color="secondary">
+            개인 경험이라 지역·시기·상황에 따라 다를 수 있어요. 정확한 금액과 자격은 위의 공식 정보를 확인해 주세요.
+          </Text>
+        </div>
+      </Card>
     </section>
   );
 }

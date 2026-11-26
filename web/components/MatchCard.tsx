@@ -1,5 +1,9 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -40,11 +44,9 @@ export default function MatchCard({ item }: { item: MatchItem }) {
   // 마감은 판단보다 먼저다 — 조건이 맞아도 내일 마감이면 오늘 알아야 한다
   const dl = deadlineDisplay(f.마감일);
   const deadlineBadge = !f.마감일 ? null : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
-    <span className="badge badge-danger">{dl.dday}</span>
+    <Badge variant="error" label={dl.dday} />
   ) : (
-    <span className="badge badge-neutral">
-      {dl.closed ? "마감" : dl.days === null ? "상시모집" : dl.dday}
-    </span>
+    <Badge variant="neutral" label={dl.closed ? "마감" : dl.days === null ? "상시모집" : dl.dday} />
   );
   // '확인 필요' 세 갈래 중 어느 것인지 — 카드마다 다음에 할 일을 말해 준다
   const checkNote =
@@ -61,7 +63,7 @@ export default function MatchCard({ item }: { item: MatchItem }) {
   const external = !f.슬러그 && !!f.공식URL;
 
   const body = (
-    <article className="card card-hover group flex h-full flex-col p-5">
+    <Card elevation="low" className="card-hover group flex h-full flex-col p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span
           className="inline-flex items-center gap-1.5 text-[13px] font-bold"
@@ -72,108 +74,100 @@ export default function MatchCard({ item }: { item: MatchItem }) {
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {deadlineBadge}
-          <span
-            className={
-              match.verdict === "likely"
-                ? "badge badge-accent"
-                : "badge badge-neutral"
-            }
-          >
-            {match.verdict === "likely" ? "조건 충족" : "확인 필요"}
-          </span>
+          <Badge variant={match.verdict === "likely" ? "info" : "neutral"} label={match.verdict === "likely" ? "조건 충족" : "확인 필요"} />
         </span>
       </div>
 
-      <h3 className="mb-3 line-clamp-2 text-[15.5px] font-bold leading-[1.4] tracking-[-0.025em] text-[var(--text)]">
+      <Heading level={3} maxLines={2} hasTruncateTooltip={false} className="mb-3">
         {f.사업명}
-      </h3>
+      </Heading>
 
       {f.지원금액 && (
         <div className="mb-3">
-          <span className="block text-[13px] font-semibold uppercase tracking-[0.07em] text-[var(--text-subtle)]">
+          <Text display="block" color="secondary" weight="semibold">
             지원금액
-          </span>
-          <span className="mt-0.5 line-clamp-3 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
+          </Text>
+          <Text display="block" weight="bold" maxLines={3} hasTruncateTooltip={false} className="mt-0.5 text-[15px]">
             {f.지원금액}
-          </span>
+          </Text>
         </div>
       )}
 
       {/* 왜 이 결과인지 — 근거를 숨기지 않는다 */}
       <div className="flex-1 space-y-1.5">
         {match.passed.slice(0, 3).map((p) => (
-          <p key={p} className="flex items-start gap-1.5 text-[13px] text-[var(--text-muted)]">
+          <p key={p} className="flex items-start gap-1.5 text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0 text-[var(--accent)]" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
-            {p}
+            <Text color="secondary">{p}</Text>
           </p>
         ))}
         {item.confidence === "low" && match.unknown.length === 0 && match.passed.length === 0 && !checkNote && (
-          <p className="flex items-start gap-1.5 text-[13px] text-[var(--text-subtle)]">
+          <p className="flex items-start gap-1.5 text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path strokeLinecap="round" d="M12 8v5M12 16.5v.01" />
             </svg>
-            자격 조건을 아직 읽어내지 못했어요 — 상세에서 확인하세요
+            <Text color="secondary">자격 조건을 아직 읽어내지 못했어요 — 상세에서 확인하세요</Text>
           </p>
         )}
         {match.unknown.slice(0, 2).map((u) => (
-          <p key={u} className="flex items-start gap-1.5 text-[13px] text-[var(--text-subtle)]">
+          <p key={u} className="flex items-start gap-1.5 text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path strokeLinecap="round" d="M12 8v5M12 16.5v.01" />
             </svg>
-            {u} 미입력
+            <Text color="secondary">{u} 미입력</Text>
           </p>
         ))}
         {/* 공고문에만 적힌 요건 — 구조화된 값이 아니라 원문 문구 그대로 보여 준다 */}
         {match.needsCheck.slice(0, 2).map((n) => (
-          <p key={n} className="flex items-start gap-1.5 text-[13px] text-[var(--text-muted)]">
+          <p key={n} className="flex items-start gap-1.5 text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6M9 16h6M7 3h7l5 5v13H7z" />
             </svg>
-            <span>
-              <span className="font-semibold text-[var(--text)]">공고문 요건</span>: {n}
-            </span>
+            <Text color="secondary">
+              <Text weight="semibold" color="primary">공고문 요건</Text>: {n}
+            </Text>
           </p>
         ))}
         {unseenNeeds > 0 && (
-          <p className="pl-[18px] text-[13px] text-[var(--text-subtle)]">공고문 요건 {unseenNeeds}개 더 있음</p>
+          <Text as="p" display="block" color="secondary" className="pl-[18px]">공고문 요건 {unseenNeeds}개 더 있음</Text>
         )}
         {/* 실패 사유 — 지금은 카드에 올리지 않는 판정이지만, 카드가 직접 보여 줘도 말이 되게 남긴다 */}
         {match.failed.slice(0, 2).map((x) => (
-          <p key={x} className="flex items-start gap-1.5 text-[13px] text-[var(--text-subtle)]">
+          <p key={x} className="flex items-start gap-1.5 text-[var(--text-subtle)]">
             <svg className="mt-[3px] h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
             </svg>
-            {x}
+            <Text color="secondary">{x}</Text>
           </p>
         ))}
         {checkNote && (
-          <p className="text-[12.5px] leading-relaxed text-[var(--text-subtle)]">{checkNote}</p>
+          <Text as="p" display="block" color="secondary">{checkNote}</Text>
         )}
       </div>
 
       <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3">
         {item.basis && (
-          <p className="line-clamp-1 text-[13px] text-[var(--text-subtle)]">
+          <Text as="p" display="block" color="secondary" maxLines={1} hasTruncateTooltip={false}>
             근거: {item.basis}
-          </p>
+          </Text>
         )}
         <div className="flex items-center justify-between">
-          <span className="text-[13px] text-[var(--text-subtle)]">
+          <Text color="secondary">
             {region || CONFIDENCE_NOTE[item.confidence]}
-          </span>
+          </Text>
           <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
-            {external ? "공고 보기" : "자세히"}
+            <Text color="inherit" weight="bold">{external ? "공고 보기" : "자세히"}</Text>
             <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </span>
         </div>
       </div>
-    </article>
+    </Card>
   );
 
   if (!href) return body;

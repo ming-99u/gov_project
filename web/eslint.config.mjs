@@ -17,7 +17,7 @@ const eslintConfig = defineConfig([
 
   // 렌더 중 Date.now() 로 "오늘"·마감까지 남은 날을 구하는 것은 이 앱의 의도한 계산이다.
   {
-    files: ["app/latest/**", "components/LatestPanel.tsx"],
+    files: ["app/latest/**"],
     rules: { "react-hooks/purity": "off" },
   },
 
@@ -47,6 +47,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "public/sw.js",
     "next-env.d.ts",
+    // astryx theme editor 가 생성하는 파일 — 손으로 고치지 않는다
+    "themes/**",
+    "src/themes/**",
+    "astryx-themes.ts",
   ]),
 ]);
 

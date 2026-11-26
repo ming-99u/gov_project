@@ -2,6 +2,8 @@
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
+import { Button } from "@astryxdesign/core/Button";
 import NavUser from "./NavUser";
 
 /**
@@ -24,5 +26,15 @@ export default function NavBar() {
   const active = (href: string) => href === "/" ? path === "/" || path.startsWith("/region") : path === href || path.startsWith(`${href}/`);
   // 로그인·가입 뒤 보던 화면으로 돌아오게 — 홈이면 붙이지 않는다
   const back = path === "/" ? "" : `?callbackUrl=${encodeURIComponent(path)}`;
-  return <><a href="#main-content" className="skip-link">본문으로 이동</a><header className="site-header"><nav className="site-nav" aria-label="주 메뉴"><Link href="/" className="brand"><span className="brand-mark">복<span/></span>복지알리미<span className="brand-dot">.</span></Link><div className="desktop-nav">{links.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined}>{l.label}</Link>)}</div><div className="nav-account">{status === "loading" ? <span className="skeleton-shimmer h-8 w-20"/> : session ? <NavUser name={session.user?.name} isAdmin={(session.user as { isAdmin?: boolean } | undefined)?.isAdmin}/> : path.startsWith("/auth") ? null : <><Link href={`/auth/login${back}`} className="nav-login">로그인</Link><Link href={`/auth/signup${back}`} className="nav-signup">시작하기 <span>↗</span></Link></>}</div></nav></header><nav className="mobile-nav" aria-label="모바일 메뉴">{links.map(l => <Link key={l.href} href={l.href} aria-label={l.label} aria-current={active(l.href) ? "page" : undefined}><svg width="23" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={l.icon}/></svg>{l.short}</Link>)}</nav></>;
+  return <>
+    <a href="#main-content" className="skip-link">본문으로 이동</a>
+    <TopNav
+      label="주 메뉴"
+      heading={<TopNavHeading logo={<span className="brand-mark" aria-hidden="true">복<span/></span>} heading="복지알리미" headingHref="/" />}
+      startContent={<div className="hidden md:contents">{links.map(l => <TopNavItem key={l.href} label={l.label} href={l.href} isSelected={active(l.href)} />)}</div>}
+      endContent={status === "loading" ? <span className="skeleton-shimmer h-8 w-20"/> : session ? <NavUser name={session.user?.name} isAdmin={(session.user as { isAdmin?: boolean } | undefined)?.isAdmin}/> : path.startsWith("/auth") ? null : <><Button label="로그인" variant="ghost" href={`/auth/login${back}`} /><Button label="시작하기" variant="primary" href={`/auth/signup${back}`} /></>}
+    />
+    {/* 모바일 하단 메뉴 — Astryx 에 대응하는 부품이 없어 그대로 둔다 */}
+    <nav className="mobile-nav" aria-label="모바일 메뉴">{links.map(l => <Link key={l.href} href={l.href} aria-label={l.label} aria-current={active(l.href) ? "page" : undefined}><svg width="23" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={l.icon}/></svg>{l.short}</Link>)}</nav>
+  </>;
 }

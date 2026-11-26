@@ -1,3 +1,4 @@
+import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
 import { categoryLabel } from "@/lib/constants";
 import type { CuratedProgram } from "@/lib/curated-programs";
@@ -30,13 +31,13 @@ export default function CuratedProgramList({ items }: { items: CuratedProgram[] 
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <span
-                className={`whitespace-nowrap text-[13px] tabular-nums ${urgent ? "badge badge-danger" : "text-[var(--text-subtle)]"}`}
-                title={p.deadlineText}
-                aria-label={`마감 ${p.deadlineText}`}
-              >
-                {p.deadlineBadge}
-              </span>
+              {urgent ? (
+                <Badge variant="error" label={p.deadlineBadge} />
+              ) : (
+                <span className="whitespace-nowrap text-[13px] tabular-nums text-[var(--text-subtle)]" title={p.deadlineText} aria-label={`마감 ${p.deadlineText}`}>
+                  {p.deadlineBadge}
+                </span>
+              )}
               <span aria-hidden="true" className="hidden text-[var(--text-subtle)] sm:inline">
                 →
               </span>

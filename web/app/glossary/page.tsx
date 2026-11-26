@@ -2,8 +2,11 @@
  * 복지 용어 사전 — 상세 페이지의 '어려운 말 풀이'가 이곳으로 연결된다.
  * 용어 정의는 lib/glossary.ts 한 곳에서 관리하고, 근거 법령을 함께 보여 준다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Button } from "@astryxdesign/core/Button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Fragment } from "react";
 import AdGate from "@/components/AdGate";
 import { GLOSSARY } from "@/lib/glossary";
@@ -37,37 +40,36 @@ export default function GlossaryPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">복지 용어 사전</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem isCurrent>복지 용어 사전</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-8">
-        <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>복지 용어 사전</h1>
+        <Heading level={1}>복지 용어 사전</Heading>
         <p className="mt-3 text-[15px] leading-[1.75] text-[var(--text-muted)]">{DESCRIPTION}</p>
       </header>
 
       <nav aria-label="용어 목록" className="mb-8 flex flex-wrap gap-2">
         {GLOSSARY.map((g) => (
-          <a key={g.slug} href={`#${g.slug}`} className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-[14px] text-[var(--text-muted)] hover:text-[var(--text)]">
-            {g.term}
-          </a>
+          <Button key={g.slug} href={`#${g.slug}`} label={g.term} size="sm" />
         ))}
       </nav>
 
       <div className="space-y-4 break-keep">
         {GLOSSARY.map((g, i) => (
           <Fragment key={g.slug}>
-          <section id={g.slug} className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-bold text-[var(--text)]">{g.term}</h2>
+          <section id={g.slug} className="scroll-mt-24"><Card elevation="low" padding={6}>
+            <Heading level={2}>{g.term}</Heading>
             <p className="mt-1 text-[15px] font-medium leading-relaxed text-[var(--text)]">{g.short}</p>
             <p className="mt-2 text-sm leading-[1.8] text-[var(--text-muted)]">{g.body}</p>
             <p className="mt-3 text-xs text-[var(--text-subtle)]">
               근거:{" "}
               <a href={g.source.url} target="_blank" rel="noopener noreferrer" className="underline">{g.source.label}</a>
             </p>
-          </section>
+          </Card></section>
           {i === 4 && <AdGate surface="in-article" slot="glossary-mid" className="ad-banner-wrap" />}
           </Fragment>
         ))}

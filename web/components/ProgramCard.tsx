@@ -1,5 +1,10 @@
 "use client";
 
+import { Card } from "@astryxdesign/core/Card";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import BookmarkButton from "./BookmarkButton";
@@ -40,13 +45,13 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
   const deadline = !f.마감일 ? (
-    <span className="text-[13px] text-[var(--text-subtle)]">일정 확인 필요</span>
+    <Text color="secondary">일정 확인 필요</Text>
   ) : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
-    <span className="badge badge-danger">{dl.dday}</span>
+    <Badge variant="error" label={dl.dday} />
   ) : dl.days === null && dl.dday === "상시" && dl.text === "상시 신청 가능" ? (
-    <span className="text-[13px] font-semibold text-[var(--text-subtle)]">상시모집</span>
+    <Text color="secondary" weight="semibold">상시모집</Text>
   ) : (
-    <span className="text-[13px] tabular-nums text-[var(--text-subtle)]">{dl.closed ? "마감" : dl.text.includes(" ~ ") ? `${dl.text.split(" ~ ").pop()}까지` : dl.text}</span>
+    <Text color="secondary" hasTabularNumbers>{dl.closed ? "마감" : dl.text.includes(" ~ ") ? `${dl.text.split(" ~ ").pop()}까지` : dl.text}</Text>
   );
 
   // 카드 전체는 상세로 가는 링크(stretched link)다. 안쪽에서 따로 동작해야 하는 것만 z-20 으로 위에 띄운다
@@ -59,7 +64,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
     : null;
 
   return (
-    <article className={`card card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
+    <Card elevation="low" className={`card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
       {detailHref && (
         <Link
           href={detailHref}
@@ -85,40 +90,38 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
           {reviewCount > 0 && (
-            <span className="badge badge-accent shrink-0" title={`회원 후기·꿀팁 ${reviewCount}건`}>
-              후기 {reviewCount}
-            </span>
+            <Badge variant="info" label={`후기 ${reviewCount}`} />
           )}
           <span className="min-w-0 truncate text-right">{deadline}</span>
         </span>
       </div>
 
       {/* 사업명이 카드의 주인공 */}
-      <h3 className="mb-3 line-clamp-2 text-[17px] font-bold leading-[1.4] tracking-[-0.025em] text-[var(--text)]">
+      <Heading level={3} maxLines={2} hasTruncateTooltip={false} className="mb-3">
         {f.사업명}
-      </h3>
+      </Heading>
 
       {/* 한 줄 요약 — 2차 가공된 사업만 있다. 카드만 보고도 무슨 사업인지 알 수 있게 */}
       {summary && (
-        <p className="mb-3 line-clamp-2 text-[15px] leading-[1.6] text-[var(--text-muted)]">{summary}</p>
+        <Text as="p" display="block" color="secondary" maxLines={2} hasTruncateTooltip={false} className="mb-3 text-[15px] leading-[1.6]">{summary}</Text>
       )}
 
       {/* 금액 — 사용자가 가장 먼저 찾는 값이라 라벨을 붙여 크게 */}
       {f.지원금액 && (
         <div className="program-amount mb-3">
-          <span className="block text-[13px] font-semibold text-[var(--text-subtle)]">
+          <Text display="block" color="secondary" weight="semibold">
             지원 내용
-          </span>
-          <span className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-snug tracking-[-0.03em] text-[var(--text)]">
+          </Text>
+          <Text display="block" weight="bold" maxLines={2} hasTruncateTooltip={false} className="mt-0.5 text-[15px]">
             {plainText(f.지원금액)}
-          </span>
+          </Text>
         </div>
       )}
 
       {/* 대상 — 요약(2차 가공)이 있으면 카드에서는 뺀다. 카드에서 다 읽으면 상세로 들어갈 이유가 없고 휴대폰 카드가 300px 를 넘는다 */}
       {!summary && target && (
         <div className="flex-1">
-          <p className="line-clamp-2 text-[15px] leading-[1.6] text-[var(--text-muted)]">{target}</p>
+          <Text as="p" display="block" color="secondary" maxLines={2} hasTruncateTooltip={false} className="text-[15px] leading-[1.6]">{target}</Text>
         </div>
       )}
 
@@ -130,7 +133,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <span className="truncate">{region}</span>
+              <Text color="secondary" maxLines={1} hasTruncateTooltip={false}>{region}</Text>
             </>
           )}
         </span>
@@ -138,16 +141,12 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         <span className="flex shrink-0 items-center gap-2">
           {/* 후기 쓰기 — 그 사업을 물고 게시판 작성 폼으로 (링크 안 링크가 되지 않게 형제로 두고 위로 띄운다) */}
           {writeHref && (
-            <Link
-              href={writeHref}
-              aria-label={`${f.사업명} 후기 쓰기`}
-              className="relative z-20 inline-flex items-center rounded-lg border border-[var(--accent-border)] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-[var(--accent-dark)] hover:bg-[var(--accent-soft)]"
-            >
+            <Button href={writeHref} label={`${f.사업명} 후기 쓰기`} variant="secondary" size="sm" className="relative z-20 shrink-0">
               후기 쓰기
-            </Link>
+            </Button>
           )}
           <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
-            {detailHref ? "자세히 보기" : "상세 정보 준비 중"}
+            <Text color="inherit" weight="bold">{detailHref ? "자세히 보기" : "상세 정보 준비 중"}</Text>
             <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
@@ -157,6 +156,6 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           </span>
         </span>
       </div>
-    </article>
+    </Card>
   );
 }

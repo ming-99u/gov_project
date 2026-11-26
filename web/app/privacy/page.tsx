@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { ContactEmail } from "@/components/LegalPage";
@@ -32,52 +33,52 @@ export default function PrivacyPage() {
       <h2>1. 받는 개인정보와 이유</h2>
       <p>회원가입 없이도 지원사업 보기·검색·계산기는 모두 쓸 수 있어요. 아래 정보는 해당 기능을 쓸 때만 받아요.</p>
       <div className="overflow-x-auto">
-        <table>
-          <thead>
-            <tr>
-              <th>언제</th>
-              <th>받는 항목</th>
-              <th>왜</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>이메일로 가입</td>
-              <td>(필수) 이메일, 비밀번호(복원할 수 없게 암호화해 저장), 이름</td>
-              <td>회원 식별, 로그인</td>
-            </tr>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>언제</TableHeaderCell>
+              <TableHeaderCell>받는 항목</TableHeaderCell>
+              <TableHeaderCell>왜</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell>이메일로 가입</TableCell>
+              <TableCell>(필수) 이메일, 비밀번호(복원할 수 없게 암호화해 저장), 이름</TableCell>
+              <TableCell>회원 식별, 로그인</TableCell>
+            </TableRow>
             {socialNames && (
-              <tr>
-                <td>{socialNames}로 가입</td>
-                <td>(필수) 각 서비스가 주는 회원 식별값, 이메일, 이름(닉네임)</td>
-                <td>회원 식별, 로그인</td>
-              </tr>
+              <TableRow>
+                <TableCell>{socialNames}로 가입</TableCell>
+                <TableCell>(필수) 각 서비스가 주는 회원 식별값, 이메일, 이름(닉네임)</TableCell>
+                <TableCell>회원 식별, 로그인</TableCell>
+              </TableRow>
             )}
-            <tr>
-              <td>맞춤 조건 저장</td>
-              <td>
+            <TableRow>
+              <TableCell>맞춤 조건 저장</TableCell>
+              <TableCell>
                 (선택) 출생연도, 가구원 수, 월 소득, 사는 지역(시·도, 시·군·구), 해당 조건(예: 한부모, 다자녀, 장애,
                 기초생활수급 등)
-              </td>
-              <td>조건에 맞는 지원사업 추천, 새 지원 알림 대상 선정</td>
-            </tr>
-            <tr>
-              <td>찜·알림 사용</td>
-              <td>(선택) 찜한 사업, 이메일 알림 수신 여부, 브라우저 알림 구독 정보, 알림 보낸 기록</td>
-              <td>찜 목록 보관, 알림 발송, 같은 알림 중복 방지</td>
-            </tr>
-            <tr>
-              <td>AI에게 물어보기</td>
-              <td>입력한 질문, 하루 이용 횟수(회원)</td>
-              <td>답변 생성, 남용 방지. 질문 내용은 답변 생성에만 쓰고 서비스에 따로 저장하지 않아요</td>
-            </tr>
-            <tr>
-              <td>서비스 이용 중 자동으로</td>
-              <td>접속 IP, 브라우저 종류, 접속 일시, 방문 기록, 쿠키</td>
-              <td>로그인 유지, 보안·부정 이용 방지, 광고 제공(6항)</td>
-            </tr>
-          </tbody>
-        </table>
+              </TableCell>
+              <TableCell>조건에 맞는 지원사업 추천, 새 지원 알림 대상 선정</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>찜·알림 사용</TableCell>
+              <TableCell>(선택) 찜한 사업, 이메일 알림 수신 여부, 브라우저 알림 구독 정보, 알림 보낸 기록</TableCell>
+              <TableCell>찜 목록 보관, 알림 발송, 같은 알림 중복 방지</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>AI에게 물어보기</TableCell>
+              <TableCell>입력한 질문, 하루 이용 횟수(회원)</TableCell>
+              <TableCell>답변 생성, 남용 방지. 질문 내용은 답변 생성에만 쓰고 서비스에 따로 저장하지 않아요</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>서비스 이용 중 자동으로</TableCell>
+              <TableCell>접속 IP, 브라우저 종류, 접속 일시, 방문 기록, 쿠키</TableCell>
+              <TableCell>로그인 유지, 보안·부정 이용 방지, 광고 제공(6항)</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </div>
       <p>
         <strong>민감정보:</strong> 맞춤 조건 중 &lsquo;장애&rsquo;·&lsquo;임신·출산&rsquo;은 건강 관련 정보(「개인정보 보호법」 제23조
@@ -115,47 +116,47 @@ export default function PrivacyPage() {
       <h2 id="overseas">4. 처리를 맡기는 곳과 개인정보 국외 이전</h2>
       <p>서비스를 운영하려고 아래 회사에 일부 처리를 맡겨요. 이 가운데 일부는 해외에 있는 서버에서 정보를 처리하므로, 「개인정보 보호법」 제28조의8 에 따라 국외 이전에 대해 아래와 같이 알려 드려요.</p>
       <div className="overflow-x-auto">
-        <table>
-          <thead>
-            <tr>
-              <th>회사 (이전받는 자)</th>
-              <th>맡기는 일</th>
-              <th>넘어가는 정보</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Vercel Inc. (미국)</td>
-              <td>웹사이트 호스팅·화면 제공</td>
-              <td>접속 기록(IP·브라우저 종류·접속 일시)</td>
-            </tr>
-            <tr>
-              <td>Supabase Inc. (호주 · ap-southeast-2)</td>
-              <td>데이터베이스 보관</td>
-              <td>1항의 회원·맞춤 조건·찜·알림 정보</td>
-            </tr>
-            <tr>
-              <td>Resend Inc. (미국)</td>
-              <td>알림 이메일 발송</td>
-              <td>이메일 주소, 알림 내용</td>
-            </tr>
-            <tr>
-              <td>Google LLC (미국)</td>
-              <td>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHeaderCell>회사 (이전받는 자)</TableHeaderCell>
+              <TableHeaderCell>맡기는 일</TableHeaderCell>
+              <TableHeaderCell>넘어가는 정보</TableHeaderCell>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableCell>Vercel Inc. (미국)</TableCell>
+              <TableCell>웹사이트 호스팅·화면 제공</TableCell>
+              <TableCell>접속 기록(IP·브라우저 종류·접속 일시)</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>Supabase Inc. (호주 · ap-southeast-2)</TableCell>
+              <TableCell>데이터베이스 보관</TableCell>
+              <TableCell>1항의 회원·맞춤 조건·찜·알림 정보</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>Resend Inc. (미국)</TableCell>
+              <TableCell>알림 이메일 발송</TableCell>
+              <TableCell>이메일 주소, 알림 내용</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell>Google LLC (미국)</TableCell>
+              <TableCell>
                 광고 제공(애드센스){social.includes("google") ? ", 구글 로그인" : ""}
                 {process.env.NEXT_PUBLIC_GA_ID ? ", 방문 통계(애널리틱스)" : ""}
-              </td>
-              <td>쿠키·광고 식별자{social.includes("google") ? ", 구글 계정 식별값" : ""}</td>
-            </tr>
+              </TableCell>
+              <TableCell>쿠키·광고 식별자{social.includes("google") ? ", 구글 계정 식별값" : ""}</TableCell>
+            </TableRow>
             {kakaoNaver.length > 0 && (
-              <tr>
-                <td>{kakaoNaver.join(", ")} (한국)</td>
-                <td>소셜 로그인</td>
-                <td>각 서비스 회원 식별값</td>
-              </tr>
+              <TableRow>
+                <TableCell>{kakaoNaver.join(", ")} (한국)</TableCell>
+                <TableCell>소셜 로그인</TableCell>
+                <TableCell>각 서비스 회원 식별값</TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <h3>국외 이전 고지</h3>

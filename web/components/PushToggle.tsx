@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Text } from "@astryxdesign/core/Text";
 import { useCallback, useEffect, useState } from "react";
 
 /** base64url VAPID 공개키 → Uint8Array (푸시 API 요구 형식) */
@@ -102,36 +105,35 @@ export default function PushToggle() {
 
   if (state === "unsupported") {
     return (
-      <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
+      <Text as="p" display="block" color="secondary">
         이 브라우저는 웹 알림을 지원하지 않습니다. 이메일로 받아보세요.
-      </p>
+      </Text>
     );
   }
 
   if (state === "denied") {
     return (
-      <p className="text-[13px] leading-relaxed text-[var(--text-subtle)]">
+      <Text as="p" display="block" color="secondary">
         브라우저에서 알림이 차단돼 있습니다. 주소창 왼쪽 자물쇠 아이콘에서
         알림을 허용으로 바꾸면 켤 수 있습니다.
-      </p>
+      </Text>
     );
   }
 
   return (
     <div className="space-y-2">
-      <button
+      <Button
+        label={state === "working" ? "처리 중…" : state === "on" ? "브라우저 알림 끄기" : "브라우저 알림 켜기"}
+        variant={state === "on" ? "secondary" : "primary"}
         onClick={state === "on" ? disable : enable}
-        disabled={state === "working"}
-        className={state === "on" ? "btn btn-secondary" : "btn btn-primary"}
-      >
-        {state === "working" ? "처리 중…" : state === "on" ? "브라우저 알림 끄기" : "브라우저 알림 켜기"}
-      </button>
+        isDisabled={state === "working"}
+      />
       {state === "on" && (
-        <p className="text-[13px] text-[var(--text-subtle)]">
+        <Text as="p" display="block" color="secondary">
           이 브라우저로 새 공고 알림을 받습니다.
-        </p>
+        </Text>
       )}
-      {error && <p className="text-[13px] text-[var(--danger)]">{error}</p>}
+      {error && <Banner status="error" title={error} />}
     </div>
   );
 }

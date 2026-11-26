@@ -51,8 +51,7 @@ export default function StickyApplyBar({
       {dday && <span className="mobile-cta-dday" style={{ color }}>{dday}</span>}
       {programId && <BookmarkButton programId={programId} name={name} size="sm" />}
       {href && (
-        <TrackedLink event="official_click" params={{ slug, place: "sticky" }} href={href} target="_blank" rel="noopener noreferrer"
-          className="mobile-cta-apply" style={{ backgroundColor: color }}>
+        <TrackedLink event="official_click" params={{ slug, place: "sticky" }} href={href} target="_blank" rel="noopener noreferrer" button="primary">
           {label}
         </TrackedLink>
       )}

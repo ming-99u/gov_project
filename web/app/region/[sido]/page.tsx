@@ -1,6 +1,11 @@
 import { Fragment } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
@@ -101,12 +106,12 @@ export default async function RegionPage({
               ← 전체 지원사업
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
+          <Heading level={1}>
             {sido} 지역 지원사업
-          </h1>
-          <p className="text-sm text-[var(--text-muted)] mt-1">
+          </Heading>
+          <Text as="p" display="block" color="secondary" className="mt-1">
             {sido} 지역에서 신청 가능한 정부지원사업을 한눈에 확인하세요
-          </p>
+          </Text>
         </div>
 
         {/* 카테고리 탭 */}
@@ -115,18 +120,17 @@ export default async function RegionPage({
         </div>
 
         {/* 결과 수 */}
-        <p className="text-xs text-[var(--text-subtle)] mb-4">
+        <Text as="p" display="block" color="secondary" className="mb-4">
           {activeCat === "전체" ? `${sido} 전체` : `${sido} · ${activeCat}`} {programs.length}건
-        </p>
+        </Text>
 
         {/* 카드 그리드 */}
         {programs.length === 0 ? (
-          <div className="text-center py-20 text-[var(--text-subtle)]">
-            <p className="text-sm">아직 이 조건에 맞는 지원사업이 없어요.</p>
-            <Link href={`/region/${encodeURIComponent(sido)}`} className="text-xs mt-2 inline-block underline">
-              전체 보기
-            </Link>
-          </div>
+          <EmptyState
+            headingLevel={2}
+            title="아직 이 조건에 맞는 지원사업이 없어요."
+            actions={<Button href={`/region/${encodeURIComponent(sido)}`} label="전체 보기" />}
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {programs.map((rec, i) => (
@@ -146,17 +150,16 @@ export default async function RegionPage({
         {/* 시·군·구별 허브 */}
         {sigungus.length > 1 && (
           <section className="mt-12 pt-8 border-t border-[var(--border)]">
-            <h2 className="text-sm font-semibold text-[var(--text-muted)] mb-3">{sido} 시·군·구별 지원사업</h2>
+            <Heading level={2} className="mb-3">{sido} 시·군·구별 지원사업</Heading>
             <div className="flex flex-wrap gap-2">
               {sigungus.map((s) => (
-                <Link
+                <Button
                   key={s}
                   href={`/region/${encodeURIComponent(sido)}/${encodeURIComponent(s)}`}
-                  className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors bg-white"
-                >
-                  {s}
-                  {districtCounts[s] ? <span className="ml-1 font-semibold text-[#3569e8]">{districtCounts[s]}</span> : null}
-                </Link>
+                  label={s}
+                  endContent={districtCounts[s] ? <Badge variant="info" label={districtCounts[s]} /> : undefined}
+                  className="shrink-0"
+                />
               ))}
             </div>
           </section>
@@ -168,16 +171,10 @@ export default async function RegionPage({
 
         {/* 다른 지역 링크 */}
         <div className="mt-12 pt-8 border-t border-[var(--border)]">
-          <h2 className="text-sm font-semibold text-[var(--text-muted)] mb-3">다른 지역 지원사업 보기</h2>
+          <Heading level={2} className="mb-3">다른 지역 지원사업 보기</Heading>
           <div className="flex flex-wrap gap-2">
             {otherRegions.map((region) => (
-              <Link
-                key={region}
-                href={`/region/${encodeURIComponent(region)}`}
-                className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)] transition-colors bg-white"
-              >
-                {region}
-              </Link>
+              <Button key={region} href={`/region/${encodeURIComponent(region)}`} label={region} className="shrink-0" />
             ))}
           </div>
         </div>

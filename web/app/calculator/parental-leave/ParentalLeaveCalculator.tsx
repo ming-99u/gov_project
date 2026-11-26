@@ -1,7 +1,16 @@
 "use client";
 
+import { Slider } from "@astryxdesign/core/Slider";
 import { useState, useMemo, useRef, useEffect } from "react";
-import Link from "next/link";
+import { Card } from "@astryxdesign/core/Card";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Button } from "@astryxdesign/core/Button";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
@@ -39,182 +48,171 @@ export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: P
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <div className="max-w-2xl mx-auto px-4 py-10">
+      <div className="mx-auto max-w-2xl px-4 py-10">
 
         {/* 헤더 */}
-        <div className="mb-6">
-          <Link href="/calculator" className="inline-flex items-center gap-1 text-xs text-[var(--text-subtle)] hover:text-[var(--text)] mb-4 transition-colors">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            계산기 목록
-          </Link>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="parental-leave" className="h-5 w-5" /></div>
-            <div>
-              <h1 className="text-xl font-extrabold text-[var(--text)]">육아휴직 급여 계산기</h1>
-              <p className="text-xs text-[var(--text-subtle)]">{rules.year}년 고용보험법 기준</p>
+        <VStack gap={3} align="start" className="mb-6">
+          <Button
+            variant="ghost"
+            size="sm"
+            href="/calculator"
+            label="계산기 목록"
+            icon={
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            }
+          />
+          <HStack gap={3} align="center">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]">
+              <CalcIcon name="parental-leave" className="h-5 w-5" />
             </div>
-          </div>
-        </div>
+            <VStack gap={0.5}>
+              <Heading level={1}>육아휴직 급여 계산기</Heading>
+              <Text as="p" size="sm" color="secondary">
+                {rules.year}년 고용보험법 기준
+              </Text>
+            </VStack>
+          </HStack>
+        </VStack>
 
         {/* 입력 카드 */}
-        <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-6 space-y-5">
+        <Card elevation="low" padding={5}>
+          <VStack gap={5}>
 
-          {/* 통상임금 */}
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text)] mb-1">월 통상임금</label>
-            <p className="text-[13px] text-[var(--text-subtle)] mb-2">기본급 + 정기적·일률적 수당 (초과근무 제외)</p>
-            <div className="relative">
-              <input
-                type="text"
-                inputMode="numeric"
-                value={monthly}
-                onChange={(e) => {
-                  const v = e.target.value.replace(/[^0-9]/g, "");
-                  setMonthly(v ? Number(v).toLocaleString("ko-KR") : "");
-                }}
-                placeholder="예: 3,000,000"
-                className="w-full px-4 py-3 pr-10 rounded-[var(--r-md)] text-sm text-[var(--text)] border border-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 focus:border-[var(--accent)] transition-all text-right text-lg font-semibold"
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-subtle)] text-xs">원</span>
-            </div>
-          </div>
-
-          {/* 6+6 부모육아휴직제 */}
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text)] mb-2">휴직 유형</label>
-            <div className="grid grid-cols-2 gap-2">
-              {([
-                { v: false, label: "일반 육아휴직",    sub: `최대 ${maxMonths}개월(조건 충족 시 ${maxMonthsExtended}개월)` },
-                { v: true,  label: "6+6 부모육아휴직", sub: "생후 18개월 이내 · 부모 모두 사용" },
-              ] as const).map(({ v, label, sub }) => (
-                <button
-                  key={String(v)}
-                  onClick={() => setIsBoth(v)}
-                  className={`py-3 rounded-[var(--r-md)] text-center text-xs font-semibold border transition-all ${
-                    isBoth === v
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"
-                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent-border)]"
-                  }`}
-                >
-                  <div>{label}</div>
-                  <div className="text-[13px] font-normal mt-0.5 opacity-70">{sub}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 사용 기간 슬라이더 */}
-          <div>
-            <div className="flex justify-between mb-2">
-              <label className="text-xs font-semibold text-[var(--text)]">육아휴직 사용 기간</label>
-              <span className="text-sm font-bold text-[var(--accent-dark)]">{months}개월</span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={maxMonthsExtended}
-              value={months}
-              onChange={(e) => setMonths(Number(e.target.value))}
-              className="w-full accent-amber-500"
+            {/* 통상임금 */}
+            <TextInput
+              label="월 통상임금 (원)"
+              description="기본급 + 정기적·일률적 수당 (초과근무 제외)"
+              inputMode="numeric"
+              value={monthly}
+              onChange={(raw) => {
+                const v = raw.replace(/[^0-9]/g, "");
+                setMonthly(v ? Number(v).toLocaleString("ko-KR") : "");
+              }}
+              placeholder="예: 3,000,000"
             />
-            <div className="flex justify-between text-[13px] text-[var(--text-subtle)] mt-1">
-              <span>1개월</span>
-              <span>{maxMonthsExtended}개월</span>
-            </div>
-            {months > maxMonths && (
-              <p className="mt-1.5 text-[13px] text-[var(--text-subtle)]">
-                13~18개월은 부모가 각각 3개월 이상 육아휴직을 쓰거나, 한부모·중증 장애아동 부모일 때 쓸 수 있어요.
-              </p>
-            )}
-          </div>
-        </div>
+
+            {/* 6+6 부모육아휴직제 */}
+            <VStack gap={2}>
+              <Text as="p" size="sm" weight="semibold">휴직 유형</Text>
+              <SegmentedControl
+                label="휴직 유형"
+                layout="fill"
+                value={String(isBoth)}
+                onChange={(v) => setIsBoth(v === "true")}
+              >
+                <SegmentedControlItem value="false" label="일반 육아휴직" />
+                <SegmentedControlItem value="true" label="6+6 부모육아휴직" />
+              </SegmentedControl>
+              <div className="grid grid-cols-2 gap-2 text-center">
+                <Text size="sm" color="secondary" justify="center">최대 {maxMonths}개월(조건 충족 시 {maxMonthsExtended}개월)</Text>
+                <Text size="sm" color="secondary" justify="center">생후 18개월 이내 · 부모 모두 사용</Text>
+              </div>
+            </VStack>
+
+            {/* 사용 기간 슬라이더 */}
+            <VStack gap={1}>
+              <HStack justify="between" align="center">
+                <Text size="sm" weight="semibold">육아휴직 사용 기간</Text>
+                <Text weight="bold" color="accent">{months}개월</Text>
+              </HStack>
+              <Slider label="육아휴직 사용 기간" isLabelHidden valueDisplay="none" min={1} max={maxMonthsExtended} value={months} onChange={(v: number | [number, number]) => setMonths(v as number)} width="100%" />
+              <HStack justify="between">
+                <Text size="sm" color="secondary">1개월</Text>
+                <Text size="sm" color="secondary">{maxMonthsExtended}개월</Text>
+              </HStack>
+              {months > maxMonths && (
+                <Text as="p" size="sm" color="secondary">
+                  13~18개월은 부모가 각각 3개월 이상 육아휴직을 쓰거나, 한부모·중증 장애아동 부모일 때 쓸 수 있어요.
+                </Text>
+              )}
+            </VStack>
+          </VStack>
+        </Card>
 
         {/* 결과 */}
         {result && (
-          <div className="mt-4 space-y-3">
+          <VStack gap={3} className="mt-4">
 
             {/* 총 수령액 */}
-            <div className="bg-[var(--accent-soft)]0 rounded-[var(--r-lg)] p-6 text-white">
-              <p className="text-[var(--accent-soft)] text-xs mb-1">예상 총 수령액 ({months}개월)</p>
-              <p className="text-3xl font-extrabold">{fmt(result.total)}원</p>
-              <p className="text-[var(--accent-border)] text-xs mt-1">월 평균 {fmt(result.total / Math.max(1, result.rows.length))}원</p>
-            </div>
+            <Card variant="blue" padding={5}>
+              <VStack gap={1}>
+                <Text as="p" size="sm" color="secondary">예상 총 수령액 ({months}개월)</Text>
+                <Text as="p" size="3xl" weight="bold" color="accent">{fmt(result.total)}원</Text>
+                <Text as="p" size="sm">월 평균 {fmt(result.total / Math.max(1, result.rows.length))}원</Text>
+              </VStack>
+            </Card>
 
             {/* 구간별 상세 */}
-            <div className="bg-white rounded-[var(--r-lg)] border border-[var(--border)] shadow-xs p-5">
-              <h2 className="text-sm font-bold text-[var(--text)] mb-3">
-                {isBoth ? "월별 급여 내역 (6+6 제도, 7개월째부터 일반 기준)" : "구간별 급여"}
-              </h2>
+            <Card elevation="low" padding={5}>
+              <VStack gap={3}>
+                <Heading level={2}>
+                  {isBoth ? "월별 급여 내역 (6+6 제도, 7개월째부터 일반 기준)" : "구간별 급여"}
+                </Heading>
 
-              {isBoth ? (
-                <div className="space-y-2">
-                  {result.rows.map((row, i) => (
-                    <div key={i} className="flex justify-between items-center py-2 border-b border-[var(--border)] last:border-0">
-                      <div>
-                        <span className="text-sm text-[var(--text)] font-medium">{row.month}개월</span>
-                        <span className="text-xs text-[var(--text-subtle)] ml-2">상한 {fmt(row.upper)}원</span>
-                      </div>
-                      <span className="text-sm font-bold text-[var(--accent-dark)]">{fmt(row.benefit)}원</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {result.summary?.map((seg) => (
-                    <div key={seg.period} className="rounded-[var(--r-md)] bg-[var(--bg)] border border-[var(--border)] p-3">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--text)]">{seg.cnt > 1 ? `${seg.from}~${seg.from + seg.cnt - 1}개월` : `${seg.from}개월`}</p>
-                          <p className="text-[13px] text-[var(--text-subtle)] mt-0.5">
+                {isBoth ? (
+                  <div className="divide-y divide-[var(--border)]">
+                    {result.rows.map((row, i) => (
+                      <HStack key={i} justify="between" align="center" className="py-2">
+                        <HStack gap={2} align="center">
+                          <Text size="sm" weight="medium">{row.month}개월</Text>
+                          <Text size="sm" color="secondary">상한 {fmt(row.upper)}원</Text>
+                        </HStack>
+                        <Text size="sm" weight="bold" color="accent">{fmt(row.benefit)}원</Text>
+                      </HStack>
+                    ))}
+                  </div>
+                ) : (
+                  result.summary?.map((seg) => (
+                    <Card key={seg.period} variant="muted" padding={3}>
+                      <HStack justify="between" align="start" gap={3}>
+                        <VStack gap={0.5}>
+                          <Text as="p" size="sm" weight="semibold">{seg.cnt > 1 ? `${seg.from}~${seg.from + seg.cnt - 1}개월` : `${seg.from}개월`}</Text>
+                          <Text as="p" size="sm" color="secondary">
                             통상임금 {Math.round(seg.rate * 100)}% · 상한 {fmt(seg.upper)}원 · 하한 {fmt(seg.lower)}원
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-bold text-[var(--accent-dark)]">{fmt(seg.benefit)}원/월</p>
-                          <p className="text-[13px] text-[var(--text-subtle)]">{seg.cnt}개월 × {fmt(seg.benefit)}원 = {fmt(seg.benefit * seg.cnt)}원</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                          </Text>
+                        </VStack>
+                        <VStack gap={0.5} align="end">
+                          <Text as="p" size="sm" weight="bold" color="accent" justify="end">{fmt(seg.benefit)}원/월</Text>
+                          <Text as="p" size="sm" color="secondary" justify="end">{seg.cnt}개월 × {fmt(seg.benefit)}원 = {fmt(seg.benefit * seg.cnt)}원</Text>
+                        </VStack>
+                      </HStack>
+                    </Card>
+                  ))
+                )}
+              </VStack>
+            </Card>
 
             {/* 6+6 안내 */}
             {!isBoth && (
-              <div className="bg-[var(--accent-soft)] border border-[var(--accent-border)] rounded-[var(--r-lg)] p-4 text-xs text-[var(--accent-dark)]">
-                <p className="font-semibold mb-1">6+6 부모육아휴직제란?</p>
-                <p>생후 18개월 이내 자녀를 둔 부모가 모두 육아휴직을 쓰면, 각자의 첫 6개월 상한이 월 {fmt(rules.both[0].upper / 10000)}만 원부터 <strong>{fmt(rules.both[5].upper / 10000)}만 원</strong>까지 한 달에 50만 원씩 올라가요.</p>
-                <button
-                  onClick={() => setIsBoth(true)}
-                  className="mt-2 text-[var(--accent-dark)] font-semibold underline"
-                >
-                  6+6 제도로 계산해보기 →
-                </button>
-              </div>
+              <Banner status="info" title="6+6 부모육아휴직제란?" collapsible={false}>
+                <VStack gap={2} align="start">
+                  <Text as="p" size="sm">생후 18개월 이내 자녀를 둔 부모가 모두 육아휴직을 쓰면, 각자의 첫 6개월 상한이 월 {fmt(rules.both[0].upper / 10000)}만 원부터 <strong>{fmt(rules.both[5].upper / 10000)}만 원</strong>까지 한 달에 50만 원씩 올라가요.</Text>
+                  <Button size="sm" label="6+6 제도로 계산해보기 →" onClick={() => setIsBoth(true)} />
+                </VStack>
+              </Banner>
             )}
 
-            <div className="rounded-[var(--r-md)] bg-[var(--bg)] border border-[var(--border)] p-4 text-xs text-[var(--text-muted)] space-y-1">
-              <p className="font-semibold text-[var(--text-muted)]">수급 조건</p>
-              <p>• 육아휴직 개시일 전 피보험기간 180일 이상</p>
-              <p>• 만 8세 이하 또는 초등학교 2학년 이하 자녀</p>
-              <p>• 휴직 기간 중 매달 전액 지급 (2025년부터 복직 후 25% 사후지급 폐지)</p>
-            </div>
+            <Banner status="info" title="수급 조건" collapsible={false}>
+              <VStack gap={1}>
+                <Text as="p" size="sm">• 육아휴직 개시일 전 피보험기간 180일 이상</Text>
+                <Text as="p" size="sm">• 만 8세 이하 또는 초등학교 2학년 이하 자녀</Text>
+                <Text as="p" size="sm">• 휴직 기간 중 매달 전액 지급 (2025년부터 복직 후 25% 사후지급 폐지)</Text>
+              </VStack>
+            </Banner>
             <CalcNextSteps items={nextSteps} calc="parental-leave" />
-          </div>
+          </VStack>
         )}
 
         <div className="mt-6 text-center">
-          <a
+          <Button
+            variant="ghost"
             href="https://www.ei.go.kr"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-dark)] hover:text-[var(--accent-dark)] font-medium"
-          >
-            고용보험 공식 사이트에서 확인 →
-          </a>
+            label="고용보험 공식 사이트에서 확인 →"
+          />
         </div>
       </div>
     </div>

@@ -6,7 +6,11 @@
  *  분류는 계산기 주제와 맞는 것만 — 맞는 게 없으면 섹션을 내지 않는다)
  * 내용은 lib/calc-guides.ts, 수치는 lib/calc-rules.ts.
  */
-import Link from "next/link";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
+import { Card } from "@astryxdesign/core/Card";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
 import AdGate from "./AdGate";
 import ProgramCard from "./ProgramCard";
 import { calcGuide } from "@/lib/calc-guides";
@@ -55,9 +59,6 @@ export default async function CalcGuide({ slug }: { slug: string }) {
     ],
   };
 
-  const card = "rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs";
-  const h2 = "mb-3 text-base font-bold text-[var(--text)]";
-
   return (
     <div className="mx-auto max-w-2xl px-4 pb-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -66,72 +67,73 @@ export default async function CalcGuide({ slug }: { slug: string }) {
       <AdGate surface="in-article" slot="calc-mid" className="ad-banner-wrap mb-8" />
 
       <article className="space-y-5 break-keep text-[15px] leading-[1.8] text-[var(--text-muted)]">
-        <section className={card}>
-          <h2 className={h2}>{g.name}, 이렇게 봐요</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">{g.name}, 이렇게 봐요</Heading>
           <p>{g.lead}</p>
-        </section>
+        </Card></section>
 
-        <section className={card}>
-          <h2 className={h2}>{g.formula.title}</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">{g.formula.title}</Heading>
           <ol className="space-y-2">
             {g.formula.steps.map((s) => (
               <li key={s}>{s}</li>
             ))}
           </ol>
-        </section>
+        </Card></section>
 
-        <section className={card}>
-          <h2 className={h2}>계산 사례</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">계산 사례</Heading>
           <div className="space-y-3">
             {g.examples.map((e) => (
-              <div key={e.title} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-                <h3 className="text-[14.5px] font-semibold text-[var(--text)]">{e.title}</h3>
+              <Card key={e.title} variant="muted" padding={4}>
+                <Heading level={3}>{e.title}</Heading>
                 <ul className="mt-1.5 space-y-0.5 text-[14px]">
                   {e.lines.map((l) => (
                     <li key={l}>{l}</li>
                   ))}
                 </ul>
                 <p className="mt-2 text-[15px] font-bold text-[var(--accent-dark)]">{e.result}</p>
-              </div>
+              </Card>
             ))}
           </div>
-        </section>
+        </Card></section>
 
         {/* 사례를 읽고 변경점으로 넘어가는 지점 — 해설이 길어(2,500px+) 중간에 1개 */}
         <AdGate surface="in-article" slot="calc-guide" className="ad-banner-wrap" />
 
-        <section className="rounded-[var(--r-lg)] border border-[var(--accent-border)] bg-[var(--accent-soft)] p-5">
-          <h2 className={h2}>{g.changes.title}</h2>
+        <section><Card variant="blue" padding={5}>
+          <Heading level={2} className="mb-3">{g.changes.title}</Heading>
           <div className="overflow-x-auto">
-            <table className="w-full text-[14px]">
-              <thead>
-                <tr className="text-left text-[var(--text-muted)]">
-                  <th className="py-1.5 pr-3 font-semibold">항목</th>
-                  <th className="py-1.5 pr-3 font-semibold">이전</th>
-                  <th className="py-1.5 font-semibold">지금</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className="w-full text-[14px]">
+              <TableHeader>
+                <TableRow className="text-left text-[var(--text-muted)]">
+                  <TableHeaderCell className="py-1.5 pr-3 font-semibold">항목</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5 pr-3 font-semibold">이전</TableHeaderCell>
+                  <TableHeaderCell className="py-1.5 font-semibold">지금</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {g.changes.rows.map((r) => (
-                  <tr key={r.item} className="border-t border-[var(--accent-border)] align-top">
-                    <td className="py-1.5 pr-3 text-[var(--text)]">{r.item}</td>
-                    <td className="py-1.5 pr-3">{r.prev}</td>
-                    <td className="py-1.5 font-semibold text-[var(--accent-dark)]">{r.now}</td>
-                  </tr>
+                  <TableRow key={r.item} className="border-t border-[var(--accent-border)] align-top">
+                    <TableCell className="py-1.5 pr-3 text-[var(--text)]">{r.item}</TableCell>
+                    <TableCell className="py-1.5 pr-3">{r.prev}</TableCell>
+                    <TableCell className="py-1.5 font-semibold text-[var(--accent-dark)]">{r.now}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           {g.changes.note && <p className="mt-3 text-[14px]">{g.changes.note}</p>}
-        </section>
+        </Card></section>
 
         {g.table && (
-          <section className={card}>
-            <h2 className={h2}>{g.table.caption}</h2>
+          <section><Card elevation="low" padding={5}>
+            <Heading level={2} className="mb-3">{g.table.caption}</Heading>
             {/* 휴대폰: 행(가구원)마다 카드로 — 5~6열 표는 390px에서 오른쪽 열이 잘렸다 */}
             <ul className="space-y-2 sm:hidden">
               {g.table.rows.map((row) => (
-                <li key={row[0]} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-3">
+                <li key={row[0]}>
+                  <Card variant="muted" padding={3}>
                   <p className="text-[14px] font-bold text-[var(--text)]">{row[0]}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
                     {row.slice(1).map((v, i) => (
@@ -141,70 +143,59 @@ export default async function CalcGuide({ slug }: { slug: string }) {
                       </div>
                     ))}
                   </dl>
+                  </Card>
                 </li>
               ))}
             </ul>
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[520px] text-right text-[14px]">
-                <thead>
-                  <tr className="text-[var(--text-muted)]">
+              <Table className="w-full min-w-[520px] text-right text-[14px]">
+                <TableHeader>
+                  <TableRow className="text-[var(--text-muted)]">
                     {g.table.head.map((h, i) => (
-                      <th key={h} className={`py-1.5 font-semibold ${i === 0 ? "text-left" : ""}`}>{h}</th>
+                      <TableHeaderCell key={h} className={`py-1.5 font-semibold ${i === 0 ? "text-left" : ""}`}>{h}</TableHeaderCell>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {g.table.rows.map((row) => (
-                    <tr key={row[0]} className="border-t border-[var(--border)]">
+                    <TableRow key={row[0]} className="border-t border-[var(--border)]">
                       {row.map((c, i) => (
-                        <td key={i} className={`py-1.5 ${i === 0 ? "text-left text-[var(--text)]" : i === 1 ? "font-semibold text-[var(--text)]" : ""}`}>{c}</td>
+                        <TableCell key={i} className={`py-1.5 ${i === 0 ? "text-left text-[var(--text)]" : i === 1 ? "font-semibold text-[var(--text)]" : ""}`}>{c}</TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <p className="mt-2 text-[13px] text-[var(--text-subtle)]">{g.table.note ?? "출처: 보건복지부 고시 · 8인 이상은 1명마다 일정 금액을 더해요."}</p>
-          </section>
+          </Card></section>
         )}
 
-        <section className={card}>
-          <h2 className={h2}>자주 묻는 질문</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">자주 묻는 질문</Heading>
           <div className="divide-y divide-[var(--border)]">
             {g.faq.map((f) => (
-              <details key={f.q} className="group">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center py-2.5 font-semibold text-[var(--text)] marker:hidden">
-                  <span className="mr-1.5 text-[var(--accent)]">Q.</span>
-                  {f.q}
-                </summary>
-                <p className="pb-3 text-[14.5px]">{f.a}</p>
-              </details>
+              <Collapsible key={f.q} className="py-2.5" defaultIsOpen={false} trigger={<><span className="mr-1.5 text-[var(--accent)]">Q.</span>{f.q}</>}><p className="pb-3 text-[14.5px]">{f.a}</p></Collapsible>
             ))}
           </div>
-        </section>
+        </Card></section>
 
         {programs.length > 0 && (
-          <section className={card} aria-labelledby="calc-related">
-            <h2 id="calc-related" className={h2}>함께 보면 좋은 지원사업</h2>
+          <section aria-labelledby="calc-related"><Card elevation="low" padding={5}>
+            <Heading level={2} id="calc-related" className="mb-3">함께 보면 좋은 지원사업</Heading>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {programs.map((p) => (
                 <ProgramCard key={p.id} data={p} />
               ))}
             </div>
-          </section>
+          </Card></section>
         )}
 
-        <section className={card}>
-          <h2 className={h2}>이어서 보기</h2>
+        <section><Card elevation="low" padding={5}>
+          <Heading level={2} className="mb-3">이어서 보기</Heading>
           <div className="flex flex-wrap gap-2">
             {g.links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="rounded-full border border-[var(--border)] bg-white inline-flex min-h-[44px] items-center px-3.5 text-[14px] text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-              >
-                {l.label} →
-              </Link>
+              <Button key={l.href} href={l.href} label={`${l.label} →`} />
             ))}
           </div>
           <p className="mt-4 text-[14px]">
@@ -214,7 +205,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
             </a>
           </p>
           <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {g.checkedAt ?? RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
-        </section>
+        </Card></section>
       </article>
     </div>
   );

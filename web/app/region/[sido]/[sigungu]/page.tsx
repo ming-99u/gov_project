@@ -3,9 +3,13 @@
  * "의령군 지원금", "포천시 지원사업" 같은 지역 검색어의 입구. 그 시군구 전용 사업 + 시도 전체 사업을 마감 순으로.
  * 건수가 적으면(lib/ad-policy.ts MIN_LISTING_ITEMS) 광고를 거두고 색인에서 뺀다.
  */
+import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
@@ -116,39 +120,41 @@ export default async function SigunguHub({ params }: { params: Promise<Params> }
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {hubIsThin(local.length, total) && <NoAds />}
 
-      <nav aria-label="경로" className="mb-4 text-[14px] text-[var(--text-subtle)]">
-        <Link href="/" className="hover:text-[var(--text)]">홈</Link>
-        <span className="mx-1.5">›</span>
-        <Link href={`/region/${encodeURIComponent(sido)}`} className="hover:text-[var(--text)]">{sido}</Link>
-        <span className="mx-1.5">›</span>
-        <span className="text-[var(--text-muted)]">{sigungu}</span>
-      </nav>
+      <div className="mb-4">
+        <Breadcrumbs label="경로" separator="›" variant="supporting">
+        <BreadcrumbItem href="/">홈</BreadcrumbItem>
+<BreadcrumbItem href={`/region/${encodeURIComponent(sido)}`}>{sido}</BreadcrumbItem>
+<BreadcrumbItem isCurrent>{sigungu}</BreadcrumbItem>
+      </Breadcrumbs>
+      </div>
 
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-[var(--text)]" style={{ letterSpacing: "-0.03em" }}>
+        <Heading level={1}>
           {sigungu} 지원금·지원사업
-        </h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-[1.75] text-[var(--text-muted)]">
+        </Heading>
+        <Text as="p" display="block" color="secondary" className="mt-2 max-w-2xl text-[15px] leading-[1.75]">
           {sido} {sigungu}에 사는 분이 받을 수 있는 지원을 모았어요. {sigungu}에서만 받을 수 있는 지원과 {sido} 어디서나 받을 수 있는 지원을
           나눠서, 마감이 가까운 순서로 보여 드려요. 공고는 매일 새로 확인하고, 마감이 지난 지원은 빼요.
-        </p>
-        <p className="mt-3 text-[14px] text-[var(--text-subtle)]">
+        </Text>
+        <Text as="p" display="block" color="secondary" className="mt-3">
           지금 신청할 수 있는 지원 <strong className="text-[var(--text)]">{total}건</strong> ({sigungu} 전용 {local.length}건 · {sido} 전체 {sidoWide.length}건)
-        </p>
+        </Text>
       </header>
 
       <section className="mb-10" aria-labelledby="local">
-        <h2 id="local" className="mb-3 text-lg font-bold text-[var(--text)]">{sigungu}에서만 받을 수 있어요</h2>
+        <Heading level={2} id="local" className="mb-3">{sigungu}에서만 받을 수 있어요</Heading>
         {local.length ? grid(local, true) : (
-          <p className="rounded-xl border border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--text-subtle)]">
-            아직 모아 둔 {sigungu} 전용 지원이 없어요. 아래 {sido} 전체 지원을 확인해 보세요.
-          </p>
+          <Card elevation="low" padding={6}>
+            <Text as="p" display="block" justify="center" color="secondary">
+              아직 모아 둔 {sigungu} 전용 지원이 없어요. 아래 {sido} 전체 지원을 확인해 보세요.
+            </Text>
+          </Card>
         )}
       </section>
 
       {sidoWide.length > 0 && (
         <section className="mb-10" aria-labelledby="sido-wide">
-          <h2 id="sido-wide" className="mb-3 text-lg font-bold text-[var(--text)]">{sido} 어디서나 받을 수 있어요</h2>
+          <Heading level={2} id="sido-wide" className="mb-3">{sido} 어디서나 받을 수 있어요</Heading>
           {grid(sidoWide, false)}
         </section>
       )}
@@ -158,16 +164,10 @@ export default async function SigunguHub({ params }: { params: Promise<Params> }
       </div>
 
       <section className="border-t border-[var(--border)] pt-8">
-        <h2 className="mb-3 text-sm font-semibold text-[var(--text-muted)]">{sido} 다른 시·군·구</h2>
+        <Heading level={2} className="mb-3">{sido} 다른 시·군·구</Heading>
         <div className="flex flex-wrap gap-2">
           {others.map((s) => (
-            <Link
-              key={s}
-              href={`/region/${encodeURIComponent(sido)}/${encodeURIComponent(s)}`}
-              className="rounded-full border border-[var(--border)] bg-white px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-            >
-              {s}
-            </Link>
+            <Button key={s} href={`/region/${encodeURIComponent(sido)}/${encodeURIComponent(s)}`} label={s} className="shrink-0" />
           ))}
         </div>
       </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import { useRouter } from "next/navigation";
 import { prevInAppPath } from "@/components/RouteTracker";
 
@@ -15,12 +16,6 @@ export default function BackButton({ fallback, className = "mb-6" }: { fallback?
     else router.back();
   };
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`-my-[11px] inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] ${className}`}
-    >
-      ← 뒤로가기
-    </button>
+    <Button label="← 뒤로가기" variant="ghost" size="sm" onClick={onClick} className={className} />
   );
 }

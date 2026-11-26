@@ -6,6 +6,10 @@
  * 접수 중인 사업이 없으면 아무것도 그리지 않는다 (빈 섹션 금지).
  */
 import Link from "next/link";
+import { Card } from "@astryxdesign/core/Card";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Heading } from "@astryxdesign/core/Heading";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 
 export default function CalcNextSteps({
@@ -18,13 +22,11 @@ export default function CalcNextSteps({
 }) {
   if (!items.length) return null;
   return (
-    <section
-      aria-labelledby={`calc-next-${calc}`}
-      className="rounded-[var(--r-lg)] border border-[var(--border)] bg-white p-5 shadow-xs"
-    >
-      <h2 id={`calc-next-${calc}`} className="text-sm font-bold text-[var(--text)]">
+    <section aria-labelledby={`calc-next-${calc}`}>
+      <Card elevation="low" padding={5}>
+      <Heading level={2} id={`calc-next-${calc}`}>
         방금 조건으로 확인해 볼 만한 지원사업 · 준비서류
-      </h2>
+      </Heading>
       <p className="mt-1 text-[13px] text-[var(--text-subtle)]">지금 접수 중인 사업만 골랐어요. 마감이 가까운 순서예요.</p>
 
       <ul className="mt-3 space-y-2.5">
@@ -32,7 +34,8 @@ export default function CalcNextSteps({
           const days = p.dday.startsWith("D-") ? Number(p.dday.slice(2)) : null;
           const soon = !p.closed && days !== null && days <= 7;
           return (
-          <li key={p.slug} className="rounded-[var(--r-md)] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+          <li key={p.slug}>
+            <Card variant="muted" padding={3}>
             <div className="flex items-start justify-between gap-2">
               <Link
                 href={`/post/${encodeURIComponent(p.slug)}`}
@@ -40,15 +43,7 @@ export default function CalcNextSteps({
               >
                 {p.name}
               </Link>
-              <span
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold ${
-                  soon
-                    ? "bg-[var(--danger-soft)] text-[var(--danger)]"
-                    : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"
-                }`}
-              >
-                {p.dday}
-              </span>
+              <span className="shrink-0"><Badge variant={soon ? "error" : "neutral"} label={p.dday} /></span>
             </div>
             {p.amount && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-muted)]">{p.amount}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[var(--text-subtle)]">
@@ -60,19 +55,16 @@ export default function CalcNextSteps({
                 </span>
               )}
             </div>
+            </Card>
           </li>
           );
         })}
       </ul>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link
-          href="/me"
-          className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border)] bg-white px-3.5 text-[13.5px] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]"
-        >
-          내 조건 저장하고 맞춤으로 보기 →
-        </Link>
+        <Button href="/me" label="내 조건 저장하고 맞춤으로 보기 →" />
       </div>
+      </Card>
     </section>
   );
 }
