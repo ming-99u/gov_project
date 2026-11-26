@@ -500,14 +500,16 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .mobile-cta > a:last-child { flex: 1; }
 .mobile-cta-dday { font-weight: 800; font-size: 14px; white-space: nowrap; padding: 0 2px; }
 
-/* ── 상세: 왼쪽 아래 따라오는 이동 버튼 (맨 위·맨 밑·뒤로) ──
+/* ── 왼쪽 아래 따라오는 이동 버튼 (맨 위·맨 밑·뒤로) — 상세·홈·목록 등 위아래로 긴 화면 공통
    휴대폰은 하단 메뉴 위 기본값에서 시작하고, 실제 높이는 컴포넌트가 재서 inline bottom 으로 덮는다.
-   넓은 화면은 본문(64rem) 바깥 왼쪽 여백에 붙여 글자를 가리지 않게 한다.
+   넓은 화면은 본문 바깥 왼쪽 여백에 붙여 글자를 가리지 않게 한다. 본문 폭은 컴포넌트가
+   --float-content-w 로 넘긴다 (기본 64rem, 홈은 70rem — 홈 본문이 넓어 그만큼 여백이 좁다).
 
    배경은 반투명 유리 — 휴대폰에서는 버튼이 본문 글자 왼쪽을 덮으므로, 불투명한 흰 판이면 그 줄을 잘라 낸 듯 보인다.
    뒤를 흐리는 blur 와 함께 0.72~0.74 정도로 비우고, 손가락이 닿거나(hover·active) 키보드 포커스가 오면
-   다시 진해져 버튼이 또렷해진다. blur 를 못 쓰는 브라우저는 글자가 비쳐 읽기 어려우므로 불투명에 가깝게 둔다. */
-.detail-float-nav {
+   다시 진해져 버튼이 또렷해진다. blur 를 못 쓰는 브라우저는 글자가 비쳐 읽기 어려우므로 불투명에 가깝게 둔다.
+   인쇄에는 두지 않는다. */
+.page-float-nav {
   position: fixed; left: 6px; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 41;
   background: rgba(255, 255, 255, 0.74);
   border-color: rgba(206, 215, 227, 0.55);
@@ -515,17 +517,18 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   backdrop-filter: blur(14px) saturate(160%);
   transition: background-color 0.18s var(--ease-smooth), border-color 0.18s var(--ease-smooth);
 }
-.detail-float-nav:hover,
-.detail-float-nav:focus-within,
-.detail-float-nav:active {
+.page-float-nav:hover,
+.page-float-nav:focus-within,
+.page-float-nav:active {
   background: rgba(255, 255, 255, 0.94);
   border-color: var(--border);
 }
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-  .detail-float-nav { background: rgba(255, 255, 255, 0.94); }
+  .page-float-nav { background: rgba(255, 255, 255, 0.94); }
 }
-@media (min-width: 768px) { .detail-float-nav { left: 10px; bottom: 14px; } }
-@media (min-width: 1024px) { .detail-float-nav { left: max(10px, calc((100vw - 64rem) / 2 - 3.5rem)); bottom: 20px; } }
+@media (min-width: 768px) { .page-float-nav { left: 10px; bottom: 14px; } }
+@media (min-width: 1024px) { .page-float-nav { left: max(10px, calc((100vw - var(--float-content-w, 64rem)) / 2 - 3.5rem)); bottom: 20px; } }
+@media print { .page-float-nav { display: none; } }
 
 /* ── 홈: 검색 결과 안내 ── */
 .search-result-hint { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: #556982; }

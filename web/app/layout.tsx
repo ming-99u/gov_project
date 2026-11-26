@@ -10,6 +10,7 @@ import RouteTracker from "@/components/RouteTracker";
 import NavBar from "@/components/NavBar";
 import AdGate from "@/components/AdGate";
 import LeftRailAd from "@/components/LeftRailAd";
+import SiteFloatingNav from "@/components/SiteFloatingNav";
 import NotOfficialNotice from "@/components/NotOfficialNotice";
 import Analytics from "@/components/Analytics";
 import AdSenseScript from "@/components/AdSenseScript";
@@ -114,6 +115,9 @@ export default async function RootLayout({
 
           {/* 왼쪽 고정 사이드바 광고 (데스크탑, 본문과 겹치지 않을 때만) */}
           <LeftRailAd />
+
+          {/* 왼쪽 아래 이동 버튼 (맨 위·맨 밑·뒤로) — 상세는 페이지가 직접 그린다 */}
+          <SiteFloatingNav />
 
           {/* 본문 */}
           {/* 화면마다 따로 두지 않는다 — 여기 하나가 모든 화면의 main 이다 */}

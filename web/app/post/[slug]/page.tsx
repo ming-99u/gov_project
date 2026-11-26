@@ -38,7 +38,7 @@ import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib
 import DocChecklist from "@/components/DocChecklist";
 import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
-import DetailFloatingNav from "@/components/DetailFloatingNav";
+import FloatingNav from "@/components/FloatingNav";
 
 // 30분마다 새로 만든다. 2026-11-25 이전에는 300초였는데, 상세 142건을 5분마다 다시 그리려면
 // 분당 28번의 재생성이 필요했다. 무료 플랜에서 실제로 성공하는 재생성은 분당 10번 안팎이라
@@ -437,7 +437,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   return (
     <div className="min-h-screen bg-[var(--bg)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(post, source)) }} />
-      <DetailFloatingNav />
+      <FloatingNav />
       <div className="max-w-5xl mx-auto px-4 py-8">
         <BackButton />
 
