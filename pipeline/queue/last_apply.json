@@ -1,133 +1,205 @@
 {
  "schema": "gov-data/refined-ready@1",
- "applied_at": "2026-11-26T21:26:15+00:00",
+ "applied_at": "2026-11-27T21:32:40+00:00",
  "dry_run": false,
  "counts": {
-  "applied": 20,
+  "applied": 24,
   "skipped": 0,
-  "errors": 0,
-  "guides_applied": 0,
-  "guides_skipped": 0,
+  "errors": 1,
+  "guides_applied": 5,
+  "guides_skipped": 1,
   "guides_errors": 0,
   "curated_applied": 0,
   "curated_skipped": 0,
   "curated_errors": 0,
-  "skips_applied": 36,
+  "skips_applied": 42,
   "skips_skipped": 0,
   "skips_errors": 0
  },
  "published": {
-  "inserted": 20
+  "updated": 1,
+  "changes_recorded": 2,
+  "inserted": 23
  },
  "detail_columns_skipped": false,
  "skip_columns_skipped": false,
  "applied": [
   {
    "source": "gov24",
-   "source_id": "O00003000001",
-   "name": "G-하우징"
+   "source_id": "B46001400003",
+   "name": "기부식품등 제공사업(푸드뱅크·푸드마켓)"
   },
   {
    "source": "gov24",
-   "source_id": "481000000112",
-   "name": "국가유공자 지원"
+   "source_id": "626000000617",
+   "name": "부산시 전세피해임차인 주거안정지원금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "531000000105",
-   "name": "난임부부 격려금 지원"
+   "source_id": "401000000113",
+   "name": "출생축하금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "365000000390",
-   "name": "임신부 및 배우자 백일해 접종비 지원"
+   "source_id": "641000000687",
+   "name": "중소기업 청년 노동자 지원사업"
   },
   {
    "source": "gov24",
-   "source_id": "383000000145",
-   "name": "노인 개안수술 지원"
+   "source_id": "O00005600006",
+   "name": "장사시설 사용료 전액 감면"
   },
   {
    "source": "gov24",
-   "source_id": "629000000158",
-   "name": "난임부부 확대 지원"
+   "source_id": "149200000029",
+   "name": "광업 종사 근로자 건강진단 지원"
   },
   {
    "source": "gov24",
-   "source_id": "300000000108",
-   "name": "출산장려 건강보험 가입지원"
+   "source_id": "454000000183",
+   "name": "아이돌봄지원사업(논산형)"
   },
   {
    "source": "gov24",
-   "source_id": "135200000112",
-   "name": "생활터 금연환경조성"
+   "source_id": "646000000188",
+   "name": "전남형 난임부부 시술비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "473000000117",
-   "name": "출산장려금 지원"
+   "source_id": "454000000181",
+   "name": "보호종료아동 자립지원 사업(자체)"
   },
   {
    "source": "gov24",
-   "source_id": "419100000013",
-   "name": "원주시 산후조리비 지원"
+   "source_id": "338000000108",
+   "name": "아빠 육아휴직 장려금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "644000000175",
-   "name": "난임부부 한방치료비 지원"
+   "source_id": "401000000489",
+   "name": "시흥시 산후조리비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "497000000107",
-   "name": "영광군 신생아 양육비 지원"
+   "source_id": "417000000144",
+   "name": "아빠육아휴직 장려금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "459000000132",
-   "name": "지역화폐(청양사랑상품권)"
+   "source_id": "646000000143",
+   "name": "한방 난임 치료 지원"
   },
   {
    "source": "gov24",
-   "source_id": "514000000105",
-   "name": "난임부부 지원"
+   "source_id": "432000000232",
+   "name": "난임부부 시술비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "460000000134",
-   "name": "난임부부 시술비 확대 지원"
+   "source_id": "480000000110",
+   "name": "난임 진단 검진비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "352000000123",
-   "name": "여성장애인 출산비용 지원"
+   "source_id": "183000000008",
+   "name": "국가유공상이자 등 교통시설 이용지원"
   },
   {
    "source": "gov24",
-   "source_id": "419000000121",
-   "name": "국가보훈대상자 지원"
+   "source_id": "477000000112",
+   "name": "소상공인 지원"
   },
   {
    "source": "gov24",
-   "source_id": "554000000205",
-   "name": "다태임신 임산부 교통비 지원(광주시)"
+   "source_id": "O00027200003",
+   "name": "문화시설 이용요금 감면"
   },
   {
    "source": "gov24",
-   "source_id": "468000000109",
-   "name": "한방 난임부부 지원"
+   "source_id": "629000000169",
+   "name": "의로운 시민지원"
   },
   {
    "source": "gov24",
-   "source_id": "543000000101",
-   "name": "국가유공자 보훈명예수당"
+   "source_id": "O00108600002",
+   "name": "취약계층 의료지원사업"
+  },
+  {
+   "source": "gov24",
+   "source_id": "491000000125",
+   "name": "음식점 시설개선·입식테이블 설치 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "473000000131",
+   "name": "치매조기 검진비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "513000000103",
+   "name": "차상위계층 주거환경개선 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "314000000272",
+   "name": "양천형 밤샘 긴급돌봄 어린이집 운영"
   }
  ],
  "skipped": [],
- "errors": [],
+ "errors": [
+  {
+   "source": "gov24",
+   "source_id": "O00023200002",
+   "name": "공영 및 거주자주차장 이용요금 감면",
+   "error": "eligibility 규격 오류: ['eligibility.needs_check 는 8개 이내 (10개)']"
+  }
+ ],
  "guides": {
-  "applied": [],
-  "skipped": [],
+  "applied": [
+   {
+    "program_id": "d5eb509c-46d9-44be-af4a-6ebf8e12e2bf",
+    "name": "원주시 산후조리비 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "0457b6b9-0c5b-4c68-a804-0674b0612b37",
+    "name": "대전 중구 임신부 및 배우자 백일해 접종비 지원",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "7ef34286-518f-4a4f-aec8-490b1ffcc055",
+    "name": "진주시 난임부부 격려금 지원",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "6dfd0520-978c-4cac-ac00-2046072073a0",
+    "name": "대전시 다자녀가정 수도 요금 감면 신청",
+    "reason": null,
+    "community_summary": "created",
+    "dry_run": false
+   },
+   {
+    "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
+    "name": "맘편한 코레일",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [
+   {
+    "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
+    "name": "기부식품등 제공사업(푸드뱅크·푸드마켓)",
+    "reason": null,
+    "why": "guide_changed — 그사이 해설이 바뀌었다 (덮어쓰지 않는다)"
+   }
+  ],
   "errors": []
  },
  "curated": {
@@ -139,252 +211,272 @@
   "applied": [
    {
     "source": "gov24",
-    "source_id": "641000000175",
+    "source_id": "142100000016",
     "name": null,
-    "reason": "원문 부실: 지원 내용·신청 방법이 한 줄(금액·기간 없음)"
+    "reason": "원문 부실: 대상이 한 줄·신청 방법 '방문신청'뿐(모집 시기 '2월'만 표기)"
    },
    {
     "source": "gov24",
-    "source_id": "315000000104",
+    "source_id": "454000000124",
     "name": null,
-    "reason": "원문 부실: 지원 내용 30자·신청 방법 없음(신청불필요)"
+    "reason": "원문 부실: 대상·지원 내용 각 한 문장(월 10만원만 안내)"
    },
    {
     "source": "gov24",
-    "source_id": "315000000263",
+    "source_id": "454000000123",
     "name": null,
-    "reason": "수요 미달(조회 1,546·블로그 29)"
+    "reason": "신규 신청 불가: 신청불필요(시에서 대상자를 선정해 위문품 지급)"
    },
    {
     "source": "gov24",
-    "source_id": "473000000132",
+    "source_id": "454000000131",
     "name": null,
-    "reason": "원문 부실: 대상 27자·지원 내용 26자·신청 방법 4자"
+    "reason": "원문 부실: 대상·지원 내용 각 한 문장(일시금 30만원만 안내)"
    },
    {
     "source": "gov24",
-    "source_id": "355000000123",
+    "source_id": "454000000165",
     "name": null,
-    "reason": "수요 미달(조회 1,387·블로그 231)"
+    "reason": "원문 부실: 대상 11자·지원 내용 16자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "485000000120",
+    "source_id": "454000000159",
     "name": null,
-    "reason": "원문 부실: 대상 9자·신청 방법 4자"
+    "reason": "원문 부실: 대상 11자·지원 내용 16자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "154300000073",
+    "source_id": "454000000157",
     "name": null,
-    "reason": "원문 부실: 대상 20자·지원 내용 20자"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "473000000372",
+    "source_id": "454000000140",
     "name": null,
-    "reason": "수요 미달(조회 1,057·블로그 203)"
+    "reason": "원문 부실: 지원 금액 없음·신청 방법 '방문신청' 한 단어"
    },
    {
     "source": "gov24",
-    "source_id": "154300000072",
+    "source_id": "358000000138",
     "name": null,
-    "reason": "원문 부실: 선정기준이 시행지침 참조뿐이고 양곡 도정업체·농협만 대상"
+    "reason": "원문 부실: 지원 금액 없음(지원 내용 한 문장)·신청 방법 한 단어"
    },
    {
     "source": "gov24",
-    "source_id": "444000000134",
+    "source_id": "454000000144",
     "name": null,
-    "reason": "원문 부실: 캐시백 적립률·한도가 없어 지원 내용을 알 수 없음"
+    "reason": "원문 부실: 대상·지원 내용 각 한 문장(월 35만원만 안내)"
    },
    {
     "source": "gov24",
-    "source_id": "355000000117",
+    "source_id": "454000000125",
     "name": null,
-    "reason": "원문 부실: 대상 25자·신청 방법 4자, 검사 항목만 나열"
+    "reason": "원문 부실: 대상·지원 내용 각 한 문장(월 10만원만 안내)"
    },
    {
     "source": "gov24",
-    "source_id": "473000000116",
+    "source_id": "454000000152",
     "name": null,
-    "reason": "원문 부실: 지원 내용에 수량·금액이 없고 신청 방법 4자"
+    "reason": "원문 부실: 대상·지원 내용 각 한 문장(월 20만원만 안내)"
    },
    {
     "source": "gov24",
-    "source_id": "454000000250",
+    "source_id": "454000000118",
     "name": null,
-    "reason": "원문 부실: 보장 항목·금액이 단위 없는 표로만 있어 그대로 옮길 수 없음"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "O00027200004",
+    "source_id": "454000000169",
     "name": null,
-    "reason": "원문 부실: 조례 참조만 있어 감면 대상·요금을 알 수 없음"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "494000000110",
+    "source_id": "454000000122",
     "name": null,
-    "reason": "원문 부실: 지원 내용 13자"
+    "reason": "원문 부실: 대상 28자·지원 내용 14자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "497000000102",
+    "source_id": "454000000142",
     "name": null,
-    "reason": "수요 미달(조회 1,420·블로그 325)"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "444000000103",
+    "source_id": "454000000138",
     "name": null,
-    "reason": "원문 부실: 대상이 2004~2008년생 등 지난 연도 기준"
+    "reason": "원문 부실: 대상 11자·지원 내용 12자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "452000000322",
+    "source_id": "454000000170",
     "name": null,
-    "reason": "수요 미달(조회 1,304·블로그 61)"
+    "reason": "원문 부실: 대상 21자·지원 내용 15자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "629000000102",
+    "source_id": "454000000164",
     "name": null,
-    "reason": "신청 기간 종료(1월~6월 모집)"
+    "reason": "원문 부실: 대상 35자·지원 내용 29자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "473000000109",
+    "source_id": "454000000113",
     "name": null,
-    "reason": "원문 부실: 지원 내용 39자, '신청대상자 발생시 통보'로 신청 절차 없음"
+    "reason": "원문 부실: 대상 11자·지원 내용 14자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "392000000102",
+    "source_id": "454000000147",
     "name": null,
-    "reason": "수요 미달(조회 1,381·블로그 281)"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "303000000311",
+    "source_id": "454000000148",
     "name": null,
-    "reason": "수요 미달(조회 1,204·블로그 22)"
+    "reason": "원문 부실: 대상 11자·지원 내용 15자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "352000000120",
+    "source_id": "454000000154",
     "name": null,
-    "reason": "수요 미달(조회 1,000·블로그 169)"
+    "reason": "원문 부실: 대상 24자·지원 내용 52자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "473000000128",
+    "source_id": "454000000112",
     "name": null,
-    "reason": "원문 부실: 대상 10자"
+    "reason": "원문 부실: 대상 11자·지원 내용 12자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "O00108600001",
+    "source_id": "454000000110",
     "name": null,
-    "reason": "원문 부실: 지원 내용 20자"
+    "reason": "원문 부실: 대상 11자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "374000000557",
+    "source_id": "454000000136",
     "name": null,
-    "reason": "수요 미달(조회 1,161·블로그 17)"
+    "reason": "원문 부실: 대상 11자·지원 내용 17자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "519000000107",
+    "source_id": "454000000111",
     "name": null,
-    "reason": "원문 부실: 일반 사업명에 대상 연도 나열뿐"
+    "reason": "원문 부실: 대상 11자·지원 내용 8자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "497000000105",
+    "source_id": "454000000106",
     "name": null,
-    "reason": "원문 부실: 대상 33자·지원 내용 27자·신청 방법 4자"
+    "reason": "원문 부실: 대상 11자·지원 내용 17자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "374000000556",
+    "source_id": "454000000129",
     "name": null,
-    "reason": "수요 미달(조회 1,060·블로그 14)"
+    "reason": "원문 부실: 대상 11자·지원 내용 15자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "401000000499",
+    "source_id": "454000000119",
     "name": null,
-    "reason": "원문 부실: 대상 8자·지원 내용 19자"
+    "reason": "원문 부실: 대상 15자·지원 내용 13자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "553000000588",
+    "source_id": "454000000135",
     "name": null,
-    "reason": "수요 미달(조회 974·블로그 14)"
+    "reason": "원문 부실: 대상 29자·지원 내용 37자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "513000000112",
+    "source_id": "454000000103",
     "name": null,
-    "reason": "원문 부실: 대상 6자"
+    "reason": "원문 부실: 대상 26자·지원 내용 40자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "149200005025",
+    "source_id": "454000000139",
     "name": null,
-    "reason": "원문 부실: 지원 내용 13자·신청 방법 4자"
+    "reason": "원문 부실: 대상 14자·지원 내용 14자·신청 방법 4자"
    },
    {
     "source": "gov24",
-    "source_id": "O00066700005",
+    "source_id": "O00022200004",
     "name": null,
-    "reason": "수요 미달(조회 1,027·블로그 5)"
+    "reason": "신규 신청 불가: 신청불필요(주차장에서 즉시 감면)"
    },
    {
     "source": "gov24",
-    "source_id": "420000000149",
+    "source_id": "454000000158",
     "name": null,
-    "reason": "원문 부실: 지원 금액이 없음"
+    "reason": "신규 신청 불가: 신청불요(시에서 자동 지원)"
    },
    {
     "source": "gov24",
-    "source_id": "444000000117",
+    "source_id": "454000000126",
     "name": null,
-    "reason": "원문 부실: 대상 27자·신청 방법 4자"
+    "reason": "원문 부실: 대상 20자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "319000000122",
+    "name": null,
+    "reason": "신규 신청 불가·원문 부실: 신청불필요, 접종 안내만 있음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000104",
+    "name": null,
+    "reason": "원문 부실: 대상 28자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000182",
+    "name": null,
+    "reason": "신규 신청 불가: 신청불필요(보호가정에 자동 추가 지급)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000143",
+    "name": null,
+    "reason": "원문 부실: 대상 29자·지원 내용 37자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "444000000120",
+    "name": null,
+    "reason": "원문 부실: 대상 19자·지원 내용 35자·신청 방법 4자"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00022300005",
+    "name": null,
+    "reason": "원문 부실: 대상이 '공영주차장 이용 고객' 한 줄"
    }
   ],
   "skipped": [],
   "errors": []
  },
  "community_summary_seed": {
-  "count": 3,
+  "count": 1,
   "updated": 0,
-  "created": 3,
-  "already_ok": 24,
-  "checked": 27,
+  "created": 1,
+  "already_ok": 28,
+  "checked": 29,
   "dry_run": false,
   "items": [
    {
-    "program_id": "7ef34286-518f-4a4f-aec8-490b1ffcc055",
-    "name": "난임부부 격려금 지원",
-    "title": "난임부부 격려금 지원 준비하면서 알게 된 것",
-    "chars": 181,
-    "mode": "create",
-    "action": "created"
-   },
-   {
-    "program_id": "0457b6b9-0c5b-4c68-a804-0674b0612b37",
-    "name": "임신부 및 배우자 백일해 접종비 지원",
-    "title": "임신부 및 배우자 백일해 접종비 지원 해 보고 느낀 점",
-    "chars": 153,
-    "mode": "create",
-    "action": "created"
-   },
-   {
-    "program_id": "d5eb509c-46d9-44be-af4a-6ebf8e12e2bf",
-    "name": "원주시 산후조리비 지원",
-    "title": "원주시 산후조리비 지원 신청 전에 알았으면 좋았을 것",
+    "program_id": "69f169e9-26fc-4627-8e1e-fb5341d66272",
+    "name": "한방 난임 치료 지원",
+    "title": "한방 난임 치료 지원 겪은 대로 적어 둠",
     "chars": 196,
     "mode": "create",
     "action": "created"
