@@ -1,0 +1,57 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-27T21:34:26+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 1,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 0,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {
+  "inserted": 1
+ },
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "O00023200002",
+   "name": "공영 및 거주자주차장 이용요금 감면"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "updated": 0,
+  "created": 0,
+  "already_ok": 29,
+  "checked": 29,
+  "dry_run": false,
+  "items": []
+ }
+}
