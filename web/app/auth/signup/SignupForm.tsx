@@ -9,6 +9,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { Text } from "@astryxdesign/core/Text";
 import { Link as AxLink } from "@astryxdesign/core/Link";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { InputGroup } from "@astryxdesign/core/InputGroup";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
@@ -37,8 +38,41 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
     setAgree({ age14: on, terms: on, privacy: on, overseas: on, marketing: on });
   const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
+  /**
+   * 이메일 중복확인 결과. 이메일 칸의 상태 테두리(초록/빨강)와 그 아래 안내 문구로 보여 준다.
+   * 입력값이 바뀌면 지운다 — 예전 값에 대한 '사용 가능'이 새 주소에 붙어 있으면 안 된다.
+   */
+  const [emailCheck, setEmailCheck] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
-  const set = (name: keyof typeof form) => (v: string) => setForm((prev) => ({ ...prev, [name]: v.slice(0, name === "email" || name === "name" ? 50 : undefined) }));
+  const set = (name: keyof typeof form) => (v: string) => {
+    if (name === "email") setEmailCheck(null);
+    setForm((prev) => ({ ...prev, [name]: v.slice(0, name === "email" || name === "name" ? 50 : undefined) }));
+  };
+
+  /** 가입 전에 서버에 물어 중복 여부만 받는다 — 응답은 { available, error? } 뿐이다 */
+  const checkEmail = async () => {
+    const email = form.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setEmailCheck({ type: "error", message: "이메일 형식을 확인해 주세요" });
+      return;
+    }
+    setCheckingEmail(true);
+    setEmailCheck(null);
+    try {
+      const res = await fetch(`/api/auth/check-email?email=${encodeURIComponent(email)}`, { cache: "no-store" });
+      const data: { available?: boolean; error?: string } = await res.json();
+      if (data.available === true) {
+        setEmailCheck({ type: "success", message: "사용할 수 있는 이메일이에요" });
+      } else {
+        setEmailCheck({ type: "error", message: data.error || "이미 가입된 이메일이에요" });
+      }
+    } catch {
+      setEmailCheck({ type: "error", message: "중복확인에 실패했어요. 잠시 뒤 다시 시도해 주세요" });
+    } finally {
+      setCheckingEmail(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +119,18 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
 
       <form onSubmit={handleSubmit}>
         <VStack gap={3}>
-          <TextInput label="이메일" type="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder="your@email.com" />
+          {/* 이메일 칸과 '중복확인' 버튼을 한 줄로 묶고, 결과는 칸 아래 상태 문구로 (성공=초록, 중복=빨강) */}
+          <InputGroup label="이메일" status={emailCheck ?? undefined}>
+            <TextInput label="이메일" isLabelHidden type="email" autoComplete="email" value={form.email} onChange={set("email")} placeholder="your@email.com" />
+            <Button
+              type="button"
+              variant="secondary"
+              label={checkingEmail ? "확인 중" : "중복확인"}
+              isLoading={checkingEmail}
+              isDisabled={!form.email.trim()}
+              onClick={checkEmail}
+            />
+          </InputGroup>
           <TextInput label="이름" autoComplete="name" value={form.name} onChange={set("name")} placeholder="알림에서 부를 이름 (선택)" />
           <TextInput label="비밀번호 (8자 이상)" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} placeholder="••••••••" />
           <TextInput label="비밀번호 확인" type="password" autoComplete="new-password" value={form.passwordConfirm} onChange={set("passwordConfirm")} placeholder="••••••••" />

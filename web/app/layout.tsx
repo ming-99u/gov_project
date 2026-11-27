@@ -116,7 +116,7 @@ export default async function RootLayout({
           {/* 왼쪽 고정 사이드바 광고 (데스크탑, 본문과 겹치지 않을 때만) */}
           <LeftRailAd />
 
-          {/* 왼쪽 아래 이동 버튼 (맨 위·맨 밑·뒤로) — 상세는 페이지가 직접 그린다 */}
+          {/* 오른쪽 아래 이동 버튼 (맨 위·맨 밑) — 상세는 페이지가 직접 그린다 */}
           <SiteFloatingNav />
 
           {/* 본문 */}
