@@ -17,7 +17,7 @@ function load(rel) {
   return mod.exports;
 }
 
-const { parseGuide, isFormUrl } = load('../lib/program-guide.ts');
+const { parseGuide, isFormUrl, isPlaceholderFormName } = load('../lib/program-guide.ts');
 
 // ── 주소 검증 ────────────────────────────────────────────────
 assert.equal(isFormUrl('https://www.bokjiro.go.kr/ssis-tbu/CmmFileUtil/a.do?atcflId=1'), true);
@@ -60,6 +60,22 @@ assert.equal(parseGuide({ forms: '신청서 https://example.go.kr/a.hwp' }), nul
 // 이름이 길면 100자에서 자른다
 const longName = parseGuide({ forms: [{ name: '가'.repeat(200), url: url2 }] });
 assert.equal(longName.forms[0].name.length, 100);
+
+// 자리표시 이름(첨부파일없음.hwp)은 서식 버튼으로 내보내지 않는다 — 눌러도 빈 파일을 받는다
+assert.equal(isPlaceholderFormName('첨부파일없음.hwp'), true);
+assert.equal(isPlaceholderFormName('첨부파일 없음.pdf'), true);
+assert.equal(isPlaceholderFormName('해당없음(1).hwp'), true);
+assert.equal(isPlaceholderFormName('2026년 신청서.hwp'), false);
+assert.equal(isPlaceholderFormName(''), false);
+const placeholder = parseGuide({
+  forms: [
+    { name: '첨부파일없음.hwp', url: url1 },
+    { name: '서식없음', url: 'https://example.go.kr/c.hwp' },
+    { name: '신청서', url: url2 },
+  ],
+});
+assert.deepEqual(placeholder.forms, [{ name: '신청서', url: url2 }], '자리표시 이름만 걸러 낸다');
+assert.equal(parseGuide({ forms: [{ name: '첨부파일없음.hwp', url: url1 }] }), null, '자리표시만 있으면 해설을 내지 않는다');
 
 // 기존 칸은 그대로 — forms 추가가 다른 해설을 흔들지 않는다
 const full = parseGuide({
