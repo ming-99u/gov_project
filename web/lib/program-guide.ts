@@ -44,6 +44,19 @@ export interface ProgramGuide {
    * 파이프라인이 회원 후기를 반영할 때 채운다(guide.site_tips, 최대 4개)
    */
   siteTips?: string[];
+  /**
+   * 관련 서식·공고문 다운로드 — 원문(복지로 basfrmList 등)이 준 링크. 상세 페이지 오른쪽 카드·본문 하단에
+   * "관련 서식 · 공고문" 으로 나온다. 파일을 복사해 두지 않고 출처 사이트 주소로 바로 보낸다.
+   * (파이프라인 guide.forms, 최대 8개 — docs/refine-rules.md 6항-2)
+   */
+  forms?: ProgramForm[];
+}
+
+export interface ProgramForm {
+  /** 파일 이름 (예: "2026년 청년월세 지원 신청서") */
+  name: string;
+  /** 내려받을 주소 — https 만 */
+  url: string;
 }
 
 export interface ProgramReview {
@@ -65,6 +78,19 @@ export function isReviewUrl(url: string): boolean {
   try {
     const u = new URL(url);
     return u.protocol === "https:" && !BLOCKED_REVIEW_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** 서식 다운로드 주소 — https 만. 자격증명·IP·로컬 주소는 받지 않는다 (파이프라인과 같은 기준) */
+const IP_HOST = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+export function isFormUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || !u.hostname || u.username || u.password) return false;
+    return u.hostname.includes(".") && u.hostname !== "localhost" && !IP_HOST.test(u.hostname);
   } catch {
     return false;
   }
@@ -217,6 +243,21 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 4)
     : [];
 
+  // 관련 서식·공고문 — 이름과 주소가 다 있는 항목만, 같은 주소는 한 번만. https 가 아니면 버린다
+  const forms: ProgramForm[] = [];
+  if (Array.isArray(g.forms)) {
+    const seenFormUrls = new Set<string>();
+    for (const x of g.forms) {
+      const o = (x ?? {}) as Record<string, unknown>;
+      const name = str(o.name, 100);
+      const url = typeof o.url === "string" ? o.url.trim() : "";
+      if (!name || !isFormUrl(url) || seenFormUrls.has(url)) continue;
+      seenFormUrls.add(url);
+      forms.push({ name, url });
+      if (forms.length >= 8) break;
+    }
+  }
+
   const checklist = list(g.checklist, 8, 150);
   const modeRaw = g.checklist_mode ?? g.checklistMode;
   const checklistMode: "all" | "any" = modeRaw === "any" ? "any" : "all";
@@ -234,6 +275,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ...(reviews.length ? { reviews } : {}),
     ...(tips.length ? { tips } : {}),
     ...(siteTips.length ? { siteTips } : {}),
+    ...(forms.length ? { forms } : {}),
   };
   const filled = Object.values(guide).some((v) => v !== undefined);
   return filled ? guide : null;

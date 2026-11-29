@@ -6,6 +6,7 @@ import hashlib
 import html
 import json
 import re
+import urllib.parse
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -202,3 +203,63 @@ def bokjiro_extras(d: dict, extra: dict) -> None:
         pairs = detail_pairs(d.get(key))
         if pairs:
             extra[name] = pairs
+
+
+# ── 서식·공고문 첨부(guide.forms) ────────────────────────────
+# 1차 가공은 복지로 basfrmList 를 `"서식명 https://…"` 문자열 목록으로 extra.forms 에 담는다.
+# 화면의 다운로드 버튼과 첨부 본문 파싱은 이름과 주소가 나뉜 객체가 필요하므로 2차 가공 전에 여기서 푼다.
+# (이 모듈은 원문을 다듬는 곳이라 네트워크는 타지 않는다 — 본문 추출은 core/pipeline.py)
+FORMS_MAX = 8  # 한 글에 보여 줄 서식 수 (웹 lib/program-guide.ts 와 같다)
+FORM_NAME_CHARS = 100
+_FORM_URL = re.compile(r"https?://[^\s<>\"']+")
+
+
+def is_form_url(url: str) -> bool:
+    """다운로드 링크로 내보낼 수 있는 주소 — https 만. 자격증명·IP·로컬 주소는 받지 않는다."""
+    try:
+        parts = urllib.parse.urlsplit((url or "").strip())
+    except ValueError:
+        return False
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        return False
+    host = parts.hostname.lower()
+    if "." not in host or host == "localhost" or re.fullmatch(r"[0-9.]+", host):
+        return False
+    return True
+
+
+def _form_name_from_url(url: str) -> str:
+    path = urllib.parse.urlsplit(url).path
+    name = urllib.parse.unquote(path.rsplit("/", 1)[-1] or "")
+    return name if "." in name else ""
+
+
+def parse_forms(items) -> list[dict]:
+    """`["서식명 https://…", …]` → `[{"name": …, "url": …}]`.
+
+    이미 `{name, url}` 객체로 와도 받는다(2차 가공이 만든 guide.forms 를 다시 거를 때).
+    주소가 없는 항목·https 가 아닌 항목은 버리고, 같은 주소는 한 번만 — 화면에 눌러도 안 받아지는 버튼을 두지 않는다.
+    """
+    if isinstance(items, dict):
+        items = [items]
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    seen: set[str] = set()
+    for item in items:
+        if isinstance(item, dict):
+            name = clean(item.get("name") or "")
+            url = clean(item.get("url") or "")
+        else:
+            text = clean(item if isinstance(item, str) else "")
+            match = _FORM_URL.search(text)
+            url = match.group(0) if match else ""
+            name = clean(text[: match.start()]) if match else text
+        if not is_form_url(url) or url in seen:
+            continue
+        seen.add(url)
+        label = (name or _form_name_from_url(url) or "서식")[:FORM_NAME_CHARS]
+        out.append({"name": label, "url": url})
+        if len(out) >= FORMS_MAX:
+            break
+    return out

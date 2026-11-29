@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
+from .. import attachments as attach
 from . import config, http, priority, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
@@ -467,6 +469,15 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 errs.append("guide.site_tips 는 최대 4개")
             elif items:
                 out["site_tips"] = items
+    # 서식·공고문 다운로드 목록 (규칙 6항-2) — 복지로 basfrmList 에서 온 원문 링크. 화면의 다운로드 버튼이 쓴다
+    v = raw.get("forms")
+    if v is not None:
+        if not isinstance(v, list):
+            errs.append("guide.forms 는 배열이어야 함")
+        else:
+            forms = n.parse_forms(v)  # https 가 아닌 주소·이름 없는 항목은 버린다
+            if forms:
+                out["forms"] = forms
     # 상세 페이지 인터랙티브 칸 — 같은 payload 안에서 함께 받아 검사한다 (022 컬럼으로도 나눠 저장)
     details, detail_errs = clean_detail_blocks(raw)
     errs.extend(detail_errs)
@@ -958,6 +969,94 @@ def _item_for_refine(p: dict) -> dict:
     return item
 
 
+# ── 서식·공고문 첨부 → 2차 가공 재료 ────────────────────────
+# 복지로 공고는 본문이 짧고 실제 조건·서류·금액이 첨부(서식·조례)에만 적힌 경우가 많다.
+# 그래서 2차 가공 대기열(guide_next·staging_next·guide_detail_next)에
+#   forms              [{name, url}]  — 상세 페이지의 다운로드 버튼이 쓸 목록
+#   attachment_text    첨부에서 꺼낸 본문 (가공 때 근거로 읽으라고)
+#   attachment_warnings 못 읽은 파일과 이유(예외 대신 기록 — 대기열 전체가 멈추지 않게)
+# 를 함께 넣는다. 규칙은 docs/refine-rules.md 6항-2.
+ATTACH_MAX_FILES = 2  # 한 글에서 본문을 꺼내 볼 파일 수 (나머지는 다운로드 버튼만)
+ATTACH_FILE_CHARS = 12_000
+ATTACH_MAX_CHARS = 20_000  # 여러 파일을 합친 뒤 상한 — 가공 프롬프트가 너무 커지지 않게
+ATTACH_TIMEOUT = 25  # 초 — 복지로 파일은 보통 1MB 미만이라 20~30초면 충분하다
+# 대기열 한 번(최대 30건)이 첨부 다운로드로 오래 붙잡히지 않게 — 호출마다 되돌린다
+ATTACH_CALL_FILES = 20
+ATTACH_CALL_SECONDS = 45.0
+_ATTACH_BUDGET = {"files": ATTACH_CALL_FILES, "until": time.monotonic() + ATTACH_CALL_SECONDS}
+_ATTACHMENT_CACHE: dict[str, attach.Extraction] = {}
+
+
+def _reset_attachment_budget() -> None:
+    """대기열 호출 하나가 쓸 첨부 다운로드 예산을 되돌린다 (staging_next·guide_next 등 진입점에서)."""
+    _ATTACH_BUDGET["files"] = ATTACH_CALL_FILES
+    _ATTACH_BUDGET["until"] = time.monotonic() + ATTACH_CALL_SECONDS
+
+
+def _attachment_text(
+    forms: list[dict],
+    *,
+    max_files: int = ATTACH_MAX_FILES,
+    timeout: float = ATTACH_TIMEOUT,
+) -> dict:
+    """서식 링크에서 본문 텍스트를 꺼낸다. 내려받기·파싱 실패는 warnings 로만 남긴다.
+
+    같은 호출 안에서 같은 주소를 여러 번 받지 않도록 기억한다(가공 대기열은 파일을 재사용한다).
+    용량은 attachments.fetch_attachment 가 8MB 에서 막고, 글자 수는 여기서 한 번 더 자른다.
+    """
+    parts: list[str] = []
+    warnings: list[str] = []
+    files: list[dict] = []
+    for form in forms[:max_files]:
+        url = form["url"]
+        label = form.get("name") or "서식"
+        result = _ATTACHMENT_CACHE.get(url)
+        if result is None:
+            if _ATTACH_BUDGET["files"] <= 0 or time.monotonic() > _ATTACH_BUDGET["until"]:
+                warnings.append(
+                    "첨부 본문을 읽는 시간·횟수 한도를 넘어 나머지 파일은 건너뛰었습니다(다운로드 버튼은 그대로 나갑니다)."
+                )
+                break
+            _ATTACH_BUDGET["files"] -= 1
+            try:
+                got = attach.fetch_attachment(url, timeout=timeout)
+                result = attach.extract_text(got.name or label, got.data, max_chars=ATTACH_FILE_CHARS)
+            except attach.AttachmentError as error:
+                warnings.append(f"{label}: {error}")
+                files.append({"name": label, "ok": False})
+                continue
+            except Exception as error:  # noqa: BLE001 — 예상 밖 오류도 파일 하나에서 멈추게 한다
+                warnings.append(f"{label}: {type(error).__name__}")
+                files.append({"name": label, "ok": False})
+                continue
+            if len(_ATTACHMENT_CACHE) > 32:  # 호출 하나가 끝나면 필요 없다 — 무한히 들고 있지 않는다
+                _ATTACHMENT_CACHE.clear()
+            _ATTACHMENT_CACHE[url] = result
+        files.append({"name": label, "method": result.method, "chars": len(result.text), "ok": result.ok})
+        warnings.extend(f"{label}: {w}" for w in result.warnings)
+        if result.text.strip():
+            parts.append(f"[{label}]\n{result.text.strip()}")
+    text = "\n\n".join(parts)
+    if len(text) > ATTACH_MAX_CHARS:
+        text = text[:ATTACH_MAX_CHARS].rstrip() + " …(이하 생략)"
+        warnings.append(f"첨부 본문이 길어 {ATTACH_MAX_CHARS:,}자에서 잘랐습니다.")
+    return {"text": text.strip(), "files": files, "warnings": warnings}
+
+
+def _with_attachments(norm: dict, item: dict) -> dict:
+    """대기열 항목에 forms·attachment_text 를 더한다 — 서식이 없는 글은 아무것도 바꾸지 않는다."""
+    forms = n.parse_forms((norm.get("extra") or {}).get("forms"))
+    if not forms:
+        return item
+    item["forms"] = forms
+    got = _attachment_text(forms)
+    if got["text"]:
+        item["attachment_text"] = got["text"]
+    if got["warnings"]:
+        item["attachment_warnings"] = got["warnings"]
+    return item
+
+
 def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
     """공개 중인 글의 원문이 바뀐 건(update_of 가 붙는다)을 먼저, 그 다음 새 건을 돌려준다.
     update_of.changes 는 무엇이 바뀌었는지, update_of.previous_refined 는 지금 사이트에 실린 가공본 —
@@ -966,6 +1065,7 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     각 묶음 안의 순서는 Actions `export-pending` 과 같다 — **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**
     (core/priority.py). 한 대기열을 두 곳에서 볼 때 같은 순서가 되게 하려고 같은 함수를 쓴다."""
     limit = max(1, min(limit, 30))
+    _reset_attachment_budget()
     rc = None if recruit == "all" else sorted(RECRUIT_MODES[recruit])
     cols = "source,source_id,normalized,prev_normalized,refined,item_date,collected_at"
     # 순서를 매긴 뒤에 limit 만큼만 고른다 — 서버에서 먼저 limit 으로 자르면 그 안에서만 정렬하게 된다
@@ -998,6 +1098,7 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     items = []
     for r in changed + fresh:
         item = _item_for_refine(r["normalized"])
+        _with_attachments(r["normalized"], item)
         if r.get("prev_normalized"):
             changes = diff_normalized(r["prev_normalized"], r["normalized"])
             item["update_of"] = {
@@ -1091,6 +1192,12 @@ def staging_save_refined(items: list[dict]) -> dict:
 
 def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapter | None = None) -> dict:
     eligibility = "\n".join(filter(None, [norm.get("target_raw"), norm.get("criteria_raw")]))
+    # 서식 목록은 원문(staging extra.forms)이 정답이다 — 가공이 guide.forms 를 빠뜨려도 다운로드 버튼이 사라지지 않게
+    # 출처가 준 주소로 다시 채운다 (재수집·재가공을 거쳐도 같은 결과 — apply 가 멱등하다)
+    guide = ref.get("guide")
+    forms = n.parse_forms((norm.get("extra") or {}).get("forms"))
+    if forms and isinstance(guide, dict):
+        guide = {**guide, "forms": forms}
     # 출처 조회수 — 1차 가공이 조회수를 담기 전 버전으로 돌았던 행은 normalized 에 없으므로 원문에서 다시 꺼낸다.
     # (어댑터만 조회수 키를 안다. 이 안전망이 없으면 그런 행은 programs.views 가 조용히 NULL 이 된다)
     views = (norm.get("extra") or {}).get("views")
@@ -1140,9 +1247,9 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         # 출처 조회수 (정부24) — 리필 우선순위·'많이 찾는 지원' 정렬. 없는 출처는 NULL
         "views": views,
         # guide 는 있을 때만 — 없으면 키를 빼서 이미 채운 해설을 지우지 않는다
-        **({"guide": ref["guide"]} if ref.get("guide") else {}),
+        **({"guide": guide} if guide else {}),
         # 상세 블록은 컬럼에도 (migration 022). 컬럼이 없는 DB 면 store 가 컬럼만 빼고 저장한다
-        **detail_columns(ref.get("guide")),
+        **detail_columns(guide),
         **({"rules_version": ref["rules_version"]} if ref.get("rules_version") else {}),
         **elig_cols,
     }
@@ -1301,6 +1408,7 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     # refresh=True: 해설이 없는 글 대신, 후기를 찾아본 지 가장 오래된 공개 글 (guide.reviews_checked 없는 글 먼저).
     # 지금 해설(guide)을 함께 준다 — guide_save 는 통째로 바꾸므로 받은 guide 에 후기·팁·reviews_checked 만 고쳐 다시 보낸다
     n_rows = min(max(limit, 1), 20)
+    _reset_attachment_budget()
     rows = store.programs_review_due(n_rows, category) if refresh else store.programs_without_guide(n_rows, category)
     by_src: dict[str, list[str]] = {}
     for r in rows:
@@ -1313,22 +1421,17 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     items = []
     for r in rows:
         norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
-        items.append(
-            {
-                "id": r["id"],
-                "name": r["name"],
-                "category": r.get("category"),
-                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
-                **(
-                    {"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")}
-                    if refresh
-                    else {}
-                ),
-                "original": {
-                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
-                },
-            }
-        )
+        item = {
+            "id": r["id"],
+            "name": r["name"],
+            "category": r.get("category"),
+            "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+            **({"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")} if refresh else {}),
+            "original": {
+                k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+            },
+        }
+        items.append(_with_attachments(norm, item))
     return {"count": len(items), "items": items}
 
 
@@ -1454,6 +1557,7 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     원문에 근거가 있는 칸만 채우게, 원문 조각(original)도 함께 준다 (지어낸 값은 표를 거짓말로 만든다).
     """
     n_items = min(max(limit, 1), 20)
+    _reset_attachment_budget()
     # 빈 칸이 없는 글이 앞을 차지할 수 있으니 넉넉히 읽고 걸러 낸다 (해설 본문까지 읽으므로 200건으로 제한)
     rows = store.programs_with_guide(min(max(n_items * 10, 40), 200), category)
     picked: list[tuple[dict, list[str]]] = []
@@ -1475,19 +1579,24 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     for r, missing in picked:
         norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
         items.append(
-            {
-                "id": r["id"],
-                "name": r["name"],
-                "category": r.get("category"),
-                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
-                "guide": r.get("guide"),
-                "region": r.get("region"),
-                "district": r.get("district"),
-                "missing_details": missing,
-                "original": {
-                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+            _with_attachments(
+                norm,
+                {
+                    "id": r["id"],
+                    "name": r["name"],
+                    "category": r.get("category"),
+                    "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                    "guide": r.get("guide"),
+                    "region": r.get("region"),
+                    "district": r.get("district"),
+                    "missing_details": missing,
+                    "original": {
+                        k: v
+                        for k, v in norm.items()
+                        if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
+                    },
                 },
-            }
+            )
         )
     return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
 

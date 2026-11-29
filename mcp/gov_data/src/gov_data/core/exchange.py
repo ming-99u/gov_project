@@ -109,6 +109,7 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
     걸러내도 limit 을 채우도록 몇 배를 넉넉히 본다(걸러진 건은 수집의 _expire_pending 이 대기에서 내린다).
     """
     scan = max(limit * PRIORITY_SCAN_FACTOR, limit + 20)
+    pipeline._reset_attachment_budget()  # noqa: SLF001 — 첨부 다운로드 예산은 대기열 한 번 단위다
     changed = priority.sort(
         store.staging_select(
             "normalized",
@@ -182,7 +183,7 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
                 "changes": pipeline.diff_normalized(r["prev_normalized"], norm),
                 "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
             }
-        items.append(item)
+        items.append(pipeline._with_attachments(norm, item))  # noqa: SLF001 — 서식·첨부 본문도 MCP 와 같은 모양
     return items, expired
 
 
