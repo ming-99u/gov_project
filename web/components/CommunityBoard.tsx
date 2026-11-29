@@ -99,7 +99,7 @@ export default function CommunityBoard({ initial }: Props) {
           <VStack gap={1.5}>
             <Heading level={1}>회원 후기·꿀팁 &amp; 질문</Heading>
             <Text as="p" display="block" size="sm" color="secondary">
-              직접 신청해 본 회원이 남긴 결과·소요기간·막혔던 점, 그리고 서류·자격 질문을 모았어요.
+              신청하며 겪은 결과·소요기간·막혔던 점과 서류·자격 질문을 모았어요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있어요.
               {!loggedIn && " 글 목록과 앞부분은 누구나 볼 수 있고, 전체 내용과 댓글은 로그인하면 열려요."}
             </Text>
           </VStack>

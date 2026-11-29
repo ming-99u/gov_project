@@ -1,7 +1,11 @@
 "use client";
 
 /**
- * 지원사업 상세의 "실제 후기·꿀팁 & 질문" 칸.
+ * 지원사업 상세의 "후기·사례 & 질문" 칸.
+ *
+ * 제목에 건수를 붙이던 자리는 `질문1` 처럼 숫자가 라벨에 붙어 보였다 — 이제 구분자와 단위를 붙인다.
+ * 또 이 칸에는 회원이 쓴 글과 공개 후기를 정리한 글(source_type=web_summary)이 함께 있어서
+ * "회원이 직접 신청해 본" 이라고 단정하지 않는다 (자동 요약만 있는 사업도 있다).
  *
  * 규칙 (lib/community-rules.ts · lib/community.ts 와 같은 규칙)
  *  - 비로그인: **최신 2건만 전문**. 3번째부터는 제목만 두고 본문은 블러 자리표시 + 로그인 안내.
@@ -82,7 +86,7 @@ export default function CommunityProgramReviews({ programId, programName, initia
       <section id="community" aria-labelledby="community-heading" className="scroll-mt-20">
         <Card variant="muted" padding={6}>
           <VStack gap={3}>
-            <Heading level={2} id="community-heading">실제 후기·꿀팁 &amp; 질문</Heading>
+            <Heading level={2} id="community-heading">후기·사례 &amp; 질문</Heading>
             <Text as="p" display="block" size="sm" color="secondary">후기를 불러오고 있어요…</Text>
           </VStack>
         </Card>
@@ -100,11 +104,16 @@ export default function CommunityProgramReviews({ programId, programName, initia
         <div className="flex flex-wrap items-start justify-between gap-3">
           <VStack gap={1}>
             <Heading level={2} id="community-heading">
-              실제 후기·꿀팁 &amp; 질문
-              {total > 0 && <span className="ml-1.5 text-[var(--accent-dark)]">{total}</span>}
+              후기·사례 &amp; 질문
+              {total > 0 && (
+                <span className="ml-2 align-middle text-[15px] font-semibold tracking-normal text-[var(--accent-dark)]">
+                  · {total}건
+                </span>
+              )}
             </Heading>
             <Text as="p" display="block" size="sm" color="secondary">
-              이 사업을 직접 신청해 본 회원이 남긴 결과·소요기간·막혔던 점이에요.
+              이 사업의 신청 경험을 모아 둔 칸이에요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있고,
+              결과·소요기간·막혔던 점을 적었어요.
               {!loggedIn && total > PREVIEW_LIMIT && ` 최신 ${PREVIEW_LIMIT}건은 누구나 볼 수 있어요.`}
             </Text>
           </VStack>

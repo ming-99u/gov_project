@@ -158,7 +158,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <ProgramCard data={rec} />
               {LIST_AD_AFTER.has(i) && i + 1 < programs.length && (
                 <div className="col-span-full">
-                  <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
+                  <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
                 </div>
               )}
             </Fragment>

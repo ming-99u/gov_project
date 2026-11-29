@@ -59,6 +59,8 @@ export async function GET() {
     { url: SITE_URL, priority: "1.0", changefreq: "daily", lastmod: today },
     { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly", lastmod: RULES_CHECKED_AT },
     { url: `${SITE_URL}/latest`, priority: "0.7", changefreq: "daily", lastmod: today },
+    // 후기·꿀팁 게시판 — 색인 대상인데 사이트맵에 빠져 있었다(검색 유입 입구)
+    { url: `${SITE_URL}/community`, priority: "0.5", changefreq: "daily", lastmod: today },
     { url: `${SITE_URL}/glossary`, priority: "0.5", changefreq: "monthly", lastmod: RULES_CHECKED_AT },
     // 상황별 가이드·제도 비교 — 검색 유입을 노리는 롱테일 랜딩
     { url: `${SITE_URL}/guide`, priority: "0.7", changefreq: "weekly", lastmod: today },

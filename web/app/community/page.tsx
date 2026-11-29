@@ -16,9 +16,9 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 // 글 목록은 5분이면 충분하고, 재생성은 open-next.config.ts 의 큐가 요청 밖에서 한다
 export const revalidate = 300;
 
-const TITLE = "회원 후기·꿀팁 & 질문 — 실제 신청 경험과 답변";
+const TITLE = "후기·꿀팁 & 질문 — 정부지원사업 신청 경험과 답변";
 const DESCRIPTION =
-  "정부지원사업을 직접 신청해 본 회원들의 후기와 꿀팁(결과·소요기간·막혔던 서류), 그리고 자격·서류 질문과 답변을 모았어요. 로그인하면 글과 댓글을 끝까지 볼 수 있어요.";
+  "정부지원사업을 신청하며 겪은 결과·소요기간·막혔던 서류와 자격·서류 질문을 모았어요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있고, 로그인하면 글과 댓글을 끝까지 볼 수 있어요.";
 
 export const metadata: Metadata = {
   title: TITLE,

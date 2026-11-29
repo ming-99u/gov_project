@@ -304,6 +304,52 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   color: var(--text-subtle);
 }
 
+/* 목록 사이 인피드 광고 — 지원사업 카드나 사이트 안내(CTA)처럼 보이지 않게
+   위아래 여백과 구분선을 두고, '광고' 라벨을 판 안쪽에 붙여 확실히 보이게 한다.
+   (위 규칙의 ::before 은 top:-14px 인데 wrap 이 overflow:hidden 이라 화면에서 잘려 보이지 않았다) */
+.ad-infeed {
+  margin-block: 40px 32px;
+  padding-block: 30px 14px;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.ad-infeed::before {
+  content: "광고";
+  top: 8px;
+  left: 12px;
+  line-height: 1.6;
+  padding: 0 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-subtle);
+}
+@media (max-width: 767px) {
+  .ad-infeed { margin-block: 28px 22px; padding-block: 28px 10px; min-height: 0; }
+  .ad-infeed .adsbygoogle { min-height: 250px; }
+}
+
+/* 휴대폰 카테고리 탭 — 390px 에서 "생활・복지" 가 화면 끝에 딱 붙어 잘려 보였다.
+   탭은 가로로 스크롤되는 영역이라, 마지막 탭에 여백을 주고 오른쪽에 옅은 페이드를 두어
+   "더 있다"는 것을 알린다 (페이드는 맞지 않는다 — pointer-events:none). */
+@media (max-width: 767px) {
+  .results-panel .astryx-tab-list { position: relative; }
+  .results-panel .astryx-tab-strip { padding-inline-end: 28px; scroll-padding-inline: 16px; }
+  .results-panel .astryx-tab-list::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--bg));
+  }
+}
+
 /* ══════════════════════════════════════════════
    에디토리얼 레이어
    큰 타이포와 여백으로 위계를 만들고, 장식은 쓰지 않는다.
