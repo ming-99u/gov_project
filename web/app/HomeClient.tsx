@@ -21,6 +21,7 @@ import { normalizeSido } from "@/lib/regions";
 import AdGate from "@/components/AdGate";
 import { CATEGORY_PAGES } from "@/lib/site";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
+import { scrollToElementTop } from "@/lib/scroll";
 import type { ProgramStats } from "@/lib/stats";
 
 type Program = React.ComponentProps<typeof ProgramCard>["data"];
@@ -120,7 +121,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       })
       .then(data => {
         setRecords(data.records || []); setNext(data.offset);
-        if (scrollToResults.current) { scrollToResults.current = false; requestAnimationFrame(() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})); }
+        if (scrollToResults.current) { scrollToResults.current = false; requestAnimationFrame(() => scrollToElementTop(resultsRef.current)); }
       })
       .catch(err => { if (err.name !== "AbortError") setError(err.message || "지원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -129,7 +130,12 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   }, [ready, explicitRegion, region, district, category, query, sort, offset, retry]);
 
   function update(values: Record<string, string>, opts?: {scroll?: boolean}) {
-    if (opts?.scroll) scrollToResults.current = true;
+    // 목록 위로 올라가야 하는 이동(검색·페이지)은 결과를 기다리지 않고 바로 움직인다 —
+    // 목록이 비었다가 다시 차면서 화면이 줄어도, 사용자는 이미 목록 제목 위에 있다.
+    if (opts?.scroll) {
+      scrollToResults.current = true;
+      requestAnimationFrame(() => scrollToElementTop(resultsRef.current));
+    }
     const p = new URLSearchParams(qs);
     p.delete("offset");
     Object.entries(values).forEach(([k,v]) => v ? p.set(k,v) : p.delete(k));
@@ -155,7 +161,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
         <form className="mt-6 flex items-center gap-2" onSubmit={e => {
           e.preventDefault();
           const q = search.trim();
-          if (q === query) { resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"}); return; } // 주소가 안 바뀌면 바로 내려간다
+          if (q === query) { scrollToElementTop(resultsRef.current); return; } // 주소가 안 바뀌면 바로 내려간다
           update({q}, {scroll: true});
         }}>
           <TextInput label="지원사업 검색" isLabelHidden type="search" size="lg" startIcon="search" width="100%" value={search} onChange={setSearch} placeholder="사업명·지역·분야 검색" enterKeyHint="search" />
@@ -165,7 +171,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <p className="search-result-hint" aria-live="polite">
             ‘{query}’ 검색 결과 <strong>{records.length}{next ? "+" : ""}건</strong>
             {records.length > 0
-              ? <Button variant="ghost" size="sm" label="결과 보기 ↓" className="shrink-0" onClick={() => resultsRef.current?.scrollIntoView({behavior: "smooth", block: "start"})} />
+              ? <Button variant="ghost" size="sm" label="결과 보기 ↓" className="shrink-0" onClick={() => scrollToElementTop(resultsRef.current)} />
               : <Button variant="ghost" size="sm" label="검색어 지우기" className="shrink-0" onClick={() => update({q: ""})} />}
           </p>
         )}
@@ -207,9 +213,10 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <TabList value={category} onChange={v => update({cat: v === "전체" ? "" : v})} hasDivider>{ALL_CATEGORIES.map(c => <Tab key={c.name} value={c.name} label={categoryLabel(c.name)} />)}</TabList>
           <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{region && !query && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><Selector label="정렬 방식" isLabelHidden variant="ghost" size="sm" presentation="adaptive" options={[{value: "latest", label: "최신 등록순"}, {value: "deadline", label: "마감 임박순"}, {value: "name", label: "이름순"}]} value={sort} onChange={v => v && update({sort: v})} /></div>
           <div aria-live="polite" aria-busy={loading}>
-            {loading ? <div className="program-grid">{Array.from({length: 4},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <Banner status="error" title="잠시 연결이 어려워요" description={error} endContent={<Button label="다시 불러오기" variant="secondary" className="shrink-0" onClick={() => setRetry(v => v+1)} />} /> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed"/></div>}</Fragment>)}</div> : <Card padding={8}><EmptyState headingLevel={3} title="조건에 맞는 지원이 아직 없어요" description={query ? `‘${query}’ 관련 글은 아직 없어요. 정부24 에서 바로 찾아볼 수 있어요.` : "검색어를 바꾸거나 지역과 분야를 넓혀보세요."} actions={<div className="flex flex-wrap justify-center gap-2">{query && <Button label={`정부24 에서 ‘${query.slice(0, 12)}’ 찾기 ↗`} variant="primary" href={`https://www.gov.kr/search?srhQuery=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" />}{calcHint && <Button label={`${calcHint[0]} 계산기로 금액 보기`} href={`/calculator/${calcHint[1]}`} />} <Button label="전체 지원 보기" variant="secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})} /></div>} /></Card>}
+            {loading ? <div className="program-grid">{/* 한 쪽과 같은 수만큼 자리만 잡아 둔다 — 4개만 그리면 목록이 줄어
+                페이지를 넘기거나 뒤로 올 때 화면이 위로 튄다 */}{Array.from({length: HOME_PAGE_SIZE},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <Banner status="error" title="잠시 연결이 어려워요" description={error} endContent={<Button label="다시 불러오기" variant="secondary" className="shrink-0" onClick={() => setRetry(v => v+1)} />} /> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{i === 3 && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed"/></div>}</Fragment>)}</div> : <Card padding={8}><EmptyState headingLevel={3} title="조건에 맞는 지원이 아직 없어요" description={query ? `‘${query}’ 관련 글은 아직 없어요. 정부24 에서 바로 찾아볼 수 있어요.` : "검색어를 바꾸거나 지역과 분야를 넓혀보세요."} actions={<div className="flex flex-wrap justify-center gap-2">{query && <Button label={`정부24 에서 ‘${query.slice(0, 12)}’ 찾기 ↗`} variant="primary" href={`https://www.gov.kr/search?srhQuery=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" />}{calcHint && <Button label={`${calcHint[0]} 계산기로 금액 보기`} href={`/calculator/${calcHint[1]}`} />} <Button label="전체 지원 보기" variant="secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})} /></div>} /></Card>}
           </div>
-          {!loading && !error && (offset !== "0" || next) && <div className="results-pagination"><Button label="← 이전" className="shrink-0" isDisabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))})} /><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><Button label="다음 →" className="shrink-0" isDisabled={!next} onClick={() => update({offset: next || ""})} /></div>}
+          {!loading && !error && (offset !== "0" || next) && <div className="results-pagination"><Button label="← 이전" className="shrink-0" isDisabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))}, {scroll: true})} /><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><Button label="다음 →" className="shrink-0" isDisabled={!next} onClick={() => update({offset: next || ""}, {scroll: true})} /></div>}
           {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라
               페이지 전체 광고(푸터·레일)는 거두지 않는다 — 로딩 중 억제를 풀었다 걸었다 하면 광고를 요청했다 버리게 된다 */}
 

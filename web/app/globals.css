@@ -79,7 +79,10 @@
                system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 
-html { scroll-behavior: smooth; }
+/* 전역 부드러운 스크롤은 두지 않는다 — Next.js 가 라우트를 바꿀 때 하는 즉시 스크롤(0, 0)까지
+   부드럽게 만들어, 탭을 바꾸면 화면이 천천히 미끄러지거나 모바일에서 중간에 걸렸다.
+   부드럽게 움직여야 하는 곳(맨 위·맨 밑 버튼, 목록으로 내려가기, 같은 탭 재클릭)은
+   lib/scroll.ts 의 도우미로 `behavior: "smooth"` 를 그때그때 넘긴다. */
 
 html, body {
   background: var(--bg);
@@ -241,7 +244,6 @@ button, [role="button"] { cursor: pointer; }
 
 /* 모션을 줄이겠다고 설정한 사용자는 존중한다 */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -539,12 +541,10 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 .quick-categories .category-count { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--text-subtle); }
 .quick-categories a.is-empty { opacity: .45; }
 
-/* ── 상세: 휴대폰 하단 고정 신청 바 (하단 메뉴 위에 얹힘) ── */
-.mobile-cta { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 39; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fffffff5; border-top: 1px solid #e8edf3; box-shadow: 0 -4px 16px #24446d10; }
-/* 유틸리티(lg:hidden)는 레이어 안이라 위 규칙을 못 이긴다 — 넓은 화면에서는 여기서 직접 숨긴다 */
-@media (min-width: 1024px) { .mobile-cta { display: none; } }
-.mobile-cta > a:last-child { flex: 1; }
-.mobile-cta-dday { font-weight: 800; font-size: 14px; white-space: nowrap; padding: 0 2px; }
+/* ── 하단 고정 바 자리(옛 상세 신청 바) ──
+   .mobile-cta 규칙은 2026-11-30 상세 하단의 파란 `공고 원문 보기` 바를 없애며 함께 걷었다.
+   그 자리에는 오른쪽 아래 ↑↓ 버튼(.page-float-nav)만 남고, 높이는 FloatingNav 가
+   하단 메뉴(.mobile-nav)를 재서 잡는다. */
 
 /* ── 오른쪽 아래 따라오는 이동 버튼 (맨 위·맨 밑) — 상세·홈·목록 등 위아래로 긴 화면 공통
    두 버튼을 세로로 붙인 알약 하나로 그린다. 뒤로 가기 버튼은 두지 않는다.

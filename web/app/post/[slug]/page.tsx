@@ -31,7 +31,6 @@ import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 import ShareButtons from "@/components/ShareButtons";
-import StickyApplyBar from "@/components/StickyApplyBar";
 import { deadlineDisplay } from "@/lib/deadline";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
 import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
@@ -763,9 +762,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
-            {!post.마감 && (
-              <StickyApplyBar href={primaryHref} label={cta.label} dday={dday} programId={post.id} name={post.제목} slug={post.슬러그} color={color} />
-            )}
+            {/* 휴대폰 하단 고정 신청 바는 2026-11-30에 걷었다 — 화면 아래를 계속 덮고 있어
+                본문보다 외부 이동을 재촉하는 것처럼 보였다는 지적. 신청·원문 링크는 본문의
+                '신청 방법' 버튼과 아랫칸 카드에 그대로 있다. */}
           </article>
 
           {/* ── 오른쪽: 마감·찜 요약 카드 (광고 없음, 외부 링크 없음) ── */}
