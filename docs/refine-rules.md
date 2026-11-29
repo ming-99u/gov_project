@@ -219,6 +219,7 @@
 | `year_changes` | `[{item, before, after, note?}]` (최대 5) | **전년 대비 바뀐 기준.** item 40자(항목: "최저임금"·"선정기준액"), before/after 80자(작년 값 → 지금 값, 원문 표기 그대로), note 200자(시행일·근거). 작년 값을 모르면 넣지 않는다 — 짐작한 값은 표를 거짓말로 만든다. 바뀐 게 없으면 칸을 뺀다 |
 | `self_check_items` | `[{question, hint?}]` 또는 문자열 (최대 6, 2개 이상) | **내 조건 자가진단 문항.** 예/아니오로 답할 수 있는 질문만 ("만 19~34세인가요?"). `checklist` 와 같은 조건을 쓰되, 화면에서 따로 답하게 하려면 이 칸에 둔다. 2개 미만이면 저장이 거부된다 |
 | `checklist_docs` | 문자열 배열 (최대 12) | **서류 준비 체크리스트.** `documents` 와 같은 원문 근거를 쓰되, 실제로 챙겨야 하는 순서·사본 수까지 원문에 있으면 그대로 ("주민등록등본 1통", "통장 사본 1부"). 원문에 없는 서류 금지 |
+| `forms` | `[{name, url}]` (최대 8) | **관련 서식·공고문 다운로드 목록.** 2차 가공 대기열 item 의 `forms` 를 **그대로** 넣는다 (새 링크를 만들지 않는다 — 손으로 쓴 주소는 받아지지 않는 경우가 많다). 이름 100자 이내, 주소는 https 만 저장된다 |
 
 - 모든 문자열은 **평문**(HTML·마크다운 금지), 해요체, 1항 문체 규칙을 따른다.
 - 서버가 길이·형식을 검사하고, 어긋나면 그 건을 저장하지 않고 오류로 돌려준다 → 고쳐서 다시 저장.
@@ -229,6 +230,23 @@
 - **해마다 1월**(법령·고시가 바뀌는 시기)에는 공개 글의 `year_changes` 를 먼저 본다. 작년 값이 그대로 적혀 있으면
   지금 기준과 대조해 `before`/`after` 를 고치고, `target`·`amount`·`quick`·`faq` 안의 같은 숫자도 함께 고친다.
 - 다 쓴 뒤 원문과 대조: checklist 가 target 과 같은 조건인지, documents·mistakes·faq 의 모든 사실이 원문에 있는지.
+
+### 6-2. 서식·공고문 첨부 — `guide.forms` 와 `attachment_text`
+
+복지로 공고는 본문이 짧고 **실제 조건·금액·제출서류가 첨부(신청서·조례·공고문)에만** 적힌 경우가 많다.
+2차 가공 대기열(`staging_next`·`guide_next`·`guide_detail_next`, Actions `export-pending`)은 그런 글에 아래를 함께 준다.
+
+| 항목 | 뜻 |
+|---|---|
+| `forms` | `[{name, url}]` — 원문(복지로 `basfrmList`)이 준 서식·공고문 목록. 상세 페이지의 **관련 서식 · 공고문** 버튼이 이 목록을 쓴다 |
+| `attachment_text` | 그 첨부에서 꺼낸 본문(HWP5·HWPX·HWPML·PDF). `[파일명]` 으로 파일을 가른다. 용량·시간 한도로 일부 파일은 빠질 수 있다 |
+| `attachment_warnings` | 못 읽은 파일과 이유(스캔 이미지·손상 등). 읽지 못한 파일의 내용을 짐작해 쓰지 않는다 |
+
+**쓰는 법**
+- `attachment_text` 는 **원문과 같은 급의 근거**다. `target`·`amount`·`content_html`·`guide.checklist`·`guide.documents`·`guide.mistakes` 를 쓸 때 `*_raw` 와 함께 읽고, 첨부에만 있는 조건(소득 기준·제외 대상·제출서류·지급 일정)을 **자연스럽게 본문과 칸에 녹인다**. 첨부 내용을 그대로 옮겨 붙이지 말고 1항 문체로 다시 쓴다.
+- 첨부에 적힌 숫자·날짜·서류 이름은 글자 그대로. 첨부끼리 또는 원문과 어긋나면 원문을 따르고 `refine_notes` 에 적는다.
+- `forms` 는 가공이 빠뜨려도 저장 단계(`apply`)가 원문 목록으로 다시 채운다. 다만 `guide_save`(이미 공개된 글)는 그렇지 않으므로, `guide_next` 가 준 `forms` 를 `guide` 에 그대로 넣어 보낸다.
+- 첨부가 스캔 이미지 PDF 라 `attachment_text` 가 비면, 서류·조건을 지어내지 말고 원문 칸만 채운 뒤 `refine_notes` 에 "첨부 스캔이라 본문 못 읽음" 을 적는다. 다운로드 버튼은 그대로 보인다.
 
 ---
 
@@ -261,13 +279,14 @@
 - 수요 기준으로 뺀 건도 `staging_skip` 에 사유와 함께 남긴다(예: `"블로그 412건 · 상시 제도"`). 나중에 기준을 낮추면 `staging_unskip` 으로 한 번에 되살린다.
 
 **칸을 채우는 순서** (원문이 허락하는 만큼):
-`summary` → `target`·`amount`·`apply_method`·`deadline` → `guide.quick` → `guide.checklist`(또는 `self_check_items`) → `guide.examples` → `guide.mistakes`(또는 `pitfalls`) → `guide.documents`(또는 `checklist_docs`) → `guide.faq` → `guide.compare` → `guide.year_changes` → `guide.reviews`(9항)
+`summary` → `target`·`amount`·`apply_method`·`deadline` → `guide.quick` → `guide.checklist`(또는 `self_check_items`) → `guide.examples` → `guide.mistakes`(또는 `pitfalls`) → `guide.documents`(또는 `checklist_docs`) → `guide.faq` → `guide.compare` → `guide.year_changes` → `guide.reviews`(9항) → `guide.forms`(6-2, 원문 목록 그대로)
 
 **저장 전 자체 점검** — 하나라도 아니면 고친 뒤 저장한다.
 - [ ] 모든 숫자(금액·나이·비율·날짜·전화번호)가 원문과 글자 그대로 같은가
 - [ ] `checklist` 의 조건이 `target` 과 같은 범위인가 (넓히거나 좁히지 않았나)
 - [ ] `examples` 의 결과가 원문 조건을 그대로 적용한 것인가, 금액을 합치거나 추정하지 않았나
 - [ ] `documents`·`mistakes`·`faq` 의 모든 사실이 원문(또는 7항 출처)에 있는가
+- [ ] 첨부(`attachment_text`)에만 있던 조건·서류를 반영했다면 그 내용이 첨부와 글자까지 같은가, `forms` 는 원문 목록 그대로인가 (6-2)
 - [ ] 원문 밖 사실이 있다면 `sources` 에 공식 URL 이 있는가
 - [ ] 1항 문체 규칙(해요체, 금지 표현, 마크다운 기호 없음)을 지켰나
 - [ ] `reviews` 는 실제로 열어 읽은 글이고, 경험 정보만 요약했나 (9항)

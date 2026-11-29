@@ -317,7 +317,8 @@ def community_reviews_next(limit: int = 10) -> dict:
 def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
     guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸)를 더한다 — 빈 칸이 있는 글만 골라 준다.
-    원문 근거(original)를 보고 근거가 있는 칸만 채운 뒤 guide_save 에 {"id", "guide_patch": {그 칸들}} 로 보낸다.
+    원문 근거(original)와 첨부 본문(items[].attachment_text — 있으면)을 보고 근거가 있는 칸만 채운 뒤
+    guide_save 에 {"id", "guide_patch": {그 칸들}} 로 보낸다.
     """
     return pipeline.guide_detail_next(limit, category)
 

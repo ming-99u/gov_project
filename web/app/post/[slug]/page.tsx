@@ -36,6 +36,7 @@ import { deadlineDisplay } from "@/lib/deadline";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
 import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
 import DocChecklist from "@/components/DocChecklist";
+import RelatedForms from "@/components/RelatedForms";
 import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
 import FloatingNav from "@/components/FloatingNav";
@@ -640,6 +641,13 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               <ProgramGuideSections guide={post.해설} color={color} name={post.제목} detail={detail} slug={post.슬러그} />
             )}
 
+            {/* 휴대폰: 서류 준비 체크리스트(해설 칸)를 읽은 자리 — 넓은 화면은 오른쪽 카드에 있다 */}
+            {post.해설?.forms && (
+              <div className="lg:hidden">
+                <RelatedForms forms={post.해설.forms} variant="inline" />
+              </div>
+            )}
+
             {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
                 두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}
             <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
@@ -772,6 +780,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 <Button label="신청 방법 보기 ↓" variant="ghost" width="100%" href={applyAnchor} />
               )}
             </Card>
+            {/* 서식·공고문 — 신청 기간 카드에 이어 두고, 후기 미리보기·어려운 말 풀이 위에 (휴대폰은 본문 흐름) */}
+            {post.해설?.forms && <RelatedForms forms={post.해설.forms} variant="side" />}
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
             {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             <GlossaryBox terms={terms} variant="side" />
