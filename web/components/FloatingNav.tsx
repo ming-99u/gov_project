@@ -10,8 +10,8 @@ import { useEffect, useRef, useState } from "react";
  * - 두 버튼을 세로로 붙인 반투명 알약 하나로 그린다(globals.css .page-float-nav).
  *   뒤로 가기는 넣지 않는다 — 화면 위쪽의 '뒤로' 링크/브라우저 뒤로 가기로 충분하고,
  *   스크롤 이동 버튼과 섞이면 무엇을 누르는지 헷갈린다.
- * - 휴대폰 하단 메뉴(.mobile-nav)와 신청 바(.mobile-cta)를 가리지 않도록 그 위로 띄운다.
- *   신청 바는 스크롤하면 나타났다 사라지므로, 화면에 있는 동안의 위쪽 위치를 재서 자리를 옮긴다.
+ * - 휴대폰 하단 메뉴(.mobile-nav)를 가리지 않도록 그 위로 띄운다. 메뉴 높이를 재서 자리를 잡는다.
+ *   (2026-11-30 상세 하단 고정 신청 바를 없애, 겹칠 것이 하단 메뉴 하나만 남았다.)
  * - 넓은 화면에서는 본문 바깥 오른쪽 여백에 붙는다 (globals.css .page-float-nav).
  *   contentWidth 는 그 화면 본문의 최대 폭 — 같은 여백 계산을 쓰므로, 홈(70rem)처럼
  *   다른 화면(64rem)보다 본문이 넓으면 값을 함께 넓혀 줘야 버튼이 본문 위로 올라오지 않는다.
@@ -30,7 +30,7 @@ export default function FloatingNav({ contentWidth = "64rem" }: { contentWidth?:
       return rect.height > 0 ? window.innerHeight - rect.top : 0;
     };
     const measure = () => {
-      setLift(Math.max(0, Math.ceil(Math.max(occupied(".mobile-nav"), occupied(".mobile-cta")))));
+      setLift(Math.max(0, Math.ceil(occupied(".mobile-nav"))));
     };
     const schedule = () => {
       if (queued.current) return;
@@ -41,7 +41,7 @@ export default function FloatingNav({ contentWidth = "64rem" }: { contentWidth?:
       });
     };
     measure();
-    // 신청 바가 붙었다 떨어졌다 하는 것을 지켜본다 (속성 변화는 보지 않는다 — 레이아웃 읽기를 줄이려고)
+    // 화면 구성이 바뀌면(하단 메뉴가 생기거나 사라질 때 등) 다시 잰다 (속성 변화는 보지 않는다 — 레이아웃 읽기를 줄이려고)
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", schedule);
