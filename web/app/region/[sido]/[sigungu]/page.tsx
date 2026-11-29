@@ -107,7 +107,7 @@ export default async function SigunguHub({ params }: { params: Promise<Params> }
           <ProgramCard data={p} />
           {withAd && LIST_AD_AFTER.has(i) && i + 1 < items.length && (
             <div className="col-span-full">
-              <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
+              <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
             </div>
           )}
         </div>

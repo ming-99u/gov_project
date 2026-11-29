@@ -139,7 +139,7 @@ export default async function RegionPage({
                 {/* 모바일: 4번째마다, 데스크탑: 9번째마다 광고 */}
                 {LIST_AD_AFTER.has(i) && (
                   <div className="col-span-full">
-                    <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap" />
+                    <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
                   </div>
                 )}
               </Fragment>

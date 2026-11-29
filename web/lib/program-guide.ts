@@ -82,6 +82,17 @@ export function isOfficialUrl(url: string): boolean {
   }
 }
 
+/** 작성 연월이 24개월보다 오래된 후기 — 제도가 바뀌었을 수 있어 화면에 내지 않는다 (규칙 9항 '최근 2년') */
+const MAX_AGE_MONTHS = 24;
+
+export function recentReviews(reviews: ProgramReview[], now: Date = new Date()): ProgramReview[] {
+  return reviews.filter((r) => {
+    const [y, m] = r.date.split("-").map(Number);
+    if (!y || !m) return false;
+    return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m) <= MAX_AGE_MONTHS;
+  });
+}
+
 const str = (v: unknown, max: number): string | undefined => {
   if (typeof v !== "string") return undefined;
   const t = plainText(v);
@@ -93,6 +104,20 @@ const list = (v: unknown, max: number, each: number): string[] | undefined => {
   const out = v.map((x) => str(x, each)).filter((x): x is string => !!x).slice(0, max);
   return out.length ? out : undefined;
 };
+
+/**
+ * 같은 경험을 두 칸에 또 쓰지 않았는지 — 문장을 그대로 옮겼거나 앞머리만 같은 경우.
+ * 상세에서 "장려금은 달마다 다시 행정복지센터에 가서…" 같은 문장이 해설(tips)·후기 카드·후기 칸에
+ * 세 번 보이던 문제를 막는다. 두 칸을 모두 남기면 새 정보가 없고 자동 생성 티만 난다.
+ */
+function sameGist(a: string, b: string): boolean {
+  const norm = (s: string) => s.replace(/[\s.,\u00b7\u2026!?"'()[\]~-]/g, "");
+  const na = norm(a);
+  const nb = norm(b);
+  if (!na || !nb) return false;
+  if (na.includes(nb) || nb.includes(na)) return Math.min(na.length, nb.length) >= 20;
+  return na.length >= 25 && nb.length >= 25 && na.slice(0, 25) === nb.slice(0, 25);
+}
 
 /** DB jsonb → 화면용. 쓸 만한 내용이 하나도 없으면 null */
 export function parseGuide(raw: unknown): ProgramGuide | null {
@@ -167,14 +192,18 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     : [];
 
   // 팁은 화면에 보이는 후기를 근거로 한 것만 (2년 넘어 숨겨질 후기는 화면에서 따로 거른다)
+  // 후기 카드에 이미 같은 문장이 있으면 팁에서 뺀다 — 바로 아래 후기 칸과 같은 말이 두 번 보인다
   const reviewUrls = new Set(reviews.map((r) => r.url));
+  const visibleReviews = recentReviews(reviews); // 화면에 실제로 보이는 후기(2년 이내)만 견준다
   const tips = Array.isArray(g.tips)
     ? g.tips
         .map((x) => {
           const o = (x ?? {}) as Record<string, unknown>;
           const text = str(o.text, 200);
           const url = typeof o.url === "string" ? o.url.trim() : "";
-          return text && reviewUrls.has(url) ? { text, url } : null;
+          if (!text || !reviewUrls.has(url)) return null;
+          if (visibleReviews.some((r) => sameGist(text, r.summary))) return null;
+          return { text, url };
         })
         .filter((x): x is NonNullable<typeof x> => !!x)
         .slice(0, 5)

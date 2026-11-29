@@ -26,6 +26,16 @@ export function daysUntil(end: string, now: Date = new Date()): number {
   return Math.round((b - a) / 864e5);
 }
 
+/**
+ * 마감 문구의 마지막 조각에 "까지"를 붙인다 — "2026-11-02 ~ 2026-11-22" → "11월 22일까지".
+ * 원문이 이미 "까지"·"이내"로 끝나면 그대로 둔다. 예전에는 무조건 붙여서
+ * "사업 공고일 ~ 예산 소진 시까지까지", "종료일 이후 12개월 이내까지"처럼 겹쳐 나왔다.
+ */
+export function untilSuffix(text: string): string {
+  const raw = text.includes(" ~ ") ? (text.split(" ~ ").pop() ?? "").trim() : text.trim();
+  return /(까지|이내)$/.test(raw) ? raw : `${raw}까지`;
+}
+
 /** 화면 표시용: D-3, 오늘 마감, 마감됨 */
 export function dDayLabel(days: number | null): string {
   if (days === null) return "상시";

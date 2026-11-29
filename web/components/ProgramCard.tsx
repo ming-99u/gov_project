@@ -9,7 +9,7 @@ import Link from "next/link";
 import CategoryIcon from "./CategoryIcon";
 import BookmarkButton from "./BookmarkButton";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
-import { deadlineDisplay } from "@/lib/deadline";
+import { deadlineDisplay, untilSuffix } from "@/lib/deadline";
 import { plainText } from "@/lib/site";
 
 interface ProgramCardProps {
@@ -51,7 +51,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   ) : dl.days === null && dl.dday === "상시" && dl.text === "상시 신청 가능" ? (
     <Text color="secondary" weight="semibold">상시모집</Text>
   ) : (
-    <Text color="secondary" hasTabularNumbers>{dl.closed ? "마감" : dl.text.includes(" ~ ") ? `${dl.text.split(" ~ ").pop()}까지` : dl.text}</Text>
+    <Text color="secondary" hasTabularNumbers>{dl.closed ? "마감" : dl.text.includes(" ~ ") ? untilSuffix(dl.text) : dl.text}</Text>
   );
 
   // 카드 전체는 상세로 가는 링크(stretched link)다. 안쪽에서 따로 동작해야 하는 것만 z-20 으로 위에 띄운다

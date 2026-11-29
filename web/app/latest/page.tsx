@@ -73,7 +73,7 @@ export default async function LatestPage() {
         )}
       </section>
 
-      {closing.length > 0 && fresh.length > 0 && <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap mb-10" />}
+      {closing.length > 0 && fresh.length > 0 && <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed mb-10" />}
 
       <section className="mb-10" aria-labelledby="fresh">
         <Heading level={2} id="fresh" className="mb-1">

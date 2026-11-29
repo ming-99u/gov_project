@@ -8,22 +8,17 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import type { ProgramReview } from "@/lib/program-guide";
+import { recentReviews, type ProgramReview } from "@/lib/program-guide";
 import { josa } from "@/lib/seo";
 
-/** 작성 연월이 이보다 오래된 후기는 보여 주지 않는다 (제도가 바뀌었을 수 있다 — 규칙 9항 '최근 2년') */
-const MAX_AGE_MONTHS = 24;
-
-function recent(date: string, now = new Date()): boolean {
-  const [y, m] = date.split("-").map(Number);
-  if (!y || !m) return false;
-  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
-  return months <= MAX_AGE_MONTHS;
-}
-
-/** 글 위쪽(휴대폰)·오른쪽 카드(넓은 화면)에 두는 후기 미리보기 — 누르면 아래 후기 섹션으로 간다 */
+/**
+ * 글 위쪽(휴대폰)·오른쪽 카드(넓은 화면)에 두는 후기 미리보기 — 누르면 아래 후기 섹션으로 간다.
+ *
+ * 예전에는 첫 후기 문장을 그대로 3줄 보여 줬는데, 같은 문장이 바로 아래 후기 카드에서 또 나와
+ * 한 글에서 두 번 읽히고 자동 생성 티가 났다. 미리보기에서는 문장을 빼고 무엇이 있는지만 알린다.
+ */
 export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
-  const reviews = all.filter((r) => recent(r.date));
+  const reviews = recentReviews(all);
   if (!reviews.length) return null;
   return (
     <a href="#reviews" className="block">
@@ -32,7 +27,7 @@ export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
           <Text size="sm" weight="semibold">
             직접 신청해 본 사람들 이야기 <Text size="sm" weight="semibold" color="accent">{reviews.length}건</Text>
           </Text>
-          <Text size="sm" color="secondary" maxLines={3} hasTruncateTooltip={false}>{reviews[0].summary}</Text>
+          <Text size="sm" color="secondary">걸린 기간, 막혔던 서류처럼 실제로 겪은 것만 짧게 정리했어요.</Text>
           <Text size="sm" weight="medium" color="accent">후기 모두 보기 ↓</Text>
         </VStack>
       </Card>
@@ -41,7 +36,7 @@ export function ReviewTeaser({ reviews: all }: { reviews: ProgramReview[] }) {
 }
 
 export default function ProgramReviews({ reviews: all, name }: { reviews: ProgramReview[]; name: string }) {
-  const reviews = all.filter((r) => recent(r.date));
+  const reviews = recentReviews(all);
   if (!reviews.length) return null;
   return (
     <section aria-labelledby="reviews">
