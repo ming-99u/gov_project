@@ -75,19 +75,21 @@ merged AS (
 ),
 deduped AS (
   SELECT
-    id,
+    m.id,
     (
-      SELECT jsonb_agg(jsonb_build_object('name', e->>'name', 'url', e->>'url') ORDER BY e->>'url')
+      -- 서브쿼리 결과의 컬럼 이름은 elem 이다. 별칭 u 는 표 이름이므로 u.elem 으로 집어야 한다
+      -- (u->>'url' 로 쓰면 "record ->> unknown" 으로 실패한다 — 2026-11-30 첫 실행 때 확인).
+      SELECT jsonb_agg(jsonb_build_object('name', u.elem->>'name', 'url', u.elem->>'url') ORDER BY u.elem->>'url')
       FROM (
-        SELECT DISTINCT ON (elem->>'url') elem
-        FROM jsonb_array_elements(merged.forms) AS elem
-        WHERE elem->>'url' LIKE 'https://%'
-          AND elem->>'name' IS NOT NULL
-        ORDER BY elem->>'url'
+        SELECT DISTINCT ON (t.elem->>'url') t.elem
+        FROM jsonb_array_elements(m.forms) AS t(elem)
+        WHERE t.elem->>'url' LIKE 'https://%'
+          AND t.elem->>'name' IS NOT NULL
+        ORDER BY t.elem->>'url'
         LIMIT 8
-      ) e
+      ) u
     ) AS forms
-  FROM merged
+  FROM merged m
 )
 UPDATE programs p
 SET guide = jsonb_set(coalesce(p.guide, '{}'::jsonb), '{forms}', d.forms, true)
