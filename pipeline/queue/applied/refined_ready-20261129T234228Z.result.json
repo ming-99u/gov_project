@@ -1,0 +1,386 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-11-29T23:42:24+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 0,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 41,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0
+ },
+ "published": {},
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "db27c3d5-e022-4435-a490-85c667fbd834",
+    "name": "4·19혁명 공로수당 월 501,000원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "21f70663-c8f2-4ae4-a23a-908c1271671e",
+    "name": "강서구 저소득 노인·장애인 건강보험료 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "a33fc129-df33-4882-b303-b052c62ddfdf",
+    "name": "거창군 청소년 꿈키움 바우처 연 최대 60만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "6df7e077-2111-4f1d-b497-0a9a0efb8417",
+    "name": "경남 미혼모·미혼부 산전산후 요양비 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "70d12194-f12f-46ec-b776-4fc3d65e1bef",
+    "name": "계양구 둘째 이상 자녀 월 10만원 양육비",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "b6f716af-fcd1-4022-ad6f-0619f8fc9ddb",
+    "name": "고양시 출산가구 전월세 대출이자 연 100만원",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "56f81c29-5c25-49a3-ae5c-e1617e63efda",
+    "name": "광명시 신혼부부·청년 전월세 대출이자 최대 3년",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "4e11b53c-119a-400a-ad6f-0b5af7239991",
+    "name": "광주시 저소득 창업·전월세 자금 연 2%",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "3b511953-cb5b-4a07-9dc5-599663c7304b",
+    "name": "구리시 6·25 참전유공자 월 10만원 수당",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "1243eea2-0cc7-4980-a991-429b86337955",
+    "name": "구리시 공공근로 하루 5시간 시급 10,320원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "cc0044c3-c034-48de-b95b-c2a42d75bd5f",
+    "name": "구리시 국가보훈대상자 명예수당 월 30만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "c2681698-5398-4c8c-b30f-658764b080bb",
+    "name": "구리시 보훈 특별위로금·사망위로금 50만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "bce170b1-2a54-4eb5-8e2e-c936e0049497",
+    "name": "구리시 이재민 구호소 급식비 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "9b3f5218-3b58-49d4-b2da-62a8cd6a7ac6",
+    "name": "국가유공 상이자 전기·수소차 보조금 1백만 원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "3c1f4af2-233f-4f43-8ae2-7b3558421890",
+    "name": "국가유공자 미성년 자녀 보훈원 의식주 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "72d75a2f-01bc-4e45-9e6d-9fefa06cf1b2",
+    "name": "난임치료휴가급여 2일분 통상임금 100% 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "75f56e64-2a35-4cee-800b-21ad3e2357aa",
+    "name": "난자·정자 냉동비 50%, 여성 최대 200만원",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "487e5335-be36-4cb4-bbea-f2a7e79a4265",
+    "name": "밀양시 꿈키움 멘토링 학습·문화체험",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "6887b5b8-e977-4508-9d74-bafbeb3ee855",
+    "name": "보령시 국가보훈대상자 명예수당 월 15만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "8a9fc0a5-c30e-4d75-be97-e4a218685e62",
+    "name": "보성군 65세 이상 차상위 건강·장기요양보험료",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "85990190-0ebe-40c5-b182-f28f807bba32",
+    "name": "보은군 65세 이상 대상포진 무료 예방접종",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "d619c753-cf0a-4102-aa63-78415f2d8555",
+    "name": "양산시 공영장례 지원금 160만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "92e9f904-2cc4-4b7b-80af-fa86197bc082",
+    "name": "연수구 아빠 육아휴직 장려금 월 50만원×6개월",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "e14a7665-427d-4bd3-a7fc-1b40be30d32a",
+    "name": "요실금 치료 본인부담 연 100만원까지",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "63c366d5-fdbd-45cf-b0f3-7c553496adbf",
+    "name": "자동차사고 유자녀 장학금·재활보조금",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "793f8392-2994-4a51-9ca9-5eaa16803a2d",
+    "name": "장애인 등록하고 복지서비스 신청하기",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "53b612c2-5911-47ed-9f37-095177e3198b",
+    "name": "장애인기업 창업보육실 사무공간 지원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
+    "name": "전문대생 전문기술인재장학금 등록금·생활비",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "a9e2c700-a413-43a2-b33b-6d87610d91bd",
+    "name": "제주시 성매매피해자 직업전환 생계비 월 50만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "a85b2b42-2c2b-4347-ac9f-508a82849ce0",
+    "name": "진주시 임신 20주 이상 50만원 상품권",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "77e62b6d-7c63-4a10-a009-3c7e279bb46a",
+    "name": "철원군 산후조리원 1년 거주하면 20% 환급",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
+    "name": "체불 근로자 생계비 연 1.5%, 최대 1,000만원",
+    "reason": null,
+    "community_summary": "updated",
+    "dry_run": false
+   },
+   {
+    "program_id": "ca20dc55-7978-46e9-bcb4-5d47deab2dc5",
+    "name": "치매 재산관리, 맡기고 나눠 받는 서비스",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "458a49ac-1089-4ae2-bf3f-b8781488c6db",
+    "name": "포천시 의사상자 위로금·수당 최대 1천만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "3bc0385b-1006-4023-8182-f737858d3767",
+    "name": "하남시 국가보훈대상자 명예수당 월 20만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "1cea2509-6597-4509-a3e7-c8666fbc501b",
+    "name": "하동군 출산축하금 200만원·월 60만원 양육수당",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "8ce7ffe7-1554-45b5-a8cb-25857da7dd84",
+    "name": "함안군 3대 가정 설·추석 효도수당 30만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "0b6a5299-15c2-4b86-b7af-e6a783b3d50f",
+    "name": "함양군 가정위탁아동 양육비 월 34~56만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "fc0a6397-383c-4807-826c-202429bdb9ec",
+    "name": "함양군 보훈명예수당 월 7만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "8d773d92-136f-46b7-a4ca-5e5c454255c1",
+    "name": "함양군 참전명예수당 6·25 30만원·월남 27만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "00dbc0c0-307e-47f3-88d8-a9f16f1fb606",
+    "name": "함양군 참전유공자 사망위로금 30만원",
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "community_summary_seed": {
+  "count": 6,
+  "updated": 6,
+  "created": 0,
+  "already_ok": 23,
+  "checked": 29,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "f0ec5344-c4cf-4a75-be98-49aac7892eca",
+    "name": "서울 난임부부 시술비 25회, 회당 30~110만원",
+    "title": "서울 난임부부 시술비 25회, 회당 30~110만원 직접 해 봤어요",
+    "chars": 140,
+    "mode": "update",
+    "action": "updated"
+   },
+   {
+    "program_id": "7ef34286-518f-4a4f-aec8-490b1ffcc055",
+    "name": "진주시 난임시술 실패 시 회당 20만원 격려금",
+    "title": "진주시 난임시술 실패 시 회당 20만원 격려금 신청, 이 순서로 하면 편해요",
+    "chars": 214,
+    "mode": "update",
+    "action": "updated"
+   },
+   {
+    "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
+    "name": "서해구 아빠 육아휴직 장려금 월 최대 100만원",
+    "title": "서해구 아빠 육아휴직 장려금 월 최대 100만원 준비하면서 알게 된 것",
+    "chars": 155,
+    "mode": "update",
+    "action": "updated"
+   },
+   {
+    "program_id": "0457b6b9-0c5b-4c68-a804-0674b0612b37",
+    "name": "대전 중구 임신부·배우자 백일해 접종비 5만원",
+    "title": "대전 중구 임신부·배우자 백일해 접종비 5만원 해 보고 남기는 기록",
+    "chars": 151,
+    "mode": "update",
+    "action": "updated"
+   },
+   {
+    "program_id": "d5eb509c-46d9-44be-af4a-6ebf8e12e2bf",
+    "name": "원주시 산후조리비 실사용 50만원까지",
+    "title": "원주시 산후조리비 실사용 50만원까지 서류부터 입금까지",
+    "chars": 188,
+    "mode": "update",
+    "action": "updated"
+   },
+   {
+    "program_id": "8ad8e767-e40e-4db4-81d4-8a64da7fe928",
+    "name": "대전 한방난임치료 한약비 최대 180만원",
+    "title": "대전 한방난임치료 한약비 최대 180만원 서류부터 입금까지",
+    "chars": 130,
+    "mode": "update",
+    "action": "updated"
+   }
+  ]
+ }
+}
