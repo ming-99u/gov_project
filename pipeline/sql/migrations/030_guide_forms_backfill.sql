@@ -9,7 +9,8 @@
 --   (이후에 공개되는 글은 apply 단계의 _program_row 가 원문 목록으로 자동으로 채운다 — 이 SQL 을 다시 돌릴 필요 없음)
 --
 -- 안전한 이유:
---   - status='published' 만 건드린다 (초안·마감·보류 글은 그대로).
+--   - status='published' 만 건드린다 (초안·마감·보류 글은 그대로). guide 가 NULL 인 글도 건드리지 않는다
+--     ({"forms": …} 만 있는 guide 를 만들면 guide_next 대기열에서 빠져 해설을 못 받는다 — 그런 글은 가공 때 채워진다).
 --   - guide 가 NULL 이면 '{}' 로 시작하고, 이미 있던 guide.forms 항목은 같은 url 이면 한 번만 남긴다.
 --   - https 주소만 넣는다 (http·javascript: 등은 버린다 — 웹 lib/program-guide.ts 와 같은 기준).
 --   - 이름이 비면 '서식', 100자에서 자르고, 주소 중복은 제거하고 8개까지만 (규칙 6항-2).
@@ -48,6 +49,10 @@ WITH parsed AS (
     END
   ) AS f
   WHERE p.status = 'published'
+    -- guide 가 아예 NULL 인 글은 건드리지 않는다. {"forms": …} 만 있는 guide 를 만들면
+    -- guide_next(해설 없는 글, guide IS NULL) 대기열에서 그 글이 빠져 해설을 영영 못 받는다.
+    -- 그런 글은 2차 가공 때 _program_row 가 원문 forms 로 채운다.
+    AND p.guide IS NOT NULL
 ),
 capped AS (
   SELECT
