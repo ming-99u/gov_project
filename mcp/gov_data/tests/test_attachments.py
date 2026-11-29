@@ -195,6 +195,49 @@ def test_parse_forms_dedupes_and_caps():
     assert parse_forms({"name": "하나", "url": "https://example.go.kr/a.hwp"})
 
 
+def test_parse_forms_drops_placeholder_names():
+    # 복지로 상세는 첨부가 없어도 `첨부파일없음.hwp` 같은 자리표시 줄을 준다 — 다운로드 버튼이 되면 안 된다
+    forms = parse_forms(
+        [
+            "첨부파일없음.hwp https://www.bokjiro.go.kr/ssis-tbu/CmmFileUtil/siteQnaInfoDownload.do?atcflId=1&atcflSn=1",
+            "첨부파일 없음.pdf https://www.bokjiro.go.kr/file/b.pdf",
+            "서식없음 https://example.go.kr/c.hwp",
+            "서식 없음.hwp https://example.go.kr/c2.hwp",
+            "해당없음.hwp https://example.go.kr/d.hwp",
+            {"name": "첨부없음(1).hwp", "url": "https://example.go.kr/e.hwp"},
+            {"name": "없음", "url": "https://example.go.kr/f.hwp"},
+            "신청서 https://example.go.kr/ok.hwp",
+        ]
+    )
+    assert forms == [{"name": "신청서", "url": "https://example.go.kr/ok.hwp"}]
+
+
+def test_parse_forms_drops_placeholder_name_even_with_url():
+    # 이름이 자리표시면 주소에 파일명이 붙어 있어도 실제 서식이 아니다 (복지로 내려받기 주소는 .do 로 끝나기도 한다)
+    assert (
+        parse_forms(
+            [
+                "첨부파일없음 https://example.go.kr/files/2026신청서.hwp",
+                {"name": "첨부파일없음.hwp", "url": "https://example.go.kr/files/"},
+                {"name": "", "url": "https://example.go.kr/files/첨부파일없음.hwp"},
+            ]
+        )
+        == []
+    )
+
+
+def test_clean_guide_drops_placeholder_forms():
+    guide, errs = pipeline.clean_guide(
+        {
+            "checklist": ["만 19~34세인가요?", "무주택인가요?"],
+            "forms": ["첨부파일없음.hwp https://www.bokjiro.go.kr/ssis-tbu/CmmFileUtil/a.do?atcflId=1"],
+        }
+    )
+    assert errs == []
+    assert guide is not None
+    assert "forms" not in guide
+
+
 def test_clean_guide_keeps_forms_and_drops_bad_urls():
     guide, errs = pipeline.clean_guide(
         {

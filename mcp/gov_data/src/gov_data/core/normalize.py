@@ -234,6 +234,62 @@ def _form_name_from_url(url: str) -> str:
     return name if "." in name else ""
 
 
+# 원문이 실제 파일 대신 주는 자리표시 이름. 복지로 상세는 첨부가 없어도 `첨부파일없음.hwp` 같은
+# 줄을 basfrmList 에 넣어 보내고, 그게 그대로 다운로드 버튼이 되면 눌러도 빈 파일을 받는다.
+# 확장자·공백·문장부호를 뗀 이름으로 견준다 (웹 lib/program-guide.ts 와 같은 목록).
+FORM_PLACEHOLDER_NAMES = frozenset(
+    {
+        "첨부파일없음",
+        "첨부파일없습니다",
+        "첨부파일이없습니다",
+        "첨부파일없슴",
+        "첨부파일미첨부",
+        "첨부없음",
+        "첨부없습니다",
+        "첨부없슴",
+        "첨부파일",
+        "파일없음",
+        "서식없음",
+        "서식없습니다",
+        "별첨없음",
+        "미첨부",
+        "무첨부",
+        "해당없음",
+        "해당사항없음",
+        "해당사항없슴",
+        "없음",
+        "na",
+        "none",
+        "null",
+        "placeholder",
+    }
+)
+_FORM_EXT = re.compile(
+    r"\.(?:hwp|hwpx|hml|pdf|docx?|xlsx?|pptx?|zip|alz|7z|rar|txt|csv|jpe?g|png|gif|bmp|tiff?)$",
+    re.I,
+)
+_FORM_NAME_NOISE = re.compile(r"[\s.,·、…\-_~'\"“”‘’()\[\]{}<>|/\\]+")
+
+
+def form_name_key(name) -> str:
+    """서식명 비교용 키 — 확장자·공백·문장부호를 떼고 소문자로."""
+    return _FORM_NAME_NOISE.sub("", _FORM_EXT.sub("", clean(name))).lower()
+
+
+def is_placeholder_form_name(name) -> bool:
+    """`첨부파일없음.hwp` 처럼 파일이 없는 자리표시 이름인가. 빈 이름은 False(주소에서 이름을 얻는다)."""
+    raw = clean(name)
+    if not raw:
+        return False
+    key = form_name_key(raw)
+    if not key:
+        return True  # 문장부호만 남는 이름
+    if key in FORM_PLACEHOLDER_NAMES:
+        return True
+    # `첨부파일없음 (1)` 처럼 번호가 붙은 사본도 같은 자리표시
+    return re.sub(r"\d+$", "", key) in FORM_PLACEHOLDER_NAMES
+
+
 def parse_forms(items) -> list[dict]:
     """`["서식명 https://…", …]` → `[{"name": …, "url": …}]`.
 
@@ -257,9 +313,14 @@ def parse_forms(items) -> list[dict]:
             name = clean(text[: match.start()]) if match else text
         if not is_form_url(url) or url in seen:
             continue
+        # 자리표시 이름(`첨부파일없음.hwp`)은 서식이 아니다. 주소에서 이름을 얻어도 그것이 자리표시면 넣지 않는다
+        if is_placeholder_form_name(name):
+            continue
+        label = name or _form_name_from_url(url)
+        if is_placeholder_form_name(label):
+            continue
         seen.add(url)
-        label = (name or _form_name_from_url(url) or "서식")[:FORM_NAME_CHARS]
-        out.append({"name": label, "url": url})
+        out.append({"name": (label or "서식")[:FORM_NAME_CHARS], "url": url})
         if len(out) >= FORMS_MAX:
             break
     return out

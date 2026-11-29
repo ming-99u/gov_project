@@ -14,6 +14,7 @@
 --   - guide 가 NULL 이면 '{}' 로 시작하고, 이미 있던 guide.forms 항목은 같은 url 이면 한 번만 남긴다.
 --   - https 주소만 넣는다 (http·javascript: 등은 버린다 — 웹 lib/program-guide.ts 와 같은 기준).
 --   - 이름이 비면 '서식', 100자에서 자르고, 주소 중복은 제거하고 8개까지만 (규칙 6항-2).
+--   - `첨부파일없음.hwp` 같은 원문 자리표시 줄은 넣지 않는다 (버튼을 눌러도 빈 파일을 받는다).
 --   - 여러 번 돌려도 결과가 같다 (원문에서 다시 계산해 덮어쓴다).
 --
 -- 실행: Supabase SQL Editor 에서 그대로. 먼저 아래 SELECT 로 대상 건수를 확인해도 된다.
@@ -37,7 +38,23 @@ WITH parsed AS (
       ),
       100
     ) AS name,
-    substring(f FROM 'https://\S+') AS url
+    substring(f FROM 'https://\S+') AS url,
+    -- 자리표시 비교용 키 — 확장자·공백·문장부호·끝번호를 떼고 소문자로 (파이프라인 normalize.py 와 같은 목록)
+    regexp_replace(
+      regexp_replace(
+        regexp_replace(
+          lower(btrim(regexp_replace(f, '\s*https?://\S+\s*$', ''))),
+          '\.(hwp|hwpx|hml|pdf|docx?|xlsx?|pptx?|zip|alz|7z|rar|txt|csv|jpe?g|png|gif|bmp|tiff?)$',
+          '',
+          'i'
+        ),
+        '[[:space:].,·、…_~''"“”‘’()\[\]{}<>|/\\-]+',
+        '',
+        'g'
+      ),
+      '\d+$',
+      ''
+    ) AS name_key
   FROM programs p
   JOIN program_staging s
     ON s.source = p.source AND s.source_id = p.source_id
@@ -62,6 +79,15 @@ capped AS (
     SELECT DISTINCT ON (id, url) id, name, url
     FROM parsed
     WHERE url IS NOT NULL
+      -- 원문이 `첨부파일없음.hwp` 같은 자리표시 줄을 줄 때가 있다 (첨부가 없는 복지로 공고).
+      -- 버튼을 눌러도 빈 파일을 받으므로 넣지 않는다.
+      AND name_key NOT IN (
+        '첨부파일없음', '첨부파일없습니다', '첨부파일이없습니다', '첨부파일없슴', '첨부파일미첨부',
+        '첨부없음', '첨부없습니다', '첨부없슴', '첨부파일', '파일없음',
+        '서식없음', '서식없습니다', '별첨없음', '미첨부', '무첨부',
+        '해당없음', '해당사항없음', '해당사항없슴', '없음',
+        'na', 'none', 'null', 'placeholder'
+      )
     ORDER BY id, url, name
   ) unique_forms
   GROUP BY id

@@ -96,6 +96,44 @@ export function isFormUrl(url: string): boolean {
   }
 }
 
+/** 서식 이름이 실제 파일이 아닌 자리표시인가 — `첨부파일없음.hwp` 같은 줄은 버튼으로 내보내지 않는다 */
+// 확장자·공백·문장부호를 뗀 이름으로 견준다 (파이프라인 normalize.py 와 같은 목록)
+const FORM_PLACEHOLDER_NAMES = new Set([
+  "첨부파일없음",
+  "첨부파일없습니다",
+  "첨부파일이없습니다",
+  "첨부파일없슴",
+  "첨부파일미첨부",
+  "첨부없음",
+  "첨부없습니다",
+  "첨부없슴",
+  "첨부파일",
+  "파일없음",
+  "서식없음",
+  "서식없습니다",
+  "별첨없음",
+  "미첨부",
+  "무첨부",
+  "해당없음",
+  "해당사항없음",
+  "해당사항없슴",
+  "없음",
+  "na",
+  "none",
+  "null",
+  "placeholder",
+]);
+const FORM_EXT = /\.(hwp|hwpx|hml|pdf|docx?|xlsx?|pptx?|zip|alz|7z|rar|txt|csv|jpe?g|png|gif|bmp|tiff?)$/i;
+const FORM_NAME_NOISE = /[\s.,·、…\-_~'"“”‘’()[\]{}<>|/\\]+/g;
+
+export function isPlaceholderFormName(name: string): boolean {
+  const raw = (name || "").trim();
+  if (!raw) return false;
+  const key = raw.replace(FORM_EXT, "").replace(FORM_NAME_NOISE, "").toLowerCase();
+  if (!key) return true;
+  return FORM_PLACEHOLDER_NAMES.has(key) || FORM_PLACEHOLDER_NAMES.has(key.replace(/\d+$/, ""));
+}
+
 /** 공식 출처로 인정하는 도메인 — 블로그·뉴스 요약은 받지 않는다 (docs/content-quality.md 4항) */
 const OFFICIAL_HOST = /(^|\.)(go\.kr|or\.kr|law\.go\.kr|bokjiro\.go\.kr|gov\.kr|work24\.go\.kr|k-startup\.go\.kr|youthcenter\.go\.kr|nhis\.or\.kr|nps\.or\.kr|kosaf\.go\.kr)$/;
 
@@ -243,7 +281,8 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
         .slice(0, 4)
     : [];
 
-  // 관련 서식·공고문 — 이름과 주소가 다 있는 항목만, 같은 주소는 한 번만. https 가 아니면 버린다
+  // 관련 서식·공고문 — 이름과 주소가 다 있는 항목만, 같은 주소는 한 번만. https 가 아니거나
+  // 이름이 자리표시(첨부파일없음.hwp 등)면 버린다
   const forms: ProgramForm[] = [];
   if (Array.isArray(g.forms)) {
     const seenFormUrls = new Set<string>();
@@ -251,7 +290,7 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
       const o = (x ?? {}) as Record<string, unknown>;
       const name = str(o.name, 100);
       const url = typeof o.url === "string" ? o.url.trim() : "";
-      if (!name || !isFormUrl(url) || seenFormUrls.has(url)) continue;
+      if (!name || isPlaceholderFormName(name) || !isFormUrl(url) || seenFormUrls.has(url)) continue;
       seenFormUrls.add(url);
       forms.push({ name, url });
       if (forms.length >= 8) break;
