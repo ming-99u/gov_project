@@ -1,13 +1,13 @@
 {
  "schema": "gov-data/refined-ready@1",
- "applied_at": "2026-11-30T11:28:02+00:00",
+ "applied_at": "2026-11-30T13:44:32+00:00",
  "dry_run": false,
  "counts": {
   "applied": 0,
   "skipped": 0,
   "errors": 0,
-  "guides_applied": 1,
-  "guides_skipped": 0,
+  "guides_applied": 2,
+  "guides_skipped": 40,
   "guides_errors": 0,
   "curated_applied": 0,
   "curated_skipped": 0,
@@ -26,15 +26,264 @@
  "guides": {
   "applied": [
    {
-    "program_id": "01483339-1c7d-4567-95ff-637e405df3d5",
-    "name": "2026년도 키친인큐베이터 개별·공유주방 25기 및 제조주방 13기 모집",
+    "program_id": "31fe6023-57eb-4a89-bbd6-9873b8ad8dd2",
+    "name": "주거급여 중위 48% 이하 월세 지원",
     "reason": null,
-    "reviews_changed": 2,
-    "community_summary": "updated",
+    "reviews_changed": 1,
+    "community_summary": "hidden",
+    "dry_run": false
+   },
+   {
+    "program_id": "7ef34286-518f-4a4f-aec8-490b1ffcc055",
+    "name": "진주시 난임시술 실패 시 회당 20만원 격려금",
+    "reason": null,
+    "reviews_changed": 1,
+    "community_summary": "hidden",
     "dry_run": false
    }
   ],
-  "skipped": [],
+  "skipped": [
+   {
+    "program_id": "9db18af9-6e38-49e3-a540-7d6044c167d4",
+    "name": "익산시 난임 시술비 체외수정 최대 110만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "1af06de1-b5c7-4442-9e5f-6eb7bbb0ca52",
+    "name": "경기 소상공인 점포환경개선 등 4개 분야",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "b7e9f172-acac-4149-9c52-e1a620992915",
+    "name": "장애인·수급자 무료 운전면허 교육(디딤돌)",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "9a3d847e-4049-4fc6-8ae7-f3a4c9efa57d",
+    "name": "경기 중소기업 청년 복지포인트 연 120만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "572699fc-a531-4708-bc5f-1328998c2c27",
+    "name": "경기 비정규직 노동자 15만원 내고 40만원 휴가비",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "e7f75387-f304-49ae-bc60-7ac9044aff15",
+    "name": "대지급금 밀린 임금·퇴직급여 최대 2,100만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "6ee06135-1c74-4ac6-a5ff-cbfc969d75c5",
+    "name": "전문대생 전문기술인재장학금 등록금·생활비",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "b6f716af-fcd1-4022-ad6f-0619f8fc9ddb",
+    "name": "고양시 출산가구 전월세 대출이자 연 100만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "30b30df5-47c9-42ee-8700-aa3c787b8aa0",
+    "name": "체불 근로자 생계비 연 1.5%, 최대 1,000만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "8ad8e767-e40e-4db4-81d4-8a64da7fe928",
+    "name": "대전 한방난임치료 한약비 최대 180만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "75f56e64-2a35-4cee-800b-21ad3e2357aa",
+    "name": "난자·정자 냉동비 50%, 여성 최대 200만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "9bed6dc1-3ccc-42f7-9328-04e1dd72a9c2",
+    "name": "사회통합프로그램 외국인 한국어·한국사회 교육",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "d18e8c97-3a95-47b1-ae97-aacc7989637e",
+    "name": "농어가목돈마련저축 저축장려금 0.9~4.8%",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "d5eb509c-46d9-44be-af4a-6ebf8e12e2bf",
+    "name": "원주시 산후조리비 실사용 50만원까지",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "0457b6b9-0c5b-4c68-a804-0674b0612b37",
+    "name": "대전 중구 임신부·배우자 백일해 접종비 5만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "94fd7bd9-eccf-4404-a6b0-9233bf4ac189",
+    "name": "조산아·저체중아 외래진료비 5%만 부담",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "6d597bea-c1df-4e51-8163-f729038a80c1",
+    "name": "충주시 다자녀 입학지원금 초 30만~고 50만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "71b86059-fd5b-46c4-9e16-350a3dbe4103",
+    "name": "대전 전세사기 피해자 주거안정금·이사비·월세",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "da01ad31-96bf-43b4-aca9-fe832572dd27",
+    "name": "아동수당 만 8세 미만 월 10만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "cf9cfd25-87f6-406a-a451-d9367eb7eae7",
+    "name": "육아휴직급여 월 최대 250만원, 최대 1년 6개월",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "ac575886-29db-4f0e-8455-7bcbb10fa74f",
+    "name": "생계급여 중위 32% 이하 모자란 만큼 현금",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "74de657a-b581-4856-9c28-caa394c45513",
+    "name": "전기요금 복지할인 월 최대 20,000원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "70d88a10-5444-432d-8fbd-347615260505",
+    "name": "중증질환 산정특례 등록하면 병원비 0~10%",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "31906680-7a14-4821-a894-e2dbcc22dd29",
+    "name": "실업급여(구직급여) 120~270일 평균임금 60%",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "cd0ea7ee-7cdf-456e-97eb-3c1e584d6daa",
+    "name": "임신출산 진료비 국민행복카드 100만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "35d35123-3a5c-426f-9dcd-0adeb6cad7db",
+    "name": "국민체력100 체력측정·운동처방 무료",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
+    "name": "근로·자녀장려금 최대 330만원·자녀 100만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "2d02ae37-8c79-47fb-a245-84852fa01f33",
+    "name": "기초연금 65세 이상 월 최대 349,700원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "abe18c68-ce6d-4fd8-aa85-3e86b5789d8d",
+    "name": "디딤돌 대출 연 2.85~4.15%, 최대 3.2억원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "1d0e0906-311d-4088-87fd-6fed672309f7",
+    "name": "강서구 구민 생활안전보험 상해 최대 500만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
+    "name": "버팀목 전세대출 연 2.5~3.5%, 최대 2.5억원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "f0ec5344-c4cf-4a75-be98-49aac7892eca",
+    "name": "서울 난임부부 시술비 25회, 회당 30~110만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "a47d45c1-5fac-4107-9e3c-c6b990cc91f0",
+    "name": "도시가스요금 감면 겨울 월 최대 148,000원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "89bd9ccb-e8ce-4949-9487-b0b7d3ea9900",
+    "name": "청년주택드림 청약통장 우대금리 1.7%p",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "469031f6-3c66-4527-bdf0-5df5533d3e88",
+    "name": "경기 만 6~18세 교통비 연 24만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
+    "name": "푸드뱅크·푸드마켓 식품·생필품 지원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
+    "name": "임산부 KTX·일반열차 40% 할인, 동행 1명",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "69f169e9-26fc-4627-8e1e-fb5341d66272",
+    "name": "전남 한방 난임치료 한약·침·뜸 180만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "6dfd0520-978c-4cac-ac00-2046072073a0",
+    "name": "대전 다자녀가정 수도요금 10~30% 감면",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   },
+   {
+    "program_id": "2fe3a1ad-b1e3-41ee-adde-061e55adcb15",
+    "name": "서해구 아빠 육아휴직 장려금 월 최대 100만원",
+    "reason": null,
+    "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"
+   }
+  ],
   "errors": []
  },
  "curated": {
@@ -52,12 +301,309 @@
   "note": "rules_update 없음"
  },
  "community_summary_seed": {
-  "count": 0,
-  "updated": 0,
-  "created": 0,
-  "already_ok": 29,
-  "checked": 29,
+  "count": 20,
+  "created": 14,
+  "updated": 20,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 1,
+  "checked": 21,
   "dry_run": false,
-  "items": []
+  "items": [
+   {
+    "program_id": "2813ddc5-342a-4389-ae17-e1c894bb8aa2",
+    "name": "근로·자녀장려금 최대 330만원·자녀 100만원",
+    "titles": [
+     "재산이 실제보다 많게 잡힌 결과가 나왔어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "abe18c68-ce6d-4fd8-aa85-3e86b5789d8d",
+    "name": "디딤돌 대출 연 2.85~4.15%, 최대 3.2억원",
+    "titles": [
+     "잔금일에는 부동산에서 법무사랑 만나 서류 확인하고, 대출금 들어오는 걸…",
+     "기금e든든으로 넣었는데 사전 자산심사에서 부적격이 나옴"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "31906680-7a14-4821-a894-e2dbcc22dd29",
+    "name": "실업급여(구직급여) 120~270일 평균임금 60%",
+    "titles": [
+     "1차 실업인정은 고용24에서 온라인으로 냈어",
+     "4차 실업인정은 인터넷으로 안 돼서 고용센터에 직접 갔어요",
+     "회사가 이직확인서를 처리했는지 고용24에서 먼저 확인함"
+    ],
+    "mode": "update",
+    "created": 2,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
+    "name": "버팀목 전세대출 연 2.5~3.5%, 최대 2.5억원",
+    "titles": [
+     "은행 사이트에서 비대면으로 넣었는데 일주일 넘게 연락이 없었어",
+     "기금e든든으로 신청했다가 다음 날 부적격 안내를 받았어요"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "cf9cfd25-87f6-406a-a451-d9367eb7eae7",
+    "name": "육아휴직급여 월 최대 250만원, 최대 1년 6개월",
+    "titles": [
+     "휴직 시작하고 한 달 지나서 고용24로 처음 신청했어",
+     "두 번째 달은 첨부 서류 없이 신청서만 냈음",
+     "회사가 육아휴직 확인서를 등록을 안 해 둬서 고용24에서 신청이…"
+    ],
+    "mode": "update",
+    "created": 2,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "89bd9ccb-e8ce-4949-9487-b0b7d3ea9900",
+    "name": "청년주택드림 청약통장 우대금리 1.7%p",
+    "titles": [
+     "아파트 매매하게 돼서 통장을 해지했는데, 가입한 은행은 온라인 해지가…",
+     "기존 청약통장을 전환해서 유지하다가 청약에 당첨됨"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "ac575886-29db-4f0e-8455-7bcbb10fa74f",
+    "name": "생계급여 중위 32% 이하 모자란 만큼 현금",
+    "titles": [
+     "일을 그만두고 소득이 없어서 주민센터에서 상담부터 했어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "469031f6-3c66-4527-bdf0-5df5533d3e88",
+    "name": "경기 만 6~18세 교통비 연 24만원",
+    "titles": [
+     "아이 교통카드를 새로 사서 등록했어요",
+     "올해 초에 신청해 뒀는데 2분기 지원금이 11월로 밀렸다는 안내를 받았어",
+     "휴대폰으로 10분이면 끝났어요"
+    ],
+    "mode": "update",
+    "created": 2,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "2d02ae37-8c79-47fb-a245-84852fa01f33",
+    "name": "기초연금 65세 이상 월 최대 349,700원",
+    "titles": [
+     "어머니 대신 제가 신청했어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "74de657a-b581-4856-9c28-caa394c45513",
+    "name": "전기요금 복지할인 월 최대 20,000원",
+    "titles": [
+     "한전 ON에서 복지할인을 신청했어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "da01ad31-96bf-43b4-aca9-fe832572dd27",
+    "name": "아동수당 만 8세 미만 월 10만원",
+    "titles": [
+     "부모 계좌로 받던 걸 아이 명의 통장으로 바꾸려고 복지로 앱에서 직접…",
+     "출생신고하러 주민센터 간 김에 아동수당까지 한 번에 신청했어요"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "a47d45c1-5fac-4107-9e3c-c6b990cc91f0",
+    "name": "도시가스요금 감면 겨울 월 최대 148,000원",
+    "titles": [
+     "세 자녀 가정임"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "d18e8c97-3a95-47b1-ae97-aacc7989637e",
+    "name": "농어가목돈마련저축 저축장려금 0.9~4.8%",
+    "titles": [
+     "농업경영체 등록부터 마치고 직접 가입함"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "6dfd0520-978c-4cac-ac00-2046072073a0",
+    "name": "대전 다자녀가정 수도요금 10~30% 감면",
+    "titles": [
+     "2자녀 키우면서 전기요금 감면은 받고 있었는데 수도요금 감면 소식 듣고…"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "8ef1dda6-e741-4f2d-a783-d1a5b3b2a23a",
+    "name": "푸드뱅크·푸드마켓 식품·생필품 지원",
+    "titles": [
+     "서울 푸드뱅크마켓에 그냥드림 받으러 직접 가 봤어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "f36a141e-02e7-42b0-bcf6-3caeeb630137",
+    "name": "임산부 KTX·일반열차 40% 할인, 동행 1명",
+    "titles": [
+     "정부24 맘편한 임신 서비스로 신청함",
+     "친정어머니랑 아이랑 셋이 타려고 했는데 동행 1명에 유아도 포함이라 세…",
+     "남편이랑 KTX 예매했어요"
+    ],
+    "mode": "update",
+    "created": 2,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "35d35123-3a5c-426f-9dcd-0adeb6cad7db",
+    "name": "국민체력100 체력측정·운동처방 무료",
+    "titles": [
+     "홈페이지에서 예약하고 화성 체력인증센터 다녀왔어"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   },
+   {
+    "program_id": "9a3d847e-4049-4fc6-8ae7-f3a4c9efa57d",
+    "name": "경기 중소기업 청년 복지포인트 연 120만원",
+    "titles": [
+     "신청 전에 근무확인서에 사업주 날인부터 받아야 함",
+     "모집이 열리자마자 서류 챙겨서 넣고 당첨됐어요"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "6d597bea-c1df-4e51-8163-f729038a80c1",
+    "name": "충주시 다자녀 입학지원금 초 30만~고 50만원",
+    "titles": [
+     "정부24 보조금24에서 온라인으로 접수했어요",
+     "둘째 초등학교 입학 때 신청했어"
+    ],
+    "mode": "update",
+    "created": 1,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "71b86059-fd5b-46c4-9e16-350a3dbe4103",
+    "name": "대전 전세사기 피해자 주거안정금·이사비·월세",
+    "titles": [
+     "정부24에서 온라인으로 넣었어요"
+    ],
+    "mode": "update",
+    "created": 0,
+    "updated": 1,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "updated"
+   }
+  ]
  }
 }
