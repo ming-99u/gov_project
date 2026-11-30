@@ -6,7 +6,7 @@ import { enabledProviderNames } from "@/lib/oauth-providers";
 
 const TITLE = "이용약관";
 const DESCRIPTION =
-  "복지알리미 서비스를 이용할 때의 기본 약속이에요. 제공하는 정보의 성격, 계산기 결과의 한계, 회원과 운영자의 책임, 광고 게재에 대해 안내해요.";
+  "복지모아 서비스를 이용할 때의 기본 약속이에요. 제공하는 정보의 성격, 계산기 결과의 한계, 회원과 운영자의 책임, 광고 게재에 대해 안내해요.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -22,7 +22,7 @@ export default function TermsPage() {
     <LegalPage path="/terms" title={TITLE} updated={POLICY_EFFECTIVE_DATE}>
       <h2>제1조 (목적)</h2>
       <p>
-        이 약관은 {OPERATOR.name}(이하 &ldquo;운영자&rdquo;)가 제공하는 복지알리미(이하 &ldquo;서비스&rdquo;)를 이용할 때 운영자와
+        이 약관은 {OPERATOR.name}(이하 &ldquo;운영자&rdquo;)가 제공하는 복지모아(이하 &ldquo;서비스&rdquo;)를 이용할 때 운영자와
         이용자 사이의 권리·의무와 책임을 정해요.
       </p>
 

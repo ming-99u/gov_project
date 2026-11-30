@@ -180,7 +180,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
                     {r.topPages.map((p) => (
                       <li key={p.path} className="flex items-center justify-between gap-3 py-1.5">
                         <Link href={p.path} className="min-w-0 truncate text-[var(--text)] hover:underline" title={p.path}>
-                          {p.title?.replace(/ \| 복지알리미$/, "") || p.path}
+                          {p.title?.replace(/ \| 복지모아$/, "") || p.path}
                         </Link>
                         <span className="shrink-0 text-[var(--text-subtle)]">
                           <b className="text-[var(--text)]">{fmt(p.pageViews)}</b> 뷰 · {fmt(p.users)}명

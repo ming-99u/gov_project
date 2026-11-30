@@ -349,7 +349,7 @@ export default async function FormDownloadPage({
                 <li>· 서식이 개정되면 예전 파일과 내용이 다를 수 있어요. 신청 직전에 이 페이지에서 다시 다운받는 편이 안전해요.</li>
               </ul>
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
-                복지알리미는 정부 공식 사이트가 아니에요. 서식의 최신 판과 제출 방법은 {agency ?? source ?? "출처 기관"} 안내를 따르세요.
+                복지모아는 정부 공식 사이트가 아니에요. 서식의 최신 판과 제출 방법은 {agency ?? source ?? "출처 기관"} 안내를 따르세요.
                 {checkedAt ? ` 이 글의 정보는 ${checkedAt} 에 확인했어요.` : ""}
               </p>
               <div className="mt-4">

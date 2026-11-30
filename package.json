@@ -1,7 +1,7 @@
 {
   "name": "bokji-alimi",
   "version": "1.0.0",
-  "description": "복지알리미 - 정부지원사업 자동 수집 및 알림 서비스",
+  "description": "복지모아 - 정부지원사업 자동 수집 및 알림 서비스",
   "private": true,
   "scripts": {
     "dev": "npm --prefix web run dev",

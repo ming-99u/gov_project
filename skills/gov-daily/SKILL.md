@@ -1,6 +1,6 @@
 ---
 name: gov-daily
-description: 복지알리미 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고, 상세 페이지의 함정·전년 대비 바뀐 기준·자가진단 문항·서류 체크리스트(pitfalls·year_changes·self_check_items·checklist_docs)를 점검·갱신하며, 상황별 가이드·제도 비교 페이지와 계산기 법정 수치(curated_pages)의 오래된 본문·연결 사업·수치를 점검해 갱신하고 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집", "가이드 페이지 갱신해줘" 같은 요청에 사용.
+description: 복지모아 데이터 루틴. gov-data MCP로 정부지원사업을 수집(증분 또는 기간 지정, 모집중 필터)하고 gov-refine 규칙으로 2차 가공한 뒤 Supabase programs에 저장하고, 상세 페이지의 함정·전년 대비 바뀐 기준·자가진단 문항·서류 체크리스트(pitfalls·year_changes·self_check_items·checklist_docs)를 점검·갱신하며, 상황별 가이드·제도 비교 페이지와 계산기 법정 수치(curated_pages)의 오래된 본문·연결 사업·수치를 점검해 갱신하고 결과를 보고한다. Claude Desktop 예약 작업의 매일 루틴, "오늘 데이터 수집해줘", "기간 지정해서 넣어줘", "모집중인 것만 수집", "가이드 페이지 갱신해줘" 같은 요청에 사용.
 ---
 
 # gov-daily — 수집 → 1차 가공 → 2차 가공 → 저장
@@ -111,7 +111,7 @@ MCP 가 guide 에도 남기고 같은 이름 컬럼에도 나눠 넣는다. 컬�
 ## 보고 형식
 
 ```
-[복지알리미 수집 YYYY-MM-DD]
+[복지모아 수집 YYYY-MM-DD]
 출처별: 지자체 신규 N / 갱신 M · 중앙부처 … · 정부24 … · K-Startup …
 2차 가공: N건 저장 / 저장 실패 K건
 programs 반영: 신규 N · 갱신 M(무엇이 바뀌었는지 한 줄씩) · 마감으로 내림 K(유예 지나 지운 건 L)

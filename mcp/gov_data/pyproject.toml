@@ -1,7 +1,7 @@
 [project]
 name = "gov-data-mcp"
 version = "0.1.0"
-description = "복지알리미 정부지원사업 수집·1차 가공·Supabase 저장 MCP 서버"
+description = "복지모아 정부지원사업 수집·1차 가공·Supabase 저장 MCP 서버"
 requires-python = ">=3.11"
 dependencies = [
   "mcp>=2.3.0,<3",

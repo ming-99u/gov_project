@@ -34,7 +34,7 @@ function tooMany(email: string, now: number): boolean {
 function resetEmailHtml(link: string): string {
   return `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;background:#FBFAF8">
-  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#9C958B;margin:0 0 10px">복지알리미</p>
+  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#9C958B;margin:0 0 10px">복지모아</p>
   <h1 style="font-size:22px;font-weight:800;letter-spacing:-.03em;color:#191714;margin:0 0 8px">비밀번호를 새로 정해 주세요</h1>
   <p style="font-size:14px;line-height:1.6;color:#635D54;margin:0 0 20px">
     아래 버튼을 누르면 새 비밀번호를 정하는 화면으로 갑니다. 이 링크는 <strong>30분</strong> 동안만 열려요.
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     const token = createResetToken(member.id, member.password_hash);
     const link = `${SITE_URL}/auth/reset?token=${encodeURIComponent(token)}`;
     // 여기서 실패하면 사용자에게는 못 알린다(계정이 있다는 뜻이 되므로). 로그에는 반드시 남긴다
-    if (!(await sendEmail(member.email, "[복지알리미] 비밀번호 재설정", resetEmailHtml(link)))) {
+    if (!(await sendEmail(member.email, "[복지모아] 비밀번호 재설정", resetEmailHtml(link)))) {
       console.error("[api/auth/forgot] 재설정 메일 발송 실패 — 사용자는 '보냈어요' 화면을 봤다");
     }
   } catch (err) {

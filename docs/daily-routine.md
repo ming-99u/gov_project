@@ -95,7 +95,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - 수집이 공개 글의 원문 변경을 발견해도 **여기서는 고치지 않는다.** 건수만 보고한다.
 
 ```
-복지알리미 "새 수집" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 이 작업에서 고치지 않는다.
+복지모아 "새 수집" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 이 작업에서 고치지 않는다.
 
 1. list_sources, staging_status 로 상태 확인 (list_sources 의 remaining_today 가 0 인 출처는 오늘 건너뛴다)
 2. cleanup_expired(dry_run=False)
@@ -145,7 +145,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 출처가 모집 종료라고 답한 글(`closed`)은 종료일을 채워 두어 다음 날 마감 정리가 내린다.
 
 ```
-복지알리미 "기존 글 점검" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 이 작업에서 만들지 않는다.
+복지모아 "기존 글 점검" 작업을 끝까지 실행해줘. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 이 작업에서 만들지 않는다.
 
 1. staging_next(limit=10) 을 불러 update_of 가 붙은 건(공개 글의 원문 변경)만 규칙 13항대로 고쳐 staging_save_refined. update_of 가 없는 건은 건드리지 않는다
 2. verify_next(limit=5) 를 두 번 실행한다(한 번에 많이 부르면 시간 초과가 날 수 있다). result 가 changed 인 글이 있으면 staging_next 를 다시 불러 그 갱신 건을 1번과 같은 방법으로 고친다
@@ -226,7 +226,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 **R4. 마무리** — 분야·시도 분포와 보류 목록을 보고받는다. **30건마다 3건은 사람이 읽는다.**
 
 ```
-복지알리미 "리필(채우기)" 세션. 기준일은 YYYY-MM-DD, 목표는 공개 글 N건이야. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 고치지 않는다.
+복지모아 "리필(채우기)" 세션. 기준일은 YYYY-MM-DD, 목표는 공개 글 N건이야. 확인 질문 없이 진행하고 마지막에 보고만 해. 이미 공개된 글은 고치지 않는다.
 
 1. staging_status 로 현재 공개·대기 건수 확인. 공개 글이 목표에 닿았으면 가공 없이 보고만 하고 끝낸다
 2. 순위대로 후보를 받는다: staging_pick(per_source=10, source="gov24", min_views=10000) → 남은 후보가 없으면 source="bokjiro_national" → "kstartup,youth" → "bokjiro_local" (얇은 원문은 도구가 거른다)
@@ -243,7 +243,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 규칙을 조금 고칠 때마다 돌릴 필요는 없다(버전은 글자 하나만 바뀌어도 달라진다). 문체·구성을 크게 바꿨을 때, 매년 1월에만.
 
 ```
-복지알리미 "리필(재가공)" 세션. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 만들지 않는다.
+복지모아 "리필(재가공)" 세션. 확인 질문 없이 진행하고 마지막에 보고만 해. 새 글은 만들지 않는다.
 
 1. requeue_published(limit=10, dry_run=False) 로 옛 규칙으로 쓴 공개 글 10건을 재가공 대기로 되돌린다. requeued 가 0 이면 보고만 하고 끝낸다
 2. staging_next(limit=10) 에서 update_of 가 붙은 건을 받는다. update_of.reason 이 "rules" 인 건은 원문이 그대로이니 지금 규칙 전체를 다시 적용해 쓰되, previous_refined 의 guide.reviews·tips·reviews_checked 는 그대로 이어 쓴다. reason 이 "source" 인 건은 규칙 13항대로 바뀐 칸만 고친다

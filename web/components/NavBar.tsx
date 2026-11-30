@@ -40,7 +40,7 @@ export default function NavBar() {
     <a href="#main-content" className="skip-link">본문으로 이동</a>
     <TopNav
       label="주 메뉴"
-      heading={<TopNavHeading logo={<span className="brand-mark" aria-hidden="true">복<span/></span>} heading="복지알리미" headingHref="/" />}
+      heading={<TopNavHeading logo={<span className="brand-mark" aria-hidden="true">복<span/></span>} heading="복지모아" headingHref="/" />}
       startContent={<div className="hidden md:contents">{links.map(l => <TopNavItem key={l.href} label={l.label} href={l.href} isSelected={active(l.href)} onClick={onTabClick(l.href)} />)}</div>}
       endContent={status === "loading" ? <span className="skeleton-shimmer h-8 w-20"/> : session ? <NavUser name={session.user?.name} isAdmin={(session.user as { isAdmin?: boolean } | undefined)?.isAdmin}/> : path.startsWith("/auth") ? null : <><Button label="로그인" variant="ghost" href={`/auth/login${back}`} /><Button label="시작하기" variant="primary" href={`/auth/signup${back}`} /></>}
     />

@@ -1,6 +1,6 @@
 ---
 name: gov-refine
-description: 복지알리미 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필"), 출처별 몇 건만 골라 리필("출처별 5건씩")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
+description: 복지모아 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필"), 출처별 몇 건만 골라 리필("출처별 5건씩")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
 ---
 
 # gov-refine — 2차 가공

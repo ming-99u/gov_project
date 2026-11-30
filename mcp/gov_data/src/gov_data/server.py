@@ -18,7 +18,7 @@ from .core import rules as r
 DB = config.db_target()  # 'prod' | 'preview' — 프로세스 시작 때 고정. 도구 응답마다 db 로 표시한다.
 
 _FLOW = (
-    "복지알리미 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
+    "복지모아 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
     "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
     "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다. "
     "웹의 상황별 가이드(/guide)·제도 비교(/compare) 본문과 계산기 법정 수치(/calculator, kind='calc_rule')는 "

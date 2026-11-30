@@ -736,7 +736,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
                     {[
                       { label: "복지로 — 복지서비스 모의계산", url: "https://www.bokjiro.go.kr/ssis-tbu/twatbz/mkclAsis/mkclBnftCalc.do" },
                       { label: "정부24 — 생애주기별 서비스 찾기", url: "https://www.gov.kr/portal/rcvfvrSvc/list" },
-                      { label: "복지알리미 — 전체 지원사업 목록", url: "/" },
+                      { label: "복지모아 — 전체 지원사업 목록", url: "/" },
                     ].map(({ label, url }) => (
                       <Button
                         key={url}

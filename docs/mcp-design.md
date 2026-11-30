@@ -1,4 +1,4 @@
-# 복지알리미 수집 MCP + 스킬 설계
+# 복지모아 수집 MCP + 스킬 설계
 
 Claude Desktop에서 **수집 → 1차 가공 → 2차 가공 → Supabase 저장**을 매일 예약 작업으로 돌리기 위한 설계.
 기존 Python 파이프라인(`pipeline/scripts/`)을 이 구성으로 대체했다 (스크립트는 삭제, `pipeline/sql/` 의 DB 스키마만 남았다).

@@ -61,7 +61,7 @@ function deadlineEmailHtml(items: { name: string; days: number; url: string }[],
     .join("");
   return `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;background:#FBFAF8">
-  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#9C958B;margin:0 0 10px">복지알리미</p>
+  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;color:#9C958B;margin:0 0 10px">복지모아</p>
   <h1 style="font-size:22px;font-weight:800;letter-spacing:-.03em;color:#191714;margin:0 0 8px">찜한 지원 마감이 다가와요</h1>
   <p style="font-size:14px;line-height:1.6;color:#635D54;margin:0 0 20px">마감 전에 신청 서류와 자격을 한 번 더 확인해 보세요.</p>
   <table style="width:100%;border-collapse:collapse">${rows}</table>
@@ -88,7 +88,7 @@ function emailHtml(items: NewItem[], title: string, siteUrl: string) {
 
   return `
 <div style="font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;background:#FBFAF8">
-  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9C958B;margin:0 0 10px">복지알리미</p>
+  <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9C958B;margin:0 0 10px">복지모아</p>
   <h1 style="font-size:22px;font-weight:800;letter-spacing:-.03em;color:#191714;margin:0 0 8px">
     ${title}
   </h1>

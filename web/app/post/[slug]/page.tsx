@@ -219,7 +219,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { data, source } = result;
   const description = postDescription(data);
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(data.슬러그)}`;
-  // 레이아웃 template 이 "| 복지알리미" 를 붙인다. 규칙은 lib/seo.ts
+  // 레이아웃 template 이 "| 복지모아" 를 붙인다. 규칙은 lib/seo.ts
   const baseTitle = source === "program" ? programTitle(data.제목, data.확인일, data.지원유형) : data.제목;
   // 마감으로 내려간 글은 제목에도 표시한다 — 검색 결과에서 지난 공고를 새 공고로 오해하지 않게
   const title = data.마감 ? `(마감) ${baseTitle}` : baseTitle;
