@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * 전체 회원 게시판(/community) — 후기 모아보기 · 질문 · 건의·제보.
+ * 전체 회원 게시판(/community) — 후기 모아보기 · 건의·제보.
  *
- * 비로그인: 제목 + 본문 앞 2줄까지. 본문 전체와 댓글은 상세에서 로그인해야 열린다.
- * 로그인: 전체 열람·작성·내 글 수정/삭제.
- * 처음 그림(초기 HTML)은 서버가 비로그인 판으로 그려 두고, 이 컴포넌트가 로그인 상태에 맞게 다시 받는다.
+ * 글과 댓글은 비로그인 방문자도 끝까지 읽는다(2026-11-30 부터). 쓰기만 로그인 회원이다.
+ * 목록 카드는 글이 길어 화면을 덮지 않도록 앞 3줄만 접어 보여 주고 "전체 보기" 로 상세에 보낸다.
+ * 처음 그림(초기 HTML)은 서버가 그려 두고, 이 컴포넌트가 로그인 상태에 맞게 다시 받는다.
  */
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
@@ -20,7 +20,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
 import CommunityPostCard from "./CommunityPostCard";
-import { COMMUNITY_CATEGORIES, parseWriteIntent, type CommunityCategory } from "@/lib/community-rules";
+import { COMMUNITY_CATEGORIES, parseWriteIntent, type WritableCategory } from "@/lib/community-rules";
 import type { CommunityPost, PostList } from "@/lib/community-types";
 
 interface Props {
@@ -32,7 +32,7 @@ const PAGE = 20;
 export default function CommunityBoard({ initial }: Props) {
   const { status } = useSession();
   const pathname = usePathname();
-  const [category, setCategory] = useState<CommunityCategory | null>(null);
+  const [category, setCategory] = useState<WritableCategory | null>(null);
   const [data, setData] = useState<PostList>(initial);
   const [loading, setLoading] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -57,7 +57,7 @@ export default function CommunityBoard({ initial }: Props) {
   }, [pathname]);
 
   /** offset 을 인자로 받는다 — 목록 길이에 기대면 "더 보기" 마다 함수가 새로 만들어져 다시 불러온다 */
-  const load = useCallback(async (cat: CommunityCategory | null, offset = 0) => {
+  const load = useCallback(async (cat: WritableCategory | null, offset = 0) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ limit: String(PAGE) });
@@ -86,9 +86,9 @@ export default function CommunityBoard({ initial }: Props) {
     if (res.ok) await load(category);
   }
 
-  const tabs: { value: CommunityCategory | null; label: string }[] = [
+  const tabs: { value: WritableCategory | null; label: string }[] = [
     { value: null, label: "전체" },
-    ...COMMUNITY_CATEGORIES.map((c) => ({ value: c.value as CommunityCategory, label: c.label })),
+    ...COMMUNITY_CATEGORIES.map((c) => ({ value: c.value, label: c.label })),
   ];
   const hasMore = data.items.length < data.total;
 
@@ -97,10 +97,9 @@ export default function CommunityBoard({ initial }: Props) {
       <Card elevation="low" padding={5}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <VStack gap={1.5}>
-            <Heading level={1}>회원 후기·꿀팁 &amp; 질문</Heading>
+            <Heading level={1}>회원 후기·꿀팁 &amp; 건의</Heading>
             <Text as="p" display="block" size="sm" color="secondary">
-              신청하며 겪은 결과·소요기간·막혔던 점과 서류·자격 질문을 모았어요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있어요.
-              {!loggedIn && " 글 목록과 앞부분은 누구나 볼 수 있고, 전체 내용과 댓글은 로그인하면 열려요."}
+              신청하며 겪은 결과·소요기간·막혔던 점과 잘못된 정보 제보·바라는 점을 모았어요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있고, 글과 댓글은 누구나 끝까지 읽을 수 있어요. 글쓰기만 로그인하면 됩니다.
             </Text>
           </VStack>
           {loggedIn ? (
@@ -150,7 +149,7 @@ export default function CommunityBoard({ initial }: Props) {
       {!data.ready ? (
         <Card padding={8}>
           <Text as="p" display="block" justify="center" size="sm" color="secondary">
-            회원 게시판을 준비하고 있어요. 곧 이 자리에서 후기와 질문을 볼 수 있어요.
+            회원 게시판을 준비하고 있어요. 곧 이 자리에서 후기와 건의를 볼 수 있어요.
           </Text>
         </Card>
       ) : data.items.length === 0 ? (
@@ -168,7 +167,7 @@ export default function CommunityBoard({ initial }: Props) {
               <CommunityPostCard
                 post={post}
                 href={`/community/${post.id}`}
-                clamp={loggedIn ? 3 : 2}
+                clamp={3}
                 onEdit={loggedIn ? (p) => { setEditing(p); setWriting(true); } : undefined}
                 onDelete={loggedIn ? remove : undefined}
               />
@@ -188,18 +187,6 @@ export default function CommunityBoard({ initial }: Props) {
         </div>
       )}
 
-      {!loggedIn && data.items.length > 0 && (
-        <Card variant="muted" padding={5}>
-          <VStack gap={1} align="center">
-            <Text weight="semibold" justify="center">본문 전체와 댓글은 회원에게 열려요</Text>
-            <Text size="sm" color="secondary" justify="center">무료로 가입하면 후기를 끝까지 읽고, 내 경험도 남길 수 있어요.</Text>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <Button label="로그인" variant="primary" href={loginHref} />
-              <Button label="회원가입" variant="secondary" href={`/auth/signup?callbackUrl=${encodeURIComponent(pathname)}`} />
-            </div>
-          </VStack>
-        </Card>
-      )}
     </div>
   );
 }

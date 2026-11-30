@@ -1,21 +1,25 @@
 /**
  * 회원 게시판 규칙 — **화면에 무엇을 보여 줄지**를 정하는 순수 함수만 모은 곳.
  *
- * 왜 따로 두나: "비로그인은 최신 2건만 전문, 나머지는 잠금" 이라는 규칙이 상세 페이지(서버 렌더)와
- * API(클라이언트 재조회) 두 곳에서 똑같이 지켜져야 한다. 한 곳에서만 정하고 양쪽이 같은 함수를 부른다.
- * 잠근 글은 **본문을 아예 내보내지 않는다** — 화면에서만 흐리게 가리면 소스·API 로 그대로 새기 때문이다.
+ * 2026-11-30 부터 글·댓글은 **비로그인 방문자에게도 전부 공개**한다(블러·잠금 없음).
+ *   - 읽기: 누구나 본문·꿀팁·댓글까지 전체
+ *   - 쓰기·수정·삭제: 로그인 회원만 (작성자 본인 글만 고칠 수 있다)
+ * 그래서 이 파일에는 "무엇을 가릴지" 정하는 규칙이 없다. 가리는 규칙이 다시 생기면
+ * 서버(API)와 화면이 같은 함수를 보게 여기에 둔다.
+ *
+ * 분류는 `후기·꿀팁`과 `건의·제보` 둘이다. `question`(질문)은 2026-11-30 에 없앤 옛 분류로,
+ * 그 전에 남은 글이 있어도 읽을 때 깨지지 않게 타입·라벨에만 남겨 둔다(새로 쓰지는 못한다).
  *
  * 이 파일은 import 가 없다(tests/community-rules.test.cjs 가 그대로 실행한다).
  */
 
-/** 비로그인 방문자에게 전문을 보여 주는 글 수 — 지원사업 상세의 "맛보기 2건" */
-export const PREVIEW_LIMIT = 2;
-
 export type CommunityCategory = "review" | "question" | "suggestion";
 
-export const COMMUNITY_CATEGORIES: { value: CommunityCategory; label: string; short: string; hint: string }[] = [
+/** 새 글·탭에서 고를 수 있는 분류 — question 은 옛 글 읽기용이라 여기 없다 */
+export type WritableCategory = Exclude<CommunityCategory, "question">;
+
+export const COMMUNITY_CATEGORIES: { value: WritableCategory; label: string; short: string; hint: string }[] = [
   { value: "review", label: "후기·꿀팁", short: "후기", hint: "직접 신청해 본 결과·소요기간·막혔던 점" },
-  { value: "question", label: "질문", short: "질문", hint: "자격·서류·절차가 헷갈릴 때" },
   { value: "suggestion", label: "건의·제보", short: "건의", hint: "잘못된 정보 제보, 사이트에 바라는 점" },
 ];
 
@@ -37,11 +41,17 @@ export const LIMITS = {
   previewChars: 240,
 };
 
+/** 읽기용 — 옛 분류(question)가 남은 글도 그대로 읽는다 */
 export function isCategory(v: unknown): v is CommunityCategory {
   return v === "review" || v === "question" || v === "suggestion";
 }
 
-/** 본문 앞 N줄 — 빈 줄은 세지 않는다. 자른 경우 truncated=true (화면에서 "…" 과 잠금 안내) */
+/** 쓰기용 — 질문 분류는 없앴다. 새 글은 후기·꿀팁과 건의·제보 둘뿐 */
+export function isWritableCategory(v: unknown): v is WritableCategory {
+  return v === "review" || v === "suggestion";
+}
+
+/** 본문 앞 N줄 — 빈 줄은 세지 않는다. 자른 경우 truncated=true (검색 결과·공유 카드의 설명글에 쓴다) */
 export function excerpt(content: string, lines = 2): { text: string; truncated: boolean } {
   const all = String(content ?? "")
     .replace(/\r\n/g, "\n")
@@ -129,31 +139,12 @@ export function isRangeNotSatisfiable(error: { code?: string; message?: string; 
   return /range not satisfiable/i.test(msg) || /\b416\b/.test(msg);
 }
 
-/**
- * 목록 게이팅 — 앞에서 limit 개까지는 전문, 그 뒤는 **본문을 지우고 locked** 로 표시한다.
- * 로그인 회원에게는 전부 전문. 반환 항목의 content 는 잠근 글에서 빈 문자열이다(유출 방지).
- */
-export function gateByIndex<T extends { content: string }>(
-  rows: T[],
-  loggedIn: boolean,
-  limit = PREVIEW_LIMIT,
-): { items: (Omit<T, "content"> & { content: string; locked: boolean })[]; lockedCount: number } {
-  const items = rows.map((row, i) => {
-    if (loggedIn || i < limit) return { ...row, locked: false };
-    const { content: _hidden, ...rest } = row;
-    void _hidden;
-    return { ...rest, content: "", locked: true };
-  });
-  const lockedCount = loggedIn ? 0 : Math.max(0, rows.length - limit);
-  return { items, lockedCount };
-}
-
 function text(v: unknown, max: number): string {
   return typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, max) : "";
 }
 
 export interface PostInput {
-  category: CommunityCategory;
+  category: WritableCategory;
   title: string;
   content: string;
   tipOutcome: string | null;
@@ -165,11 +156,11 @@ export type Validated<T> = { ok: true; value: T } | { ok: false; error: string }
 
 /**
  * 글 작성·수정 입력 검증 — 서버에서만 부른다(클라이언트 검증은 안내용).
- * 후기(review)가 아니면 tip_* 는 버린다 — 질문·건의에 결과 칸이 붙지 않게.
+ * 후기(review)가 아니면 tip_* 는 버린다 — 건의·제보에 결과 칸이 붙지 않게.
  */
 export function validatePostInput(raw: unknown): Validated<PostInput> {
   const body = (raw ?? {}) as Record<string, unknown>;
-  if (!isCategory(body.category)) return { ok: false, error: "글 종류를 골라 주세요" };
+  if (!isWritableCategory(body.category)) return { ok: false, error: "글 종류를 골라 주세요" };
   const title = text(body.title, LIMITS.title + 1);
   if (title.length < 2) return { ok: false, error: "제목을 2자 이상 적어 주세요" };
   if (title.length > LIMITS.title) return { ok: false, error: `제목은 ${LIMITS.title}자까지 쓸 수 있어요` };

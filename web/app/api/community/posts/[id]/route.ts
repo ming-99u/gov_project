@@ -1,7 +1,7 @@
 /**
  * 게시판 글 하나 — 상세 · 수정 · 삭제
  *   GET                     → { post, comments, loggedIn }
- *                             댓글은 로그인 회원에게만 내려간다(비로그인은 빈 배열).
+ *                             글·댓글 모두 누구나 읽는다(2026-11-30 부터).
  *   PATCH { title, content, category, tip* }  작성자 본인
  *         { hidden: true|false }              운영자만 (지우지 않고 가리기)
  *   DELETE                  작성자 본인
@@ -24,8 +24,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const viewer = { memberId: member?.id ?? null, fresh: !!member };
     const found = await getCommunityPost(id, viewer);
     if (!found) return notFound();
-    // 댓글은 회원 전용 — 비로그인 응답에는 댓글 본문이 들어가지 않는다
-    const comments = member ? await listComments(id, viewer) : [];
+    // 댓글도 누구나 읽는다 — 비로그인 응답에도 댓글 본문이 들어간다
+    const comments = await listComments(id, viewer);
     return NextResponse.json({ post: found.post, comments, loggedIn: !!member });
   } catch (err) {
     console.error("[api/community/posts/[id] GET]", err);

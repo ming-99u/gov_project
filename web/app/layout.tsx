@@ -165,7 +165,7 @@ export default async function RootLayout({
                       <AxLink href="/compare" size="sm" color="secondary" weight="semibold">제도 비교</AxLink>
                     </li>
                     <li>
-                      <AxLink href="/community" size="sm" color="secondary" weight="semibold">회원 후기·꿀팁 &amp; 질문</AxLink>
+                      <AxLink href="/community" size="sm" color="secondary" weight="semibold">회원 후기·꿀팁 &amp; 건의</AxLink>
                     </li>
                     {CATEGORY_PAGES.map((c) => (
                       <li key={c.slug}>

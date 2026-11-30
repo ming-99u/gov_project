@@ -1,10 +1,11 @@
-// 회원 게시판 규칙 — 게이팅(맛보기 2건 + 잠금) · 입력 검증 · 방어 (node tests/community-rules.test.cjs)
+// 회원 게시판 규칙 — 전체 공개(2026-11-30) · 분류 두 가지 · 입력 검증 · 방어
+// (node tests/community-rules.test.cjs)
 //
 // 지키려는 것
-//  1) 비로그인에게 3번째 글부터는 **본문이 아니라 빈 문자열**이 간다 (화면 블러만으로는 소스에서 새어 나간다)
-//  2) 잠근 글에는 꿀팁(결과·소요기간·서류)도 붙지 않는다
+//  1) 글·댓글은 비로그인 방문자에게도 **전문**이 간다 — 본문을 비우거나 가리는 규칙이 다시 생기지 않게
+//  2) 분류는 후기·꿀팁과 건의·제보 둘. 질문(question)은 없앴고 옛 글을 읽을 때만 남는다(새 글은 못 쓴다)
 //  3) 025 마이그레이션 전 DB(테이블 없음)에서도 화면이 500 이 되지 않는다 — 오류 코드로 알아본다
-//  4) 글·댓글 쓰기는 서버가 로그인 회원을 확인한 뒤에만 저장한다
+//  4) 글·댓글 **쓰기**는 서버가 로그인 회원을 확인한 뒤에만 저장한다 (읽기는 누구나)
 //  5) 마이그레이션은 RLS 를 켜고 정책을 두지 않는다(service_role 전용)
 const assert = require('node:assert/strict');
 const ts = require('typescript');
@@ -24,38 +25,35 @@ function loadPure(rel) {
 }
 
 const R = loadPure('lib/community-rules.ts');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-// ── 맛보기 2건 ───────────────────────────────────────────────
-assert.equal(R.PREVIEW_LIMIT, 2, '상세 페이지 맛보기는 2건');
+// ── 잠금·블러 규칙은 없다 (전체 공개) ─────────────────────────
+assert.equal(R.PREVIEW_LIMIT, undefined, '비로그인 맛보기 제한은 없앴다');
+assert.equal(R.gateByIndex, undefined, '앞 N건만 전문으로 두던 게이팅 함수는 없앴다');
+for (const file of ['lib/community.ts', 'lib/community-types.ts', 'components/CommunityProgramReviews.tsx', 'components/CommunityPostView.tsx', 'components/CommunityBoard.tsx']) {
+  const src = read(file);
+  assert.equal(/locked:/.test(src), false, `${file} 에 글을 잠그는(locked) 필드가 남아 있으면 안 된다`);
+  assert.equal(/\.locked\b/.test(src), false, `${file} 가 잠금 상태를 읽어 화면을 가르면 안 된다`);
+}
+for (const file of ['components/CommunityProgramReviews.tsx', 'components/CommunityPostView.tsx']) {
+  assert.equal(/blur-\[/.test(read(file)), false, `${file} 에 블러 자리표시가 남아 있으면 안 된다`);
+}
+const communitySrc = read('lib/community.ts');
+assert.ok(/function toPost\(row: PostRow, viewer: Viewer\): CommunityPost/.test(communitySrc), '글 변환은 잠금 인자 없이 하나로');
+assert.ok(/body: content/.test(communitySrc), '본문은 언제나 전문을 내보낸다');
+assert.ok(/tips: \{ outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs \}/.test(communitySrc), '꿀팁도 언제나 내보낸다');
 
-const rows = [
-  { id: 1, content: '첫 번째 글 본문입니다', tips: { outcome: '승인' } },
-  { id: 2, content: '두 번째 글 본문입니다', tips: { outcome: '진행중' } },
-  { id: 3, content: '세 번째 글 본문입니다', tips: { outcome: '탈락' } },
-  { id: 4, content: '네 번째 글 본문입니다', tips: { outcome: '보류' } },
-];
+// ── 분류: 후기·꿀팁 + 건의·제보 (질문은 없앴다) ─────────────────
+assert.deepEqual(R.COMMUNITY_CATEGORIES.map((c) => c.value), ['review', 'suggestion'], '고를 수 있는 분류는 둘');
+assert.equal(R.COMMUNITY_CATEGORIES.some((c) => c.value === 'question'), false, '질문 분류는 새 글·탭에 없다');
+assert.equal(R.CATEGORY_LABEL.question, '질문', '옛 질문 글은 라벨이 남아 있어야 읽을 때 깨지지 않는다');
+assert.equal(R.isCategory('question'), true, '옛 글 읽기는 그대로');
+assert.equal(R.isWritableCategory('question'), false, '질문으로는 새로 쓸 수 없다');
+assert.equal(R.isWritableCategory('review'), true);
+assert.equal(R.isWritableCategory('suggestion'), true);
+assert.equal(R.isWritableCategory('etc'), false);
 
-const anon = R.gateByIndex(rows, false, 2);
-assert.equal(anon.items.length, 4, '잠근 글도 제목·메타는 남는다');
-assert.equal(anon.lockedCount, 2, '로그인하면 볼 수 있는 글 수');
-assert.equal(anon.items[0].locked, false);
-assert.equal(anon.items[0].content, '첫 번째 글 본문입니다', '앞 2건은 전문');
-assert.equal(anon.items[1].locked, false);
-assert.equal(anon.items[2].locked, true);
-assert.equal(anon.items[2].content, '', '잠근 글의 본문은 비어 있어야 한다 — 블러 뒤에 실제 글이 있으면 소스에서 샌다');
-assert.equal(anon.items[2].id, 3, '잠근 글도 무슨 글인지는 알 수 있게 id 는 남긴다');
-
-const member = R.gateByIndex(rows, true, 2);
-assert.equal(member.lockedCount, 0, '로그인 회원은 전부 열람');
-assert.equal(member.items.length, 4);
-assert.ok(member.items.every((p) => p.locked === false && p.content.length > 0));
-
-// 2건 이하일 때는 잠금이 없다
-const short = R.gateByIndex(rows.slice(0, 2), false, 2);
-assert.equal(short.lockedCount, 0);
-assert.ok(short.items.every((p) => !p.locked));
-
-// ── 앞 2줄 미리보기 ──────────────────────────────────────────
+// ── 앞 2줄 미리보기(검색·공유 카드 설명글) ──────────────────
 assert.deepEqual(R.excerpt('첫 줄\n\n둘째 줄\n셋째 줄'), { text: '첫 줄\n둘째 줄', truncated: true }, '빈 줄은 세지 않는다');
 assert.deepEqual(R.excerpt('한 줄짜리 짧은 글'), { text: '한 줄짜리 짧은 글', truncated: false });
 assert.equal(R.excerpt('').text, '');
@@ -91,13 +89,14 @@ const good = R.validatePostInput({ category: 'review', title: '서울 청년월�
 assert.equal(good.ok, true);
 assert.equal(good.value.tipOutcome, null, '비워 두면 null');
 assert.equal(
-  R.validatePostInput({ category: 'question', title: '재직증명서 질문', content: '최근 1개월 것만 되나요?', tipOutcome: '승인' }).value.tipOutcome,
+  R.validatePostInput({ category: 'suggestion', title: '마감일이 지난 공고 제보', content: '목록에 마감 지난 공고가 아직 있어요', tipOutcome: '승인' }).value.tipOutcome,
   null,
-  '질문에는 결과 칸이 붙지 않는다',
+  '건의·제보에는 결과 칸이 붙지 않는다',
 );
+assert.equal(R.validatePostInput({ category: 'question', title: '재직증명서 질문', content: '최근 1개월 것만 되나요?' }).ok, false, '질문 분류는 없앴다 — 새 글은 거절');
 assert.equal(R.validatePostInput({ category: 'review', title: '짧', content: '내용입니다 충분히 길게' }).ok, false);
 assert.equal(R.validatePostInput({ category: 'review', title: '제목입니다', content: '짧음' }).ok, false, '내용 10자 미만');
-assert.equal(R.validatePostInput({ category: 'etc', title: '제목입니다', content: '내용입니다 충분히 길게' }).ok, false, '분류는 정해진 셋만');
+assert.equal(R.validatePostInput({ category: 'etc', title: '제목입니다', content: '내용입니다 충분히 길게' }).ok, false, '분류는 정해진 것만');
 assert.equal(R.validatePostInput({ category: 'review', title: 'ㄱ'.repeat(200), content: '내용입니다 충분히 길게' }).ok, false, '제목 길이 상한');
 assert.equal(R.validatePostInput(null).ok, false);
 const trimmed = R.validatePostInput({ category: 'review', title: '  제목  ', content: '  내용입니다 충분히 길게  ' });
@@ -128,19 +127,33 @@ assert.ok(/CREATE TABLE IF NOT EXISTS community_comments/.test(sqlCode), '댓글
 assert.ok(/ALTER TABLE community_posts\s+ENABLE ROW LEVEL SECURITY/.test(sqlCode), '글 테이블 RLS');
 assert.ok(/ALTER TABLE community_comments\s+ENABLE ROW LEVEL SECURITY/.test(sqlCode), '댓글 테이블 RLS');
 assert.equal(/CREATE\s+POLICY/i.test(sqlCode), false, '정책을 두지 않아 service_role 전용이 된다');
-assert.ok(/CHECK \(category IN \('review', 'question', 'suggestion'\)\)/.test(sqlCode), '분류는 셋만');
+assert.ok(/CHECK \(category IN \('review', 'question', 'suggestion'\)\)/.test(sqlCode), '옛 글(question)은 DB 에 남아 있다 — 읽기 호환이 필요하다');
 assert.ok(/program_id\s+TEXT\s+REFERENCES programs\(id\) ON DELETE SET NULL/.test(sqlCode), '사업이 내려가도 회원 글은 남긴다');
 
-// ── 서버 라우트: 쓰기 전에 로그인 확인 ───────────────────────
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+// ── 서버 라우트: 읽기는 누구나, 쓰기는 로그인 확인 ────────────
 const postsRoute = read('app/api/community/posts/route.ts');
 assert.ok(/currentMember\(\)/.test(postsRoute), '글 쓰기는 세션 회원을 확인한다');
 assert.ok(/status: 401/.test(postsRoute), '비로그인 글쓰기는 401');
 const detailRoute = read('app/api/community/posts/[id]/route.ts');
-assert.ok(/member \? await listComments\(id, viewer\) : \[\]/.test(detailRoute), '댓글은 로그인 회원에게만 내려간다');
+assert.ok(/const comments = await listComments\(id, viewer\);/.test(detailRoute), '댓글은 비로그인 응답에도 내려간다');
+assert.equal(/member \? await listComments/.test(detailRoute), false, '로그인한 회원에게만 댓글을 주던 분기는 없앴다');
 assert.ok(/eq\("member_id", memberId\)/.test(read('lib/community.ts')), '수정·삭제는 작성자 조건을 SQL 에 함께 건다');
+
 const commentsRoute = read('app/api/community/posts/[id]/comments/route.ts');
-assert.ok((commentsRoute.match(/unauthorized\(\)/g) || []).length >= 3, '댓글 GET·POST·DELETE 모두 로그인 필요');
+const commentsGet = commentsRoute.slice(commentsRoute.indexOf('export async function GET'), commentsRoute.indexOf('export async function POST'));
+assert.equal(/unauthorized\(\)/.test(commentsGet), false, '댓글 읽기는 비로그인도 된다');
+assert.ok((commentsRoute.match(/unauthorized\(\)/g) || []).length >= 2, '댓글 쓰기·삭제는 로그인 필요');
+
+// ── 화면: 읽기는 막지 않고, 쓰기 버튼만 로그인으로 보낸다 ──────
+const board = read('components/CommunityBoard.tsx');
+assert.ok(/로그인하고 글쓰기/.test(board), '비로그인 작성 버튼은 그대로');
+assert.equal(/전체 내용과 댓글은 로그인하면/.test(board), false, '읽기를 막는 안내는 없앴다');
+const reviews = read('components/CommunityProgramReviews.tsx');
+assert.ok(/로그인하고 쓰기/.test(reviews), '상세 후기 칸의 작성 버튼은 그대로');
+const detailView = read('components/CommunityPostView.tsx');
+assert.ok(/댓글은 누구나 읽을 수 있어요/.test(detailView), '상세 댓글은 누구나 읽는다는 안내');
+assert.equal(/댓글은 로그인한 회원에게만/.test(detailView), false, '댓글 잠금 안내는 없앴다');
+assert.ok(/후기·사례/.test(reviews) && !/후기·사례 &amp; 질문/.test(reviews), '상세 후기 칸 제목에서 질문을 뺐다');
 
 // ── 클라이언트 컴포넌트가 서버 전용 모듈을 끌어오지 않는다 ────
 for (const file of ['components/CommunityBoard.tsx', 'components/CommunityPostView.tsx', 'components/CommunityProgramReviews.tsx', 'components/CommunityComposer.tsx']) {

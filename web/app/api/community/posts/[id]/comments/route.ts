@@ -1,9 +1,8 @@
 /**
- * 글의 댓글·답글 API — **전부 로그인 회원 전용**
- *   GET                        → { comments }
- *   POST  { content, parentId? } → { id }   (답글은 한 단계까지만)
+ * 글의 댓글·답글 API — 읽기는 누구나, 쓰기는 로그인 회원만 (2026-11-30 부터)
+ *   GET                        → { comments }        비로그인도 읽는다
+ *   POST  { content, parentId? } → { id }   (답글은 한 단계까지만)  로그인 회원
  *   DELETE ?commentId=...      → { ok }     내 댓글만
- * 비로그인 요청은 401 로 끝난다. 댓글 본문은 어떤 경로로도 비로그인에게 나가지 않는다.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { currentMember } from "@/lib/current-member";
@@ -17,10 +16,10 @@ const unauthorized = () => NextResponse.json({ error: "로그인이 필요해요
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: "글을 찾을 수 없어요" }, { status: 404 });
+  // 누구나 읽는다 — 로그인한 회원은 방금 쓴 댓글이 보이도록 캐시를 건너뛴다
   const member = await currentMember().catch(() => null);
-  if (!member) return unauthorized();
   try {
-    return NextResponse.json({ comments: await listComments(id, { memberId: member.id, fresh: true }) });
+    return NextResponse.json({ comments: await listComments(id, { memberId: member?.id ?? null, fresh: !!member }) });
   } catch (err) {
     console.error("[api/community/comments GET]", err);
     return NextResponse.json({ error: "댓글을 불러오지 못했어요" }, { status: 500 });
