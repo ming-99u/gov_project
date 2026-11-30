@@ -161,7 +161,7 @@ def cmd_apply_refined(args) -> int:
         payload = {**payload, "items": (payload.get("items") or [])[: args.limit]}
     result = exchange.apply_payload(payload, dry_run=args.dry_run)
     # 해설을 쓰면서 후기 게시판 글도 맞췄다. 글이 없거나 옛 기준인 공개 글을 조금씩 더 맞춘다(백필).
-    # 026 을 아직 실행하지 않은 DB 면 error 만 남기고 넘어간다.
+    # 032 를 아직 실행하지 않은 DB 면 error 만 남기고 넘어간다.
     if not args.no_summary_seed:
         try:
             result["community_summary_seed"] = pipeline.community_summary_seed(limit=args.summary_seed_limit)

@@ -60,8 +60,10 @@ export interface ProgramForm {
 }
 
 export interface ProgramReview {
-  /** 우리 말로 쓴 1~2문장 요약 (인용 아님) */
+  /** 원문에 있는 경험을 우리 말로 다시 쓴 글 (인용 아님, 700자까지 — 규칙 9항) */
   summary: string;
+  /** 그 후기의 내용에서 뽑은 제목 한 줄 — 후기 게시판 글의 제목과 같다 (2026-11-30 이전 후기에는 없다) */
+  headline?: string;
   /** 블로그·사이트 이름 (예: 네이버 블로그) */
   site: string;
   /** 원문 글 제목 (선택) */
@@ -244,12 +246,15 @@ export function parseGuide(raw: unknown): ProgramGuide | null {
     ? g.reviews
         .map((x) => {
           const o = (x ?? {}) as Record<string, unknown>;
-          const summary = str(o.summary, 400); // 규칙 9항: 1~4문장(400자)까지
+          const summary = str(o.summary, 700); // 규칙 9항: 원문의 경험을 빼지 않고 담는다(700자까지)
+          const headline = str(o.headline, 50);
           const site = str(o.site, 30);
           const title = str(o.title, 80);
           const url = typeof o.url === "string" ? o.url.trim() : "";
           const date = typeof o.date === "string" && /^20\d{2}-(0[1-9]|1[0-2])/.test(o.date) ? o.date.slice(0, 7) : "";
-          return summary && site && date && isReviewUrl(url) ? { summary, site, url, date, ...(title ? { title } : {}) } : null;
+          return summary && site && date && isReviewUrl(url)
+            ? { summary, ...(headline ? { headline } : {}), site, url, date, ...(title ? { title } : {}) }
+            : null;
         })
         .filter((x): x is NonNullable<typeof x> => !!x)
         .slice(0, 3)

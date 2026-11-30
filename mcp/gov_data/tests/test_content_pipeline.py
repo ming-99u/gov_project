@@ -105,7 +105,7 @@ def test_reviews():
         {
             "reviews": [
                 {
-                    "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+                    "summary": "주민센터에 방문해서 신청했는데 2주쯤 뒤에 첫 지급이 들어왔어요.",
                     "site": "네이버 블로그",
                     "url": "https://blog.naver.com/a/1",
                     "date": "2026-09-14",
@@ -117,7 +117,7 @@ def test_reviews():
     )
     assert g["reviews"] == [
         {
-            "summary": "주민센터 방문 후 약 2주 만에 첫 지급을 받았다는 후기예요.",
+            "summary": "주민센터에 방문해서 신청했는데 2주쯤 뒤에 첫 지급이 들어왔어요.",
             "site": "네이버 블로그",
             "url": "https://blog.naver.com/a/1",
             "date": "2026-09",

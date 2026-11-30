@@ -236,7 +236,7 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
                 if reason not in seen[pid]["reasons"]:
                     seen[pid]["reasons"].append(reason)
                 # 다른 이유로 먼저 걸렸어도 그사이 쌓인 회원 후기는 함께 실어 보낸다
-                for extra in ("site_reviews", "community_reviews", "missing_details"):
+                for extra in ("site_reviews", "community_reviews", "missing_details", "reviews_recollect"):
                     if it.get(extra) and not seen[pid].get(extra):
                         seen[pid][extra] = it[extra]
                 continue
@@ -252,7 +252,7 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
                 "refined": it.get("refined"),
                 "original": it.get("original"),
             }
-            for extra in ("missing_details", "site_reviews", "community_reviews"):
+            for extra in ("missing_details", "site_reviews", "community_reviews", "reviews_recollect"):
                 if it.get(extra):
                     entry[extra] = it[extra]
             seen[pid] = entry
@@ -319,12 +319,17 @@ def _evidence(item: dict) -> dict:
     if not name:
         return out
     try:
-        found = reviews.reviews_search(name, item.get("region") or None, limit=3, max_chars=2000)
+        # 지금 해설에 실린 후기의 원문도 다시 열어 준다 — 옛 기준 후기를 원문에 맞춰 다시 쓰게 (규칙 9항 재수집)
+        current = (item.get("guide") or {}).get("reviews") if isinstance(item.get("guide"), dict) else None
+        urls = [str(r["url"]) for r in (current or []) if isinstance(r, dict) and r.get("url")]
+        found = reviews.reviews_search(name, item.get("region") or None, limit=3, max_chars=2000, urls=urls)
         out["reviews"] = {
             "queries": found.get("queries"),
             "searched": found.get("searched"),
             "candidates": found.get("candidates"),
+            "existing": found.get("existing"),
             "excluded": found.get("excluded"),
+            "how_to_use": found.get("how_to_use"),
         }
     except Exception as e:  # noqa: BLE001 — 후기 없이도 가공은 진행한다
         out["reviews"] = {"error": str(e)[:200]}
@@ -426,6 +431,10 @@ def build_pending(
             "해설은 guides[] 에 {program_id, guide_hash, guide | guide_patch} 로 — reason 이 missing_guide 면 guide 전체를, "
             "detail_missing·stale_reviews·community_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 "
             "year_changes·자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
+            "후기(reviews)는 규칙 9항과 evidence.reviews.how_to_use 대로 쓴다 — 원문에 있는 경험을 그대로 담되 문장은 다시 쓰고, "
+            "말투는 그 글쓴이를 따르며, 후기마다 headline(제목 한 줄)을 단다. guides[] 에 reviews_recollect 가 붙은 글은 "
+            "옛 기준 후기다 — evidence.reviews.existing(지금 후기의 원문을 다시 연 것)을 읽고 전부 다시 써서 guide_patch.reviews 로 보낸다"
+            "(원문이 사라졌거나 이 사업을 신청한 경험이 아니면 뺀다). "
             "guides[] 에 site_reviews(사이트 회원이 남긴 결과·소요기간·막혔던 서류·본문)와 naver 후기(evidence)가 함께 있으면 "
             "**둘을 합쳐** 후기·팁·함정을 지금 경험으로 갱신한다 — 회원 후기는 guide.site_tips(문장만, 최대 4개)와 "
             "함정(pitfalls)·자주 하는 실수(mistakes)에 반영하고, 반영한 회원 후기 중 가장 최근 작성·수정일을 "
@@ -517,7 +526,7 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
             # (MCP guide_save 와 같은 처리). 022 이전 DB 면 store 가 컬럼만 빼고 저장한다.
             store.programs_update(pid, {"guide": guide, **pipeline.detail_columns(guide)})
-            # 해설의 후기·팁을 후기 게시판에도 한 건 올린다(026 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
+            # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
             label["community_summary"] = (
                 pipeline.sync_community_summary(pid, guide, row.get("name"), row.get("slug")).get("action") or "skipped"
             )

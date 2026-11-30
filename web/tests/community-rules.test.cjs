@@ -215,6 +215,16 @@ assert.ok(/댓글은 누구나 읽을 수 있어요/.test(detailView), '상세 �
 assert.equal(/댓글은 로그인한 회원에게만/.test(detailView), false, '댓글 잠금 안내는 없앴다');
 assert.ok(/후기·사례/.test(reviews) && !/후기·사례 &amp; 질문/.test(reviews), '상세 후기 칸 제목에서 질문을 뺐다');
 
+// ── 웹 후기 글은 '웹 후기' 로 표시한다 — 회원이 쓴 글처럼 보이게 하지 않는다 (2026-11-30) ──
+const communityLib = read('lib/community.ts');
+assert.ok(/WEB_REVIEW_AUTHOR = "웹 후기"/.test(communityLib), '웹 후기 글의 작성자 표시는 "웹 후기"');
+assert.ok(/author: isWebReview \? WEB_REVIEW_AUTHOR : DISPLAY_AUTHOR/.test(communityLib), '회원 글만 "익명" 으로 내보낸다');
+assert.ok(/sourceType === "web_summary"/.test(detailView) && /웹에 공개된 신청 후기를 정리한 글/.test(detailView), '글 상세에 웹 후기 안내 한 줄');
+assert.ok(/p\.sourceType !== "web_summary"/.test(reviews), '상세의 회원 후기 칸은 웹 후기 글을 뺀다(아래 칸과 겹치지 않게)');
+const programReviews = read('components/ProgramReviews.tsx');
+assert.ok(/웹 후기 · /.test(programReviews) && !/익명 · /.test(programReviews), '상세 후기 칸도 "웹 후기" 로 적는다');
+assert.equal(/r\.url\}?"?\s*(target|rel)|href=\{r\.url\}/.test(programReviews), false, '원문 링크는 싣지 않는다');
+
 // ── 클라이언트 컴포넌트가 서버 전용 모듈을 끌어오지 않는다 ────
 for (const file of ['components/CommunityBoard.tsx', 'components/CommunityPostView.tsx', 'components/CommunityProgramReviews.tsx', 'components/CommunityComposer.tsx']) {
   const src = read(file);

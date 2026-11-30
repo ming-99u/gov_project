@@ -7,8 +7,8 @@
  *     (판단은 community-rules 의 canReadPost·visibleFilter 하나). 쓰기·수정·삭제는 로그인 회원(수정·삭제는 작성자 본인)이다.
  *  2) 025 마이그레이션 전 DB(테이블 없음)에서도 500 이 나지 않는다 — 빈 목록 + ready:false.
  *  3) 개인정보 코드(lib/pii.ts)를 임포트하지 않는다. 작성자 이름은 화면에 내보내지 않는다 —
- *     DB 의 author_label 은 구분용으로만 남기고(회원 = 김○○, 수집 후기 = 익명(evan)),
- *     화면·API 로는 늘 "익명" 하나로 내보낸다(DISPLAY_AUTHOR).
+ *     회원 글은 늘 "익명"(DISPLAY_AUTHOR), 파이프라인이 올린 웹 후기 글(source_type=web_summary)은
+ *     **"웹 후기"**(WEB_REVIEW_AUTHOR)로 내보낸다. 웹에서 모은 후기를 회원이 쓴 글처럼 보이게 하지 않는다(2026-11-30).
  *  4) 읽기는 ISR 페이지가 부를 수 있게 캐시 클라이언트(publicDb), 쓰기·로그인 화면용 읽기는 db(no-store).
  *     후기·게시판 공개 읽기만 REVIEW_REVALIDATE(5분) 캐시를 쓴다 — 공고(30분)와 주기를 나눈다.
  */
@@ -30,17 +30,21 @@ export type { CommunityCategory, CommunityPost, CommunityComment, PostList } fro
 import type { CommunityPost, CommunityComment, PostList } from "./community-types";
 
 /**
- * 화면에 보이는 작성자 — 누가 썼든 늘 "익명".
- * DB 의 author_label("익명(evan)", "김○○")은 글이 회원 글인지 수집 후기인지 구분하려고 남겨 두는 값이고,
- * 읽는 사람에게는 어느 쪽도 드러내지 않는다.
+ * 화면에 보이는 작성자 — 회원이 쓴 글·댓글은 누가 썼든 "익명".
+ * DB 의 author_label("김○○")은 내부 구분용이고 실명 일부라 내보내지 않는다.
  */
 const DISPLAY_AUTHOR = "익명";
+/**
+ * 웹 후기 글의 작성자 표시 — 웹에 공개된 신청 후기를 정리해 올린 글이라는 것을 그대로 알린다.
+ * 원문 링크·사이트 이름은 싣지 않는다(pipeline/sql/migrations/032, docs/refine-rules.md 9항).
+ */
+const WEB_REVIEW_AUTHOR = "웹 후기";
 
 /** 026 이전 DB 에도 있는 칸 */
 const POST_COLS_BASE =
   "id,program_id,program_name,program_slug,member_id,author_label,category,title,content," +
   "tip_outcome,tip_duration,tip_docs,comment_count,created_at,updated_at,is_hidden";
-/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 채운 후기 글을 구분한다(화면에는 드러내지 않는다) */
+/** 026(source_type) 이후 — 회원이 쓴 글과 파이프라인이 올린 웹 후기 글을 구분한다(웹 후기는 화면에 '웹 후기' 로 표시) */
 const POST_COLS_FULL = `${POST_COLS_BASE},source_type`;
 
 /** source_type 칸이 있는지 — 처음 한 번만 알아내고 프로세스에 기억한다(026 전 DB 는 계속 빠내고 읽는다) */
@@ -154,13 +158,14 @@ function withVisibility<T>(q: T, viewer: Viewer): T {
 function toPost(row: PostRow, viewer: Viewer): CommunityPost {
   const content = row.content ?? "";
   const ex = excerpt(content);
+  const isWebReview = row.source_type === "web_summary";
   return {
     id: row.id,
     category: categoryOf(row.category),
     title: row.title,
     body: content,
     excerpt: ex.text,
-    author: DISPLAY_AUTHOR,
+    author: isWebReview ? WEB_REVIEW_AUTHOR : DISPLAY_AUTHOR,
     mine: !!viewer.memberId && row.member_id === viewer.memberId,
     programId: row.program_id,
     programName: row.program_name,
@@ -168,7 +173,7 @@ function toPost(row: PostRow, viewer: Viewer): CommunityPost {
     tips: { outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs },
     commentCount: row.comment_count ?? 0,
     createdAt: row.created_at,
-    sourceType: row.source_type === "web_summary" ? "web_summary" : "member",
+    sourceType: isWebReview ? "web_summary" : "member",
   };
 }
 
