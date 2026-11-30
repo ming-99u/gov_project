@@ -267,5 +267,6 @@ export function visibleFilter(viewer: { memberId: string | null; isAdmin?: boole
   if (viewer.isAdmin) return null;
   const me = viewer.memberId && isUuid(viewer.memberId) ? viewer.memberId : null;
   if (!me) return { notCategory: "suggestion" };
-  return { or: `category.neq.suggestion,and(category.eq.suggestion,member_id.eq.${me})` };
+  // "후기·질문이거나, 내가 쓴 글" — 건의·제보 중에서는 내 글만 남는다(중첩 and 없이 단순한 모양)
+  return { or: `category.neq.suggestion,member_id.eq.${me}` };
 }
