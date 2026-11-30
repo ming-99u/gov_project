@@ -94,6 +94,9 @@ export default function CommunityBoard({ initial }: Props) {
     ...COMMUNITY_CATEGORIES.map((c) => ({ value: c.value, label: c.label })),
   ];
   const hasMore = data.items.length < data.total;
+  /** 안내 배너에 쓸 사업명 — 긴 제목(금액까지 붙은 것)은 잘라 제목이 세 줄로 늘어지지 않게 */
+  const intentName = (composerProgram?.name ?? "").trim();
+  const programLabel = intentName ? (intentName.length > 22 ? `${intentName.slice(0, 22)}…` : intentName) : "이 사업";
 
   return (
     <div className="space-y-4">
@@ -128,15 +131,20 @@ export default function CommunityBoard({ initial }: Props) {
 
       {/* 카드의 `후기 쓰기` 로 들어왔는데 로그인이 안 돼 있으면, 예전에는 화면이 평범한 목록 그대로라
           링크를 눌러도 아무 일이 없는 것처럼 보였다. 무엇을 쓰려던 참인지와 로그인 버튼을 맨 위에 띄운다.
-          로그인 뒤에는 callbackUrl 로 원래 `?write=1&program_id=…` 으로 돌아와 작성 폼이 그 사업을 물고 열린다. */}
+          로그인 뒤에는 callbackUrl 로 원래 `?write=1&program_id=…` 으로 돌아와 작성 폼이 그 사업을 물고 열린다.
+          버튼은 endContent 가 아니라 설명글 아래에 둔다 — 휴대폰에서 오른쪽 버튼이 글자 칸을 짜부라뜨렸다. */}
       {writeIntent && status === "unauthenticated" && (
         <Banner
           status="info"
-          title={`‘${
-            composerProgram?.name?.trim() || "이 사업"
-          }’ 후기를 쓰려면 로그인해 주세요`}
-          description="로그인하면 방금 누른 사업이 그대로 선택된 후기 작성 화면으로 이어져요. 글·댓글 읽기는 로그인하지 않아도 됩니다."
-          endContent={<Button label="로그인하고 후기 쓰기" variant="primary" href={loginHref} />}
+          title={`‘${programLabel}’ 후기를 쓰려면 로그인해 주세요`}
+          description={
+            <>
+              <span className="block">
+                로그인하면 방금 누른 사업이 그대로 선택된 후기 작성 화면으로 이어져요. 글·댓글 읽기는 로그인하지 않아도 됩니다.
+              </span>
+              <Button className="mt-3" label="로그인하고 후기 쓰기" variant="primary" href={loginHref} />
+            </>
+          }
         />
       )}
 
