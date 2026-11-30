@@ -46,6 +46,8 @@ export default function PrivateSuggestionView({ id }: { id: string }) {
         setPost(data.post);
         setComments(data.comments ?? []);
         setState("ok");
+        // 캐시된 페이지라 탭 제목은 "비결 글" 로 고정되어 있다 — 글쓴이·운영자에게는 글 제목으로 바꿔 준다
+        if (data.post?.title) document.title = `${data.post.title} | 복지알리미`;
       } catch {
         if (alive) setState("denied");
       }
