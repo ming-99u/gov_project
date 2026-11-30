@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import LegalPage, { ContactEmail } from "@/components/LegalPage";
+import LegalPage, { CONTACT_BOARD_HREF } from "@/components/LegalPage";
 import { OPERATOR, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const TITLE = "문의·오류 신고";
@@ -21,18 +21,28 @@ export default function ContactPage() {
       title={TITLE}
       lead="정보가 틀렸거나 바뀐 것을 발견하셨다면 알려 주세요. 원문과 대조해서 고치고, 고친 날짜로 정보 확인일을 바꿔요."
     >
-      <h2>연락처</h2>
+      <h2>문의·오류 제보는 게시판으로 받아요</h2>
+      <p>
+        정보가 틀렸거나 바뀐 것을 발견하셨다면{" "}
+        <Link href={CONTACT_BOARD_HREF}>회원 후기·건의 게시판의 &lsquo;건의·제보&rsquo;</Link>에 남겨 주세요. 로그인한 뒤{" "}
+        <strong>글쓰기</strong>에서 분류를 &lsquo;건의·제보&rsquo;로 고르면 올라가요. 글쓰기는 스팸을 막으려고 회원만 할 수 있고,
+        읽기는 누구나 할 수 있어요.
+      </p>
       <ul>
-        <li>
-          이메일: <ContactEmail email={OPERATOR.email} />
-        </li>
         <li>운영: {OPERATOR.name}</li>
+        {OPERATOR.email ? (
+          <li>
+            이메일: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
+          </li>
+        ) : null}
       </ul>
-      <p>보통 영업일 기준 3일 안에 답장해요.</p>
+      <p>
+        남겨 주신 글을 확인하고, 정보를 고친 경우에는 그 게시판에 댓글로 알려 드려요. 보통 영업일 기준 3일 안에 확인해요.
+      </p>
 
       <h2>오류 신고할 때 적어 주시면 좋은 것</h2>
       <ol>
-        <li>페이지 주소 (예: gov.mmiinngg.com/post/…)</li>
+        <li>제목에 페이지 주소 (예: gov.mmiinngg.com/post/…)</li>
         <li>틀린 부분 (예: &ldquo;신청 기간이 12월 31일까지로 바뀌었어요&rdquo;)</li>
         <li>바른 정보를 확인한 곳 (공고문 링크, 담당 기관 안내 등)</li>
       </ol>
@@ -65,9 +75,9 @@ export default function ContactPage() {
 
       <h2>개인정보·계정 관련</h2>
       <p>
-        회원 탈퇴는 로그인 후 <Link href="/mypage">찜·알림</Link> 화면 맨 아래에서 바로 할 수 있어요. 그 밖의 내 정보 열람·수정·삭제는
-        위 이메일로 가입한 계정(이메일 또는 소셜 로그인 종류)을 적어 보내 주세요.
-        자세한 내용은 <Link href="/privacy">개인정보처리방침</Link>을 확인해 주세요.
+        회원 탈퇴는 로그인 후 <Link href="/mypage">찜·알림</Link> 화면 맨 아래에서 바로 할 수 있어요. 그 밖의 내 정보 열람·수정·삭제는{" "}
+        <Link href={CONTACT_BOARD_HREF}>회원 후기·건의 게시판의 &lsquo;건의·제보&rsquo;</Link>에 가입한 계정(이메일 또는 소셜 로그인 종류)을 적어
+        남겨 주세요. 자세한 내용은 <Link href="/privacy">개인정보처리방침</Link>을 확인해 주세요.
       </p>
     </LegalPage>
   );

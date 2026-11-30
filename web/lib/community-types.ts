@@ -12,7 +12,7 @@ export interface CommunityPost {
   id: string;
   category: CommunityCategory;
   title: string;
-  /** 본문 전문 — 누구나 읽는다(2026-11-30 부터 가리지 않는다) */
+  /** 본문 전문 — 볼 수 있는 사람에게 그대로 보인다. 건의·제보는 작성자·운영자만 */
   body: string;
   /** 목록 한 줄 소개·검색 카드 설명화 — 본문 앞 2줄 */
   excerpt: string;

@@ -5,6 +5,7 @@
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Button } from "@astryxdesign/core/Button";
+import Link from "next/link";
 import { TRUST_PAGES } from "@/lib/site";
 
 export default function LegalPage({
@@ -57,21 +58,27 @@ export default function LegalPage({
   );
 }
 
+/** 문의·오류 제보·개인정보 문의를 받는 게시판 — 분류를 '건의·제보'로 미리 골라 둔 주소 */
+export const CONTACT_BOARD_HREF = "/community?category=suggestion";
+
 /**
- * 운영자 이메일 — `NEXT_PUBLIC_CONTACT_EMAIL` 이 비어 있을 때.
+ * 문의 창구 — 2026-11-30 부터 **기본은 게시판**이다.
  *
- * 예전에는 "(문의 이메일 준비 중)" 이라고만 썼다. 개인정보 보호책임자 연락처는 법정 기재사항이라
- * 그 문구로는 무엇이 문제인지도, 어떻게 연락하는지도 알 수 없었다.
- * 코드가 주소를 만들어 낼 수는 없으므로(없는 주소로 보내면 더 나쁘다) **상황과 다음에 무엇이 보이는지**를
- * 분명히 적는다. 실제 주소는 배포 환경변수에 넣어야 나타난다 — README 의 환경변수 표 참고.
+ * 예전에는 `NEXT_PUBLIC_CONTACT_EMAIL` 이 비어 있으면 "이메일 주소는 준비 중" 이라고만 적어 두었다.
+ * 주소가 없는데 그 자리를 비워 두니 무엇을 하라는 것인지 알 수 없었고, 개인정보 보호책임자 연락처 자리에는
+ * 연락할 곳이 아예 없는 셈이었다. 이제 문의·오류 제보는 `회원 후기·건의` 게시판의 **건의·제보**로 받는다
+ * (글쓰기는 로그인한 회원만). 운영자 이메일을 나중에 환경변수로 넣으면 그 주소도 함께 보여 준다.
  */
-export function ContactEmail({ email }: { email: string }) {
-  if (!email) {
-    return (
-      <span className="text-[var(--text-muted)]">
-        문의 이메일 주소를 준비하고 있어요. 주소가 마련되는 대로 이 자리에 표시되고, 그 전에는 이 페이지의 안내를 따라 주세요.
-      </span>
-    );
-  }
-  return <a href={`mailto:${email}`}>{email}</a>;
+export function ContactChannel({ email, label = "건의·제보 게시판" }: { email: string; label?: string }) {
+  return (
+    <>
+      <Link href={CONTACT_BOARD_HREF}>{label}</Link>
+      {email ? (
+        <>
+          {" · "}
+          <a href={`mailto:${email}`}>{email}</a>
+        </>
+      ) : null}
+    </>
+  );
 }

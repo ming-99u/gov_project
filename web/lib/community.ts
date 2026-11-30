@@ -2,8 +2,9 @@
  * 회원 게시판(후기·꿀팁 / 건의·제보) — DB 접근은 이 파일 하나로 모은다.
  *
  * 지키는 것
- *  1) **글·댓글은 누구나 읽는다**(2026-11-30 부터 전부 공개). 본문·꿀팁·댓글을 가리거나 비우지 않고
- *     그대로 내보낸다. 쓰기·수정·삭제만 로그인 회원(수정·삭제는 작성자 본인)이다.
+ *  1) **후기·꿀팁 글과 댓글은 누구나 읽는다**(2026-11-30). 본문·꿀팁을 가리거나 비우지 않고 그대로 내보낸다.
+ *     **건의·제보는 작성한 본인과 운영자만** 본다 — 목록·집계·상세·댓글 어디에도 남에게 내려가지 않는다
+ *     (판단은 community-rules 의 canReadPost·visibleFilter 하나). 쓰기·수정·삭제는 로그인 회원(수정·삭제는 작성자 본인)이다.
  *  2) 025 마이그레이션 전 DB(테이블 없음)에서도 500 이 나지 않는다 — 빈 목록 + ready:false.
  *  3) 개인정보 코드(lib/pii.ts)를 임포트하지 않는다. 작성자 이름은 화면에 내보내지 않는다 —
  *     DB 의 author_label 은 구분용으로만 남기고(회원 = 김○○, 수집 후기 = 익명(evan)),
@@ -13,12 +14,14 @@
  */
 import { db, publicDb, REVIEW_REVALIDATE } from "./supabase";
 import {
+  canReadPost,
   excerpt,
   isCategory,
   isEmptyRange,
   isMissingColumn,
   isMissingTable,
   isRangeNotSatisfiable,
+  visibleFilter,
   type CommunityCategory,
   type PostInput,
 } from "./community-rules";
@@ -102,6 +105,8 @@ interface CommentRow {
 
 export interface Viewer {
   memberId: string | null;
+  /** 운영자면 건의·제보도 전부 본다 (세션 `isAdmin` / currentAdmin()) */
+  isAdmin?: boolean;
   /** true 면 캐시를 건너뛴다 — 로그인 회원 화면·글 쓴 직후 조회 */
   fresh?: boolean;
 }
@@ -128,8 +133,22 @@ function categoryOf(v: string): CommunityCategory {
 }
 
 /**
+ * 목록·집계 쿼리에 "볼 수 있는 글" 조건을 건다 — 건의·제보는 작성자 본인과 운영자만(2026-11-30).
+ * 판단 자체는 community-rules 의 visibleFilter 하나를 본다(화면·API 와 같은 규칙).
+ */
+function withVisibility<T>(q: T, viewer: Viewer): T {
+  const f = visibleFilter({ memberId: viewer.memberId, isAdmin: viewer.isAdmin });
+  if (!f) return q;
+  const qq = q as unknown as { or: (s: string) => T; neq: (c: string, v: string) => T };
+  if (f.or) return qq.or(f.or);
+  if (f.notCategory) return qq.neq("category", f.notCategory);
+  return q;
+}
+
+/**
  * 행 → 화면용 글.
- *  읽는 사람이 누구든 **본문 전문과 꿀팁을 그대로** 내보낸다(2026-11-30 부터 잠금 없음).
+ *  볼 수 있는 사람에게는 **본문 전문과 꿀팁을 그대로** 내보낸다(2026-11-30 부터 잠금 없음).
+ *  건의·제보는 이 함수에 오기 전에 canReadPost 로 걸러진다.
  *  excerpt 는 목록 한 줄 소개와 검색·공유 카드의 설명글에 쓴다.
  */
 function toPost(row: PostRow, viewer: Viewer): CommunityPost {
@@ -158,13 +177,16 @@ function toPost(row: PostRow, viewer: Viewer): CommunityPost {
 export async function listProgramPosts(programId: string, viewer: Viewer): Promise<PostList> {
   if (!programId) return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: true };
   const { data, error, count } = await runPostQuery((cols) =>
-    client(viewer)
-      .from("community_posts")
-      .select(cols, { count: "exact" })
-      .eq("program_id", programId)
-      .eq("is_hidden", false)
-      .order("created_at", { ascending: false })
-      .limit(20),
+    withVisibility(
+      client(viewer)
+        .from("community_posts")
+        .select(cols, { count: "exact" })
+        .eq("program_id", programId)
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      viewer,
+    ),
   );
   if (error) {
     if (isMissingTable(error)) {
@@ -230,12 +252,15 @@ export async function listBoardPosts(
     if (total !== null && isEmptyRange(offset, total)) return { items: [], lockedCount: 0, total, ready: true };
   }
   const { data, error, count } = await runPostQuery((cols) => {
-    let q = client(viewer)
-      .from("community_posts")
-      .select(cols, { count: "exact" })
-      .eq("is_hidden", false)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
+    let q = withVisibility(
+      client(viewer)
+        .from("community_posts")
+        .select(cols, { count: "exact" })
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1),
+      viewer,
+    );
     if (opts.category) q = q.eq("category", opts.category);
     return q;
   });
@@ -258,15 +283,31 @@ export async function listBoardPosts(
 
 /** 전체 게시판 글 수 — `더 보기` 가 넘어간 구간(offset >= total)을 판정할 때 쓴다. 셀 수 없으면 null */
 async function countBoardPosts(category: CommunityCategory | null, viewer: Viewer): Promise<number | null> {
-  let q = client(viewer).from("community_posts").select("id", { count: "exact", head: true }).eq("is_hidden", false);
+  let q = withVisibility(
+    client(viewer).from("community_posts").select("id", { count: "exact", head: true }).eq("is_hidden", false),
+    viewer,
+  );
   if (category) q = q.eq("category", category);
   const { count, error } = await q;
   if (error) return null; // 셀 수 없으면(표 없음·일시 오류) 원래 조회로 넘겨 표 없음·오류 처리를 그대로 하게 둔다
   return count ?? 0;
 }
 
-/** 상세 — 없거나(숨김 포함) 주소가 틀리면 null. 본문은 누구에게나 전문 */
-export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ post: CommunityPost; hasComments: number } | null> {
+/**
+ * 글 하나 — 없거나(숨김 포함) 주소가 틀리면 null.
+ *
+ * `건의·제보` 는 **작성자 본인과 운영자만** 볼 수 있다(2026-11-30). 그 외에는 `post` 대신 `restricted: true` 를
+ * 돌려준다 — 제목·본문을 한 글자도 내보내지 않는다(캐시된 상세 페이지·API 응답 포함).
+ */
+export interface PostLookup {
+  /** 볼 수 있는 글 — 볼 수 없으면 null */
+  post: CommunityPost | null;
+  /** 글은 있는데 내가 볼 수 없다 (비공개 건의·제보) */
+  restricted: boolean;
+  hasComments: number;
+}
+
+export async function getCommunityPost(id: string, viewer: Viewer): Promise<PostLookup | null> {
   const { data, error } = await runPostQuery((cols) =>
     client(viewer).from("community_posts").select(cols).eq("id", id).eq("is_hidden", false).maybeSingle(),
   );
@@ -279,7 +320,11 @@ export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ po
   }
   if (!data) return null;
   const row = data as unknown as PostRow;
-  return { post: toPost(row, viewer), hasComments: row.comment_count ?? 0 };
+  const category = categoryOf(row.category);
+  if (!canReadPost({ category, memberId: row.member_id }, viewer)) {
+    return { post: null, restricted: true, hasComments: 0 };
+  }
+  return { post: toPost(row, viewer), restricted: false, hasComments: row.comment_count ?? 0 };
 }
 
 // ── 쓰기 ─────────────────────────────────────────────────────

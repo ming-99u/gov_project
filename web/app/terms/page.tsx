@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import LegalPage, { ContactEmail } from "@/components/LegalPage";
+import LegalPage, { CONTACT_BOARD_HREF } from "@/components/LegalPage";
 import { OPERATOR, POLICY_EFFECTIVE_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { enabledProviderNames } from "@/lib/oauth-providers";
 
@@ -101,8 +101,14 @@ export default function TermsPage() {
 
       <h2>제10조 (분쟁 해결)</h2>
       <p>
-        서비스 이용으로 분쟁이 생기면 먼저 <ContactEmail email={OPERATOR.email} />로 연락해 주세요. 협의가 안 되면 대한민국 법을
-        따르고, 「민사소송법」에 따른 관할 법원에서 해결해요.
+        서비스 이용으로 분쟁이 생기면 먼저{" "}
+        <Link href={CONTACT_BOARD_HREF}>회원 후기·건의 게시판의 &lsquo;건의·제보&rsquo;</Link>에 남겨 주세요.
+        {OPERATOR.email ? (
+          <>
+            {" "}이메일(<a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>)로도 받아요.
+          </>
+        ) : null}{" "}
+        협의가 안 되면 대한민국 법을 따르고, 「민사소송법」에 따른 관할 법원에서 해결해요.
       </p>
 
       <h2>부칙</h2>

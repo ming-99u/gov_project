@@ -20,7 +20,7 @@ export type WritableCategory = Exclude<CommunityCategory, "question">;
 
 export const COMMUNITY_CATEGORIES: { value: WritableCategory; label: string; short: string; hint: string }[] = [
   { value: "review", label: "후기·꿀팁", short: "후기", hint: "직접 신청해 본 결과·소요기간·막혔던 점" },
-  { value: "suggestion", label: "건의·제보", short: "건의", hint: "잘못된 정보 제보, 사이트에 바라는 점" },
+  { value: "suggestion", label: "건의·제보", short: "건의", hint: "잘못된 정보 제보, 사이트에 바라는 점 — 작성한 본인과 관리자만 봐요" },
 ];
 
 export const CATEGORY_LABEL: Record<CommunityCategory, string> = {
@@ -227,4 +227,46 @@ export function parseWriteIntent(search: string): WriteIntent {
   const programId = isUuid(rawId) ? rawId : null;
   const name = (q.get("name") ?? "").trim().slice(0, 120);
   return { write, programId, programName: programId && name ? name : null };
+}
+
+/**
+ * 게시판 주소가 처음에 열 분류 — `/community?category=suggestion`.
+ * 문의·오류 제보·개인정보 문의를 "건의·제보"로 바로 보내는 안내(/contact·/privacy·/terms)가 쓴다.
+ * 읽기용 옛 분류(question)나 모르는 값이 오면 전체 목록(null) 그대로 둔다.
+ */
+export function parseCategoryParam(search: string): WritableCategory | null {
+  const q = new URLSearchParams(String(search ?? "").replace(/^\?/, ""));
+  const v = (q.get("category") ?? "").trim();
+  return isWritableCategory(v) ? v : null;
+}
+
+/**
+ * 글을 볼 수 있는 사람 — `건의·제보` 는 **작성한 본인과 운영자**만 읽는다(2026-11-30).
+ *
+ * 건의·제보에는 개인 사정(계정·신청 상황·연락처)이 적히기 쉬워서 공개 목록에 두지 않는다.
+ * 후기·꿀팁과 옛 질문(question) 글은 지금처럼 누구나 읽는다.
+ * 화면·API·목록 필터가 모두 이 판단 하나를 보게 여기에 둔다(서버와 클라이언트 둘 다 임포트 없는 순수 함수).
+ */
+export function canReadPost(
+  post: { category: CommunityCategory; memberId: string | null | undefined },
+  viewer: { memberId: string | null; isAdmin?: boolean },
+): boolean {
+  if (post.category !== "suggestion") return true;
+  if (viewer.isAdmin) return true;
+  return !!viewer.memberId && !!post.memberId && post.memberId === viewer.memberId;
+}
+
+/**
+ * 목록 쿼리에 걸 "볼 수 있는 글" 조건 — canReadPost 와 같은 판단을 SQL 필터로 옮긴 것.
+ *  - 운영자: 조건 없음(null)
+ *  - 로그인 회원: 후기·질문 전부 + 내가 쓴 건의·제보
+ *  - 비로그인: 건의·제보 제외
+ * PostgREST 의 or 식이므로 회원 id 는 UUID 모양일 때만 넣고, 아니면 비로그인과 같게 본다.
+ */
+export function visibleFilter(viewer: { memberId: string | null; isAdmin?: boolean }): { or?: string; notCategory?: CommunityCategory } | null {
+  if (viewer.isAdmin) return null;
+  const me = viewer.memberId && isUuid(viewer.memberId) ? viewer.memberId : null;
+  if (!me) return { notCategory: "suggestion" };
+  // "후기·질문이거나, 내가 쓴 글" — 건의·제보 중에서는 내 글만 남는다(중첩 and 없이 단순한 모양)
+  return { or: `category.neq.suggestion,member_id.eq.${me}` };
 }
