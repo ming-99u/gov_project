@@ -11,9 +11,9 @@
 | `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
 | `guides` | `guide_next` · `guide_detail_next` · `community_reviews_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`)·**사이트 회원 후기가 새로 쌓인 글(`community_reviews`)** |
 
-> 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 후기·팁이 **후기 게시판에 후기 글 1건**으로 같이 올라간다
-> (`community_posts.source_type='web_summary'`, author `익명(evan)`, 사업별 1건·있으면 고침). 회원이 쓴 후기와 똑같이
-> 보이도록 출처·원작성자·"요약" 문구 없이, 해설에 우리 말로 쓴 문장만 신청자 경험담 말투로 잇는다. 026 이전 DB 에서는
+> 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 웹 후기(`guide.reviews`)가 **후기 게시판에 후기 1건 = 글 1건**으로 같이 올라간다
+> (`community_posts.source_type='web_summary'`, 화면 표시 **'웹 후기'**). 제목은 후기의 `headline`, 본문은 `summary` 그대로다 —
+> 여러 후기를 한 글로 합치거나 도입·마무리 문구를 붙이지 않고, 팁과 원문 링크는 싣지 않는다. 032 이전 DB 에서는
 > 이 적재만 건너뛴다. `apply-refined` 는 반영 뒤 `community_summary_seed` 로 글이 없거나 옛 기준인 공개 글을
 > 조금씩(기본 20건) 맞춘다 — `--no-summary-seed` 로 끈다.
 | `curated` | `curated_stale` · `curated_save` | 상황별 가이드·제도 비교·계산기 법정 수치(`calc_rule`)의 오래된 본문·연결 사업·수치 |
@@ -375,11 +375,13 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 가공 지침은 기존과 같습니다(`docs/refine-rules.md`·DB `refine_rules`, payload 의 `rules` 가 최신본).
 
 - `update_of` 가 붙은 건은 **바뀐 칸만** 고치고 `previous_refined.guide`(후기·팁)를 이어 씁니다(규칙 13항).
-- `evidence.reviews.candidates` 의 `text` 를 실제로 읽고, 직접 신청·수령한 경험만 최대 3개
-  `guide.reviews` 에 넣습니다(규칙 9항). `summary` 는 **신청자 본인이 겪은 일처럼** 해요체로 씁니다 —
-  "…다는 후기예요" 같은 전언, 사이트 이름(네이버·블로그·카페·티스토리·브런치), 작성자 이름, 날짜, 원문 주소,
-  "요약" 같은 메타 표현은 쓰지 않습니다(그 말이 든 문장은 게시판 글에서 빠집니다).
-  협찬·2년 초과·공식 재게시는 이미 빠져 있습니다.
+- `evidence.reviews.candidates` 의 `text` 를 실제로 읽고, **그 사업 자체를** 직접 신청·수령한 경험만 최대 3개
+  `guide.reviews` 에 넣습니다(규칙 9항, 같은 기준이 `evidence.reviews.how_to_use` 에도 있습니다).
+  - `summary` 는 **원문에 있는 경험을 빼거나 보태지 않고** 담되 문장은 옮겨 적지 않고 다시 씁니다(700자까지, 길이를 맞추지 않음).
+  - 말투는 **그 글쓴이의 말투**(해요체·반말·음슴체)를 따르고 한 후기 안에서 섞지 않습니다. 신청한 본인의 말로 씁니다 —
+    "…다는 후기예요"·"…라고 해요" 같은 전언, 사이트·작성자 이름, 원문 주소는 넣지 않습니다(저장 전에 거절됩니다).
+  - `headline` 에 그 후기 내용에서 뽑은 **제목 한 줄**(50자)을 답니다 — 후기 게시판 글의 제목입니다. 결과와 어긋나면 안 됩니다.
+  - 한 후기는 한 사업에만 싣습니다. 협찬·2년 초과·공식 재게시는 이미 빠져 있습니다.
 - `evidence.blog_posts`·`views` 로 규칙 8항 수요를 판단해, 못 미치는 건은 결과에서 뺍니다.
 - `guides[]` 는 `reason` 별로:
   - `missing_guide` — `guide_next` 와 같은 근거(`refined`·`original`·`evidence`)로 해설을 새로 쓰고 `guide` 전체를 보낸다.
@@ -387,21 +389,21 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
   - `detail_missing` — 받은 `guide` 를 이어 쓰되 `missing_details` 에 적힌 칸만 채워 `guide_patch` 로 보낸다.
   - `stale_reviews` — `reviews_search`(evidence) 로 후기를 다시 찾아 `reviews`·`tips`·`reviews_checked` 만 고친다.
     받은 `guide` 의 다른 칸은 그대로 두려면 `guide_patch` 를 쓴다. 기준이 바뀐 해(예: 1월)에는 `year_changes` 만 고쳐 보낸다.
+    **`reviews_recollect` 가 붙은 글은 옛 기준(2026-11-30 이전) 후기다** — 이 글들이 대기열 맨 앞에 온다.
+    `evidence.reviews.existing`(지금 후기의 원문을 다시 연 것)을 읽고 9항대로 `summary` 를 처음부터 다시 쓰고 `headline` 을 달아
+    `guide_patch` 로 `reviews`(전체)·`tips`·`reviews_checked` 를 보낸다. 원문이 사라졌거나(`existing[].error`)
+    그 사업을 신청한 경험이 아니면 뺀다(규칙 9항 ⑤).
   - `community_reviews` — 사이트 게시판(community_posts)의 회원 후기가 마지막 반영일(`guide.community_reviews_checked`) 뒤에
     쌓인 글이다. `site_reviews`(회원이 남긴 결과·소요기간·막혔던 서류·본문)와 `evidence`(네이버 후기)를 **함께** 읽고
     `reviews`·`tips`·`site_tips`(회원 후기에서 확인한 점, 문장만 최대 4개)·`pitfalls`·`mistakes` 를 지금 경험으로 갱신한다.
     반영한 회원 후기 중 가장 최근 작성·수정일을 `community_reviews_checked` 에 적는다 — 그 뒤에 새 후기가 쌓이면 다시 대기열에 온다(선순환).
     클로드 데스크톱은 같은 도구 `community_reviews_next` 를 불러 같은 일을 한다.
-- 어떤 이유로든 **해설을 저장하면**(`apply-refined`·`guide_save`) 그 해설의 `reviews`·`tips`·`site_tips` 가
-  후기 게시판의 **후기 글 1건**으로 자동으로 올라간다(`026_community_source_type.sql`). 작성자는 늘 `익명(evan)` 이고,
-  화면에서는 회원이 쓴 후기와 똑같이 보인다 — 제목·본문에 출처·원작성자·날짜·"요약" 문구를 남기지 않는다.
-  사업별 한 건만 두고, 해설에서 후기가 빠지면 지우지 않고 숨긴다(회원 댓글이 달릴 수 있다).
-  원문을 그대로 옮기지 않고 우리 말로 쓴 문장만 모은다.
-  제목·본문의 모양은 `community_summary_text()` 가 사업 이름 해시로 정한다 — 제목 12종, 글의 구성 7가지,
-  반말·음슴체 본문이면 같은 말투의 도입·마무리를 쓴다(2026-11-26 개편). 고정된 도입문·마무리 한두 개로
-  모든 글을 찍어 내면 34건이 같은 사람이 쓴 것처럼 보이므로, **같은 사업이면 늘 같은 글이지만 사업끼리는 다르게** 만든다.
-  후기와 같은 말을 하는 팁은 글에서 빼( 두 번 읽히지 않게) `docs/refine-rules.md` 9·12항 기준을 따른다.
-  도입·마무리 없이 경험담만 적는 글, 팁을 앞세운 글, 한 문장으로 끝나는 글도 섞인다.
+- 어떤 이유로든 **해설을 저장하면**(`apply-refined`·`guide_save`) 그 해설의 `reviews` 가
+  후기 게시판에 **후기 1건 = 글 1건**으로 자동으로 올라간다(`032_community_web_reviews.sql`).
+  화면에는 **'웹 후기'** 로 표시된다 — 회원이 쓴 글처럼 꾸미지 않는다. 원문 링크·사이트 이름은 싣지 않는다.
+  제목은 `headline`(없으면 본문 첫 문장), 본문은 `summary` 그대로다. 도입·마무리 문구를 붙이거나 여러 후기를 합치지 않고,
+  팁(`tips`·`site_tips`)은 싣지 않는다(2026-11-30 개편 — 합쳐 쓴 글에서 말투가 섞이고 안내문이 후기에 끼었다).
+  같은 원문이 이미 다른 사업의 글로 올라가 있으면 건너뛰고, 해설에서 빠진 후기의 글은 지우지 않고 숨긴다(회원 댓글이 달릴 수 있다).
 - 백필(`community_summary_seed`)은 글이 없는 사업을 만들고, **옛 라벨·옛 문체로 들어간 글도 다시 쓴다** —
   반영 결과의 `community_summary_seed.updated`·`created` 로 확인한다.
 - `curated[]` 는 `reasons` 대로 지금 화면·`programs`·법령 고시 값을 대조해 달라진 것만 고친다.

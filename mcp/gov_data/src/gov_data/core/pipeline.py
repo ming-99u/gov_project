@@ -509,6 +509,15 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
             out["reviews_checked"] = v.strip()
         else:
             errs.append("guide.reviews_checked 는 YYYY-MM-DD")
+    # 9항 개편(2026-11-30) 뒤에 찾아본 후기에는 제목(headline)이 있어야 한다 — 후기 게시판 글의 제목이다.
+    # 그 전에 적은 후기를 이어 쓰는 저장(reviews_checked 가 옛 날짜)은 그대로 통과한다.
+    if out.get("reviews_checked", "") > REVIEWS_RULE_SINCE:
+        missing = [i for i, r in enumerate(out.get("reviews", [])) if not r.get("headline")]
+        if missing:
+            errs.append(
+                f"reviews{missing} 에 headline 없음 — 그 후기 내용에서 뽑은 제목 한 줄(50자)을 단다. "
+                "옛 후기를 이어 쓰는 중이면 원문을 다시 열어 9항 ⑤대로 다시 쓰거나 뺀다"
+            )
     # 사이트 회원 후기를 마지막으로 해설에 반영한 기준일 — 그 뒤에 쌓인 후기가 있으면 대기열에 다시 올라온다
     # (community_review_next). 반영한 회원 후기 중 **가장 최근 작성·수정일**을 적는다.
     v = raw.get("community_reviews_checked")
@@ -1712,7 +1721,7 @@ def review_text_problem(text: object) -> str | None:
     return None
 
 
-# 이 날짜까지 찾아본 후기는 옛 기준(합쳐 쓰기·제목 없음)으로 적혔다 — headline 이 없으면 다시 수집할 대상이다
+# 이 날짜까지 찾아본 후기는 옛 기준(제목 없음)으로 적혔을 수 있다 — 그 뒤에 찾아본 후기는 headline 이 있어야 저장된다(clean_guide)
 REVIEWS_RULE_SINCE = "2026-11-30"
 
 
@@ -1762,12 +1771,13 @@ def community_review_posts(guide: dict | None, name: str = "") -> list[dict]:
 
 
 def reviews_need_recollect(guide: dict | None) -> bool:
-    """옛 기준으로 적힌 후기인가 — 2026-11-30 까지 찾아본 후기 중 제목(headline)이 없는 것이 있으면 다시 수집한다."""
+    """옛 기준으로 적힌 후기인가 — 제목(headline)이 없는 후기가 하나라도 있으면 다시 수집한다.
+
+    새 기준으로 저장한 후기는 headline 이 있어야 통과하므로(clean_guide), 다시 수집하고 나면 여기서 빠진다.
+    """
     g = guide if isinstance(guide, dict) else {}
     revs = [r for r in (g.get("reviews") or []) if isinstance(r, dict)]
-    if not revs or all(_one_line(r.get("headline")) for r in revs):
-        return False
-    return str(g.get("reviews_checked") or "") <= REVIEWS_RULE_SINCE
+    return bool(revs) and not all(_one_line(r.get("headline")) for r in revs)
 
 
 def plan_review_posts(existing: list[dict], desired: list[dict], taken: set[str] | None = None) -> dict:

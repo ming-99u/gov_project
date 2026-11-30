@@ -41,7 +41,10 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 1. `staging_next(limit=10)` 에서 **`update_of` 가 붙은 건만** 규칙 13항대로 고쳐 `staging_save_refined` (최대 10건)
 2. `verify_next(limit=5)` 두 번 → `changed` 가 있으면 `staging_next` 를 다시 불러 1번처럼 고친다. `source_missing`·`error`·죽은 링크는 보고에 적는다(자동으로 내리지 않는다)
 3. `publish()`
-4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `{id, guide_patch: {reviews, tips, reviews_checked}}` (바꿀 칸만. 못 찾았으면 `reviews_checked` 만)
+4. `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `{id, guide_patch: {reviews, tips, reviews_checked}}` (바꿀 칸만. 못 찾았으면 `reviews_checked` 만).
+   item 에 **`reviews_recollect`** 가 붙은 글(옛 기준 후기 — 맨 앞에 나온다)은 `reviews_search(name, region, urls=[지금 후기의 url])` 로 원문을 다시 열어(`existing`)
+   9항대로 `summary` 를 처음부터 다시 쓰고 후기마다 `headline`(제목 한 줄)을 단다. 원문이 사라졌거나 그 사업을 신청한 경험이 아니면 뺀다.
+   "후기 다시 수집해줘" 요청이면 이 단계만 `limit=10` 으로 `reviews_recollect` 가 안 나올 때까지 되풀이한다
 5. `guide_next(limit=2)` 에 대상이 있으면 해설을 써서 `guide_save` — `pitfalls`(함정 TOP 3)·`year_changes`(전년 대비 바뀐 기준)·`self_check_items`(예/아니오 문항)·`checklist_docs`(서류 체크리스트)까지 규칙 6항대로 함께 채운다
 6. `curated_stale(limit=5)` → **가이드·비교 페이지·계산기 법정 수치 합쳐 2건**까지. 이유(`verified_old`·`linked_missing`·`linked_closed`·`no_category`·`category_empty`)대로 지금 화면·programs·법령 고시 값을 대조해 달라진 숫자·기한·연결 사업만 고쳐 `curated_save`. 가이드·비교는 본문(payload)을 통째로, 계산기 수치(`kind="calc_rule"`)는 바뀐 칸만 보낸다 — 내용이 그대로면 `verified_at`(오늘)만 올린다
 7. 월요일: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01")` (등록일·접수 시작일 기준이라 매일 수집이 못 잡는 변경을 지문으로 잡는다 → 생긴 갱신 건은 1번처럼), `audit_status()` 를 점검 현황으로 보고에

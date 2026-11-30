@@ -12,6 +12,8 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
 - `collect`(공공 API 수집)·정부24 상세조회 — API 키가 PC 에만 있다. 원문이 없으면 "PC 에서 collect 먼저"라고 안내.
 - **후기(9항)는 못 한다** — 클라우드 환경은 네이버 호스트가 네트워크에서 막혀 있고, 웹 검색 도구도 blog.naver.com 의 크롤러 차단을 따른다.
   `refine_notes` 에 "후기 검색 못함(클라우드)" 로 남기고, PC 의 gov-data MCP `reviews_search` 로 나중에 채운다 (`guide_next`/`guide_save`).
+  **옛 기준 후기 다시 수집(9항 ⑤)도 여기서는 못 한다** — 원문을 다시 열어야 해서 PC 나 피클 대기열(`evidence.reviews.existing`)에서 한다.
+  원문을 읽지 못한 채 지금 후기 문장만 보고 고쳐 쓰지 않는다.
 
 ## 진행 순서
 
@@ -33,7 +35,9 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
 
 3. **가공** — `normalized`(+`raw_detail`)만 근거로, 규칙대로 item 을 만든다. 출력 모양은 `staging_save_refined` 와 같다:
    `source, source_id, summary, target, amount, apply_method, deadline, category, content_html, refine_notes, guide{...}`.
-   후기(9항)는 웹 검색이 되면 찾아 `guide.reviews` 에.
+   후기(9항)는 **원문 글을 실제로 열어 읽을 수 있을 때만** `guide.reviews` 에 — 형식은 PC 와 같다:
+   `{summary, headline, site, url, date}`. `summary` 는 원문의 경험을 빼거나 보태지 않고 다시 쓴 글(700자까지, 그 글쓴이의 말투·1인칭),
+   `headline` 은 그 후기 내용에서 뽑은 제목 한 줄(50자). 이어 쓰는 기존 `guide.reviews` 는 손대지 않고 그대로 둔다.
 
 4. **검증** — 저장 전에 반드시. 저장소 루트에서:
    ```bash
@@ -48,7 +52,9 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
    where source = :source and source_id = :source_id;
    ```
 
-6. **공개 (programs)** — MCP `publish` 와 같은 규칙으로 한 건씩:
+6. **공개 (programs)** — MCP `publish` 와 같은 규칙으로 한 건씩.
+   (`guide.reviews` 를 새로 넣었다면 후기 게시판 글은 여기서 만들지 않는다 — 다음 `apply-refined` 의 백필이나 PC 의
+   `community_summary_seed` 가 후기 1건 = 글 1건, '웹 후기' 표시로 올린다. `community_posts` 에 직접 insert 하지 않는다.)
    - `(source, source_id)` 가 `programs` 에 **있으면** `update` (status·slug·elig_* 는 건드리지 않음, `guide` 는 있을 때만, `views` 는 `normalized.extra.views`).
      `program_staging.prev_normalized` 가 있으면 바뀐 칸(benefit_raw→amount, target_raw/criteria_raw→target, deadline_text→deadline, apply_raw→apply_method)을 `program_changes` 에 넣고 `prev_normalized` 를 NULL 로.
    - **없으면** `insert` — `status='published'`, `slug` = 이름을 `[^가-힣a-zA-Z0-9\s-]` 제거·공백→`-`·소문자 48자 + `-` + sha1(`source:source_id`) 앞 8자리.

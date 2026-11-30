@@ -358,8 +358,23 @@ def test_reviews_need_recollect_only_for_old_rule_reviews():
     assert pipeline.reviews_need_recollect(OLD_GUIDE) is True
     assert pipeline.reviews_need_recollect({**OLD_GUIDE, "reviews_checked": None}) is True
     assert pipeline.reviews_need_recollect(GUIDE) is False  # 제목이 다 달려 있다
-    assert pipeline.reviews_need_recollect({**OLD_GUIDE, "reviews_checked": "2026-12-01"}) is False  # 새 기준으로 다시 봤다
+    # 옛 코드가 새 규칙으로 저장해 제목이 떨어져 나간 후기도 다시 수집한다 (날짜와 상관없다)
+    assert pipeline.reviews_need_recollect({**OLD_GUIDE, "reviews_checked": "2026-12-01"}) is True
     assert pipeline.reviews_need_recollect({"reviews_checked": "2026-11-01"}) is False  # 후기가 없다
+
+
+def test_clean_guide_requires_headline_after_rule_change():
+    review = {"summary": "주민센터에서 신청했고 2주 뒤에 들어왔어요.", "site": "네이버 블로그", "url": "https://b.com/1", "date": "2026-09"}
+    # 옛 후기를 이어 쓰는 저장은 그대로 통과한다
+    guide, errs = pipeline.clean_guide({"reviews": [review], "reviews_checked": "2026-11-24"})
+    assert errs == [] and guide["reviews"][0]["summary"] == review["summary"]
+    # 개편 뒤에 찾아본 후기는 제목이 있어야 한다
+    _, errs = pipeline.clean_guide({"reviews": [review], "reviews_checked": "2026-12-01"})
+    assert any("headline 없음" in e for e in errs)
+    _, errs = pipeline.clean_guide({"reviews": [{**review, "headline": "방문 신청, 2주 뒤 입금"}], "reviews_checked": "2026-12-01"})
+    assert errs == []
+    # 후기가 없으면 날짜만 적어도 된다
+    assert pipeline.clean_guide({"quick": {"who": "a", "amount": "b", "when": "c"}, "reviews_checked": "2026-12-01"})[1] == []
 
 
 def test_guide_next_refresh_puts_old_rule_reviews_first(monkeypatch):
