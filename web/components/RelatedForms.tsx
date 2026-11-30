@@ -39,7 +39,7 @@ export default function RelatedForms({
       <Card elevation="low" padding={side ? 4 : 6}>
         <Heading level={2} className="mb-1.5">관련 서식 · 공고문</Heading>
         <p className={side ? "text-[12.5px] leading-relaxed text-[var(--text-subtle)]" : "text-[13px] text-[var(--text-subtle)]"}>
-          내려받아 미리 적어 두면 신청할 때 빨라요. 파일마다 안내를 먼저 보여 드려요.
+          다운받아 미리 적어 두면 신청할 때 빨라요. 파일마다 안내를 먼저 보여 드려요.
         </p>
         <ul className={side ? "mt-2 divide-y divide-[var(--border)]" : "mt-3 divide-y divide-[var(--border)]"}>
           {forms.map((form, idx) => {
