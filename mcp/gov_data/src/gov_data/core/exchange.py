@@ -449,6 +449,9 @@ def build_pending(
             "다음 대기열에 나오지 않는다(출처가 원문을 고치면 다시 올라온다). "
             "공개된 글의 후기 문장만 고칠 때는 guides[] 에 {program_id, review_patch: [{url, expect, set, headline?} | {url, drop}]}} 로 보낸다 — "
             "guide_hash 없이 오며, 지금 문장이 expect 와 같을 때만 그 후기만 바뀌고 다른 칸은 그대로다(규칙 9항: 한 후기 = 한 사람의 1인칭 경험). "
+            "review_patch 로 후기를 바꾸면 guide.reviews_checked 가 그날(없으면 오늘 KST)로 함께 적힌다 — 다른 날로 적으려면 "
+            "같은 항목에 reviews_checked: 'YYYY-MM-DD' 를 담는다(미래 날짜는 안 된다). 확인일 뒤에 찾아본 후기에는 headline 이 "
+            "있어야 하므로, 제목 없는 후기를 그대로 두고 날짜만 올리는 패치는 거절된다. "
             "reviews_recollect 가 붙은 글(옛 기준 후기)은 guide_patch 로 reviews 전체와 reviews_checked 를 함께 보내야 다시 수집한 것으로 기록된다. "
             "2차 가공 규칙(refine_rules)을 저장소 최신본으로 올릴 때는 rules_update: {text, note, expect_version} 을 담는다."
         ),
@@ -516,12 +519,14 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
         # 후기 문장만 바꾸는 항목 (review_patch) — guide_hash 없이 온다.
         #   다른 칸(forms·faq·quick·tips …)은 DB에서 읽은 그대로 두고 후기만 갈아 끼운다.
         if isinstance(g.get("review_patch"), list):
-            out = _apply_review_patch(row, g["review_patch"], dry_run)
+            out = _apply_review_patch(row, g["review_patch"], dry_run, checked=g.get("reviews_checked"))
             if out.get("ok"):
                 applied.append(
                     {
                         **label,
                         "reviews_changed": out.get("changed", 0),
+                        # 후기를 다시 찾아본 날 — 이 날짜가 있어야 재확인 대기열에서 빠진다
+                        "reviews_checked": out.get("reviews_checked"),
                         "community_summary": out.get("community_summary"),
                         "dry_run": dry_run,
                     }
@@ -555,13 +560,35 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
     return {"applied": applied, "skipped": skipped, "errors": errors}
 
 
-def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
-    """기존 글의 **후기 문장만** 바꾼다 — 지금 문장이 expect 와 같을 때만(덮어쓰지 않는다).
+def _reviews_checked_value(raw: object) -> tuple[str | None, str | None]:
+    """review_patch 가 함께 적을 '후기를 마지막으로 찾아본 날'(YYYY-MM-DD) — 없으면 오늘(KST).
+
+    돌려주는 값: (날짜, 오류). 오류가 있으면 아무것도 쓰지 않는다.
+    이 날짜를 함께 적지 않으면 오늘 후기를 다시 써 둔 글이 `reviews_checked` 가 옛 날짜 그대로라
+    재확인 대기열(`guide_next(refresh=True)` — reviews_checked 오래된 순)의 맨 앞에 계속 남는다.
+    """
+    today = n.today().isoformat()
+    text = str(raw or "").strip()
+    if not text:
+        return today, None
+    if not re.match(r"^20\d{2}-\d{2}-\d{2}$", text):
+        return None, f"reviews_checked_invalid — YYYY-MM-DD 로 적는다: {text[:20]}"
+    if text > today:  # 찾아본 날이 미래일 수는 없다 — 오타로 재확인에서 오래 빠지는 것을 막는다
+        return None, f"reviews_checked_future — 오늘({today})보다 뒤 날짜는 적을 수 없다: {text}"
+    return text, None
+
+
+def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool, checked: object = None) -> dict:
+    """기존 글의 **후기 문장만** 바꾸고, 바꾼 날을 guide.reviews_checked 에 적는다.
 
     patch 항목: {url, expect(지금 문장), set(새 문장), headline?(제목 한 줄)} 또는 {url, drop: true}(후기 빼기).
+    checked: 후기를 찾아본 날 YYYY-MM-DD — 없으면 오늘(KST).
     guide 의 다른 칸은 건드리지 않고, 바뀐 뒤에는 후기 게시판 글도 새 문장으로 맞춘다
     (후기 1건이 글 1건이라 후기가 바뀌면 그 글이 바뀌고, 빠지면 그 글이 숨는다).
     """
+    checked_text, checked_err = _reviews_checked_value(checked)
+    if checked_err:
+        return {"ok": False, "why": checked_err}
     guide = row.get("guide") or {}
     reviews = [r for r in (guide.get("reviews") or []) if isinstance(r, dict)]
     by_url = {str(r.get("url") or "").strip(): r for r in reviews}
@@ -619,14 +646,32 @@ def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
         new_reviews.append(r)
     if not changed:
         return {"ok": True, "changed": 0}
+    # 9항 개편(2026-11-30) 뒤에 찾아본 후기에는 제목(headline)이 있어야 한다(clean_guide 와 같은 기준).
+    # 제목 없는 후기를 그대로 두고 확인일만 올리면 reviews_need_recollect 가 계속 참이라 대기열에 다시 오고,
+    # 다음 guide_save 도 규격 오류로 막힌다 — 그래서 그런 패치는 쓰지 않는다.
+    if checked_text and checked_text > pipeline.REVIEWS_RULE_SINCE:
+        missing = [i for i, r in enumerate(new_reviews) if not str(r.get("headline") or "").strip()]
+        if missing:
+            return {
+                "ok": False,
+                "why": f"reviews_headline_missing — reviews{missing} 에 headline 이 없다 "
+                f"({checked_text} 이후에 찾아본 후기에는 제목 한 줄이 필요하다)",
+            }
     if dry_run:
-        return {"ok": True, "changed": changed, "dry_run": True}
+        return {"ok": True, "changed": changed, "reviews_checked": checked_text, "dry_run": True}
     updated = {**guide, "reviews": new_reviews} if new_reviews else {**guide}
     if not new_reviews:
         updated.pop("reviews", None)
+    # 후기를 다시 써 둔 날을 함께 적는다 — 재확인 대기열은 reviews_checked 가 오래된 순이라, 빠뜨리면 같은 글이 또 온다
+    updated["reviews_checked"] = checked_text
     store.programs_update(str(row["id"]), {"guide": updated})
     sync = pipeline.sync_community_summary(str(row["id"]), updated, row.get("name"), row.get("slug"))
-    return {"ok": True, "changed": changed, "community_summary": sync.get("action") or "skipped"}
+    return {
+        "ok": True,
+        "changed": changed,
+        "reviews_checked": checked_text,
+        "community_summary": sync.get("action") or "skipped",
+    }
 
 
 def _apply_rules(spec: object, dry_run: bool) -> dict:

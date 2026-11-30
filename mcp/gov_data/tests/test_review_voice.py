@@ -6,9 +6,12 @@
   3) 후기를 바꾸면 그 사업의 후기 게시판 글도 새 문장으로 다시 만든다 (한 사람의 글)
   4) guide 의 다른 칸(forms·faq·tips…)은 그대로 둔다
   5) 2차 가공 규칙(refine_rules)도 같은 파일로 올릴 수 있다 (버전이 다르면 건너뛴다)
+  6) 후기를 바꾼 날을 guide.reviews_checked 에 적는다 — 안 적으면 그 글이 재확인 대기열에 또 남는다
 """
 
 from __future__ import annotations
+
+from datetime import date
 
 from gov_data.core import exchange, pipeline
 
@@ -179,6 +182,95 @@ def test_review_patch_dry_run_writes_nothing(monkeypatch):
     )
     assert out["counts"]["guides_applied"] == 1
     assert written == [] and synced == []
+
+
+# ── 바꾼 날(reviews_checked)을 함께 적는다 ───────────────────────
+def _pin_today(monkeypatch, ymd: str = "2026-11-30") -> None:
+    monkeypatch.setattr(exchange.n, "today", lambda: date.fromisoformat(ymd))
+
+
+def test_review_patch_records_today_as_reviews_checked(monkeypatch):
+    row, written, synced = _install(monkeypatch)
+    _pin_today(monkeypatch)
+    out = exchange.apply_payload(
+        {"guides": [{"program_id": "p1", "review_patch": [{"url": "https://b.com/2", "set": GOOD}]}]}
+    )
+    assert out["counts"]["guides_applied"] == 1
+    assert written[0]["guide"]["reviews_checked"] == "2026-11-30"
+    assert out["guides"]["applied"][0]["reviews_checked"] == "2026-11-30"
+    # 다른 칸은 그대로 — 확인일만 새로 적힌다
+    assert written[0]["guide"]["quick"] == row["guide"]["quick"]
+
+
+def test_review_patch_accepts_an_explicit_reviews_checked_date(monkeypatch):
+    row, written, synced = _install(monkeypatch)
+    _pin_today(monkeypatch)
+    out = exchange.apply_payload(
+        {
+            "guides": [
+                {
+                    "program_id": "p1",
+                    "reviews_checked": "2026-11-28",  # 며칠 전에 찾아본 것을 오늘 반영
+                    "review_patch": [{"url": "https://b.com/2", "set": GOOD}],
+                }
+            ]
+        }
+    )
+    assert out["counts"]["guides_applied"] == 1
+    assert written[0]["guide"]["reviews_checked"] == "2026-11-28"
+
+
+def test_review_patch_refuses_a_bad_or_future_reviews_checked_date(monkeypatch):
+    row, written, synced = _install(monkeypatch)
+    _pin_today(monkeypatch)
+    for value, why in (("2026/11/30", "reviews_checked_invalid"), ("2026-12-09", "reviews_checked_future")):
+        out = exchange.apply_payload(
+            {
+                "guides": [
+                    {
+                        "program_id": "p1",
+                        "reviews_checked": value,
+                        "review_patch": [{"url": "https://b.com/2", "set": GOOD}],
+                    }
+                ]
+            }
+        )
+        assert out["counts"]["guides_applied"] == 0, value
+        assert why in out["guides"]["skipped"][0]["why"]
+    assert written == [] and synced == []
+
+
+def test_review_patch_needs_headline_after_the_rule_date(monkeypatch):
+    """2026-11-30 뒤에 찾아본 후기에는 제목이 있어야 한다 — 없으면 날짜만 올려 대기열에서 빼지 못한다."""
+    row, written, synced = _install(monkeypatch)
+    _pin_today(monkeypatch, "2026-12-02")
+    # b.com/2 는 옛 후기라 headline 이 없다 — 문장만 바꾸고 날짜를 올리면 거절된다
+    out = exchange.apply_payload(
+        {"guides": [{"program_id": "p1", "review_patch": [{"url": "https://b.com/2", "set": GOOD}]}]}
+    )
+    assert out["counts"]["guides_applied"] == 0
+    assert "reviews_headline_missing" in out["guides"]["skipped"][0]["why"]
+    assert written == [] and synced == []
+
+    # 제목까지 함께 보내면 반영되고, 그 글이 재수집 대상에서 빠진다
+    out = exchange.apply_payload(
+        {
+            "guides": [
+                {
+                    "program_id": "p1",
+                    "review_patch": [
+                        {"url": "https://b.com/2", "set": GOOD, "headline": "난자 냉동하고 여섯 번 다녀왔슴"},
+                        {"url": "https://b.com/1", "drop": True},
+                    ],
+                }
+            ]
+        }
+    )
+    assert out["counts"]["guides_applied"] == 1
+    guide = written[0]["guide"]
+    assert guide["reviews"][0]["headline"] == "난자 냉동하고 여섯 번 다녀왔슴"
+    assert guide["reviews_checked"] == "2026-12-02"
+    assert pipeline.reviews_need_recollect(guide) is False
 
 
 # ── 규칙(refine_rules) 동기화 ────────────────────────────────
