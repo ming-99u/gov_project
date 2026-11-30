@@ -6,7 +6,7 @@ import { calcGuide } from "./calc-guides";
 import { CALC_BASE_YEAR } from "./seo";
 import { SITE_NAME, SITE_URL } from "./site";
 
-/** 검색 결과 제목 — 레이아웃 template 이 " | 복지알리미" 를 붙인다 */
+/** 검색 결과 제목 — 레이아웃 template 이 " | 복지모아" 를 붙인다 */
 const TITLES: Record<string, string> = {
   unemployment: `실업급여 계산기 ${CALC_BASE_YEAR} — 하루 금액·수급 기간·총액`,
   "parental-leave": `육아휴직 급여 계산기 ${CALC_BASE_YEAR} — 월별 금액·6+6 제도`,

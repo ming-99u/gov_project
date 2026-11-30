@@ -2,7 +2,7 @@ import { categoryLabel } from "./constants";
 
 /** 사이트 기본 정보 — URL·이름을 한 곳에서 관리 */
 export const SITE_URL = (process.env.NEXT_PUBLIC_URL || "https://gov.mmiinngg.com").replace(/\/$/, "");
-export const SITE_NAME = "복지알리미";
+export const SITE_NAME = "복지모아";
 export const SITE_DESCRIPTION =
   "복지로·정부24·K-Startup 등 여러 곳에 흩어진 출산·육아·청년·주거·창업 정부지원사업을 한곳에 모아 쉽게 정리했어요.";
 

@@ -45,7 +45,7 @@
 
 ```
 RESEND_API_KEY=re_...                       # 2) 에서 복사한 값
-RESEND_FROM="복지알리미 <noreply@mmiinngg.com>"   # 1) 에서 인증한 도메인의 주소
+RESEND_FROM="복지모아 <noreply@mmiinngg.com>"   # 1) 에서 인증한 도메인의 주소
 ```
 
 `RESEND_FROM` 의 도메인은 **반드시 인증한 도메인**이어야 한다. 아니면 Resend 가 거부한다.

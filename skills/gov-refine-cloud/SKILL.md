@@ -1,6 +1,6 @@
 ---
 name: gov-refine-cloud
-description: 복지알리미 2차 가공(리필)을 Claude Code 클라우드 세션에서 — PC 의 gov-data MCP 없이 — 수행할 때 사용. 세션에 Supabase MCP 와 저장소가 붙어 있으면 된다. "리필해줘", "출처별 5건씩 가공해줘", "해설 채워줘"를 휴대폰·웹 Claude Code 에서 요청했을 때. 공공 API 수집(collect)은 하지 않는다 — staging 에 이미 받아 둔 원문만 가공한다.
+description: 복지모아 2차 가공(리필)을 Claude Code 클라우드 세션에서 — PC 의 gov-data MCP 없이 — 수행할 때 사용. 세션에 Supabase MCP 와 저장소가 붙어 있으면 된다. "리필해줘", "출처별 5건씩 가공해줘", "해설 채워줘"를 휴대폰·웹 Claude Code 에서 요청했을 때. 공공 API 수집(collect)은 하지 않는다 — staging 에 이미 받아 둔 원문만 가공한다.
 ---
 
 # gov-refine-cloud — MCP 없이 리필하기

@@ -7,7 +7,7 @@ import { PROVIDER_META, enabledProviderNames, enabledProviders } from "@/lib/oau
 
 const TITLE = "개인정보처리방침";
 const DESCRIPTION =
-  "복지알리미가 어떤 개인정보를 왜 받고 얼마나 보관하는지, 광고 쿠키를 어떻게 쓰는지, 내 정보를 보거나 지우려면 어떻게 하는지 안내해요.";
+  "복지모아가 어떤 개인정보를 왜 받고 얼마나 보관하는지, 광고 쿠키를 어떻게 쓰는지, 내 정보를 보거나 지우려면 어떻게 하는지 안내해요.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       path="/privacy"
       title={TITLE}
       updated={POLICY_EFFECTIVE_DATE}
-      lead={`${OPERATOR.name}(이하 "운영자")는 복지알리미(${SITE_URL.replace(/^https?:\/\//, "")}, 이하 "서비스") 이용자의 개인정보를 「개인정보 보호법」에 따라 처리하고, 아래와 같이 안내해요.`}
+      lead={`${OPERATOR.name}(이하 "운영자")는 복지모아(${SITE_URL.replace(/^https?:\/\//, "")}, 이하 "서비스") 이용자의 개인정보를 「개인정보 보호법」에 따라 처리하고, 아래와 같이 안내해요.`}
     >
       <h2>1. 받는 개인정보와 이유</h2>
       <p>회원가입 없이도 지원사업 보기·검색·계산기는 모두 쓸 수 있어요. 아래 정보는 해당 기능을 쓸 때만 받아요.</p>

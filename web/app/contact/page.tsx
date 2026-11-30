@@ -5,7 +5,7 @@ import { OPERATOR, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const TITLE = "문의·오류 신고";
 const DESCRIPTION =
-  "복지알리미 정보가 틀렸거나 바뀌었을 때, 서비스 이용 중 불편한 점이 있을 때 연락하는 방법을 안내해요. 지원사업 신청·자격 문의는 각 사업의 공식 기관으로 해 주세요.";
+  "복지모아 정보가 틀렸거나 바뀌었을 때, 서비스 이용 중 불편한 점이 있을 때 연락하는 방법을 안내해요. 지원사업 신청·자격 문의는 각 사업의 공식 기관으로 해 주세요.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -49,7 +49,7 @@ export default function ContactPage() {
 
       <h2>이런 문의는 공식 기관으로 해 주세요</h2>
       <p>
-        복지알리미는 <strong>공식 정부 사이트가 아니라서</strong> 신청 접수, 자격 심사, 지급 일정, 개인 서류 확인은 할 수 없어요.
+        복지모아는 <strong>공식 정부 사이트가 아니라서</strong> 신청 접수, 자격 심사, 지급 일정, 개인 서류 확인은 할 수 없어요.
         아래 기관이나 각 상세 페이지에 적힌 담당 기관으로 문의해 주세요.
       </p>
       <ul>

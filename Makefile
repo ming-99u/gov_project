@@ -1,4 +1,4 @@
-# 복지알리미 Makefile
+# 복지모아 Makefile
 #
 # 코드 검사 (polaris 와 같은 구성)
 #   make lint          웹 ESLint + MCP ruff(check·format)

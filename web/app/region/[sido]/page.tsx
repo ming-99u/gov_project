@@ -57,7 +57,7 @@ export async function generateMetadata({
       title,
       description,
       url: `${siteUrl}/region/${sido}`,
-      siteName: "복지알리미",
+      siteName: "복지모아",
       images: [{ url: `${siteUrl}/og-default.png`, width: 1200, height: 630 }],
     },
     alternates: { canonical: `${siteUrl}/region/${sido}` },

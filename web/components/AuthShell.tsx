@@ -11,7 +11,7 @@ export default function AuthShell({ title, children }: { title: string; children
         <VStack gap={3} align="center">
           <Link href="/" className="inline-flex items-center gap-2">
             <span className="brand-mark" aria-hidden="true">복<span /></span>
-            <Text size="lg" weight="semibold">복지알리미</Text>
+            <Text size="lg" weight="semibold">복지모아</Text>
           </Link>
           <Text as="h1" color="secondary">{title}</Text>
         </VStack>

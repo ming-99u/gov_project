@@ -20,19 +20,19 @@ import { getProgramStats } from "@/lib/stats";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "복지알리미 — 흩어진 정부지원사업을 한곳에",
-    template: "%s | 복지알리미",
+    default: "복지모아 — 흩어진 정부지원사업을 한곳에",
+    template: "%s | 복지모아",
   },
   description: SITE_DESCRIPTION,
   keywords: ["정부지원사업", "복지", "지원금", "보조금", "청년지원", "출산지원금", "육아지원", "주거지원", "창업지원"],
   applicationName: SITE_NAME,
-  alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지알리미 새 지원사업" }] } },
+  alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지모아 새 지원사업" }] } },
   openGraph: {
     type: "website",
     locale: "ko_KR",
     siteName: SITE_NAME,
     url: SITE_URL,
-    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: "복지알리미" }],
+    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: "복지모아" }],
   },
   twitter: { card: "summary_large_image" },
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "32x32 16x16" }], shortcut: "/favicon.ico", apple: "/apple-icon.png" },
@@ -139,13 +139,13 @@ export default async function RootLayout({
                 {/* 브랜드 */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <Text weight="bold">복지알리미</Text>
+                    <Text weight="bold">복지모아</Text>
                   </div>
                   <Text as="p" display="block" size="sm" color="secondary">
                     매일 자동 업데이트되는 정부지원사업 정보를 한눈에 확인하고 맞춤 알림을 받으세요.
                   </Text>
                   <Text as="p" display="block" size="sm" color="secondary">
-                    © {new Date().getFullYear()} 복지알리미 · 공식 정부 사이트가 아닙니다
+                    © {new Date().getFullYear()} 복지모아 · 공식 정부 사이트가 아닙니다
                   </Text>
                 </div>
 

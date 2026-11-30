@@ -2,7 +2,7 @@
  * 검색 결과에 보이는 title·description 규칙 — 한 곳에서 정한다.
  *
  * title
- *  - 상세: "{사업명} 신청방법·대상·금액 (2026)"  (레이아웃 template 이 " | 복지알리미" 를 붙인다)
+ *  - 상세: "{사업명} 신청방법·대상·금액 (2026)"  (레이아웃 template 이 " | 복지모아" 를 붙인다)
  *    사업명에 이미 연도가 있으면 "(2026)" 은 붙이지 않는다.
  *    교육·서비스·공간처럼 돈을 주는 사업이 아니면 "금액" 대신 "내용" (benefit_type 으로 판단).
  *  - 계산기: "{이름} {CALC_BASE_YEAR}" — 연도는 아래 상수 하나로 관리
@@ -179,7 +179,7 @@ export function hubDescription(opts: {
   return out;
 }
 
-/** 상세 title — 레이아웃이 " | 복지알리미" 를 붙인다 */
+/** 상세 title — 레이아웃이 " | 복지모아" 를 붙인다 */
 /** 현금성 지원인지 — 출처의 지원 유형 표기로 본다. 모르면 현금성으로 (기존 제목 유지) */
 export function isCashBenefit(benefitType?: string | null): boolean {
   const t = (benefitType ?? "").trim();

@@ -14,7 +14,7 @@ export default function NotOfficialNotice() {
   return (
     <div className="not-official-notice" role="note">
       <p>
-        <span aria-hidden="true">ⓘ</span> 복지알리미는 <strong>공식 정부 사이트가 아닌</strong> 민간 정보 서비스예요. 신청은 각 기관 공식 사이트에서 해요.{" "}
+        <span aria-hidden="true">ⓘ</span> 복지모아는 <strong>공식 정부 사이트가 아닌</strong> 민간 정보 서비스예요. 신청은 각 기관 공식 사이트에서 해요.{" "}
         <Link href="/about">자세히</Link>
       </p>
     </div>
