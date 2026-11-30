@@ -137,6 +137,21 @@ function Report({ report: r }: { report: Extract<AdSenseResult, { ok: true }>["r
         </div>
       </section>
 
+      {(r.breakdown.missing.length > 0 || !r.breakdown.siteFiltered) && (
+        <Text as="p" display="block" color="secondary" className="mt-3 break-all">
+          {!r.breakdown.siteFiltered && (
+            <span className="block">
+              세부 표(광고 단위·국가·기기)는 사이트 필터를 걸지 못해 <b>애드센스 계정 전체</b> 숫자예요.
+            </span>
+          )}
+          {r.breakdown.missing.map((m) => (
+            <span key={m.label} className="block text-[var(--text-subtle)]">
+              {m.label} 표를 불러오지 못했어요: {m.message}
+            </span>
+          ))}
+        </Text>
+      )}
+
       <Text as="p" display="block" color="secondary" className="mt-3">
         {r.account} · 통화 {r.currency} · {fmtKst(r.fetchedAt)} 기준 (10분 캐시)
       </Text>
