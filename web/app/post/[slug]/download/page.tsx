@@ -68,7 +68,13 @@ type SearchParams = { i?: string | string[] };
  * slug 를 못 찾거나 서식 번호가 범위 밖이면 null → 페이지는 notFound().
  */
 const loadDownload = cache(async (rawSlug: string, index: number) => {
-  const slug = decodeURIComponent(rawSlug);
+  // 주소에 잘못된 % 인코딩이 섞이면 decodeURIComponent 가 던진다 — 500 대신 없는 글로 본다
+  let slug: string;
+  try {
+    slug = decodeURIComponent(rawSlug);
+  } catch {
+    return null;
+  }
   // 상세 페이지와 같은 공개 범위(published·draft·expired). 마감된 글도 서식은 참고용으로 남긴다.
   const program = await findProgramForDetail(slug).catch(() => null);
   if (!program) return null;
