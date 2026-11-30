@@ -216,7 +216,7 @@ export default async function FormDownloadPage({
               </p>
               <div className="mt-4">
                 <Button
-                  label="공식 사이트에서 파일 내려받기 ↗"
+                  label="공식 문서 다운받기 ↗"
                   variant="primary"
                   size="lg"
                   href={form.url}
