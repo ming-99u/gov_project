@@ -29,8 +29,10 @@ PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-c
 
 **신청 후기는 기본으로 찾는다** (규칙 9항): 건마다 MCP `reviews_search(name, region)` 을 부른다 — 네이버 블로그 검색으로 글을 찾아
 **본문(`candidates[].text`)까지 가져오므로** 그걸 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
-우리 말 1~2문장으로 요약해 `guide.reviews` 에 넣는다 (`site`·`title`·`url`·`date` 는 후보 값 그대로). 협찬·2년 넘은 글·공식 재게시는
-도구가 `excluded` 로 미리 빼 둔다. 금액·자격은 후기에서 가져오지 않는다. 키(.env `NAVER_SEARCH_CLIENT_ID/_SECRET`)가 없어 도구가
+**그 사람이 자기 일을 말하듯 1인칭으로** 다시 써서 `guide.reviews` 에 넣는다 (`site`·`title`·`url`·`date` 는 후보 값 그대로).
+한 후기에는 **원문 한 사람의 경험만** 담고(다른 글 사례를 이어 붙이지 않는다), "…의 이야기예요"·"…라고 해요" 같은 3인칭·전언은 쓰지 않는다
+(저장할 때 `clean_guide` 가 거절한다). 말투·길이·구조는 후기마다 다르게 — 같은 사업의 후기끼리도 같게 쓰지 않는다.
+협찬·2년 넘은 글·공식 재게시는 도구가 `excluded` 로 미리 빼 둔다. 금액·자격은 후기에서 가져오지 않는다. 키(.env `NAVER_SEARCH_CLIENT_ID/_SECRET`)가 없어 도구가
 실패하면 건너뛰고 refine_notes 에 "후기 검색 못함: 네이버 검색 API 키 없음" 으로 남긴다 (키는 네이버클라우드 NAVER API HUB 에서 받는다).
 4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
 

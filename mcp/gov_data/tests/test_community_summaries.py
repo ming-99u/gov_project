@@ -18,19 +18,19 @@ GUIDE = {
     "quick": {"who": "만 19~34세 청년", "amount": "월 최대 20만 원", "when": "상시"},
     "reviews": [
         {
-            "summary": "온라인 신청 후 3주 만에 입금됐다는 후기예요.",
+            "summary": "온라인으로 신청하고 3주 만에 들어왔어요. 통장 사본은 미리 떼어 뒀어요.",
             "site": "네이버 블로그",
             "url": "https://b.com/1",
             "date": "2026-09",
         },
         {
-            "summary": "주민센터 방문이 더 빨랐다는 후기예요.",
+            "summary": "주민센터에 직접 가는 게 더 빨랐어. 접수하고 일주일 만에 입금됨.",
             "site": "티스토리",
             "url": "https://b.com/2",
             "date": "2026-10",
         },
     ],
-    "tips": [{"text": "등본은 미리 떼어 두면 한 번에 끝나요.", "url": "https://b.com/1"}],
+    "tips": [{"text": "신청은 분기 첫 달에 몰리니 초순에 넣는 게 좋아요.", "url": "https://b.com/1"}],
     "site_tips": [{"text": "현금영수증을 꼭 챙기세요."}],
     "reviews_checked": "2026-11-01",
 }
@@ -104,26 +104,59 @@ def test_author_label_is_anonymous_nickname():
     assert store.SUMMARY_AUTHOR == "익명(evan)"
 
 
+FIRST = "온라인으로 신청하고 3주 만에 들어왔어요."
+SECOND = "주민센터에 직접 가는 게 더 빨랐어."
+
+
+def _body(name: str) -> str:
+    built = pipeline.community_summary_text(GUIDE, name)
+    assert built is not None
+    return built[1]
+
+
 def test_summary_text_reads_like_a_person_review():
     title, body = pipeline.community_summary_text(GUIDE, "청년 월세 지원")
     # 제목은 사업 이름으로 시작하고, 틀에 박힌 한 가지 모양이 아니라 여러 모양 중 하나다 (7항)
     assert title.startswith("청년 월세 지원")
     assert title in {t.format(name="청년 월세 지원") for t in pipeline.SUMMARY_TITLES}
-    # 경험담 말투 — 전언("…다는 후기예요")이 남지 않는다
-    assert "온라인 신청 후 3주 만에 입금됐어요." in body
-    assert "주민센터 방문이 더 빨랐어요." in body
-    # 팁은 글의 모양에 따라 들어가기도 하고 빠지기도 한다 — 어느 모양이든 원문 문장을 우리 말로 다듬어 쓴다
-    all_bodies = "\n".join(
-        pipeline.community_summary_text(GUIDE, f"청년 월세 지원 {i}")[1] for i in range(1, 12)
-    )
-    assert "등본은 미리 떼어 두면 한 번에 끝나요." in all_bodies
-    assert "현금영수증을 꼭 챙기세요." in all_bodies
-    # 출처·요약 티가 나는 말은 제목·본문 어디에도 없다
+    # 출처·요약 티가 소는 말은 제목·본문 어디에도 없다
     for word in SOURCE_WORDS:
         assert word not in title and word not in body
-    # 섹션 제목·머리말 같은 메타 문구가 없다
     assert "[" not in body and "정리했어요. 원문" not in body
     assert len(body) <= pipeline.SUMMARY_MAX_CHARS
+
+
+def test_summary_text_keeps_one_person():
+    """한 글 = 한 사람 — 후기 두 건을 이어 붙이지 않는다 (2026-11-30 사용자 지적)."""
+    seen = set()
+    for i in range(1, 12):
+        body = _body(f"청년 월세 지원 {i}")
+        has_first, has_second = FIRST in body, SECOND in body
+        assert has_first != has_second, body  # 둘 중 하나만
+        seen.add("first" if has_first else "second")
+    assert seen == {"first", "second"}  # 사업마다 다른 사람의 글이 쓰인다
+
+
+def test_summary_text_has_no_invented_lead_or_ending():
+    """도입·마무리 문장을 지어 붙이지 않는다 — 원문에 없는 경험을 만들어 내면 기자가 된다."""
+    for i in range(1, 12):
+        body = _body(f"청년 월세 지원 {i}")
+        for phrase in ("혼자 알아봤", "결론부터 말하면", "검색해도", "반나절", "사람마다 형편이", "참고하세요"):
+            assert phrase not in body
+
+
+def test_summary_text_takes_tips_only_from_the_same_person():
+    """팁도 그 후기 주소에 붙은 것만 — 다른 사람의 팁을 섞지 않는다."""
+    body1 = _body("청년 월세 지원 4")
+    body2 = _body("청년 월세 지원 5")
+    both = body1 + "\n" + body2
+    # 적어도 한 글은 후기 1(팁이 붙은 사람)의 문장이라 팁이 함께 실린다
+    assert "신청은 분기 첫 달에 몰리니 초순에 넣는 게 좋아요." in both
+    for body in (body1, body2):
+        if SECOND in body:
+            assert "신청은 분기 첫 달에 몰리니 초순에 넣는 게 좋아요." not in body
+        # 공식 안내(site_tips)는 후기가 없을 때만 쓴다
+        assert "현금영수증을 꼭 챙기세요." not in body
 
 
 def test_summary_text_is_stable_for_same_program():
@@ -141,7 +174,6 @@ def test_summary_text_is_none_without_reviews_or_tips():
 def test_summary_text_drops_lines_that_name_the_source():
     guide = {
         "reviews": [
-            {"summary": "네이버 블로그에 정리된 글을 보면 2주 걸렸어요.", "site": "네이버 블로그"},
             {"summary": "주민센터에서 신청했는데 3주 걸렸다고 합니다.", "site": "티스토리"},
         ],
         "tips": [{"text": "블로그 후기 요약을 보면 서류가 두 개예요."}],
@@ -149,14 +181,14 @@ def test_summary_text_drops_lines_that_name_the_source():
     title, body = pipeline.community_summary_text(guide, "청년 월세 지원")
     for word in SOURCE_WORDS:
         assert word not in title and word not in body
-    assert "주민센터에서 신청했는데 3주 걸렸어요." in body  # 출처 없는 문장은 살린다
+    assert "주민센터에서 신청했는데 3주 걸렸어요." in body  # 전언 꼬리를 떼고 본인 말로
 
 
 def test_summary_text_truncates_long_guides():
-    guide = {
-        "reviews": [{"summary": f"{c * 300}요."} for c in "가나다"],
-        "tips": [{"text": f"{c * 300}요."} for c in "라마바"],
-    }
+    guide = {"reviews": [{"summary": f"{c * 300}요."} for c in "가나다"]}
+    _, body = pipeline.community_summary_text(guide, "사업")
+    assert len(body) <= pipeline.SUMMARY_MAX_CHARS + 1
+    guide = {"reviews": [{"summary": "가" * 3000 + "요.", "url": "https://b.com/1"}]}
     _, body = pipeline.community_summary_text(guide, "사업")
     assert len(body) <= pipeline.SUMMARY_MAX_CHARS + 1
     assert body.endswith("…")
@@ -167,23 +199,14 @@ def test_summary_text_varies_between_programs():
     names = ["청년 월세 지원", "기초연금", "구직급여", "아동수당", "내집마련 디딤돌 대출", "생계급여", "주거급여"]
     built = [pipeline.community_summary_text(GUIDE, n) for n in names]
     assert len({t.split(" ", 1)[1] for t, _ in built}) > 2  # 제목 꼬리가 한 가지로 고정되지 않는다
+    # 본문도 후기 한 건을 그대로 싣는다 — 문장을 새로 짜 맞추지 않는다
     bodies = [b for _, b in built]
-    assert len({b.split("\n\n")[0][:20] for b in bodies}) > 1  # 첫 문단 모양도 갈린다
-    # 같은 말을 두 번 싣지 않는다 (후기와 팁이 겹치면 팁을 뺀다)
-    for _, body in built:
-        assert body.count("등본은 미리 떼어 두면 한 번에 끝나요.") <= 1
-
-
-def test_summary_text_keeps_one_voice():
-    """서로 다른 말투의 후기를 한 글에 섮지 않는다 — 한 사람이 여러 경우를 겪은 것처럼 읽힌다."""
-    guide = {
-        "reviews": [
-            {"summary": "휴대폰으로 10분이면 끝났어요. 보호자 명의 지역화폐로 받았어요.", "site": "네이버 블로그", "url": "https://b.com/1", "date": "2026-08"},
-            {"summary": "아이 교통카드를 새로 사서 등록했음. 한 번 등록하면 다시 안 해도 됨.", "site": "네이버 블로그", "url": "https://b.com/2", "date": "2026-09"},
-        ]
-    }
-    _, body = pipeline.community_summary_text(guide, "아이 교통비")
-    assert "끝났어요" in body and "등록했음" not in body
+    for body in bodies:
+        assert body in (
+            "온라인으로 신청하고 3주 만에 들어왔어요. 통장 사본은 미리 떼어 뒀어요.\n\n신청은 분기 첫 달에 몰리니 초순에 넣는 게 좋아요.",
+            "온라인으로 신청하고 3주 만에 들어왔어요. 통장 사본은 미리 떼어 뒀어요.",
+            "주민센터에 직접 가는 게 더 빨랐어. 접수하고 일주일 만에 입금됨.",
+        )
 
 
 # ── 저장(동기화) ────────────────────────────────────────────

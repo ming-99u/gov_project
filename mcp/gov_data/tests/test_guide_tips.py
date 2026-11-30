@@ -1,7 +1,7 @@
 from gov_data.core.pipeline import clean_guide
 
 REVIEW = {
-    "summary": "병원에서 바로 등록해 줬다고 해요.",
+    "summary": "병원 원무과에서 바로 등록해 줬어요.",
     "site": "네이버 블로그",
     "url": "https://m.blog.naver.com/a/1",
     "date": "2026-09",
