@@ -172,6 +172,20 @@ export function siteFilter(domain: string): string {
   return `OWNED_SITE_DOMAIN_NAME==${domain}`;
 }
 
+/**
+ * 필터에 올릴 사이트 도메인을 고른다.
+ * 애드센스에는 사이트를 상위 도메인(mmiinngg.com)으로 등록하기 때문에
+ * 설정값이 gov.mmiinngg.com 이어도 등록된 mmiinngg.com 으로 걸어야 행이 나온다.
+ * 정확히 같은 것이 있으면 그것, 없으면 설정값의 상위 도메인 중 가장 긴 것을 쓴다.
+ */
+export function pickSiteDomain(domains: string[], desired: string): string {
+  const want = desired.trim().toLowerCase().replace(/\.$/, "");
+  const list = domains.map((d) => d.trim().toLowerCase().replace(/\.$/, "")).filter(Boolean);
+  if (list.includes(want)) return want;
+  const parents = list.filter((d) => want.endsWith(`.${d}`)).sort((a, b) => b.length - a.length);
+  return parents[0] ?? want;
+}
+
 /** 끝나는 날 기준 n일을 하루도 빠짐없이 — 자료 없는 날은 0 (막대가 어긋나지 않게) */
 export function fillDays(days: AdDay[], end: string, n: number): AdDay[] {
   const byDate = new Map(days.map((d) => [d.date, d]));
@@ -368,6 +382,20 @@ async function resolveAccount(token: string): Promise<string> {
   return first;
 }
 
+/**
+ * 사이트 필터에 쓸 도메인 — 애드센스에 등록된 사이트 목록에서 고른다.
+ * 목록을 못 읽으면(권한·일시 오류) 설정값을 그대로 쓴다.
+ */
+async function resolveSiteDomain(token: string, account: string, desired: string): Promise<string> {
+  try {
+    const j = await apiGet<{ sites?: { domain?: string }[] }>(token, `/${account}/sites`);
+    const domains = (j.sites ?? []).map((s) => s.domain ?? "").filter(Boolean);
+    return domains.length ? pickSiteDomain(domains, desired) : desired;
+  } catch {
+    return desired;
+  }
+}
+
 /** 최근 30일 기준 보고서 한 장 */
 function generate(token: string, account: string, opts: { dimensions?: string[]; metrics: string[]; filters?: string[]; orderBy?: string[]; limit?: number }) {
   return apiGet<ApiReport>(token, `/${account}/reports:generate`, {
@@ -427,10 +455,12 @@ export async function getAdsenseReport(opts: { fresh?: boolean } = {}): Promise<
   if (!cfg) return { ok: false, reason: "not_configured", configured: false, missing };
   if (!opts.fresh && reportCache && Date.now() - reportCache.at < CACHE_MS) return { ok: true, report: reportCache.report };
 
-  const domain = process.env.ADSENSE_SITE_DOMAIN?.trim() || DEFAULT_SITE_DOMAIN;
+  const desired = process.env.ADSENSE_SITE_DOMAIN?.trim() || DEFAULT_SITE_DOMAIN;
   try {
     const token = await accessToken(cfg);
     const account = await resolveAccount(token);
+    // 사이트 필터 값은 애드센스에 등록된 도메인 중에서 고른다 (gov. 서브도메인을 등록 도메인으로 올려 쓰기)
+    const domain = await resolveSiteDomain(token, account, desired);
     const filters = [siteFilter(domain)];
 
     // 일별(DATE) — 요약·추이의 근거라 반드시 필요하다. 실패하면 화면은 에러를 보여 준다.
