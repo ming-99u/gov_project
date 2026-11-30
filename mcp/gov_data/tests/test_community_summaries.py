@@ -180,12 +180,13 @@ def test_clean_guide_rejects_hearsay_and_source_words():
         review = {"summary": summary, "headline": headline, "site": "네이버 블로그", "url": "https://b.com/1", "date": "2026-09"}
         return pipeline.clean_guide({"reviews": [review]})[1]
 
-    assert any("전언·출처" in e for e in errors("온라인 신청 후 3주 만에 입금됐다는 후기예요."))
-    assert any("전언·출처" in e for e in errors("글쓴이는 주민센터에서 신청했어요."))
-    assert any("전언·출처" in e for e in errors("신청했어요.", headline="https://b.com/1 후기"))
+    assert any("3인칭·전언" in e for e in errors("온라인 신청 후 3주 만에 입금됐다는 후기예요."))
+    assert any("출처 표현" in e for e in errors("글쓴이는 주민센터에서 신청했어요."))
+    assert any("headline" in e and "출처 표현" in e for e in errors("신청했어요.", headline="https://b.com/1 정리"))
+    assert any("headline" in e and "3인칭·전언" in e for e in errors("신청했어요.", headline="난자를 냉동한 분의 이야기"))
     assert any("700자" in e for e in errors("가" * 701))
-    # 본인 이야기 속에 나오는 말은 막지 않는다
-    assert errors("떨어졌다는 후기를 보고 걱정했는데 2주 만에 승인됐어요. 결과까지 두세 달 걸린다고 해서 미리 넣었어요.") == []
+    # 본인이 겪은 일을 자기 말로 적은 글은 통과한다
+    assert errors("결과까지 두세 달 걸린다고 해서 미리 넣었는데 2주 만에 승인됐어요.") == []
 
 
 # ── 계획(무엇을 쓸지) ────────────────────────────────────────

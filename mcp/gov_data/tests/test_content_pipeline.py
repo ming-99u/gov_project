@@ -105,7 +105,7 @@ def test_reviews():
         {
             "reviews": [
                 {
-                    "summary": "주민센터에 방문해서 신청했는데 2주쯤 뒤에 첫 지급이 들어왔어요.",
+                    "summary": "주민센터에 방문해서 신청했고 2주쯤 뒤에 첫 지급이 들어왔어요.",
                     "site": "네이버 블로그",
                     "url": "https://blog.naver.com/a/1",
                     "date": "2026-09-14",
@@ -117,7 +117,7 @@ def test_reviews():
     )
     assert g["reviews"] == [
         {
-            "summary": "주민센터에 방문해서 신청했는데 2주쯤 뒤에 첫 지급이 들어왔어요.",
+            "summary": "주민센터에 방문해서 신청했고 2주쯤 뒤에 첫 지급이 들어왔어요.",
             "site": "네이버 블로그",
             "url": "https://blog.naver.com/a/1",
             "date": "2026-09",
@@ -167,7 +167,10 @@ def test_program_row_title_override():
 
     ref = {"summary": "s", "target": "t", "amount": "a", "apply_method": "m", "deadline": "d", "content_html": "<p/>"}
     norm = {"name": "신혼부부 주택자금 대출이자 지원사업", "source": "bokjiro_local", "source_id": "1"}
-    assert _program_row(norm, {**ref, "title": "음성군 신혼부부 주택자금 대출이자 지원"})["name"] == "음성군 신혼부부 주택자금 대출이자 지원"
+    assert (
+        _program_row(norm, {**ref, "title": "음성군 신혼부부 주택자금 대출이자 지원"})["name"]
+        == "음성군 신혼부부 주택자금 대출이자 지원"
+    )
     assert _program_row(norm, {**ref, "title": "  "})["name"] == norm["name"]
     assert _program_row(norm, ref)["name"] == norm["name"]
 

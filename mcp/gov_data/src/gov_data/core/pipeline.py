@@ -420,14 +420,16 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 if not re.match(r"^20\d{2}-(0[1-9]|1[0-2])", date):
                     errs.append(f"reviews[{i}].date 는 작성 연월 YYYY-MM")
                     continue
-                meta = next(
-                    (m.group(0) for part in (summary, headline) if part and (m := REVIEW_META_RE.search(part))),
+                problem = next(
+                    (
+                        f"{field} — {why}"
+                        for field, part in (("summary", summary), ("headline", headline))
+                        if part and (why := review_text_problem(part))
+                    ),
                     None,
                 )
-                if meta:
-                    errs.append(
-                        f"reviews[{i}] 에 전언·출처 표현({meta}) — 신청한 본인의 말로 쓰고 사이트·작성자·주소는 빼기(규칙 9항)"
-                    )
+                if problem:
+                    errs.append(f"reviews[{i}].{problem} (규칙 9항)")
                     continue
                 if summary and site:
                     items.append(
@@ -1661,9 +1663,55 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
 REVIEW_SUMMARY_MAX = 700  # guide.reviews[].summary 상한 (규칙 9항)
 REVIEW_HEADLINE_MAX = 50  # guide.reviews[].headline 상한
 REVIEW_TITLE_FALLBACK_MAX = 40  # headline 이 없을 때 첫 문장에서 잘라 쓰는 길이
-# 후기를 본인 경험으로 적지 않고 '남의 글을 전하는' 말 — 이 말이 든 summary·headline 은 저장하지 않고 다시 쓰게 한다
-# ("떨어졌다는 후기를 보고 걱정했는데" 처럼 본인 이야기 속에 나오는 말은 막지 않는다 — 문장을 맺는 꼴만 본다)
-REVIEW_META_RE = re.compile(r"후기\s*(?:예요|이에요|입니다|였어요)|글쓴이|블로거|https?://")
+# 후기가 **3인칭 해설·전언**으로 흐른 곳 (규칙 9항, 2026-11-30 사용자 지적).
+#   후기 칸은 신청해 본 사람이 자기 일을 적는 자리다. "…분의 이야기예요", "…라고 해요", "…사례예요" 처럼
+#   남의 일을 소개하면 읽는 사람이 바로 티를 낸다 — 저장 전에 거른다.
+REVIEW_VOICE_BANNED = (
+    "이야기예요",
+    "이야기입니다",
+    "이야기였다",
+    "사례예요",
+    "사례입니다",
+    "사례였다",
+    "분의 이야기",
+    "분이 겪",
+    "분은 이렇게",
+    "라는 후기",
+    "라는 글",
+    "다는 후기",
+    "다는 이야기",
+    "다는 글",
+    "다고 합니다",
+    "다고 해요",
+    "라고 합니다",
+    "라고 해요",
+    "라고 하더라고요",
+    "하신 분",
+    "계신 분",
+    "받은 분",
+    "한 분이",
+)
+# 글에 싣지 않는 출처 표현 — 원문 주소와 글쓴이를 가리키는 말 (사이트·작성자는 site·url 칸에만 적는다)
+REVIEW_SOURCE_BANNED = ("http://", "https://", "글쓴이", "블로거")
+
+
+def review_text_problem(text: object) -> str | None:
+    """후기 문장이 1인칭 당사자 경험답이 아니면 그 이유를 돌려준다 (맞으면 None).
+
+    `clean_guide`(저장 전)와 `apply-refined` 의 후기 교체(review_patch) 둘 다 이 기준을 쓴다.
+    """
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not s:
+        return "비어 있음"
+    for word in REVIEW_VOICE_BANNED:
+        if word in s:
+            return f"3인칭·전언 표현 '{word}' — 신청한 사람이 자기 일로 쓴 1인칭 후기여야 함"
+    for word in REVIEW_SOURCE_BANNED:
+        if word in s:
+            return f"출처 표현 '{word}' — 원문 주소·글쓴이는 글에 싣지 않음(site·url 칸에만)"
+    return None
+
+
 # 이 날짜까지 찾아본 후기는 옛 기준(합쳐 쓰기·제목 없음)으로 적혔다 — headline 이 없으면 다시 수집할 대상이다
 REVIEWS_RULE_SINCE = "2026-11-30"
 

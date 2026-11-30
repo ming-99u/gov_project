@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -445,7 +446,11 @@ def build_pending(
             "원문이 얇거나 수요가 모자라 가공하지 않을 건은 빼면 된다 — 대기열에 그대로 남아 다음 실행이 다시 내보낸다. "
             "다시는 보고 싶지 않은 건(원문 부실·수요 미달·신규신청 불가)은 skipped[] 에 "
             "{source, source_id, content_hash, reason} 로 담아 보내면 apply-refined 가 stage='skipped' 로 내려 "
-            "다음 대기열에 나오지 않는다(출처가 원문을 고치면 다시 올라온다)."
+            "다음 대기열에 나오지 않는다(출처가 원문을 고치면 다시 올라온다). "
+            "공개된 글의 후기 문장만 고칠 때는 guides[] 에 {program_id, review_patch: [{url, expect, set, headline?} | {url, drop}]}} 로 보낸다 — "
+            "guide_hash 없이 오며, 지금 문장이 expect 와 같을 때만 그 후기만 바뀌고 다른 칸은 그대로다(규칙 9항: 한 후기 = 한 사람의 1인칭 경험). "
+            "reviews_recollect 가 붙은 글(옛 기준 후기)은 guide_patch 로 reviews 전체와 reviews_checked 를 함께 보내야 다시 수집한 것으로 기록된다. "
+            "2차 가공 규칙(refine_rules)을 저장소 최신본으로 올릴 때는 rules_update: {text, note, expect_version} 을 담는다."
         ),
     }
     if include_rules:
@@ -508,6 +513,22 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             errors.append({**label, "error": "그 id 의 글이 없다"})
             continue
         current = row.get("guide")
+        # 후기 문장만 바꾸는 항목 (review_patch) — guide_hash 없이 온다.
+        #   다른 칸(forms·faq·quick·tips …)은 DB에서 읽은 그대로 두고 후기만 갈아 끼운다.
+        if isinstance(g.get("review_patch"), list):
+            out = _apply_review_patch(row, g["review_patch"], dry_run)
+            if out.get("ok"):
+                applied.append(
+                    {
+                        **label,
+                        "reviews_changed": out.get("changed", 0),
+                        "community_summary": out.get("community_summary"),
+                        "dry_run": dry_run,
+                    }
+                )
+            else:
+                skipped.append({**label, "why": out.get("why")})
+            continue
         if fingerprint(current) != g.get("guide_hash"):
             skipped.append({**label, "why": "guide_changed — 그사이 해설이 바뀌었다 (덮어쓰지 않는다)"})
             continue
@@ -532,6 +553,108 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             )
         applied.append({**label, "dry_run": dry_run})
     return {"applied": applied, "skipped": skipped, "errors": errors}
+
+
+def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
+    """기존 글의 **후기 문장만** 바꾼다 — 지금 문장이 expect 와 같을 때만(덮어쓰지 않는다).
+
+    patch 항목: {url, expect(지금 문장), set(새 문장), headline?(제목 한 줄)} 또는 {url, drop: true}(후기 빼기).
+    guide 의 다른 칸은 건드리지 않고, 바뀐 뒤에는 후기 게시판 글도 새 문장으로 맞춘다
+    (후기 1건이 글 1건이라 후기가 바뀌면 그 글이 바뀌고, 빠지면 그 글이 숨는다).
+    """
+    guide = row.get("guide") or {}
+    reviews = [r for r in (guide.get("reviews") or []) if isinstance(r, dict)]
+    by_url = {str(r.get("url") or "").strip(): r for r in reviews}
+    ops: dict[str, dict] = {}
+    for p in patch:
+        if not isinstance(p, dict):
+            return {"ok": False, "why": "review_patch 항목은 객체여야 한다"}
+        url = str(p.get("url") or "").strip()
+        if not url or url not in by_url:
+            return {"ok": False, "why": f"review_missing — 그 주소의 후기가 없다: {url[:80]}"}
+        ops[url] = p
+    # 먼저 전부 확인 — 하나라도 다르면 아무것도 쓰지 않는다
+    for url, p in ops.items():
+        if p.get("drop"):
+            continue
+        now = re.sub(r"\s+", " ", str(by_url[url].get("summary") or "")).strip()
+        expect = re.sub(r"\s+", " ", str(p.get("expect") or "")).strip()
+        if expect and now != expect:
+            return {"ok": False, "why": "reviews_changed — 그사이 후기 문장이 바뀌었다 (덮어쓰지 않는다)"}
+        new_text = str(p.get("set") or "").strip()
+        if not new_text:
+            return {"ok": False, "why": "review_patch 에 set(새 문장) 또는 drop 이 있어야 한다"}
+        if len(new_text) > pipeline.REVIEW_SUMMARY_MAX:  # 규칙 9항 — 원문의 경험을 빼지 않고 담되 700자까지
+            return {
+                "ok": False,
+                "why": f"reviews_too_long — {len(new_text)}자 ({pipeline.REVIEW_SUMMARY_MAX}자까지)",
+            }
+        problem = pipeline.review_text_problem(new_text)
+        if problem:
+            return {"ok": False, "why": f"review_voice — {problem}"}
+        # 제목(headline)도 함께 바꿀 수 있다 — 후기 게시판 글의 제목이 된다
+        headline = str(p.get("headline") or "").strip()
+        if headline:
+            if len(headline) > pipeline.REVIEW_HEADLINE_MAX:
+                return {
+                    "ok": False,
+                    "why": f"headline_too_long — {len(headline)}자 ({pipeline.REVIEW_HEADLINE_MAX}자까지)",
+                }
+            problem = pipeline.review_text_problem(headline)
+            if problem:
+                return {"ok": False, "why": f"review_voice — headline: {problem}"}
+    changed = 0
+    new_reviews: list[dict] = []
+    for r in reviews:
+        url = str(r.get("url") or "").strip()
+        p = ops.get(url)
+        if p and p.get("drop"):
+            changed += 1
+            continue
+        if p and str(p.get("set") or "").strip():
+            r = {**r, "summary": str(p["set"]).strip()}
+            if str(p.get("headline") or "").strip():
+                r["headline"] = str(p["headline"]).strip()
+            changed += 1
+        new_reviews.append(r)
+    if not changed:
+        return {"ok": True, "changed": 0}
+    if dry_run:
+        return {"ok": True, "changed": changed, "dry_run": True}
+    updated = {**guide, "reviews": new_reviews} if new_reviews else {**guide}
+    if not new_reviews:
+        updated.pop("reviews", None)
+    store.programs_update(str(row["id"]), {"guide": updated})
+    sync = pipeline.sync_community_summary(str(row["id"]), updated, row.get("name"), row.get("slug"))
+    return {"ok": True, "changed": changed, "community_summary": sync.get("action") or "skipped"}
+
+
+def _apply_rules(spec: object, dry_run: bool) -> dict:
+    """2차 가공 규칙(refine_rules)을 저장소 최신본으로 올린다 — 문서와 DB 를 같은 버전으로 맞출 때 쓴다.
+
+    spec: {text: 전체 규칙 본문, note: 사유, expect_version: 지금 버전(다르면 건너뛴다)}.
+    """
+    if not isinstance(spec, dict) or not spec:
+        return {"changed": False, "note": "rules_update 없음"}
+    text = str(spec.get("text") or "")
+    if not text.strip():
+        return {"changed": False, "error": "rules_update.text 가 비어 있음"}
+    from . import rules as rules_mod
+
+    current = rules_mod.load_rules()
+    expect = str(spec.get("expect_version") or "")
+    if expect and current.get("version") != expect:
+        return {"changed": False, "error": f"rules_changed — 지금 버전 {current.get('version')} (보낸 기준 {expect})"}
+    if text == current.get("text"):
+        return {"changed": False, "note": f"이미 같은 내용 (버전 {current.get('version')})"}
+    if dry_run:
+        return {"changed": True, "dry_run": True, "previous_version": current.get("version")}
+    out = rules_mod.update_rules(new_text=text, note=str(spec.get("note") or "pipeline"))
+    return {
+        "changed": bool(out.get("changed")),
+        "version": out.get("version"),
+        "previous_version": out.get("previous_version"),
+    }
 
 
 def _apply_curated(items: list[dict], dry_run: bool) -> dict:
@@ -665,6 +788,8 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
     skip_result = _apply_skips(skips, dry_run)
     guide_result = _apply_guides(guides, dry_run)
     curated_result = _apply_curated(curated, dry_run)
+    # 규칙 본문도 같은 파일로 올릴 수 있다 — docs/refine-rules.md 와 DB(refine_rules)의 현재 행을 같은 버전으로
+    rules_result = _apply_rules(payload.get("rules_update"), dry_run)
     return {
         "schema": READY_SCHEMA,
         "applied_at": _now_utc(),
@@ -682,6 +807,7 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
             "skips_applied": len(skip_result["applied"]),
             "skips_skipped": len(skip_result["skipped"]),
             "skips_errors": len(skip_result["errors"]),
+            "rules_changed": 1 if rules_result.get("changed") else 0,
         },
         "published": published.get("counts", {}),
         # 022(상세 위젯 컬럼)를 아직 적용하지 않은 DB — 값은 guide 안에 있고 화면은 뜬다
@@ -694,6 +820,7 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
         "guides": guide_result,
         "curated": curated_result,
         "skips": skip_result,
+        "rules": rules_result,
     }
 
 
@@ -712,6 +839,11 @@ def ready_summary_markdown(result: dict) -> str:
         f"- 영구 스킵: 반영 {c.get('skips_applied', 0)} · 건너뜀 {c.get('skips_skipped', 0)}"
         f" · 오류 {c.get('skips_errors', 0)}",
     ]
+    ru = result.get("rules") or {}
+    if ru.get("changed"):
+        lines.append(f"- 2차 가공 규칙: 새 버전 **{ru.get('version')}** 로 저장 (이전 {ru.get('previous_version')})")
+    elif ru.get("error"):
+        lines.append(f"- 2차 가공 규칙: 저장하지 못함 — {ru.get('error')}")
     if result.get("skip_columns_skipped"):
         lines.append(
             "- ⚠️ skipped_at·skipped_reason 컬럼이 없는 DB 입니다 — 스킵은 됐고 사유만 기록되지 않았습니다"
