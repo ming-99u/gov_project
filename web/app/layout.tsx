@@ -39,7 +39,8 @@ export const metadata: Metadata = {
   // 검색엔진 소유 확인 — 값은 배포 환경변수 (네이버 서치어드바이저 / 구글 서치콘솔). DNS 로 인증했다면 비워 둬도 된다
   verification: {
     ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION && { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }),
-    ...(process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION && { other: { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION } }),
+    // 네이버 값은 공개돼도 무해한 소유확인 토큰이라 기본값을 박아 둔다(배포 환경변수가 있으면 그 값이 우선)
+    other: { "naver-site-verification": process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION || "ac3d0b7ac3b6858261fecebbf46f2695b303856a" },
   },
 };
 
