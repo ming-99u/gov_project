@@ -11,6 +11,7 @@ const mod = { exports: {} };
 new Function('exports', 'require', 'module', code)(mod.exports, require, mod);
 const {
   cellObjects, metricsOf, sumMetrics, isoDate, shiftDate, siteFilter, fillDays, buildReport, accountFromEnv, zeroMetrics,
+  reportAttempts, isCombinationError, AdApiError,
 } = mod.exports;
 
 // ── 헤더 순서대로 cells 를 키로 바꾼다 ───────────────────────────────────────────
@@ -112,12 +113,14 @@ assert.equal(filled[0].rpm, 0);
 // ── 전체 묶기: 오늘·어제·7일·30일, 통화, 기간 밖 제외 ───────────────────────────
 const built = buildReport({
   daily,
-  adUnits: report(['AD_UNIT_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [
-    ['상세 하단', 50, 500, 4],
-    ['홈 상단', 150, 500, 9],
-  ]),
-  countries: report(['COUNTRY_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['대한민국', 200, 1000, 13]]),
-  platforms: report(['PLATFORM_TYPE_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['휴대전화', 120, 800, 8], ['컴퓨터', 80, 200, 5]]),
+  tables: {
+    adUnits: { ok: true, filtered: true, report: report(['AD_UNIT_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [
+      ['상세 하단', 50, 500, 4],
+      ['홈 상단', 150, 500, 9],
+    ]) },
+    countries: { ok: true, filtered: true, report: report(['COUNTRY_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['대한민국', 200, 1000, 13]]) },
+    platforms: { ok: true, filtered: true, report: report(['PLATFORM_TYPE_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['휴대전화', 120, 800, 8], ['컴퓨터', 80, 200, 5]]) },
+  },
   account: 'accounts/pub-123',
   domain: 'gov.mmiinngg.com',
   siteFiltered: true,
@@ -152,13 +155,14 @@ assert.equal(built.adUnits[0].earnings, 150);
 assert.equal(built.platforms.length, 2);
 assert.deepEqual(built.platforms.map((r) => r.label), ['휴대전화', '컴퓨터']);
 assert.equal(built.countries[0].label, '대한민국');
+// 세 표 모두 사이트 필터가 걸렸고 빠진 표는 없다
+assert.equal(built.breakdown.siteFiltered, true);
+assert.deepEqual(built.breakdown.missing, []);
 
 // 자료가 하나도 없을 때 (승인만 되고 광고가 아직 안 뜨는 날) — 0 으로, 깨지지 않는다
 const empty = buildReport({
   daily: { headers: [{ name: 'DATE', type: 'DIMENSION' }, { name: 'ESTIMATED_EARNINGS', type: 'METRIC_CURRENCY', currencyCode: 'KRW' }], rows: [], endDate: { year: 2026, month: 11, day: 30 } },
-  adUnits: {},
-  countries: {},
-  platforms: {},
+  tables: { adUnits: { ok: true, filtered: true, report: {} }, countries: { ok: true, filtered: true, report: {} }, platforms: { ok: true, filtered: true, report: {} } },
   account: 'accounts/pub-123',
   domain: 'gov.mmiinngg.com',
   siteFiltered: false,
@@ -170,9 +174,46 @@ assert.equal(empty.currency, 'KRW');
 assert.equal(empty.siteFiltered, false);
 
 // 기간 끝날도, 행도 없으면 추이는 비고 기간은 0
-const bare = buildReport({ daily: {}, adUnits: {}, countries: {}, platforms: {}, account: 'a', domain: 'd', siteFiltered: true });
+const bare = buildReport({ daily: {}, account: 'a', domain: 'd', siteFiltered: true });
 assert.deepEqual(bare.trend, []);
 assert.equal(bare.periods.today.earnings, 0);
 assert.equal(bare.currency, 'USD');
+assert.deepEqual(bare.adUnits, []);
+// 표를 아예 안 넘겼으면 "빠졌다"고 하지 않는다 (기본값은 빈 표)
+assert.deepEqual(bare.breakdown.missing, []);
+assert.equal(bare.breakdown.siteFiltered, true);
+
+// ── 한 표가 400 으로 실패해도 화면 전체가 안 죽는다 (광고 단위만 빠짐) ──────────
+const partial = buildReport({
+  daily,
+  tables: {
+    adUnits: { ok: false, message: 'The combination of requested dimensions is unavailable.' },
+    countries: { ok: true, filtered: false, report: report(['COUNTRY_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['대한민국', 200, 1000, 13]]) },
+    platforms: { ok: true, filtered: true, report: report(['PLATFORM_TYPE_NAME'], ['ESTIMATED_EARNINGS', 'IMPRESSIONS', 'CLICKS'], [['휴대전화', 120, 800, 8]]) },
+  },
+  account: 'accounts/pub-123',
+  domain: 'gov.mmiinngg.com',
+  siteFiltered: true,
+});
+assert.deepEqual(partial.adUnits, []); // 빠진 표는 빈 목록
+assert.equal(partial.countries.length, 1); // 나머지 표는 그대로
+assert.equal(partial.platforms.length, 1);
+assert.equal(partial.periods.today.earnings, 30); // 요약은 일별에서 (필터 유지)
+assert.deepEqual(partial.breakdown.missing, [{ label: '광고 단위', message: 'The combination of requested dimensions is unavailable.' }]);
+assert.equal(partial.breakdown.siteFiltered, false); // 필터가 풀린 표가 하나 있다
+
+// ── 사이트 필터가 조합과 안 맞을 때의 재시도 순서 ────────────────────────────────
+const spec = { dimensions: ['AD_UNIT_NAME'], metrics: ['ESTIMATED_EARNINGS'] };
+const withFilter = reportAttempts(spec, ['OWNED_SITE_DOMAIN_NAME==gov.mmiinngg.com']);
+assert.equal(withFilter.length, 2);
+assert.deepEqual(withFilter[0], { spec, filters: ['OWNED_SITE_DOMAIN_NAME==gov.mmiinngg.com'] });
+assert.deepEqual(withFilter[1], { spec, filters: [] }); // 두 번째는 필터 없이
+assert.deepEqual(reportAttempts(spec, []), [{ spec, filters: [] }]); // 이미 필터가 없으면 한 번만
+
+// 400 만 "조합 거부"로 본다 (인증·권한 오류는 그대로 알린다)
+assert.equal(isCombinationError(new AdApiError('The combination of requested dimensions is unavailable.', 400)), true);
+assert.equal(isCombinationError(new AdApiError('PERMISSION_DENIED', 403)), false);
+assert.equal(isCombinationError(new Error('The combination of requested dimensions is unavailable.')), true);
+assert.equal(isCombinationError(new Error('애드센스 토큰 발급 실패')), false);
 
 console.log('AdSense report checks passed');

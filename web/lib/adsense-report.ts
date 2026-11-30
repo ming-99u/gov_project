@@ -11,11 +11,18 @@
  *                           그것도 없으면 accounts.list 의 첫 계정을 쓴다
  *   ADSENSE_SITE_DOMAIN     사이트 필터에 쓸 도메인 (기본 gov.mmiinngg.com)
  *
- * 지표는 전부 "gov.mmiinngg.com" 사이트 기준이다 (filters=OWNED_SITE_DOMAIN_NAME==gov.mmiinngg.com).
+ * 지표는 "gov.mmiinngg.com" 사이트 기준이다 (filters=OWNED_SITE_DOMAIN_NAME==gov.mmiinngg.com).
  * CTR·페이지 RPM·CPC 는 기간끼리 더할 수 없는 비율·평균이라 합계에서 다시 계산한다
  * (CTR = 클릭/노출, RPM = 수익/페이지뷰×1000, CPC = 수익/클릭).
  * 값이 하나도 없으면(환경변수 미설정) 화면이 깨지지 않도록 { ok:false, reason:"not_configured", configured:false } 를 준다.
  * 같은 서버 인스턴스에서는 10분 동안 결과를 재사용한다 (AdSense API 할당량 보호).
+ *
+ * 차원 조합은 API 가 까다롭다 — 사이트 필터(OWNED_SITE_DOMAIN_NAME)와 AD_UNIT_NAME·COUNTRY_NAME·PLATFORM_TYPE_NAME
+ * 같은 세부 차원을 같이 보내면 400 INVALID_ARGUMENT("The combination of requested dimensions is unavailable.")로
+ * 거부되는 경우가 있다. 그래서 한 장이 실패해도 화면 전체가 에러로 떨어지지 않게
+ *   · 일별(DATE) 보고서: 사이트 필터 → 필터 없이(계정 전체) 순서로 다시 시도
+ *   · 세부 표: 표마다 따로 불러오고, 실패하면 그 표만 빼고 이유를 화면에 남긴다
+ * 로 처리한다. 요약·추이는 일별 보고서에서만 나오므로 필터가 풀려도 기준이 흔들리지 않는다.
  */
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -47,6 +54,11 @@ export type AdMetrics = {
 export type AdDay = AdMetrics & { date: string };
 export type AdRow = AdMetrics & { label: string };
 
+/** 세부 표 한 장의 결과 — 실패하면 그 표만 빼고 이유를 남긴다 */
+export type AdTable =
+  | { ok: true; report: ApiReport; filtered: boolean }
+  | { ok: false; message: string };
+
 export type AdSenseReport = {
   fetchedAt: string;
   /** 계정 통화 (ESTIMATED_EARNINGS 헤더의 currencyCode) */
@@ -54,7 +66,7 @@ export type AdSenseReport = {
   domain: string;
   /** accounts/pub-… */
   account: string;
-  /** 사이트 필터를 걸었는지 — API 가 거부하면 계정 전체 숫자로 대신한다 */
+  /** 요약·추이(일별)에 사이트 필터를 걸었는지 — API 가 거부하면 계정 전체 숫자로 대신한다 */
   siteFiltered: boolean;
   periods: { today: AdMetrics; yesterday: AdMetrics; last7: AdMetrics; last30: AdMetrics };
   /** 최근 14일 (자료 없는 날은 0) */
@@ -62,6 +74,13 @@ export type AdSenseReport = {
   adUnits: AdRow[];
   countries: AdRow[];
   platforms: AdRow[];
+  /** 세부 표 상태 — 필터가 풀렸는지, 어떤 표를 못 불러왔는지 */
+  breakdown: {
+    /** 세 표 모두 사이트 필터가 걸렸는지 (하나라도 풀렸으면 false) */
+    siteFiltered: boolean;
+    /** 불러오지 못해 뺀 표 (이름·사유) */
+    missing: { label: string; message: string }[];
+  };
 };
 
 export type AdSenseResult =
@@ -175,16 +194,28 @@ function breakdown(report: ApiReport | undefined, dim: string, limit: number): A
     .slice(0, limit);
 }
 
+function tableRows(table: AdTable | undefined, dim: string, limit: number): AdRow[] {
+  return table?.ok ? breakdown(table.report, dim, limit) : [];
+}
+
+function tableMissing(label: string, table: AdTable | undefined) {
+  return table && !table.ok ? [{ label, message: table.message }] : [];
+}
+
+/** 세 표 중 하나라도 필터가 빠졌으면 false — 화면에 "계정 전체 기준"을 알린다 */
+function tablesFiltered(tables: (AdTable | undefined)[]): boolean {
+  return tables.every((t) => !t?.ok || t.filtered);
+}
+
 export function buildReport(input: {
   daily: ApiReport;
-  adUnits: ApiReport;
-  countries: ApiReport;
-  platforms: ApiReport;
+  tables?: { adUnits?: AdTable; countries?: AdTable; platforms?: AdTable };
   account: string;
   domain: string;
   siteFiltered: boolean;
   fetchedAt?: string;
 }): AdSenseReport {
+  const tables = input.tables ?? {};
   const days = cellObjects(input.daily)
     .map((c) => ({ date: c.DATE ?? "", ...metricsOf(c) }))
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))
@@ -209,9 +240,17 @@ export function buildReport(input: {
       last30: sumMetrics(in30),
     },
     trend: end ? fillDays(days, end, TREND_DAYS) : [],
-    adUnits: breakdown(input.adUnits, "AD_UNIT_NAME", 10),
-    countries: breakdown(input.countries, "COUNTRY_NAME", 8),
-    platforms: breakdown(input.platforms, "PLATFORM_TYPE_NAME", 6),
+    adUnits: tableRows(tables.adUnits, "AD_UNIT_NAME", 10),
+    countries: tableRows(tables.countries, "COUNTRY_NAME", 8),
+    platforms: tableRows(tables.platforms, "PLATFORM_TYPE_NAME", 6),
+    breakdown: {
+      siteFiltered: tablesFiltered([tables.adUnits, tables.countries, tables.platforms]),
+      missing: [
+        ...tableMissing("광고 단위", tables.adUnits),
+        ...tableMissing("국가", tables.countries),
+        ...tableMissing("기기", tables.platforms),
+      ],
+    },
   };
 }
 
@@ -269,6 +308,31 @@ async function accessToken(cfg: Config): Promise<string> {
   return j.access_token;
 }
 
+/** API 가 오류를 돌려준 경우 — status 로 "조합이 안 맞는다"(400)와 그 밖(인증 등)을 가른다 */
+export class AdApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "AdApiError";
+    this.status = status;
+  }
+}
+
+/** 400 INVALID_ARGUMENT — 차원·지표·필터 조합을 API 가 받지 않을 때. 필터를 풀어 다시 시도할 가치가 있다 */
+export function isCombinationError(e: unknown): boolean {
+  if (e instanceof AdApiError) return e.status === 400;
+  const m = e instanceof Error ? e.message : String(e);
+  return /combination of requested dimensions|INVALID_ARGUMENT|invalid argument/i.test(m);
+}
+
+/**
+ * 한 보고서를 부를 때 시도할 순서 — 사이트 필터가 차원 조합과 안 맞으면
+ * 필터만 풀고 한 번 더(계정 전체 숫자) 부른다. 그래도 안 되면 그 보고서를 포기한다.
+ */
+export function reportAttempts<T>(spec: T, filters: string[]): { spec: T; filters: string[] }[] {
+  return filters.length ? [{ spec, filters }, { spec, filters: [] }] : [{ spec, filters }];
+}
+
 async function apiGet<T>(token: string, path: string, query: Record<string, string | string[]> = {}): Promise<T> {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(query)) for (const one of Array.isArray(v) ? v : [v]) q.append(k, one);
@@ -287,7 +351,7 @@ async function apiGet<T>(token: string, path: string, query: Record<string, stri
   }
   if (!res.ok) {
     const message = (j as { error?: { message?: string } })?.error?.message;
-    throw new Error(message || `애드센스 API ${res.status}`);
+    throw new AdApiError(message || `애드센스 API ${res.status}`, res.status);
   }
   return j as T;
 }
@@ -319,6 +383,45 @@ function generate(token: string, account: string, opts: { dimensions?: string[];
 
 let reportCache: { at: number; report: AdSenseReport } | null = null;
 
+/**
+ * 보고서 한 장 — 사이트 필터가 거부되면(400) 필터 없이 한 번 더. both 실패하면 마지막 오류를 던진다.
+ * 돌려주는 filtered 는 "이 보고서에 사이트 필터가 걸렸는지"다.
+ */
+async function loadReport(
+  token: string,
+  account: string,
+  spec: { dimensions?: string[]; metrics: string[]; orderBy?: string[]; limit?: number },
+  filters: string[],
+): Promise<{ report: ApiReport; filtered: boolean }> {
+  const attempts = reportAttempts(spec, filters);
+  let last: unknown = null;
+  for (const a of attempts) {
+    try {
+      return { report: await generate(token, account, { ...a.spec, filters: a.filters }), filtered: a.filters.length > 0 };
+    } catch (e) {
+      last = e;
+      // 400(조합 거부)일 때만 다음 시도로 넘어간다 — 인증·권한 오류는 그대로 알린다
+      if (!isCombinationError(e)) throw e;
+    }
+  }
+  throw last;
+}
+
+/** 세부 표 한 장 — 실패해도 던지지 않고 그 표만 "못 불러옴"으로 돌려준다 */
+async function loadTable(
+  token: string,
+  account: string,
+  spec: { dimensions?: string[]; metrics: string[]; orderBy?: string[]; limit?: number },
+  filters: string[],
+): Promise<AdTable> {
+  try {
+    const { report, filtered } = await loadReport(token, account, spec, filters);
+    return { ok: true, report, filtered };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 export async function getAdsenseReport(opts: { fresh?: boolean } = {}): Promise<AdSenseResult> {
   const { cfg, missing } = readConfig();
   if (!cfg) return { ok: false, reason: "not_configured", configured: false, missing };
@@ -328,23 +431,30 @@ export async function getAdsenseReport(opts: { fresh?: boolean } = {}): Promise<
   try {
     const token = await accessToken(cfg);
     const account = await resolveAccount(token);
-    const load = (filters: string[]) =>
-      Promise.all([
-        generate(token, account, { dimensions: ["DATE"], metrics: BASE_METRICS, filters, orderBy: ["+DATE"], limit: 31 }),
-        generate(token, account, { dimensions: ["AD_UNIT_NAME"], metrics: BREAKDOWN_METRICS, filters, orderBy: ["-ESTIMATED_EARNINGS"], limit: 10 }),
-        generate(token, account, { dimensions: ["COUNTRY_NAME"], metrics: BREAKDOWN_METRICS, filters, orderBy: ["-ESTIMATED_EARNINGS"], limit: 8 }),
-        generate(token, account, { dimensions: ["PLATFORM_TYPE_NAME"], metrics: BREAKDOWN_METRICS, filters, orderBy: ["-ESTIMATED_EARNINGS"], limit: 6 }),
-      ]);
+    const filters = [siteFilter(domain)];
 
-    let siteFiltered = true;
-    const reports = await load([siteFilter(domain)]).catch(async (e: unknown) => {
-      // 그 사이트가 애드센스에 등록돼 있지 않거나 필터를 못 쓰는 계정이면 계정 전체로 한 번 더 (화면에 알린다)
-      if (!/filter/i.test(e instanceof Error ? e.message : String(e))) throw e;
-      siteFiltered = false;
-      return load([]);
+    // 일별(DATE) — 요약·추이의 근거라 반드시 필요하다. 실패하면 화면은 에러를 보여 준다.
+    const daily = await loadReport(
+      token,
+      account,
+      { dimensions: ["DATE"], metrics: BASE_METRICS, orderBy: ["+DATE"], limit: 31 },
+      filters,
+    );
+
+    // 세부 표는 각자 따로 — 한 장이 400 이어도 나머지는 그대로 보여 준다
+    const [adUnits, countries, platforms] = await Promise.all([
+      loadTable(token, account, { dimensions: ["AD_UNIT_NAME"], metrics: BREAKDOWN_METRICS, orderBy: ["-ESTIMATED_EARNINGS"], limit: 10 }, filters),
+      loadTable(token, account, { dimensions: ["COUNTRY_NAME"], metrics: BREAKDOWN_METRICS, orderBy: ["-ESTIMATED_EARNINGS"], limit: 8 }, filters),
+      loadTable(token, account, { dimensions: ["PLATFORM_TYPE_NAME"], metrics: BREAKDOWN_METRICS, orderBy: ["-ESTIMATED_EARNINGS"], limit: 6 }, filters),
+    ]);
+
+    const report = buildReport({
+      daily: daily.report,
+      tables: { adUnits, countries, platforms },
+      account,
+      domain,
+      siteFiltered: daily.filtered,
     });
-    const [daily, adUnits, countries, platforms] = reports;
-    const report = buildReport({ daily, adUnits, countries, platforms, account, domain, siteFiltered });
     reportCache = { at: Date.now(), report };
     return { ok: true, report };
   } catch (e) {
