@@ -1,5 +1,6 @@
 /**
  * 운영자 화면 — 방문 통계 (/admin/analytics). GA4 데이터 API 로 읽는다 (lib/ga-report.ts).
+ * 아래 "애드센스 수익·성과" 칸은 AdSense Management API v2 로 읽는다 (lib/adsense-report.ts).
  * GA 태그는 운영 배포에서만 켜지므로 여기 숫자는 운영 사이트 방문만이다.
  * 색인·광고 없음.
  */
@@ -14,6 +15,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { getGaReport, type GaSummary } from "@/lib/ga-report";
+import { getAdsenseReport } from "@/lib/adsense-report";
+import AdsenseStats from "@/components/AdsenseStats";
 import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = { title: "방문 통계 (운영자)", robots: { index: false, follow: false } };
@@ -79,7 +82,8 @@ function Bars({ rows }: { rows: { label: string; value: number }[] }) {
 export default async function AdminAnalyticsPage({ searchParams }: { searchParams: { fresh?: string } }) {
   const admin = await currentAdmin();
   if (!admin) redirect("/auth/login?callbackUrl=/admin/analytics");
-  const res = await getGaReport({ fresh: searchParams.fresh === "1" });
+  const fresh = searchParams.fresh === "1";
+  const [res, ads] = await Promise.all([getGaReport({ fresh }), getAdsenseReport({ fresh })]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -101,6 +105,7 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         <nav className="flex flex-wrap gap-2 text-[14px]">
           <Button label="지금 새로 불러오기" variant="secondary" href="/admin/analytics?fresh=1" />
           <Button label="GA 열기 ↗" variant="secondary" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" />
+          <Button label="애드센스 열기 ↗" variant="secondary" href="https://www.google.com/adsense/" target="_blank" rel="noopener noreferrer" />
         </nav>
       </header>
 
@@ -211,6 +216,8 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
           </>
         );
       })()}
+
+      <AdsenseStats ads={ads} />
     </div>
   );
 }
