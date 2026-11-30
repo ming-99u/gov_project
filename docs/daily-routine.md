@@ -130,7 +130,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | 1 | **갱신 대기 건 고치기** | `staging_next(limit=10)` 에서 `update_of` 가 붙은 건만 → 규칙 13항(바뀐 칸만, guide 는 이어 쓰기) → `staging_save_refined` | 10건 |
 | 2 | **원문 재확인** | `verify_next(limit=5)` 두 번 — 원문 확인일이 오래된 글부터. 달라진 글은 `update_of` 로 대기열에 들어가므로 1번을 한 번 더 돌려 바로 고친다 | 10건 |
 | 3 | 공개 | `publish()` (1·2에서 고친 글 반영, 변경 이력 기록) | |
-| 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `guide_patch`(`reviews`·`tips`·`reviews_checked` 만) | 3건 (글이 200건을 넘으면 10건) |
+| 4 | **후기 재확인** | `guide_next(refresh=True, limit=3)` → `reviews_search` → `guide_save` 에 `guide_patch`(`reviews`·`tips`·`reviews_checked` 만). `reviews_recollect` 가 붙은 글(옛 기준 후기, 맨 앞에 나온다)은 `urls=[지금 후기 주소]` 로 원문을 다시 열어 9항 ⑤대로 전부 다시 쓴다 | 3건 (글이 200건을 넘으면 10건) |
 | 5 | 해설 없는 글 | `guide_next(limit=2)` → `guide_save` (함정·기준 변경·자가진단·서류 포함) | 2건 |
 | 6 | **가이드·비교·계산기 수치** | `curated_stale(limit=5)` → 지금 화면·programs·법령 고시와 대조 → `curated_save` (내용이 같으면 `verified_at` 만) | 2건 |
 | 7 | 보고 | 고친 글마다 무엇이 바뀌었는지 한 줄, 원문이 사라진 글, 죽은 링크, 후기 변동, 고친 가이드·비교, 확인 필요 | |

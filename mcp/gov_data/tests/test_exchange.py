@@ -23,7 +23,7 @@ class FakeStaging:
         self.guide_writes: list[tuple[str, dict]] = []
         self.programs: dict[str, dict] = {}
         self.community: list[dict] = []  # community_posts 행(회원 후기)
-        self.summaries: dict[str, dict] = {}  # program_id → 웹 후기 요약 글
+        self.summaries: dict[str, list[dict]] = {}  # program_id → 웹 후기 글들
         self.summary_writes: list[dict] = []
         self.curated: dict[tuple[str, str], dict] = {}
         self.curated_writes: list[tuple[str, str, dict]] = []
@@ -86,6 +86,13 @@ class FakeStaging:
             :limit
         ]
 
+    def programs_with_reviews(self, category=None, limit=1000):
+        return [
+            r
+            for r in self.programs_review_due(limit, category)
+            if isinstance(r.get("guide"), dict) and r["guide"].get("reviews")
+        ]
+
     def programs_review_due(self, limit, category=None):
         return []
 
@@ -115,15 +122,21 @@ class FakeStaging:
             if pid in ids
         }
 
-    # 웹 후기 요약 글 (026)
-    def community_summary_get(self, program_id):
-        return self.summaries.get(program_id)
+    # 웹 후기 글 (026·032) — 후기 1건이 글 1건
+    def community_summary_rows(self, program_id):
+        return list(self.summaries.get(program_id) or [])
 
-    def community_summary_save(self, program_id, *, title, content, program_name=None, program_slug=None, hide=False):
-        self.summary_writes.append({"program_id": program_id, "title": title, "hide": hide})
-        if hide:
-            return "hidden"
-        return "updated" if program_id in self.summaries else "created"
+    def community_summary_keys_elsewhere(self, keys, program_id):
+        return set()
+
+    def community_summary_insert(self, program_id, post, *, program_name=None, program_slug=None):
+        self.summary_writes.append({"program_id": program_id, "title": post["title"], "op": "insert"})
+
+    def community_summary_update(self, post_id, post):
+        self.summary_writes.append({"post_id": post_id, "title": post["title"], "op": "update"})
+
+    def community_summary_hide(self, post_id):
+        self.summary_writes.append({"post_id": post_id, "op": "hide"})
 
     def staging_normalized(self, source, ids):
         return {sid: self.rows.get((source, sid), {}).get("normalized") or {} for sid in ids}
@@ -163,12 +176,16 @@ def _install(monkeypatch, fake: FakeStaging):
         "programs_update",
         "programs_without_guide",
         "programs_review_due",
+        "programs_with_reviews",
         "programs_with_guide",
         "community_reviews_recent",
         "community_reviews_for",
         "programs_guides",
-        "community_summary_get",
-        "community_summary_save",
+        "community_summary_rows",
+        "community_summary_keys_elsewhere",
+        "community_summary_insert",
+        "community_summary_update",
+        "community_summary_hide",
         "staging_normalized",
         "curated_get",
         "curated_update",

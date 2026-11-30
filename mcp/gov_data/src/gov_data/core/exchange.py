@@ -237,7 +237,7 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
                 if reason not in seen[pid]["reasons"]:
                     seen[pid]["reasons"].append(reason)
                 # 다른 이유로 먼저 걸렸어도 그사이 쌓인 회원 후기는 함께 실어 보낸다
-                for extra in ("site_reviews", "community_reviews", "missing_details"):
+                for extra in ("site_reviews", "community_reviews", "missing_details", "reviews_recollect"):
                     if it.get(extra) and not seen[pid].get(extra):
                         seen[pid][extra] = it[extra]
                 continue
@@ -253,7 +253,7 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
                 "refined": it.get("refined"),
                 "original": it.get("original"),
             }
-            for extra in ("missing_details", "site_reviews", "community_reviews"):
+            for extra in ("missing_details", "site_reviews", "community_reviews", "reviews_recollect"):
                 if it.get(extra):
                     entry[extra] = it[extra]
             seen[pid] = entry
@@ -320,12 +320,17 @@ def _evidence(item: dict) -> dict:
     if not name:
         return out
     try:
-        found = reviews.reviews_search(name, item.get("region") or None, limit=3, max_chars=2000)
+        # 지금 해설에 실린 후기의 원문도 다시 열어 준다 — 옛 기준 후기를 원문에 맞춰 다시 쓰게 (규칙 9항 재수집)
+        current = (item.get("guide") or {}).get("reviews") if isinstance(item.get("guide"), dict) else None
+        urls = [str(r["url"]) for r in (current or []) if isinstance(r, dict) and r.get("url")]
+        found = reviews.reviews_search(name, item.get("region") or None, limit=3, max_chars=2000, urls=urls)
         out["reviews"] = {
             "queries": found.get("queries"),
             "searched": found.get("searched"),
             "candidates": found.get("candidates"),
+            "existing": found.get("existing"),
             "excluded": found.get("excluded"),
+            "how_to_use": found.get("how_to_use"),
         }
     except Exception as e:  # noqa: BLE001 — 후기 없이도 가공은 진행한다
         out["reviews"] = {"error": str(e)[:200]}
@@ -427,6 +432,10 @@ def build_pending(
             "해설은 guides[] 에 {program_id, guide_hash, guide | guide_patch} 로 — reason 이 missing_guide 면 guide 전체를, "
             "detail_missing·stale_reviews·community_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 "
             "year_changes·자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
+            "후기(reviews)는 규칙 9항과 evidence.reviews.how_to_use 대로 쓴다 — 원문에 있는 경험을 그대로 담되 문장은 다시 쓰고, "
+            "말투는 그 글쓴이를 따르며, 후기마다 headline(제목 한 줄)을 단다. guides[] 에 reviews_recollect 가 붙은 글은 "
+            "옛 기준 후기다 — evidence.reviews.existing(지금 후기의 원문을 다시 연 것)을 읽고 전부 다시 써서 guide_patch.reviews 로 보낸다"
+            "(원문이 사라졌거나 이 사업을 신청한 경험이 아니면 뺀다). "
             "guides[] 에 site_reviews(사이트 회원이 남긴 결과·소요기간·막혔던 서류·본문)와 naver 후기(evidence)가 함께 있으면 "
             "**둘을 합쳐** 후기·팁·함정을 지금 경험으로 갱신한다 — 회원 후기는 guide.site_tips(문장만, 최대 4개)와 "
             "함정(pitfalls)·자주 하는 실수(mistakes)에 반영하고, 반영한 회원 후기 중 가장 최근 작성·수정일을 "
@@ -438,8 +447,9 @@ def build_pending(
             "다시는 보고 싶지 않은 건(원문 부실·수요 미달·신규신청 불가)은 skipped[] 에 "
             "{source, source_id, content_hash, reason} 로 담아 보내면 apply-refined 가 stage='skipped' 로 내려 "
             "다음 대기열에 나오지 않는다(출처가 원문을 고치면 다시 올라온다). "
-            "공개된 글의 후기 문장만 고칠 때는 guides[] 에 {program_id, review_patch: [{url, expect, set} | {url, drop}]}} 로 보낸다 — "
+            "공개된 글의 후기 문장만 고칠 때는 guides[] 에 {program_id, review_patch: [{url, expect, set, headline?} | {url, drop}]}} 로 보낸다 — "
             "guide_hash 없이 오며, 지금 문장이 expect 와 같을 때만 그 후기만 바뀌고 다른 칸은 그대로다(규칙 9항: 한 후기 = 한 사람의 1인칭 경험). "
+            "reviews_recollect 가 붙은 글(옛 기준 후기)은 guide_patch 로 reviews 전체와 reviews_checked 를 함께 보내야 다시 수집한 것으로 기록된다. "
             "2차 가공 규칙(refine_rules)을 저장소 최신본으로 올릴 때는 rules_update: {text, note, expect_version} 을 담는다."
         ),
     }
@@ -537,7 +547,7 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
             # (MCP guide_save 와 같은 처리). 022 이전 DB 면 store 가 컬럼만 빼고 저장한다.
             store.programs_update(pid, {"guide": guide, **pipeline.detail_columns(guide)})
-            # 해설의 후기·팁을 후기 게시판에도 한 건 올린다(026 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
+            # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
             label["community_summary"] = (
                 pipeline.sync_community_summary(pid, guide, row.get("name"), row.get("slug")).get("action") or "skipped"
             )
@@ -548,9 +558,9 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
 def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
     """기존 글의 **후기 문장만** 바꾼다 — 지금 문장이 expect 와 같을 때만(덮어쓰지 않는다).
 
-    patch 항목: {url, expect(지금 문장), set(새 문장)} 또는 {url, drop: true}(후기 빼기).
-    guide 의 다른 칸은 건드리지 않고, 바뀐 뒤에는 후기 게시판 글도 새 문장으로 다시 만든다
-    (그 글은 한 사람의 후기로 조립되므로 후기가 바뀌면 글이 바뀌어야 한다).
+    patch 항목: {url, expect(지금 문장), set(새 문장), headline?(제목 한 줄)} 또는 {url, drop: true}(후기 빼기).
+    guide 의 다른 칸은 건드리지 않고, 바뀐 뒤에는 후기 게시판 글도 새 문장으로 맞춘다
+    (후기 1건이 글 1건이라 후기가 바뀌면 그 글이 바뀌고, 빠지면 그 글이 숨는다).
     """
     guide = row.get("guide") or {}
     reviews = [r for r in (guide.get("reviews") or []) if isinstance(r, dict)]
@@ -574,11 +584,25 @@ def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
         new_text = str(p.get("set") or "").strip()
         if not new_text:
             return {"ok": False, "why": "review_patch 에 set(새 문장) 또는 drop 이 있어야 한다"}
-        if len(new_text) > 400:  # 규칙 9항 — 1~4문장(400자)까지
-            return {"ok": False, "why": f"reviews_too_long — {len(new_text)}자 (400자까지)"}
+        if len(new_text) > pipeline.REVIEW_SUMMARY_MAX:  # 규칙 9항 — 원문의 경험을 빼지 않고 담되 700자까지
+            return {
+                "ok": False,
+                "why": f"reviews_too_long — {len(new_text)}자 ({pipeline.REVIEW_SUMMARY_MAX}자까지)",
+            }
         problem = pipeline.review_text_problem(new_text)
         if problem:
             return {"ok": False, "why": f"review_voice — {problem}"}
+        # 제목(headline)도 함께 바꿀 수 있다 — 후기 게시판 글의 제목이 된다
+        headline = str(p.get("headline") or "").strip()
+        if headline:
+            if len(headline) > pipeline.REVIEW_HEADLINE_MAX:
+                return {
+                    "ok": False,
+                    "why": f"headline_too_long — {len(headline)}자 ({pipeline.REVIEW_HEADLINE_MAX}자까지)",
+                }
+            problem = pipeline.review_text_problem(headline)
+            if problem:
+                return {"ok": False, "why": f"review_voice — headline: {problem}"}
     changed = 0
     new_reviews: list[dict] = []
     for r in reviews:
@@ -589,6 +613,8 @@ def _apply_review_patch(row: dict, patch: list[dict], dry_run: bool) -> dict:
             continue
         if p and str(p.get("set") or "").strip():
             r = {**r, "summary": str(p["set"]).strip()}
+            if str(p.get("headline") or "").strip():
+                r["headline"] = str(p["headline"]).strip()
             changed += 1
         new_reviews.append(r)
     if not changed:

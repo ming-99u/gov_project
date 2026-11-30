@@ -177,7 +177,13 @@ def refine_spec() -> dict:
             "faq": "[{q ≤120, a ≤600}] 최대 10개",
             "examples": "[{case ≤150, eligible: true/false, reason ≤200}] 최대 4개 — 원문 조건 적용 결과만",
             "sources": "[{label ≤60, url}] 최대 6개 — https 공공기관(go.kr·or.kr) 주소만, 원문 밖 사실을 보강할 때",
-            "reviews": "[{summary ≤200, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 경험 정보만(규칙 9항). summary 는 신청자 본인이 겪은 일처럼 해요체로. 사이트 이름·'후기/요약/원문' 같은 메타 말 없이",
+            "reviews": (
+                "[{summary ≤700, headline ≤50, site ≤30, url, date YYYY-MM, title? ≤80}] 최대 3개 — 경험 정보만(규칙 9항). "
+                "summary 는 원문에 있는 경험을 빼거나 보태지 않고 담되 문장은 다시 쓴다. 신청한 본인의 말로, "
+                "말투는 그 글쓴이의 말투(해요체·반말·음슴체)를 따르고 한 후기 안에서 섞지 않는다. "
+                "headline 은 그 후기 내용에서 뽑은 제목 한 줄 — 후기 게시판 글의 제목이 된다. "
+                "사이트·작성자 이름·주소·'…다는 후기예요' 같은 전언은 넣지 않는다. 한 후기는 한 사업에만"
+            ),
             "tips": "[{text ≤200, url}] 최대 5개 — 후기에서 확인한 실무 정보(규칙 12항). url 은 guide.reviews 에 실린 후기 주소만. '…했다고 해요' 전언 대신 신청자가 직접 해 본 것처럼 '…하면 돼요' 말투로",
             "reviews_checked": "후기를 마지막으로 찾아본 날 YYYY-MM-DD — 후기가 없어도 적는다",
             "site_tips": "[{text ≤200}] 최대 4개 — **사이트 회원 후기**에서 확인한 실전 팁(출처 주소 없음). 회원 후기는 community_reviews_next 로 받는다",
@@ -196,10 +202,10 @@ def refine_spec() -> dict:
             "(그 날짜 뒤에 새 후기가 쌓이면 다시 대기열에 온다 — 선순환)"
         ),
         "community_summary": (
-            "guide_save 로 해설을 저장하면 그 해설의 후기·팁이 후기 게시판에 **후기 글 1건**으로 자동 올라간다"
-            "(source_type='web_summary', author_label='익명(evan)', 사업별 1건·있으면 고침). 글은 회원이 쓴 후기처럼 보이고"
-            "출처·원작성자·'요약' 문구는 들어가지 않는다. 글이 없거나 옛 기준이면 community_summary_seed 로 맞춘다"
-            "(원문 복붙 금지 — 해설에 우리 말로 적어 둔 문장만)."
+            "guide_save 로 해설을 저장하면 그 해설의 웹 후기(guide.reviews)가 후기 게시판에 **후기 1건 = 글 1건**으로 자동 올라간다"
+            "(source_type='web_summary', 화면 표시 '웹 후기'). 제목은 headline, 본문은 summary 그대로다 — "
+            "도입·마무리 문구를 붙이거나 여러 후기를 한 글로 합치지 않고, 팁(tips·site_tips)과 원문 링크는 싣지 않는다. "
+            "같은 원문이 이미 다른 사업의 글로 실려 있으면 건너뛴다. 글이 없거나 옛 기준이면 community_summary_seed 로 맞춘다."
         ),
         "detail_blocks": {
             "keys": list(pipeline.DETAIL_KEYS),
@@ -234,18 +240,21 @@ def staging_requeue(source: str | None = None, recruit: str = "open", limit: int
 
 
 @tool
-def reviews_search(name: str, region: str | None = None, limit: int = 5) -> dict:
+def reviews_search(name: str, region: str | None = None, limit: int = 5, urls: list[str] | None = None) -> dict:
     """신청 후기 후보 (규칙 9항) — 네이버 블로그 검색으로 "{사업명} 후기" 글을 찾아 **실제로 열어 본문을 가져온다.**
 
     name: 사업명 (2차 가공 중인 건의 이름). region: 지자체 사업이면 시·군·구 이름 (검색어에 붙인다).
-    돌려주는 candidates[].text 를 읽고, 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 골라
-    그것을 신청자 본인이 겪은 일처럼 우리 말 1~2문장(해요체)으로 써서 guide.reviews 에 넣는다 — "…다는 후기예요" 같은 전언,
-    사이트 이름·작성자·"요약" 표현은 쓰지 않는다(규칙 9항). 협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다.
+    urls: 지금 해설에 실려 있는 후기의 원문 주소(최대 3개) — 그 글을 다시 열어 existing[].text 로 준다(후기 재수집용).
+    돌려주는 candidates[].text 를 읽고, **이 사업 자체를** 직접 신청·수령한 경험만 담은 글을 서로 다른 작성자에서 최대 3개 고른다.
+    summary 는 원문에 있는 경험(순서·기간·서류·막힌 점·결과)을 빼거나 보태지 않고 담되 문장은 옮겨 적지 않고 다시 쓴다(700자까지).
+    말투는 그 글쓴이의 말투(해요체·반말·음슴체)를 따르고, 신청한 본인의 말로 쓴다 — "…다는 후기예요" 같은 전언,
+    사이트·작성자 이름·주소는 넣지 않는다. headline 에 그 후기 내용에서 뽑은 제목 한 줄을 단다(후기 게시판 글 제목).
+    협찬·2년 넘은 글·공식 사이트 재게시는 excluded 에 사유와 함께 빠져 있다. 결과의 how_to_use 에 같은 기준이 있다.
     키: .env 의 NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — NAVER API HUB(네이버클라우드 콘솔) Application 의 Client ID / Secret.
     """
     from .core import reviews
 
-    return reviews.reviews_search(name, region, limit)
+    return reviews.reviews_search(name, region, limit, urls=urls)
 
 
 @tool
@@ -278,15 +287,15 @@ def staging_inspect(source: str, source_id: str) -> dict:
 
 @tool
 def community_summary_seed(limit: int = 20, dry_run: bool = True) -> dict:
-    """해설의 후기·팁으로 **후기 게시판 글을 맞춘다** — 없는 사업은 만들고, 옛 기준으로 들어간 글은 다시 쓴다 (기본은 미리보기).
+    """해설의 웹 후기로 **후기 게시판 글을 맞춘다** — 없는 글은 만들고, 옛 기준으로 들어간 글은 다시 쓴다 (기본은 미리보기).
 
-    해설에 우리 말로 적어 둔 후기(guide.reviews·tips·site_tips)를 게시판 글 1건으로 올린다 —
-    원문을 그대로 옮기지 않고, 이미 우리 말로 쓴 문장만 신청자 경험담 말투로 다듬는다. author_label 은 '익명(evan)'.
-    글에는 출처·원작성자·날짜·"요약" 같은 문구를 남기지 않는다(회원이 쓴 후기와 똑같이 보여야 한다).
-    사업별 한 건만 두고(있으면 고침), 해설에서 후기가 빠지면 지우지 않고 숨긴다.
-    옛 라벨('익명(웹 후기 요약)')로 들어간 글도 update 로 잡혀 새 기준으로 바뀐다 — 결과의 updated·created 로 확인한다.
-    미리보기로 무엇이 올라갈지 확인한 뒤 dry_run=False 로 실행한다.
-    026_community_source_type.sql 을 아직 실행하지 않은 DB 에서는 error 로 알리고 아무것도 쓰지 않는다."""
+    해설에 적어 둔 웹 후기(guide.reviews)를 **후기 1건 = 글 1건**으로 올린다 — 제목은 headline(없으면 본문 첫 문장),
+    본문은 summary 그대로. 도입·마무리 문구를 붙이거나 여러 후기를 합치지 않고, 팁과 원문 링크는 싣지 않는다.
+    화면에는 '웹 후기' 로 표시된다(회원이 쓴 글로 꾸미지 않는다).
+    같은 원문이 이미 다른 사업의 글로 실려 있으면 건너뛰고(duplicate), 해설에서 빠진 후기의 글은 지우지 않고 숨긴다(hidden).
+    옛 기준(사업별 1건으로 합쳐 쓴 글)도 update 로 잡혀 후기별 글로 바뀐다 — 결과의 created·updated·hidden 으로 확인한다.
+    limit 은 손댈 사업 수. 미리보기로 무엇이 올라갈지 확인한 뒤 dry_run=False 로 실행한다.
+    032_community_web_reviews.sql 을 아직 실행하지 않은 DB 에서는 error 로 알리고 아무것도 쓰지 않는다."""
     return pipeline.community_summary_seed(limit, dry_run)
 
 
@@ -296,7 +305,10 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다.
     refresh=True: 후기를 찾아본 지 가장 오래된 공개 글을 지금 해설(guide)과 함께 반환 — 매일 루틴의 '후기 재확인' 용.
     reviews_search 로 다시 찾아 guide.reviews·guide.tips 를 고치고 guide.reviews_checked 에 오늘 날짜를 적어
-    guide_save 로 저장한다 (guide 는 통째로 바뀌므로 받은 guide 의 다른 칸은 그대로 다시 보낸다)."""
+    guide_save 로 저장한다 (guide 는 통째로 바뀌므로 받은 guide 의 다른 칸은 그대로 다시 보낸다).
+    **옛 기준으로 적힌 후기가 있는 글이 먼저 나온다**(item 에 reviews_recollect 가 붙는다) — 그 글은
+    reviews_search(name, region, urls=[지금 후기의 url]) 로 원문을 다시 열어(existing) 9항대로 summary 를 다시 쓰고
+    headline 을 단다. 원문이 사라졌거나 이 사업을 신청한 경험이 아니면 그 후기는 뺀다."""
     return pipeline.guide_next(limit, category, refresh)
 
 

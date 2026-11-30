@@ -320,6 +320,41 @@ def queries_for(name: str, region: str | None = None) -> list[str]:
     return [f'"{base}" 후기', f"{base} 신청 후기", f"{base} 받았어요"]
 
 
+HOW_TO_USE = (
+    "candidates 의 text 를 읽고 규칙 9항대로 고른다: **이 사업 자체를** 직접 신청·수령한 경험만, 서로 다른 작성자, 최대 3개. "
+    "summary 는 원문에 있는 경험(순서·걸린 기간·낸 서류·막힌 점·결과)을 빼거나 보태지 않고 담되 문장은 옮겨 적지 않고 다시 쓴다"
+    "(700자까지, 길이를 맞추지 않는다). 말투는 그 글쓴이의 말투(해요체·반말·음슴체)를 따르고 한 후기 안에서는 섞지 않는다. "
+    "신청한 본인의 말로 쓴다 — '…다는 후기예요' 같은 전언, 사이트·작성자 이름, 주소는 넣지 않는다. 금액·자격은 후기에서 가져오지 않는다. "
+    "headline 은 그 후기 내용에서 뽑은 제목 한 줄(50자, 결과와 어긋나지 않게 — 못 받은 사연에 '받았어요' 금지). "
+    "site·title·url·date 는 후보 값 그대로 guide.reviews 에. 한 후기는 한 사업에만 싣는다. "
+    "existing 은 지금 실려 있는 후기의 원문을 다시 연 것이다 — 그 본문으로 summary 를 다시 쓰고, error 가 있거나(글이 사라짐) "
+    "이 사업 이야기가 아니면 그 후기는 뺀다."
+)
+
+
+def reopen_posts(urls: list[str], client: httpx.Client | None = None, max_chars: int = 3500) -> list[dict]:
+    """이미 실어 둔 후기의 원문을 다시 연다 — 옛 기준으로 적은 후기를 원문에 맞춰 다시 쓸 때 쓴다 (최대 3개).
+
+    검색 결과에 다시 안 걸리는 글도 주소로 바로 연다. 글이 사라졌으면 error 에 사유가 온다.
+    """
+    web = client or httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": UA})
+    out: list[dict] = []
+    for url in [u for u in dict.fromkeys(urls or []) if isinstance(u, str) and u.startswith("https://")][:3]:
+        body = fetch_post(url, client=web, max_chars=max_chars)
+        if not body.get("error") and len(body["text"]) < 200:
+            body["error"] = "본문이 너무 짧음(200자 미만) — 글이 지워졌거나 비공개"
+        out.append(
+            {
+                "url": url,
+                "site": site_name(body["url"]),
+                "text": body["text"],
+                "chars": body["chars"],
+                **({"error": body["error"]} if body.get("error") else {}),
+            }
+        )
+    return out
+
+
 def reviews_search(
     name: str,
     region: str | None = None,
@@ -327,15 +362,18 @@ def reviews_search(
     per_query: int = 10,
     max_chars: int = 3500,
     today: date | None = None,
+    urls: list[str] | None = None,
 ) -> dict:
     """후기 후보 — 검색 → 중복 제거 → 글 열기 → 필터. 요약은 하지 않는다 (Claude 가 본문을 읽고 쓴다).
 
     돌려주는 candidates 는 경험 신호가 있는 글·최근 글이 앞에 온다. 작성자(blogger)가 같은 글은 하나만.
+    urls 를 주면(지금 해설에 실린 후기의 주소) 그 글을 다시 열어 existing 에 담고, candidates 에서는 뺀다.
     """
     limit = max(1, min(limit, 10))
     api = httpx.Client(timeout=20)
     web = httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": UA})
-    seen_links: set[str] = set()
+    existing = reopen_posts(urls or [], client=web, max_chars=max_chars)
+    seen_links: set[str] = {mobile_url(e["url"]) for e in existing}
     seen_bloggers: set[str] = set()
     pool: list[dict] = []
     queries = queries_for(name, region)
@@ -390,9 +428,7 @@ def reviews_search(
         "queries": queries,
         "searched": len(pool),
         "candidates": candidates[:limit],
+        "existing": existing,
         "excluded": excluded[:20],
-        "how_to_use": (
-            "candidates 의 text 를 읽고 규칙 9항대로 고른다: 직접 신청·수령한 경험만, 서로 다른 작성자, 최대 3개. "
-            "summary 는 우리 말 1~2문장(인용 금지, 금액·자격은 쓰지 않음), site·title·url·date 는 그대로 guide.reviews 에."
-        ),
+        "how_to_use": HOW_TO_USE,
     }

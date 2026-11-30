@@ -27,7 +27,7 @@ console.log('Content helper checks passed');
 const pg = load('program-guide.ts');
 const parsed = pg.parseGuide({
   reviews: [
-    { summary: '주민센터 방문 신청 후 약 2주 만에 첫 지급을 받았다는 후기예요.', site: '네이버 블로그', url: 'https://blog.naver.com/a/1', date: '2026-09' },
+    { summary: '주민센터에 방문해서 신청했는데 2주쯤 뒤에 첫 지급이 들어왔어요.', headline: '방문 신청, 2주 뒤 첫 지급', site: '네이버 블로그', url: 'https://blog.naver.com/a/1', date: '2026-09' },
     { summary: '단축 링크', site: 'x', url: 'https://bit.ly/abc', date: '2026-09' },
     { summary: '날짜 없음', site: 'x', url: 'https://blog.example.com/2' },
     { summary: 'http 링크', site: 'x', url: 'http://blog.example.com/3', date: '2026-01' },
@@ -45,6 +45,10 @@ assert.equal(pg.parseGuide({ checklist: ['a'], checklist_mode: 'weird' }).checkl
 assert.equal(pg.parseGuide({ faq: [{ q: 'q', a: 'a' }] }).checklistMode, undefined);
 assert.deepEqual(parsed.reviews.map((r) => r.site), ['네이버 블로그', '티스토리', '티스토리']);
 assert.equal(parsed.reviews[1].date, '2025-12');
+// 후기 제목(headline) — 있으면 읽고, 옛 후기처럼 없으면 칸 자체가 없다 (규칙 9항, 2026-11-30)
+assert.equal(parsed.reviews[0].headline, '방문 신청, 2주 뒤 첫 지급');
+assert.ok(!('headline' in parsed.reviews[1]));
+assert.equal(pg.parseGuide({ reviews: [{ summary: '가'.repeat(650), site: 'x', url: 'https://a.tistory.com/1', date: '2026-02' }] }).reviews[0].summary.length, 650);
 console.log('Review parsing checks passed');
 
 // 회원 후기 팁(site_tips) — 사이트 후기에서 정리한 문장만, 최대 4개, 문자열·{text} 둘 다 받는다

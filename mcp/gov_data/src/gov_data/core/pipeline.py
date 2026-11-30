@@ -400,9 +400,16 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
             items = []
             for i, x in enumerate(v):
                 if not isinstance(x, dict):
-                    errs.append(f"reviews[{i}] 는 {{summary, site, url, date, title?}}")
+                    errs.append(f"reviews[{i}] 는 {{summary, headline, site, url, date, title?}}")
                     continue
-                summary = text(x.get("summary"), 400, f"reviews[{i}].summary")  # 규칙 9항: 1~4문장(400자)까지
+                # 규칙 9항: 원문에 있는 경험을 빼지 않고 담는다(700자까지). 길이를 맞추지 않는다
+                summary = text(x.get("summary"), REVIEW_SUMMARY_MAX, f"reviews[{i}].summary")
+                # 게시판 글 제목 — 그 후기의 내용에서 뽑은 한 줄. 옛 기준 후기에는 없다(없어도 저장된다)
+                headline = (
+                    text(x.get("headline"), REVIEW_HEADLINE_MAX, f"reviews[{i}].headline")
+                    if x.get("headline")
+                    else None
+                )
                 site = text(x.get("site"), 30, f"reviews[{i}].site")
                 title = text(x.get("title"), 80, f"reviews[{i}].title") if x.get("title") else None
                 url = (x.get("url") or "").strip()
@@ -413,14 +420,22 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
                 if not re.match(r"^20\d{2}-(0[1-9]|1[0-2])", date):
                     errs.append(f"reviews[{i}].date 는 작성 연월 YYYY-MM")
                     continue
-                problem = review_text_problem(summary)
+                problem = next(
+                    (
+                        f"{field} — {why}"
+                        for field, part in (("summary", summary), ("headline", headline))
+                        if part and (why := review_text_problem(part))
+                    ),
+                    None,
+                )
                 if problem:
-                    errs.append(f"reviews[{i}].summary — {problem} (규칙 9항)")
+                    errs.append(f"reviews[{i}].{problem} (규칙 9항)")
                     continue
                 if summary and site:
                     items.append(
                         {
                             "summary": summary,
+                            **({"headline": headline} if headline else {}),
                             "site": site,
                             "url": url,
                             "date": date[:7],
@@ -494,6 +509,15 @@ def clean_guide(raw) -> tuple[dict | None, list[str]]:
             out["reviews_checked"] = v.strip()
         else:
             errs.append("guide.reviews_checked 는 YYYY-MM-DD")
+    # 9항 개편(2026-11-30) 뒤에 찾아본 후기에는 제목(headline)이 있어야 한다 — 후기 게시판 글의 제목이다.
+    # 그 전에 적은 후기를 이어 쓰는 저장(reviews_checked 가 옛 날짜)은 그대로 통과한다.
+    if out.get("reviews_checked", "") > REVIEWS_RULE_SINCE:
+        missing = [i for i, r in enumerate(out.get("reviews", [])) if not r.get("headline")]
+        if missing:
+            errs.append(
+                f"reviews{missing} 에 headline 없음 — 그 후기 내용에서 뽑은 제목 한 줄(50자)을 단다. "
+                "옛 후기를 이어 쓰는 중이면 원문을 다시 열어 9항 ⑤대로 다시 쓰거나 뺀다"
+            )
     # 사이트 회원 후기를 마지막으로 해설에 반영한 기준일 — 그 뒤에 쌓인 후기가 있으면 대기열에 다시 올라온다
     # (community_review_next). 반영한 회원 후기 중 **가장 최근 작성·수정일**을 적는다.
     v = raw.get("community_reviews_checked")
@@ -1406,14 +1430,28 @@ def cleanup_expired(dry_run: bool = True, today_iso: str | None = None, grace_da
 
 
 # ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
+def _review_due_rows(limit: int, category: str | None = None) -> list[dict]:
+    """후기 재확인 순번 — 옛 기준으로 적힌 후기가 있는 글 먼저, 그다음 찾아본 지 오래된 글."""
+    try:
+        old = [r for r in store.programs_with_reviews(category) if reviews_need_recollect(r.get("guide"))]
+    except Exception:  # noqa: BLE001 — 못 읽으면 평소 순번대로 간다
+        old = []
+    rows = old[:limit]
+    if len(rows) < limit:
+        seen = {r.get("id") for r in rows}
+        rows += [r for r in store.programs_review_due(limit, category) if r.get("id") not in seen][: limit - len(rows)]
+    return rows
+
+
 def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
     """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
     조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순."""
     # refresh=True: 해설이 없는 글 대신, 후기를 찾아본 지 가장 오래된 공개 글 (guide.reviews_checked 없는 글 먼저).
+    # 옛 기준으로 적힌 후기(reviews_need_recollect)가 있는 글이 그보다 먼저 나온다 — 9항 개편(2026-11-30) 재수집.
     # 지금 해설(guide)을 함께 준다 — guide_save 는 통째로 바꾸므로 받은 guide 에 후기·팁·reviews_checked 만 고쳐 다시 보낸다
     n_rows = min(max(limit, 1), 20)
     _reset_attachment_budget()
-    rows = store.programs_review_due(n_rows, category) if refresh else store.programs_without_guide(n_rows, category)
+    rows = _review_due_rows(n_rows, category) if refresh else store.programs_without_guide(n_rows, category)
     by_src: dict[str, list[str]] = {}
     for r in rows:
         if r.get("source") and r.get("source_id"):
@@ -1431,6 +1469,17 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
             "category": r.get("category"),
             "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
             **({"guide": r.get("guide"), "region": r.get("region"), "district": r.get("district")} if refresh else {}),
+            # 옛 기준(2026-11-30 이전)으로 적힌 후기 — 원문을 다시 열어 9항대로 전부 다시 쓴다
+            **(
+                {
+                    "reviews_recollect": (
+                        "옛 기준 후기 — reviews_search(name, region, urls=[지금 후기의 url]) 로 원문을 다시 열어(existing) "
+                        "규칙 9항대로 summary 를 다시 쓰고 headline 을 단다. 원문이 사라졌거나 이 사업을 신청한 경험이 아니면 뺀다"
+                    )
+                }
+                if refresh and reviews_need_recollect(r.get("guide"))
+                else {}
+            ),
             "original": {
                 k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
             },
@@ -1605,55 +1654,24 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
 
 
-# ── 후기 → 후기 게시판 글 (선순환의 반대 방향) ─────────────────
-# 네이버·커뮤니티에서 찾아 해설에 우리 말로 적어 둔 후기·팁을 모아, 게시판에 **한 사람이 직접 써 올린 후기**처럼
-# 한 건 올린다. 게시판이 처음부터 비어 보이지 않고, 카드의 `💬 후기 N` 배지가 그 후기까지 세게 하려는 것이다.
+# ── 웹 후기 → 후기 게시판 글 ───────────────────────────────────
+# 해설(guide.reviews)에 적어 둔 웹 후기를 후기 게시판에도 올린다 — 게시판이 처음부터 비어 보이지 않고,
+# 카드의 `💬 후기 N` 배지가 그 후기까지 세게 하려는 것이다.
 #
-# 글은 늘 같은 닉네임(store.SUMMARY_AUTHOR)으로 올라가고, 읽는 사람에게는 회원이 쓴 후기와 똑같이 보여야 한다.
-# 그래서 제목·본문에 출처(네이버·블로그·카페), 원작성자, 날짜, 원문 링크, "요약" 같은 메타 표현을 남기지 않는다.
-# guide 의 후기 문장은 이미 우리 말로 새로 쓴 것이므로, 말투만 신청자 본인 경험담으로 다듬어 잇는다.
-#
-# 2026-11-26 개편 — 글마다 **다른 사람이 쓴 것처럼** 보이게 한다.
-#   제목을 5종에서 12종으로 늘리고, 본문이 한 모양("도입 + 후기 + 팁 + 마무리")으로만 읽히지 않게 했다.
-#
-# 2026-11-30 개편 — **한 글 = 한 사람**
-#   사용자 지적: "주변에 물어볼 사람이 없어서 혼자 알아봤어요. 난소 수술 앞두고 난자를 냉동한 미혼 여성의
-#   이야기예요. … 유방 치료를 앞두고 난자를 냉동했어요. …" — 후기 세 건과 팁을 도입문으로 이어 붙인 탓에
-#   **서로 다른 두 사람의 사례가 한 사람의 글**처럼 붙었고, 도입문은 원문에 없는 경험을 지어냈다.
-#   이제 ①후기 한 건만 골라 그 사람의 문장만 싣고 ②팁도 그 후기 주소에 붙은 것만 쓰며 ③도입·마무리 문장을
-#   붙이지 않는다. 말투의 다양함은 고정된 틀을 돌려 쓰는 대신 `guide.reviews` 에 사람마다 다르게 적어 둔
-#   문장 자체가 만든다. 같은 사업이면 늘 같은 글이 나온다(이름 해시) — 멱등이어야 다시 돌려도 안전하다.
-SUMMARY_TITLES = (
-    "{name} 신청하고 받기까지",
-    "{name} 직접 해 봤어요",
-    "{name} 준비하면서 알게 된 것",
-    "{name} 후기",
-    "{name} 신청 전에 알았으면 좋았을 것",
-    "{name} 해 보고 남기는 기록",
-    "{name} 받았어요",
-    "{name} 신청, 이 순서로 하면 편해요",
-    "{name} 겪은 대로 적어 둠",
-    "{name} 신청하면서 헤맨 것들",
-    "{name} 서류부터 입금까지",
-    "{name} 해 보고 느낀 점",
-)
-# 붙임말(도입·마무리)은 쓰지 않는다 — 원문에 없는 경험을 지어내는 말이 되고(2026-11-30 사용자 지적),
-# 어떤 말투의 후기에든 해요체 도입을 붙이면 글 전체가 같은 틀로 읽힌다.
-SUMMARY_MAX_CHARS = 1800
-# 이 말이 남아 있으면 출처·요약 티가 난다 — 그 문장은 글에 넣지 않는다.
-SUMMARY_FORBIDDEN = (
-    "네이버",
-    "블로그",
-    "카페",
-    "티스토리",
-    "브런치",
-    "커뮤니티",
-    "요약",
-    "원문",
-    "출처",
-    "인용",
-    "링크",
-)
+# 2026-11-30 개편 (docs/refine-rules.md 9항)
+#   · **후기 1건 = 글 1건.** 서로 다른 사람의 후기를 한 글로 합치지 않는다 — 합치면 한 사람이 여러 경우를
+#     겪은 것처럼 읽히고, 말투도 한 글 안에서 바뀐다.
+#   · 글은 **'웹 후기'** 로 표시된다(store.SUMMARY_AUTHOR). 회원이 쓴 글인 것처럼 꾸미지 않는다.
+#     원문 링크·사이트 이름·작성자 이름은 글에 싣지 않는다.
+#   · 본문은 guide.reviews[].summary **그대로**다. 도입·마무리 문구를 붙이거나 어미를 기계로 바꾸지 않는다 —
+#     말투는 수집할 때 원문 글쓴이의 말투를 따라 정해진다(규칙 9항). 포장이 곧 어색함이었다.
+#   · 팁(guide.tips·site_tips)은 싣지 않는다 — 안내문 말투라 후기 글에 섞이면 후기답지 않다. 본문 팁 칸에만 둔다.
+#   · 제목은 수집할 때 후기마다 적어 둔 한 줄(headline). 없으면(옛 기준 후기) 본문 첫 문장으로 대신한다.
+#   · 같은 원문이 이미 다른 사업의 글로 실려 있으면 싣지 않는다(같은 사연이 두 사업에 실리는 일을 막는다).
+#   같은 해설이면 늘 같은 글이 나온다 — 다시 돌려도 결과가 같아야 멱등하게 저장된다.
+REVIEW_SUMMARY_MAX = 700  # guide.reviews[].summary 상한 (규칙 9항)
+REVIEW_HEADLINE_MAX = 50  # guide.reviews[].headline 상한
+REVIEW_TITLE_FALLBACK_MAX = 40  # headline 이 없을 때 첫 문장에서 잘라 쓰는 길이
 # 후기가 **3인칭 해설·전언**으로 흐른 곳 (규칙 9항, 2026-11-30 사용자 지적).
 #   후기 칸은 신청해 본 사람이 자기 일을 적는 자리다. "…분의 이야기예요", "…라고 해요", "…사례예요" 처럼
 #   남의 일을 소개하면 읽는 사람이 바로 티를 낸다 — 저장 전에 거른다.
@@ -1682,6 +1700,8 @@ REVIEW_VOICE_BANNED = (
     "받은 분",
     "한 분이",
 )
+# 글에 싣지 않는 출처 표현 — 원문 주소와 글쓴이를 가리키는 말 (사이트·작성자는 site·url 칸에만 적는다)
+REVIEW_SOURCE_BANNED = ("http://", "https://", "글쓴이", "블로거")
 
 
 def review_text_problem(text: object) -> str | None:
@@ -1695,259 +1715,222 @@ def review_text_problem(text: object) -> str | None:
     for word in REVIEW_VOICE_BANNED:
         if word in s:
             return f"3인칭·전언 표현 '{word}' — 신청한 사람이 자기 일로 쓴 1인칭 후기여야 함"
+    for word in REVIEW_SOURCE_BANNED:
+        if word in s:
+            return f"출처 표현 '{word}' — 원문 주소·글쓴이는 글에 싣지 않음(site·url 칸에만)"
     return None
 
 
-# "…다는 후기예요", "…라고 해요" 같은 전언·메타 꼬리 — 떼어 내면 신청자 본인의 말이 된다
-_HEDGE_TAILS = (
-    re.compile(
-        r"\s*(?:이?라(?:는|고)|다는|다고|라고)\s*(?:후기|이야기|글|얘기|반응|의견|사례|정보)\s*"
-        r"(?:가|도)?\s*(?:있어요|있습니다|많아요|많습니다|예요|이에요|에요|입니다)?\s*[.!]?$"
-    ),
-    re.compile(r"\s*(?:다|라)고\s*(?:해요|합니다|하더라고요|했다|합니다)\s*[.!]?$"),
-    re.compile(r"\s*(?:다|라)고\s*하는\s*(?:후기|이야기|글)\s*(?:예요|이에요|입니다)?\s*[.!]?$"),
-    re.compile(r"\s*(?:다|라는|이라는)\s*(?:후기|이야기|글|얘기)\s*[.!]?$"),
-)
+# 이 날짜까지 찾아본 후기는 옛 기준(제목 없음)으로 적혔을 수 있다 — 그 뒤에 찾아본 후기는 headline 이 있어야 저장된다(clean_guide)
+REVIEWS_RULE_SINCE = "2026-11-30"
 
 
-# 문장으로 맺어진 모양 — 이걸로 끝나지 않으면 꼬리를 떼다 깨진 것이므로 글에 싣지 않는다
-_FINISHED = ("요.", "죠.", "네요.", "까요?", "습니다.", "입니다.", "다.", "음.", "임.", "함.", "?", "!")
+def review_source_key(url: object) -> str:
+    """원문 주소의 지문 — 게시판 글이 어느 후기에서 왔는지 맞춰 보는 내부 키(화면에 나가지 않는다)."""
+    return hashlib.sha1(str(url or "").strip().encode("utf-8")).hexdigest()[:16]
 
 
-def _strip_hedge(s: str) -> str:
-    """전언·메타 꼬리를 떼어 낸다. 꼬리가 겹쳐 붙은 글("…라는 후기라고 해요")은 여러 번 벗긴다."""
-    for _ in range(3):
-        for pattern in _HEDGE_TAILS:
-            trimmed = pattern.sub("", s).strip()
-            if trimmed and trimmed != s:
-                s = trimmed
-                break
-        else:
-            break
-    return s
+def _one_line(text: object) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip()
 
 
-def _hangul_haeyo(stem: str) -> str | None:
-    """평서형 어간(…받았, …되, …있)을 해요체로. 규칙으로 안 되는 모양이면 None."""
-    if not stem:
-        return None
-    last = stem[-1]
-    code = ord(last) - 0xAC00
-    if not (0 <= code < 11172):
-        return None
-    jong, vowel = code % 28, (code // 28) % 21
-    if last == "하":
-        return stem[:-1] + "해요"
-    if last == "되":
-        return stem[:-1] + "돼요"
-    if last == "이":
-        return stem + "에요"
-    if jong == 20:  # ㅆ 받침 — 했다·됐다·갔다·봤다·받았다
-        return stem + "어요"
-    if jong:
-        return stem + ("아요" if vowel in (0, 8) else "어요")
-    if vowel == 8:  # ㅗ — 오다 → 와요
-        return stem[:-1] + "와요"
-    if vowel == 13:  # ㅜ — 두다 → 둬요
-        return stem[:-1] + "워요"
-    if vowel == 18:  # ㅡ — 쓰다 → 써요
-        return stem[:-1] + "어요"
-    return stem + "요"  # 가다 → 가요, 서다 → 서요
+def _review_title(review: dict, name: str) -> str:
+    """글 제목 — 수집할 때 적어 둔 headline. 없으면 본문 첫 문장(길면 낱말 경계에서 자른다)."""
+    headline = _one_line(review.get("headline"))
+    if headline:
+        return headline[:80]
+    first = re.split(r"(?<=[.!?])\s+", _one_line(review.get("summary")), maxsplit=1)[0].rstrip(".!? ")
+    if len(first) > REVIEW_TITLE_FALLBACK_MAX:
+        cut = first[:REVIEW_TITLE_FALLBACK_MAX]
+        space = cut.rfind(" ")
+        first = (cut[:space] if space >= 12 else cut).rstrip(" ,·") + "…"
+    return first or f"{(_one_line(name) or '지원사업')[:60]} 웹 후기"
 
 
-def _as_haeyo(s: str) -> str:
-    """평서형으로 끝난 문장을 해요체로 맺는다 ("…입금됐다" → "…입금됐어요", "…했" → "…했어요")."""
-    if s.endswith("한다"):
-        return s[:-2] + "해요"
-    if s.endswith("된다"):
-        return s[:-2] + "돼요"
-    if s.endswith("다") and len(s) > 2:
-        return _hangul_haeyo(s[:-1]) or s
-    code = ord(s[-1]) - 0xAC00 if s else -1
-    if 0 <= code < 11172 and code % 28 == 20:  # 꼬리를 떼고 나서 "…했" 만 남은 경우
-        return s + "어요"
-    return s
+def community_review_posts(guide: dict | None, name: str = "") -> list[dict]:
+    """해설의 웹 후기 → 게시판 글 목록 [{source_key, title, content}] — 후기 1건이 글 1건.
 
-
-def _experience_sentence(text: object) -> str | None:
-    """후기·팁 한 문장을 신청자 본인 경험담 말투로 다듬는다. 출처·요약 티가 나면 None(그 문장은 뺀다)."""
-    s = re.sub(r"\s+", " ", str(text or "")).strip().lstrip("·-–—•").strip()
-    # 괄호 안 날짜·주소 표기는 먼저 지운다 (예전 글에 "(네이버 블로그 2026-09)" 처럼 붙어 있었다)
-    s = re.sub(r"\((?:[^()]*(?:https?://|\d{4}[-.]\d{1,2})[^()]*)\)", "", s).strip()
-    s = re.sub(r"\((?:[^()]*(?:네이버|블로그|카페|티스토리|브런치|커뮤니티|원문)[^()]*)\)", "", s).strip()
-    if any(w in s for w in SUMMARY_FORBIDDEN):
-        return None
-    # 음슴체("…했음.", "…임.")는 사람마다 섞어 쓰는 말투다 — 해요체로 바꾸면 오히려 말이 깨진다
-    if re.search(r"(?:음|임|함)\.$", s) and "다고" not in s:
-        return s
-    # 전언("…다고 해요")으로 끝난 문장만 해요체로 고친다. 이미 신청자가 쓴 말투(해요체·반말·음슴체)면
-    # 손대지 않고 그대로 싣는다 — 규칙 9항의 "사람마다 다른 말투"는 문장을 써 둔 쪽이 정한다.
-    had_hedge = any(p.search(s) for p in _HEDGE_TAILS)
-    s = _strip_hedge(s)
-    if not had_hedge:
-        return s if (len(s) > 3 and s.endswith((".", "?", "!"))) else None
-    core = s.rstrip(".!?")
-    s = _as_haeyo(core) + (s[len(core) :] or ".")
-    if not s.strip():
-        return None
-    if any(w in s for w in SUMMARY_FORBIDDEN):
-        return None
-    # 꼬리를 떼다 말이 안 되는 모양이 되면(예: "…온라인으로 한.") 싣지 않는다
-    if not s.endswith(_FINISHED):
-        return None
-    return s
-
-
-def _summary_hash(name: str) -> int:
-    """이름으로 정해지는 고정 순번 — 같은 해설이면 늘 같은 모양의 글이 나온다(멱등)."""
-    return int(hashlib.sha1(name.encode("utf-8")).hexdigest(), 16)
-
-
-def _same_saying(a: str, b: str) -> bool:
-    """두 문장이 같은 말인가 — 후기와 팁이 같은 체험을 두 번 싣지 않게 하는 기준.
-
-    같은 뜻을 말만 바꾼 문장은 글자 지문으로는 안 잡힌다 — 두 글자씩 묶어(바이그램) 얼마나 겹치는지로 본다.
-    """
-    if not a or not b:
-        return False
-    if a.strip(" .") == b.strip(" ."):
-        return True
-
-    def grams(s: str) -> set[str]:
-        t = re.sub(r"[^가-힣0-9A-Za-z]", "", s)
-        return {t[i : i + 2] for i in range(max(0, len(t) - 1))}
-
-    ga, gb = grams(a), grams(b)
-    if not ga or not gb:
-        return False
-    overlap = len(ga & gb) / min(len(ga), len(gb))  # 짧은 쪽이 긴 쪽에 얼마나 들어 있나
-    return overlap >= 0.35
-
-
-def _dedupe_sentences(lines: list[str], against: list[str] | None = None) -> list[str]:
-    """같은 말을 한 번만 — 이미 넣은 문장(against)과 겹치는 것도 뺀다."""
-    out: list[str] = []
-    for s in lines:
-        if any(_same_saying(s, other) for other in (against or []) + out):
-            continue
-        out.append(s)
-    return out
-
-
-def community_summary_text(guide: dict | None, name: str = "") -> tuple[str, str] | None:
-    """해설의 후기·팁 → 게시판 후기 글 (제목, 본문). 옮길 내용이 없으면 None (글을 만들지 않는다).
-
-    **한 글 = 한 사람.** 후기는 한 건만 골라(사업 이름 해시 — 늘 같은 글이 나온다) 그 사람이 쓴 문장만 싣고,
-    팁도 그 후기 주소에 붙은 것만 쓴다. 후기가 없을 때만 공식 안내에서 온 팁(site_tips)으로 채운다.
-    도입·연결·마무리 문장은 붙이지 않는다 — 원문에 없는 경험을 지어내고, 어떤 말투에든 같은 틀을 씌운다.
+    본문은 summary 그대로(공백만 정리). 원문 주소가 없거나 같은 주소가 두 번 나오면 그 후기는 건너뛴다.
     """
     g = guide if isinstance(guide, dict) else {}
-    label = (str(name).strip() or "지원사업")[:60]
-    reviews = [r for r in (g.get("reviews") or []) if isinstance(r, dict) and str(r.get("summary") or "").strip()]
-    tips = [t for t in (g.get("tips") or []) if isinstance(t, dict) and str(t.get("text") or "").strip()]
-    site_tips = [str(t.get("text") if isinstance(t, dict) else t).strip() for t in (g.get("site_tips") or [])]
-
-    h = _summary_hash(label)
-    pick = reviews[h % len(reviews)] if reviews else None
-    said = [s for s in (_experience_sentence((pick or {}).get("summary")),) if s]
-    pick_url = str((pick or {}).get("url") or "").strip()
-    if pick_url:
-        own = [t for t in tips[:5] if str(t.get("url") or "").strip() == pick_url]
-    else:
-        own = []
-    knowhow = [s for s in (_experience_sentence(t.get("text")) for t in own) if s]
-    if not said:  # 후기가 없을 때만 — 공식 안내 문장은 한 사람의 경험담으로 읽히면 안 된다
-        knowhow = [s for s in (_experience_sentence(t) for t in site_tips[:4]) if s]
-    # 팁이 후기와 같은 말이면 빼고, 팁끼리 겹쳐도 한 번만 — 같은 소리를 두 번 하면 분량만 는다
-    knowhow = _dedupe_sentences(knowhow, against=said)
-    if not (said or knowhow):
-        return None
-
-    paras = [p for p in (" ".join(said).strip(), " ".join(knowhow).strip()) if p]
-    body = "\n\n".join(paras)
-    if len(body) > SUMMARY_MAX_CHARS:
-        body = body[:SUMMARY_MAX_CHARS].rstrip() + "…"
-    title = SUMMARY_TITLES[h // 7 % len(SUMMARY_TITLES)].format(name=label)[:80]
-    return title, body
+    posts: list[dict] = []
+    seen: set[str] = set()
+    for r in g.get("reviews") or []:
+        if not isinstance(r, dict):
+            continue
+        content = _one_line(r.get("summary"))
+        url = str(r.get("url") or "").strip()
+        if not content or not url:
+            continue
+        key = review_source_key(url)
+        if key in seen:
+            continue
+        seen.add(key)
+        posts.append({"source_key": key, "title": _review_title(r, name), "content": content})
+    return posts
 
 
-def summary_is_current(row: dict | None, title: str, content: str) -> bool:
-    """지금 게시판에 있는 글이 새 기준 그대로인가 (옛 라벨·옛 문체면 False → 다시 쓴다)."""
-    if not row:
-        return False
-    return (
-        row.get("author_label") == store.SUMMARY_AUTHOR and row.get("title") == title and row.get("content") == content
-    )
+def reviews_need_recollect(guide: dict | None) -> bool:
+    """옛 기준으로 적힌 후기인가 — 제목(headline)이 없는 후기가 하나라도 있으면 다시 수집한다.
+
+    새 기준으로 저장한 후기는 headline 이 있어야 통과하므로(clean_guide), 다시 수집하고 나면 여기서 빠진다.
+    """
+    g = guide if isinstance(guide, dict) else {}
+    revs = [r for r in (g.get("reviews") or []) if isinstance(r, dict)]
+    return bool(revs) and not all(_one_line(r.get("headline")) for r in revs)
+
+
+def plan_review_posts(existing: list[dict], desired: list[dict], taken: set[str] | None = None) -> dict:
+    """한 사업의 게시판 웹 후기 글을 해설에 맞추려면 무엇을 써야 하나 — DB 를 건드리지 않는 계산.
+
+    existing: 지금 그 사업의 웹 후기 글 [{id, title, content, is_hidden, author_label, source_key}]
+    desired:  community_review_posts() 결과
+    taken:    다른 사업의 글이 이미 쓰고 있는 source_key — 같은 원문을 두 사업에 싣지 않는다
+    돌려주는 값: {create: [글], update: [(id, 글)], hide: [id], unchanged: n, duplicate: n}
+
+    source_key 가 같은 글끼리 맞추고, 키가 없는 옛 글(사업별 1건이던 때의 글)은 남는 후기에 차례로 물려준다 —
+    글 id 가 그대로라 달려 있던 댓글이 남는다. 해설에서 빠진 후기의 글은 지우지 않고 숨긴다.
+    """
+    taken = taken or set()
+    by_key = {r["source_key"]: r for r in existing if r.get("source_key")}
+    legacy = [r for r in existing if not r.get("source_key")]
+    plan: dict = {"create": [], "update": [], "hide": [], "unchanged": 0, "duplicate": 0}
+    for post in desired:
+        if post["source_key"] in taken:
+            plan["duplicate"] += 1
+            continue
+        row = by_key.pop(post["source_key"], None) or (legacy.pop(0) if legacy else None)
+        if row is None:
+            plan["create"].append(post)
+        elif (
+            row.get("source_key") == post["source_key"]
+            and row.get("title") == post["title"]
+            and row.get("content") == post["content"]
+            and row.get("author_label") == store.SUMMARY_AUTHOR
+            and not row.get("is_hidden")
+        ):
+            plan["unchanged"] += 1
+        else:
+            plan["update"].append((row["id"], post))
+    plan["hide"] = [r["id"] for r in [*by_key.values(), *legacy] if not r.get("is_hidden")]
+    return plan
+
+
+def _plan_action(plan: dict) -> str:
+    """계획을 한 낱말로 — 반영 결과 표에 싣는 값."""
+    for key, word in (("create", "created"), ("update", "updated"), ("hide", "hidden")):
+        if plan[key]:
+            return word
+    return "unchanged"
+
+
+def _apply_review_plan(program_id: str, plan: dict, name: str | None, slug: str | None) -> None:
+    for post in plan["create"]:
+        store.community_summary_insert(program_id, post, program_name=name, program_slug=slug)
+    for post_id, post in plan["update"]:
+        store.community_summary_update(post_id, post)
+    for post_id in plan["hide"]:
+        store.community_summary_hide(post_id)
+
+
+def _plan_counts(plan: dict) -> dict:
+    return {
+        "created": len(plan["create"]),
+        "updated": len(plan["update"]),
+        "hidden": len(plan["hide"]),
+        "unchanged": plan["unchanged"],
+        "duplicate": plan["duplicate"],
+    }
+
+
+SUMMARY_MIGRATION_HINT = "032_community_web_reviews.sql 필요"
 
 
 def sync_community_summary(
     program_id: str, guide: dict | None, name: str | None = None, slug: str | None = None
 ) -> dict:
-    """해설을 저장한 뒤 그 사업의 후기 게시판 글을 맞춘다 (있으면 고침·없으면 만듦).
+    """해설을 저장한 뒤 그 사업의 게시판 웹 후기 글을 맞춘다 — 후기마다 한 건(있으면 고침·없으면 만듦).
 
-    해설에서 후기·팁이 빠졌으면 기존 글을 지우지 않고 숨긴다(회원이 달아 둔 댓글이 있을 수 있다).
+    해설에서 빠진 후기의 글은 지우지 않고 숨긴다(회원이 달아 둔 댓글이 있을 수 있다).
     """
     if not program_id:
         return {"skipped": "program_id 없음"}
-    built = community_summary_text(guide, name or "")
+    desired = community_review_posts(guide, name or "")
     try:
-        if not built:
-            return {"action": store.community_summary_save(program_id, title="", content="", hide=True)}
-        title, content = built
-        return {
-            "action": store.community_summary_save(
-                program_id, title=title, content=content, program_name=name, program_slug=slug
-            )
-        }
-    except Exception as e:  # noqa: BLE001 — 026 이전 DB(칸 없음)여도 해설 저장은 그대로 끝난다
-        return {"skipped": f"026_community_source_type.sql 필요 — {str(e)[:160]}"}
+        existing = store.community_summary_rows(program_id)
+        taken = store.community_summary_keys_elsewhere([p["source_key"] for p in desired], program_id)
+        plan = plan_review_posts(existing, desired, taken)
+        _apply_review_plan(program_id, plan, name, slug)
+    except Exception as e:  # noqa: BLE001 — 032 이전 DB(칸 없음)여도 해설 저장은 그대로 끝난다
+        return {"skipped": f"{SUMMARY_MIGRATION_HINT} — {str(e)[:160]}"}
+    return {"action": _plan_action(plan), **_plan_counts(plan)}
 
 
 def community_summary_seed(limit: int = 20, dry_run: bool = False) -> dict:
-    """해설에 후기·팁이 있는 공개 글의 후기 게시판 글을 맞춘다 (백필·수동).
+    """해설에 웹 후기가 있는 공개 글의 게시판 글을 맞춘다 (백필·수동).
 
-    글이 없는 사업은 만들고, **이미 있는 글도 옛 라벨·옛 문체면 다시 쓴다** — 한 번 돌리면
-    지난 23건이 새 기준으로 바뀌고 남은 몇 건이 함께 채워진다.
+    글이 없는 후기는 만들고, **옛 기준(사업별 1건·합쳐 쓴 글)으로 들어간 글도 후기별 글로 다시 쓴다.**
     apply-refined 가 반영을 마친 뒤 조금씩 돌려, 이미 공개된 글도 시간이 지나면 채워지게 한다.
+    limit 은 손댈 사업 수다.
     """
     n_items = min(max(limit, 1), 50)
     try:
-        existing = store.community_summary_all()
+        rows = store.community_summary_all()
     except Exception as e:  # noqa: BLE001
-        return {"count": 0, "items": [], "error": f"026_community_source_type.sql 필요 — {str(e)[:160]}"}
-    picked: list[tuple[dict, tuple[str, str], bool]] = []
+        return {"count": 0, "items": [], "error": f"{SUMMARY_MIGRATION_HINT} — {str(e)[:160]}"}
+    by_program: dict[str, list[dict]] = {}
+    owners: dict[str, set[str]] = {}  # source_key → 그 원문을 싣고 있는 사업들(보이는 글만)
+    for row in rows:
+        pid = str(row.get("program_id") or "")
+        if not pid:
+            continue
+        by_program.setdefault(pid, []).append(row)
+        if row.get("source_key") and not row.get("is_hidden"):
+            owners.setdefault(row["source_key"], set()).add(pid)
+    picked: list[tuple[dict, dict]] = []
     checked = kept = 0
     for r in store.programs_with_guide(min(max(n_items * 5, 40), 200)):
-        built = community_summary_text(r.get("guide"), r.get("name") or "")
-        if not built:
-            continue
-        checked += 1
         pid = str(r.get("id") or "")
         if not pid:
             continue
-        row = existing.get(pid)
-        if summary_is_current(row, *built):
+        desired = community_review_posts(r.get("guide"), r.get("name") or "")
+        existing = by_program.get(pid, [])
+        if not desired and not existing:
+            continue
+        checked += 1
+        taken = {key for key, pids in owners.items() if pids - {pid}}
+        plan = plan_review_posts(existing, desired, taken)
+        if not (plan["create"] or plan["update"] or plan["hide"]):
             kept += 1
             continue
-        picked.append((r, built, bool(row)))
+        # 이번 실행에서 싣기로 한 원문은 뒤에 오는 사업이 다시 싣지 못하게 잡아 둔다
+        for post in [*plan["create"], *(p for _, p in plan["update"])]:
+            owners.setdefault(post["source_key"], set()).add(pid)
+        picked.append((r, plan))
         if len(picked) >= n_items:
             break
     items = []
-    for r, (title, content), rewrite in picked:
+    for r, plan in picked:
         item: dict = {
             "program_id": r["id"],
             "name": r.get("name"),
-            "title": title,
-            "chars": len(content),
-            "mode": "update" if rewrite else "create",
+            "titles": [p["title"] for p in [*plan["create"], *(p for _, p in plan["update"])]],
+            "mode": "create" if plan["create"] and not plan["update"] else "update",
+            **_plan_counts(plan),
         }
         if not dry_run:
-            item.update(sync_community_summary(r["id"], r.get("guide"), r.get("name"), r.get("slug")))
+            try:
+                _apply_review_plan(r["id"], plan, r.get("name"), r.get("slug"))
+                item["action"] = _plan_action(plan)
+            except Exception as e:  # noqa: BLE001 — 한 사업이 실패해도 나머지는 계속한다
+                item["skipped"] = f"{SUMMARY_MIGRATION_HINT} — {str(e)[:160]}"
         items.append(item)
     return {
         "count": len(items),
-        "updated": sum(1 for i in items if i["mode"] == "update"),
-        "created": sum(1 for i in items if i["mode"] == "create"),
+        "created": sum(i["created"] for i in items),
+        "updated": sum(i["updated"] for i in items),
+        "hidden": sum(i["hidden"] for i in items),
+        "duplicate": sum(i["duplicate"] for i in items),
         "already_ok": kept,
         "checked": checked,
         "dry_run": dry_run,
@@ -1977,7 +1960,7 @@ def guide_save(items: list[dict]) -> dict:
         else:
             store.programs_update(pid, {"guide": guide, **detail_columns(guide)})
             ok += 1
-            # 해설의 후기·팁을 후기 게시판에도 한 건 올린다(026 전 DB 면 건너뜀)
+            # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀)
             try:
                 prog = store.program_get(pid, "id,name,slug") or {}
             except Exception:  # noqa: BLE001 — 이름을 못 읽어도 해설 저장은 끝난다

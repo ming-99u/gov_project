@@ -437,6 +437,20 @@ def programs_old_rules(version: str, limit: int) -> list[dict]:
     return _check(_c().get("/programs", params=params)).json()
 
 
+def programs_with_reviews(category: str | None = None, limit: int = 1000) -> list[dict]:
+    """해설에 웹 후기(guide.reviews)가 실린 공개 글 — 옛 기준 후기를 다시 수집할 대상을 고르는 데 쓴다. 조회수 순."""
+    params = {
+        "select": "id,name,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,guide",
+        "status": "in.(published,draft)",
+        "guide->reviews": "not.is.null",
+        "order": "views.desc.nullslast,collected_at.desc",
+        "limit": str(limit),
+    }
+    if category:
+        params["category"] = f"eq.{category}"
+    return _check(_c().get("/programs", params=params)).json()
+
+
 def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
     """후기를 찾아본 지 가장 오래된 공개 글 — guide.reviews_checked 가 없는 글 먼저, 그 다음 오래된 날짜 순."""
     params = {
@@ -459,13 +473,15 @@ COMMUNITY_POST_COLUMNS = (
 
 
 def community_reviews_recent(limit: int = 300) -> list[dict]:
-    """최근 회원 후기·꿀팁 — 공개(is_hidden=false)·후기(review) 중 사업에 붙은 글만, 최근 수정순.
+    """최근 회원 후기·꿀팁 — 회원이 쓴 공개(is_hidden=false)·후기(review) 중 사업에 붙은 글만, 최근 수정순.
+    파이프라인이 올린 웹 후기 글(source_type=web_summary)은 뺀다 — 해설에서 나온 글이 해설로 되돌아가지 않게.
 
     사이트에 쌓인 회원 후기가 대기열로 다시 올라오는 출발점이다(선순환).
     """
     params = {
         "select": COMMUNITY_POST_COLUMNS,
         "category": "eq.review",
+        "source_type": "neq.web_summary",  # 웹 후기 글은 회원 후기가 아니다 — 해설로 되돌아 들어가면 안 된다
         "is_hidden": "eq.false",
         "program_id": "not.is.null",
         "order": "updated_at.desc.nullslast,created_at.desc",
@@ -487,6 +503,7 @@ def community_reviews_for(program_ids: list[str], per_program: int = 5) -> dict[
                 params={
                     "select": COMMUNITY_POST_COLUMNS,
                     "category": "eq.review",
+                    "source_type": "neq.web_summary",
                     "is_hidden": "eq.false",
                     "program_id": _in(chunk),
                     "order": "created_at.desc",
@@ -523,45 +540,62 @@ def programs_guides(ids: list[str]) -> dict[str, dict]:
     return out
 
 
-# ── 웹 후기 글 (026 — 파이프라인이 후기 게시판을 채운다) ────────
-# 회원 글과 같은 표를 쓰되 source_type='web_summary' 로 구분하고 사업별 1건만 둔다.
-# 026 이전 DB 에는 source_type 칸이 없다 — 읽기·쓰기가 StoreError(PGRST204 등)로 실패하면
-# 부르는 쪽(pipeline)이 "026 필요" 로 다루고 본 작업은 그대로 진행한다.
+# ── 웹 후기 글 (026·032 — 파이프라인이 후기 게시판을 채운다) ────
+# 회원 글과 같은 표를 쓰되 source_type='web_summary' 로 구분한다. **후기 1건이 글 1건**이고(032),
+# 어느 후기에서 온 글인지는 source_key(원문 주소의 지문, 화면에 안 나감)로 맞춘다.
+# 032 이전 DB 에는 source_key 칸이 없다 — 읽기·쓰기가 StoreError 로 실패하면 부르는 쪽(pipeline)이
+# "032 필요" 로 다루고 본 작업은 그대로 진행한다.
 #
-# 글은 늘 같은 닉네임으로 올라간다. 화면에서는 회원이 직접 쓴 후기와 구분되지 않아야 하므로
-# author_label 에 '요약'·출처 같은 말을 넣지 않는다 (예전 라벨 '익명(웹 후기 요약)' 은 027 에서 바뀐다).
-SUMMARY_AUTHOR = "익명(evan)"
-SUMMARY_COLUMNS = "id,program_id,title,content,is_hidden,author_label"
+# 화면에는 '웹 후기' 로 표시된다 — 회원이 쓴 글인 것처럼 꾸미지 않는다. 032 가 이 라벨이 아닌 웹 후기 글을
+# 막는 제약을 걸어 두므로, 옛 코드(라벨 '익명(evan)')가 돌아도 글을 옛 모양으로 되돌리지 못한다.
+SUMMARY_AUTHOR = "웹 후기"
+SUMMARY_COLUMNS = "id,program_id,title,content,is_hidden,author_label,source_key"
 
 
-def community_summary_get(program_id: str) -> dict | None:
-    """그 사업의 웹 후기 글 — 없으면 None."""
-    r = _check(
+def community_summary_rows(program_id: str) -> list[dict]:
+    """그 사업의 웹 후기 글 전부 — 먼저 올린 글이 앞에 온다."""
+    return _check(
         _c().get(
             "/community_posts",
             params={
                 "select": SUMMARY_COLUMNS,
                 "program_id": f"eq.{program_id}",
                 "source_type": "eq.web_summary",
-                "limit": "1",
+                "order": "created_at,id",
             },
         )
-    )
-    rows = r.json()
-    return rows[0] if rows else None
+    ).json()
 
 
-def community_summary_all(limit: int = 5000) -> dict[str, dict]:
-    """웹 후기 글 전체 — program_id → {id,title,content,is_hidden,author_label}.
+def community_summary_keys_elsewhere(keys: list[str], program_id: str) -> set[str]:
+    """이 원문(source_key)들 가운데 **다른 사업**의 보이는 글이 이미 쓰고 있는 것."""
+    clean = [k for k in dict.fromkeys(keys) if k]
+    if not clean:
+        return set()
+    rows = _check(
+        _c().get(
+            "/community_posts",
+            params={
+                "select": "source_key",
+                "source_type": "eq.web_summary",
+                "source_key": _in(clean),
+                "program_id": f"neq.{program_id}",
+                "is_hidden": "eq.false",
+            },
+        )
+    ).json()
+    return {r["source_key"] for r in rows if r.get("source_key")}
 
-    백필은 이걸로 지금 글과 새로 지을 글을 맞춰 본다(옛 라벨·옛 문체면 다시 쓴다).
-    PostgREST 가 한 번에 1000행까지만 주므로 나눠 받는다.
+
+def community_summary_all(limit: int = 5000) -> list[dict]:
+    """웹 후기 글 전체 [{id,program_id,title,content,is_hidden,author_label,source_key}].
+
+    백필은 이걸로 지금 글과 새로 지을 글을 맞춰 본다. PostgREST 가 한 번에 1000행까지만 주므로 나눠 받는다.
     """
-    out: dict[str, dict] = {}
+    out: list[dict] = []
     cap = min(max(limit, 1), 5000)
-    fetched = 0
-    while fetched < cap:
-        page = min(1000, cap - fetched)
+    while len(out) < cap:
+        page = min(1000, cap - len(out))
         rows = _check(
             _c().get(
                 "/community_posts",
@@ -569,75 +603,22 @@ def community_summary_all(limit: int = 5000) -> dict[str, dict]:
                     "select": SUMMARY_COLUMNS,
                     "source_type": "eq.web_summary",
                     "program_id": "not.is.null",
-                    "order": "id",
+                    "order": "created_at,id",
                     "limit": str(page),
-                    "offset": str(fetched),
+                    "offset": str(len(out)),
                 },
             )
         ).json()
-        fetched += len(rows)
-        for row in rows:
-            if row.get("program_id"):
-                out[row["program_id"]] = row
+        out.extend(rows)
         if len(rows) < page:
             break
     return out
 
 
-def community_summary_program_ids(limit: int = 5000) -> set[str]:
-    """이미 웹 후기 글이 있는 사업 id."""
-    return set(community_summary_all(limit))
-
-
-def community_summary_save(
-    program_id: str,
-    *,
-    title: str,
-    content: str,
-    program_name: str | None = None,
-    program_slug: str | None = None,
-    hide: bool = False,
-) -> str:
-    """사업별 웹 후기 글 1건 — 있으면 고치고 없으면 만든다.
-
-    고칠 때는 제목·본문과 함께 author_label 도 새 라벨로 맞춘다(작은 DB 마이그레이션 없이도 옛 글이 바뀐다).
-    hide=True 면 글을 지우지 않고 is_hidden=True 로 내린다(해설에서 후기가 빠졌을 때).
-    돌려주는 값: created | updated | hidden | unchanged
-    """
-    existing = community_summary_get(program_id)
-    if existing:
-        if hide:
-            if existing.get("is_hidden"):
-                return "unchanged"
-            _check(
-                _c().patch(
-                    "/community_posts",
-                    params={"id": f"eq.{existing['id']}"},
-                    json={"is_hidden": True},
-                    headers={"Prefer": "return=minimal"},
-                )
-            )
-            return "hidden"
-        # 옛 라벨('익명(웹 후기 요약)')이나 옛 문체로 들어간 글도 여기서 새 기준으로 고친다
-        same_author = existing.get("author_label") == SUMMARY_AUTHOR
-        if (
-            same_author
-            and existing.get("title") == title
-            and existing.get("content") == content
-            and not existing.get("is_hidden")
-        ):
-            return "unchanged"
-        _check(
-            _c().patch(
-                "/community_posts",
-                params={"id": f"eq.{existing['id']}"},
-                json={"title": title, "content": content, "is_hidden": False, "author_label": SUMMARY_AUTHOR},
-                headers={"Prefer": "return=minimal"},
-            )
-        )
-        return "updated"
-    if hide:
-        return "unchanged"
+def community_summary_insert(
+    program_id: str, post: dict, *, program_name: str | None = None, program_slug: str | None = None
+) -> None:
+    """웹 후기 글 한 건을 새로 올린다. post: {source_key, title, content}"""
     _check(
         _c().post(
             "/community_posts",
@@ -649,13 +630,43 @@ def community_summary_save(
                 "author_label": SUMMARY_AUTHOR,
                 "category": "review",
                 "source_type": "web_summary",
-                "title": title,
-                "content": content,
+                "source_key": post["source_key"],
+                "title": post["title"],
+                "content": post["content"],
             },
             headers={"Prefer": "return=minimal"},
         )
     )
-    return "created"
+
+
+def community_summary_update(post_id: str, post: dict) -> None:
+    """있는 글을 지금 후기에 맞춘다 — 숨겨 둔 글이면 다시 보이게 하고 라벨·원문 키도 함께 맞춘다."""
+    _check(
+        _c().patch(
+            "/community_posts",
+            params={"id": f"eq.{post_id}"},
+            json={
+                "title": post["title"],
+                "content": post["content"],
+                "source_key": post["source_key"],
+                "is_hidden": False,
+                "author_label": SUMMARY_AUTHOR,
+            },
+            headers={"Prefer": "return=minimal"},
+        )
+    )
+
+
+def community_summary_hide(post_id: str) -> None:
+    """해설에서 빠진 후기의 글 — 지우지 않고 숨긴다(회원이 달아 둔 댓글이 있을 수 있다)."""
+    _check(
+        _c().patch(
+            "/community_posts",
+            params={"id": f"eq.{post_id}"},
+            json={"is_hidden": True},
+            headers={"Prefer": "return=minimal"},
+        )
+    )
 
 
 def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
