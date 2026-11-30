@@ -143,8 +143,10 @@ export default function CommunityProgramReviews({ programId, programName, initia
           <ul className="mt-4 space-y-2.5">
             {items.map((post) => (
               <li key={post.id}>
+                {/* 카드 어디를 눌러도 그 글로 — 제목·"전체 보기" 글자를 찾아 누르지 않아도 된다 */}
                 <CommunityPostCard
                   post={post}
+                  href={`/community/${post.id}`}
                   onEdit={loggedIn ? (p) => { setEditing(p); setWriting(true); } : undefined}
                   onDelete={loggedIn ? remove : undefined}
                 />

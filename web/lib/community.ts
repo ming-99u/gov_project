@@ -242,6 +242,56 @@ export async function countReviewsByProgram(
   return counts;
 }
 
+/**
+ * 사업 상세가 한 번에 쓰는 후기 색인 — "회원 후기 N" 배지에 쓸 **회원 글 수**와,
+ * "직접 신청해 본 사람들 이야기" 카드가 갈 **웹 후기 글 id**(source_key → id).
+ *
+ * countReviewsByProgram 과 따로 두는 이유: 상세는 배지와 카드 링크를 함께 그리는데, 둘을 따로 조회하면
+ * ISR 재생성마다 조회가 한 번씩 더 붙는다(Workers 무료 10ms). 한 번의 조회로 둘을 다 얻는다.
+ *
+ * 회원 글 수에서 웹 후기 글을 빼는 이유: 상세의 후기 칸(CommunityProgramReviews)은 웹 후기를 빼고 회원 글만
+ * 보여 준다(2026-11-30 · 후기 1건 = 글 1건). 배지가 웹 후기까지 세면 눌러서 내려간 칸의 "· N건" 과 숫자가
+ * 어긋난다 — 배지는 배지가 가리키는 칸의 글만 센다.
+ *
+ * 실패해도 화면은 그대로다(배지 없음·카드 링크 없음). 테이블이 없는 025 이전 DB 에서도 500 이 나지 않는다.
+ */
+export async function reviewIndexByProgram(
+  programId: string,
+  opts: { revalidate?: number } = {},
+): Promise<{ memberTotal: number; webIdByKey: Record<string, string> }> {
+  const empty = { memberTotal: 0, webIdByKey: {} as Record<string, string> };
+  if (!programId) return empty;
+  // source_key 는 032 칸 — 그 전 DB 에서는 칸이 없어 조회가 실패하므로 source_type 만 골라 다시 읽는다
+  const run = (cols: string) =>
+    publicDb(opts.revalidate ?? REVIEW_REVALIDATE)
+      .from("community_posts")
+      .select(cols)
+      .eq("category", "review")
+      .eq("is_hidden", false)
+      .eq("program_id", programId)
+      .limit(500);
+  let result = await run("id,source_type,source_key");
+  const firstError = result.error as { code?: string; message?: string } | null;
+  if (firstError && isMissingColumn(firstError, "source_key")) result = await run("id,source_type");
+  const { data, error } = result;
+  if (error) {
+    const e = error as { code?: string; message?: string };
+    if (isMissingTable(e)) noteMissing("reviewIndexByProgram", e);
+    else console.warn("[community] 후기 색인 조회 실패 — 배지·후기 카드 링크를 건너뜁니다:", e.message);
+    return empty;
+  }
+  const rows = (data ?? []) as unknown as { id: string; source_type?: string | null; source_key?: string | null }[];
+  const webIdByKey: Record<string, string> = {};
+  let memberTotal = 0;
+  for (const row of rows) {
+    if (!row.id) continue;
+    if (row.source_type === "web_summary") {
+      if (row.source_key) webIdByKey[row.source_key] = row.id;
+    } else memberTotal += 1;
+  }
+  return { memberTotal, webIdByKey };
+}
+
 // ── 전체 게시판 ───────────────────────────────────────────────
 /** /community 목록 — 누구나 전문. (목록 카드가 줄 수로 접어 보여 주는 것은 화면의 일이다) */
 export async function listBoardPosts(
