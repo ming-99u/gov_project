@@ -3,7 +3,8 @@
 /**
  * 게시판 글 상세(/community/[id]) — 본문 + 댓글·답글.
  *
- * 2026-11-30 부터 누구나 본문 전문과 댓글·답글을 읽는다(블러·잠금 없음).
+ * 2026-11-30 부터 후기·꿀팁 글은 누구나 본문 전문과 댓글·답글을 읽는다(블러·잠금 없음).
+ * 건의·제보는 작성한 본인과 관리자만 이 화면에 들어온다(API 가 403 으로 막고 셸이 안내한다).
  * 쓰기·수정·삭제만 로그인 회원(수정·삭제는 작성자 본인)이다. 비로그인은 댓글 자리에
  * 안내 대신 "로그인하고 댓글 쓰기" 버튼만 둔다 — 읽는 데는 막힘이 없다.
  */
@@ -294,7 +295,11 @@ export default function CommunityPostView({ post: initialPost, comments: initial
           ) : (
             <Card variant="muted" padding={4} className="mt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Text size="sm" color="secondary">댓글은 누구나 읽을 수 있어요. 쓰려면 로그인해 주세요.</Text>
+                <Text size="sm" color="secondary">
+                  {post.category === "suggestion"
+                    ? "댓글은 이 글을 볼 수 있는 사람만 볼 수 있어요. 쓰려면 로그인해 주세요."
+                    : "댓글은 누구나 읽을 수 있어요. 쓰려면 로그인해 주세요."}
+                </Text>
                 <Button label="로그인하고 댓글 쓰기" variant="secondary" href={loginHref} />
               </div>
             </Card>
