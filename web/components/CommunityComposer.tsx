@@ -214,6 +214,17 @@ export default function CommunityComposer({
           </Text>
         </div>
 
+        {/* 건의·제보는 비공개 — 남의 글에 안 보인다는 것을 쓰기 전에 알려 준다 */}
+        {category === "suggestion" && (
+          <div className="mt-3">
+            <Banner
+              status="info"
+              title="건의·제보 글은 작성한 본인과 관리자만 볼 수 있어요."
+              description="다른 회원에게는 보이지 않아요. 계정·개인 사정을 적어도 괜찮아요."
+            />
+          </div>
+        )}
+
         <div className="mt-4">
           <TextInput
             label="제목"

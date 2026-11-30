@@ -20,7 +20,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
 import CommunityPostCard from "./CommunityPostCard";
-import { COMMUNITY_CATEGORIES, parseWriteIntent, type WritableCategory } from "@/lib/community-rules";
+import { COMMUNITY_CATEGORIES, parseCategoryParam, parseWriteIntent, type WritableCategory } from "@/lib/community-rules";
 import type { CommunityPost, PostList } from "@/lib/community-types";
 
 interface Props {
@@ -57,6 +57,9 @@ export default function CommunityBoard({ initial }: Props) {
       setWriting(true);
       if (intent.programId) setComposerProgram({ id: intent.programId, name: intent.programName ?? "" });
     }
+    // 문의 안내(/contact 등)가 보낸 `?category=suggestion` 이면 그 분류로 바로 열어 준다
+    const cat = parseCategoryParam(search);
+    if (cat) setCategory(cat);
   }, [pathname]);
 
   /** offset 을 인자로 받는다 — 목록 길이에 기대면 "더 보기" 마다 함수가 새로 만들어져 다시 불러온다 */
@@ -105,7 +108,9 @@ export default function CommunityBoard({ initial }: Props) {
           <VStack gap={1.5}>
             <Heading level={1}>회원 후기·꿀팁 &amp; 건의</Heading>
             <Text as="p" display="block" size="sm" color="secondary">
-              신청하며 겪은 결과·소요기간·막혔던 점과 잘못된 정보 제보·바라는 점을 모았어요. 공개된 후기를 정리한 글과 회원이 직접 쓴 글이 함께 있고, 글과 댓글은 누구나 끝까지 읽을 수 있어요. 글쓰기만 로그인하면 됩니다.
+              신청하며 겪은 결과·소요기간·막혔던 점을 모은 후기·꿀팁과, 잘못된 정보 제보·바라는 점을 받는
+              건의·제보가 있어요. 후기·꿀팁은 누구나 끝까지 읽을 수 있고, 건의·제보는 작성한 본인과 관리자만 봐요.
+              글쓰기는 로그인하면 됩니다.
             </Text>
           </VStack>
           {loggedIn ? (
@@ -125,6 +130,21 @@ export default function CommunityBoard({ initial }: Props) {
             />
           ))}
         </nav>
+
+        {/* 건의·제보는 비공개(작성자·운영자만) — 탭을 열었을 때 왜 글이 몇 건 없어 보이는지 알려 준다 */}
+        {category === "suggestion" && (
+          <div className="mt-3">
+            <Banner
+              status="info"
+              title="건의·제보 글은 작성한 본인과 관리자만 볼 수 있어요."
+              description={
+                loggedIn
+                  ? "이 탭에는 내가 남긴 건의·제보만 보여요. 다른 회원의 글은 보이지 않아요."
+                  : "로그인하면 내가 남긴 건의·제보를 볼 수 있어요. 다른 회원의 글은 보이지 않아요."
+              }
+            />
+          </div>
+        )}
       </Card>
 
       {notice && <Banner status="info" title={notice} role="status" />}
@@ -181,8 +201,18 @@ export default function CommunityBoard({ initial }: Props) {
         <Card>
           <EmptyState
             isCompact
-            title={category ? "이 분류에는 아직 글이 없어요" : "아직 등록된 글이 없어요"}
-            description="첫 글을 남기면 다음 사람에게 가장 큰 도움이 돼요."
+            title={
+              category === "suggestion"
+                ? "내가 남긴 건의·제보가 아직 없어요"
+                : category
+                  ? "이 분류에는 아직 글이 없어요"
+                  : "아직 등록된 글이 없어요"
+            }
+            description={
+              category === "suggestion"
+                ? "문의·오류 제보를 남기면 여기에서 내 글로만 보이고, 관리자도 함께 확인해요."
+                : "첫 글을 남기면 다음 사람에게 가장 큰 도움이 돼요."
+            }
           />
         </Card>
       ) : (

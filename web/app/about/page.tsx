@@ -1,7 +1,7 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import type { Metadata } from "next";
 import Link from "next/link";
-import LegalPage, { ContactEmail } from "@/components/LegalPage";
+import LegalPage, { ContactChannel } from "@/components/LegalPage";
 import { OPERATOR, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const TITLE = "서비스 소개";
@@ -68,7 +68,8 @@ export default function AboutPage() {
           <strong>확인일 표기</strong> — 상세 페이지마다 출처와 &lsquo;정보 확인일&rsquo;을 적어서, 언제 기준 정보인지 알 수 있게 해요.
         </li>
         <li>
-          <strong>오류 바로잡기</strong> — 틀린 내용을 알려 주시면 원문과 대조해서 고치고, 고친 날짜로 확인일을 바꿔요.
+          <strong>오류 바로잡기</strong> — 틀린 내용을 알려 주시면 원문과 대조해서 고치고, 고친 날짜로 확인일을 바꿔요.{" "}
+          <Link href="/contact">문의·오류 신고</Link>에 남겨 주세요.
         </li>
       </ol>
 
@@ -86,7 +87,7 @@ export default function AboutPage() {
       <ul>
         <li>운영: {OPERATOR.name}</li>
         <li>
-          문의: <ContactEmail email={OPERATOR.email} /> · <Link href="/contact">문의·오류 신고 안내</Link>
+          문의: <ContactChannel email={OPERATOR.email} /> · <Link href="/contact">문의·오류 신고 안내</Link>
         </li>
       </ul>
     </LegalPage>

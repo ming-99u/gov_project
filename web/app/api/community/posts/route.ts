@@ -1,10 +1,12 @@
 /**
  * 회원 게시판 글 API
  *   GET  ?program_id=&category=&limit=&offset=   → { items, lockedCount, total, ready }
- *        누구나 읽는다. 본문·꿀팁도 그대로 내려간다(2026-11-30 부터 잠금 없음).
+ *        후기·꿀팁은 누구나 읽는다. 건의·제보는 **작성자 본인과 운영자에게만** 내려간다
+ *        (목록·검색·total 어디에도 남의 건의는 들어가지 않는다 — 2026-11-30)
  *   POST { category, title, content, tip*, program_id? }  → { id }   로그인 회원만
  */
 import { NextRequest, NextResponse } from "next/server";
+import { currentAdmin } from "@/lib/admin";
 import { currentMember } from "@/lib/current-member";
 import {
   createPost, findProgramRef, listBoardPosts, listProgramPosts,
@@ -17,8 +19,9 @@ export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   try {
     const memberId = await currentMember().then((m) => m?.id ?? null).catch(() => null);
+    const admin = await currentAdmin().catch(() => null);
     // 로그인 회원은 캐시를 건너뛴다 — 방금 쓴 글·댓글이 바로 보여야 한다
-    const viewer = { memberId, fresh: !!memberId };
+    const viewer = { memberId, isAdmin: !!admin, fresh: !!memberId };
     const programId = p.get("program_id");
     const catParam = p.get("category");
     const category = isCategory(catParam) ? catParam : null;

@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import type { Metadata } from "next";
 import Link from "next/link";
-import LegalPage, { ContactEmail } from "@/components/LegalPage";
+import LegalPage, { CONTACT_BOARD_HREF } from "@/components/LegalPage";
 import { OPERATOR, POLICY_EFFECTIVE_DATE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { PROVIDER_META, enabledProviderNames, enabledProviders } from "@/lib/oauth-providers";
 
@@ -263,7 +263,14 @@ export default function PrivacyPage() {
       <ul>
         <li>책임자: {OPERATOR.name}</li>
         <li>
-          연락처: <ContactEmail email={OPERATOR.email} />
+          연락처: <Link href={CONTACT_BOARD_HREF}>회원 후기·건의 게시판의 &lsquo;건의·제보&rsquo;</Link>
+          {OPERATOR.email ? (
+            <>
+              {" · "}
+              <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
+            </>
+          ) : null}{" "}
+          — 개인정보 열람·정정·삭제·처리정지 요구와 유출 신고도 이곳으로 받아요. 글쓰기는 로그인한 회원만 할 수 있어요.
         </li>
       </ul>
       <p>개인정보 침해로 상담이나 구제가 필요하면 아래 기관에도 문의할 수 있어요.</p>
