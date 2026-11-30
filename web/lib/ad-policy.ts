@@ -22,6 +22,8 @@
  *  - 계산기: 왼쪽 사이드바 + 결과↔해설 사이 + 해설 중간 + 푸터 = 4 (휴대폰 3)
  *  - 상황별 가이드·제도 비교(상세): 왼쪽 사이드바 + 본문 중간 + 푸터 = 3
  *  - 목록: 3번째·12번째 카드 뒤 (LIST_AD_AFTER)
+ *  - 서식 다운로드(/post/.../download): 왼쪽 사이드바 + 본문 위·중간 + 푸터 = 4
+ *    파일 버튼만 있는 화면은 도어웨이 페이지가 되므로 사업 안내·준비 서류·주의할 점을 함께 둔다(2026-11-30)
  *
  * 내용이 얇은 화면 — 광고도, 검색 색인도 하지 않는다
  *  - 목록(분야·지역) 건수가 MIN_LISTING_ITEMS 미만 → 광고 없음 + noindex
@@ -68,6 +70,13 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
   // 회원 게시판 — 글도 댓글도 회원이 쓴 내용이라, 사이트가 책임질 편집 콘텐츠가 아니다.
   // 얇은 글·댓글만 있는 화면에 광고를 붙이지 않는다는 원칙(AdSense 정책)에 맞춰 비운다.
   if (pathname === "/community" || pathname.startsWith("/community/")) return NONE;
+
+  // ── 서식 다운로드 안내 — 같은 글의 서식 파일을 받으러 한 번 거치는 화면 ──
+  //    상세(`/post/`)보다는 가벼운 화면이라 지면을 셋 다 허용한다(본문 위·중간 + 왼쪽 레일 + 푸터).
+  //    파일 버튼과 광고는 my-8 로 떨어뜨리고, 사업 안내·준비 서류·주의할 점을 함께 두어 도어웨이 페이지가 되지 않게 한다
+  //    (app/post/[slug]/download/page.tsx). 이 규칙은 아래 `/post/` 규칙보다 먼저 걸려야 한다
+  //    — `/post/` 는 footer 를 빼기 때문.
+  if (/^\/post\/[^/]+\/download\/?$/.test(pathname)) return ["in-article", "side", "footer"];
 
   // ── 읽기 화면 — 주력 지면 (푸터 배너는 빼서 3개로 제한) ──
   if (pathname.startsWith("/post/")) return ["in-article", "side"];

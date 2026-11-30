@@ -18,6 +18,7 @@ import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
+import { agencyLabel, contactText, sourceLabel } from "@/lib/program-contact";
 import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
@@ -59,23 +60,6 @@ export async function generateStaticParams() {
   // 빌드 때 DB 를 못 읽어도 배포는 되어야 한다 — 그때는 지금처럼 첫 요청이 그린다
   const rows = await listSitemapPrograms().catch(() => []);
   return rows.filter((p) => !!p.slug).slice(0, 400).map((p) => ({ slug: p.slug }));
-}
-
-const SOURCE_LABEL: Record<string, string> = {
-  bokjiro_local: "복지로 (지자체 복지서비스)",
-  bokjiro_national: "복지로 (중앙부처 복지서비스)",
-  gov24: "정부24",
-  kstartup: "K-Startup",
-  youth: "온통청년",
-  childcare: "아이사랑",
-};
-
-/** "제주특별자치도" + "주택토지과" → "제주특별자치도 주택토지과". 부서명에 기관이 이미 들어 있으면 그대로 */
-function agencyLabel(provider?: string | null, agency?: string | null): string | undefined {
-  const p = (provider ?? "").trim();
-  const a = (agency ?? "").trim();
-  if (p && a) return a.includes(p) ? a : `${p} ${a}`;
-  return a || p || undefined;
 }
 
 /** 옛 크롤링 본문HTML에서 실제 내용(div.content)만 추출 후 정리 */
@@ -210,7 +194,7 @@ const getPost = cache(async (rawSlug: string): Promise<{ data: PostData; source:
         가공본문: refined,
         발행일: program.created_at ?? undefined,
         확인일: program.collected_at ?? program.source_updated_at ?? undefined,
-        출처: program.source ? SOURCE_LABEL[program.source] ?? program.source : undefined,
+        출처: sourceLabel(program.source),
         // "주택토지과" 처럼 부서만 보이지 않게 상위 기관을 앞에 붙인다 (구조화 데이터 provider 에도 그대로 쓴다)
         담당: agencyLabel(program.provider_name, program.managing_agency),
         문의: program.contact ?? undefined,
@@ -318,16 +302,6 @@ function jsonLd(post: PostData, source: string) {
     });
   }
   return { "@context": "https://schema.org", "@graph": graph };
-}
-
-/** 출처 문의처 표기 정리 — "기획요금과/042-715-6083||동부사업소/042-715-6661" → "기획요금과 042-715-6083, 동부사업소 042-715-6661".
- *  번호가 없는 "주민센터/-" 는 이름만 남긴다. */
-function contactText(raw: string): string {
-  return plainText(raw)
-    .split("||")
-    .map((c) => c.trim().replace(/\/-?$/, "").replace(/\/(?=[\d(])/, " "))
-    .filter(Boolean)
-    .join(", ");
 }
 
 /** 분야별로 같이 보면 좋은 계산기 */
@@ -629,7 +603,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 본문이 세 갈래(가공본문+원문 / 원문만 / 폴백)로 갈려도 어느 쪽이든 본문 끝 = 신청 방법 끝이다 */}
             {post.해설?.forms && (
               <div className="lg:hidden">
-                <RelatedForms forms={post.해설.forms} variant="inline" />
+                <RelatedForms forms={post.해설.forms} slug={post.슬러그} variant="inline" />
               </div>
             )}
 
@@ -781,7 +755,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               )}
             </Card>
             {/* 서식·공고문 — 신청 기간 카드에 이어 두고, 후기 미리보기·어려운 말 풀이 위에 (휴대폰은 본문 흐름) */}
-            {post.해설?.forms && <RelatedForms forms={post.해설.forms} variant="side" />}
+            {post.해설?.forms && <RelatedForms forms={post.해설.forms} slug={post.슬러그} variant="side" />}
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
             {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             <GlossaryBox terms={terms} variant="side" />
