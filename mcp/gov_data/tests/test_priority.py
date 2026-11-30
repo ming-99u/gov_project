@@ -100,7 +100,7 @@ def test_refine_items_exports_in_priority_order(monkeypatch):
     monkeypatch.setattr(exchange.store, "staging_select", staging_select)
     monkeypatch.setattr(exchange.store, "programs_live", lambda src, ids: {})
 
-    items, expired = exchange._refine_items(3, today=TODAY)
+    items, expired, _ = exchange._refine_items(3, today=TODAY)
 
     assert expired == 0
     assert [it["source_id"] for it in items] == ["popular", "recent", "old"]
@@ -124,7 +124,7 @@ def test_refine_items_still_puts_changed_published_first(monkeypatch):
     monkeypatch.setattr(exchange.store, "staging_select", staging_select)
     monkeypatch.setattr(exchange.store, "programs_live", lambda src, ids: {})
 
-    items, _ = exchange._refine_items(5, today=TODAY)
+    items, _, _ = exchange._refine_items(5, today=TODAY)
     assert [it["source_id"] for it in items] == ["changed", "fresh"]
     assert items[0]["update_of"]["reason"] == "source"
 

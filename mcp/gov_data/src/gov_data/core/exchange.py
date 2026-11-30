@@ -99,7 +99,7 @@ def deadline_passed(norm: dict, today: date | None = None) -> bool:
     return bool(end and end < (today or n.today()))
 
 
-def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int]:
+def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int, list[str]]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
 
     각 묶음 안의 순서는 **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**다(core/priority.py).
@@ -124,15 +124,22 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
     )
     picked: list[dict] = []
     expired = 0
+    notices: list[str] = []
 
     def pick(rows: list[dict]) -> None:
-        """순서를 지키며 limit 을 채운다 — 마감 지난 건은 빼고 센다."""
+        """순서를 지키며 limit 을 채운다 — 마감 지난 건과 시설 이용료 감면 안내는 빼고 센다."""
         nonlocal expired
         for r in rows:
             if len(picked) >= limit:
                 return
             if deadline_passed(r.get("normalized") or {}, today):
                 expired += 1
+                continue
+            # 체육시설·주차장·문화시설 이용료 감면율만 적은 공고 — 글을 쓸 내용이 없다.
+            # collect 가 새로 보는 건은 skipped 로 내리지만, 이미 normalized 인 건은 여기서 빼야 80칸을 안 쓴다.
+            if n.is_facility_notice(r.get("normalized") or {}):
+                if len(notices) < 20:
+                    notices.append((r.get("normalized") or {}).get("name") or r["source_id"])
                 continue
             picked.append(r)
 
@@ -185,7 +192,7 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
                 "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
             }
         items.append(pipeline._with_attachments(norm, item))  # noqa: SLF001 — 서식·첨부 본문도 MCP 와 같은 모양
-    return items, expired
+    return items, expired, notices
 
 
 def _attach_site_reviews(items: list[dict]) -> None:
@@ -375,7 +382,7 @@ def build_pending(
     items(새 수집·원문이 바뀜) · guides(해설 없음·보강·후기 재확인) · curated(가이드·비교·계산기 수치 점검)를
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
-    items, expired_skipped = _refine_items(max(1, limit))
+    items, expired_skipped, notices_skipped = _refine_items(max(1, limit))
     guide_report: dict = {}
     guide_items = _guide_items(max(0, guides), guide_report)
     curated_items: list[dict] = []
@@ -402,6 +409,8 @@ def build_pending(
             "curated": len(curated_items),
             # 마감이 지나 대기열에서 뺀 건수 — 수집의 _expire_pending 이 다음 실행에서 대기에서 내린다
             "expired_skipped": expired_skipped,
+            # 시설 이용료 감면 안내라 대기열에서 뺀 건수 — 대기열 자리는 다음 순서의 실제 사업이 채운다
+            "facility_notices_skipped": len(notices_skipped),
             "pending_normalized": pending_normalized,
         },
         "items": items,
@@ -410,6 +419,7 @@ def build_pending(
         # 이번 대기열의 순서 규칙 — 피클이 순서를 다시 짐작하지 않게 적어 보낸다
         "order": "priority — 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
         **({"curated_error": curated_error} if curated_error else {}),
+        **({"facility_notices_skipped": notices_skipped} if notices_skipped else {}),
         **(
             {"community_reviews_error": guide_report["community_reviews_error"]}
             if guide_report.get("community_reviews_error")

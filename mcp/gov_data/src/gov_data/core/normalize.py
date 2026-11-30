@@ -56,6 +56,271 @@ _SIDO = {
 }
 # 2026 출범 통합특별시: 광주 자치구면 광주, 나머지는 전남
 _GWANGJU_GU = {"동구", "서구", "남구", "북구", "광산구"}
+_INTEGRATED_CITY = "전남광주통합특별시"
+
+# 시도별 시·군·구 (web/lib/sigungu.ts 와 같은 목록). 이름으로 지역을 추정할 때만 쓴다.
+SIGUNGU_BY_SIDO: dict[str, tuple[str, ...]] = {
+    "서울": (
+        "강남구",
+        "강동구",
+        "강북구",
+        "강서구",
+        "관악구",
+        "광진구",
+        "구로구",
+        "금천구",
+        "노원구",
+        "도봉구",
+        "동대문구",
+        "동작구",
+        "마포구",
+        "서대문구",
+        "서초구",
+        "성동구",
+        "성북구",
+        "송파구",
+        "양천구",
+        "영등포구",
+        "용산구",
+        "은평구",
+        "종로구",
+        "중구",
+        "중랑구",
+    ),
+    "부산": (
+        "강서구",
+        "금정구",
+        "기장군",
+        "남구",
+        "동구",
+        "동래구",
+        "부산진구",
+        "북구",
+        "사상구",
+        "사하구",
+        "서구",
+        "수영구",
+        "연제구",
+        "영도구",
+        "중구",
+        "해운대구",
+    ),
+    "대구": ("달서구", "달성군", "동구", "북구", "서구", "수성구", "중구"),
+    "인천": ("강화군", "계양구", "남동구", "동구", "미추홀구", "부평구", "서구", "연수구", "옹진군", "중구"),
+    "광주": ("광산구", "남구", "동구", "북구", "서구"),
+    "대전": ("대덕구", "동구", "서구", "유성구", "중구"),
+    "울산": ("남구", "동구", "북구", "울주군", "중구"),
+    "세종": ("세종시",),
+    "경기": (
+        "가평군",
+        "고양시",
+        "과천시",
+        "광명시",
+        "광주시",
+        "구리시",
+        "군포시",
+        "김포시",
+        "남양주시",
+        "동두천시",
+        "부천시",
+        "성남시",
+        "수원시",
+        "시흥시",
+        "안산시",
+        "안성시",
+        "안양시",
+        "양주시",
+        "양평군",
+        "여주시",
+        "연천군",
+        "오산시",
+        "용인시",
+        "의왕시",
+        "의정부시",
+        "이천시",
+        "파주시",
+        "평택시",
+        "포천시",
+        "하남시",
+        "화성시",
+    ),
+    "강원": (
+        "강릉시",
+        "고성군",
+        "동해시",
+        "삼척시",
+        "속초시",
+        "양구군",
+        "양양군",
+        "영월군",
+        "원주시",
+        "인제군",
+        "정선군",
+        "철원군",
+        "춘천시",
+        "태백시",
+        "평창군",
+        "홍천군",
+        "화천군",
+        "횡성군",
+    ),
+    "충북": (
+        "괴산군",
+        "단양군",
+        "보은군",
+        "영동군",
+        "옥천군",
+        "음성군",
+        "제천시",
+        "증평군",
+        "진천군",
+        "청주시",
+        "충주시",
+    ),
+    "충남": (
+        "계룡시",
+        "공주시",
+        "금산군",
+        "논산시",
+        "당진시",
+        "보령시",
+        "부여군",
+        "서산시",
+        "서천군",
+        "아산시",
+        "예산군",
+        "천안시",
+        "청양군",
+        "태안군",
+        "홍성군",
+    ),
+    "전북": (
+        "고창군",
+        "군산시",
+        "김제시",
+        "남원시",
+        "무주군",
+        "부안군",
+        "순창군",
+        "완주군",
+        "익산시",
+        "임실군",
+        "장수군",
+        "전주시",
+        "정읍시",
+        "진안군",
+    ),
+    "전남": (
+        "강진군",
+        "고흥군",
+        "곡성군",
+        "광양시",
+        "구례군",
+        "나주시",
+        "담양군",
+        "목포시",
+        "무안군",
+        "보성군",
+        "순천시",
+        "신안군",
+        "여수시",
+        "영광군",
+        "영암군",
+        "완도군",
+        "장성군",
+        "장흥군",
+        "진도군",
+        "함평군",
+        "해남군",
+        "화순군",
+    ),
+    "경북": (
+        "경산시",
+        "경주시",
+        "고령군",
+        "구미시",
+        "김천시",
+        "문경시",
+        "봉화군",
+        "상주시",
+        "성주군",
+        "안동시",
+        "영덕군",
+        "영양군",
+        "영주시",
+        "영천시",
+        "예천군",
+        "울릉군",
+        "울진군",
+        "의성군",
+        "청도군",
+        "청송군",
+        "칠곡군",
+        "포항시",
+    ),
+    "경남": (
+        "거제시",
+        "거창군",
+        "고성군",
+        "김해시",
+        "남해군",
+        "밀양시",
+        "사천시",
+        "산청군",
+        "양산시",
+        "의령군",
+        "진주시",
+        "창녕군",
+        "창원시",
+        "통영시",
+        "하동군",
+        "함안군",
+        "함양군",
+        "합천군",
+    ),
+    "제주": ("서귀포시", "제주시"),
+}
+
+
+def _district_index() -> tuple[dict[str, str], dict[str, tuple[str, str]]]:
+    """(전체 이름 → 시도, 줄인 이름 → (시도, 전체 이름)).
+
+    두 곳 이상에 있는 이름(중구·동구·서구·남구·북구·강서구·고성군)은 지역을 하나로 정할 수 없어 뺀다.
+    줄인 이름은 시·도 이름과 겹치는 것(광주시→"광주", 세종시→"세종", 제주시→"제주")도 뺀다 —
+    "광주도시공사" 는 경기도 광주시가 아니라 광주광역시다.
+    """
+    full: dict[str, list[str]] = {}
+    short: dict[str, list[tuple[str, str]]] = {}
+    for sido, names in SIGUNGU_BY_SIDO.items():
+        for name in names:
+            full.setdefault(name, []).append(sido)
+            stem = name[:-1] if name.endswith(("시", "군", "구")) else name
+            if len(stem) >= 2:
+                short.setdefault(stem, []).append((sido, name))
+    full_map = {name: sidos[0] for name, sidos in full.items() if len(sidos) == 1}
+    short_map = {stem: hits[0] for stem, hits in short.items() if len(hits) == 1 and stem not in _SIDO}
+    return full_map, short_map
+
+
+_DISTRICT_SIDO, _DISTRICT_SHORT = _district_index()
+
+# 시·도 표기 — 긴 것부터 찾아 겹치는 짧은 표기를 가린다 ("전남광주통합특별시" 안의 "전남"·"광주")
+# 통합특별시는 약칭을 None 으로 두고 뒤에 오는 시·군·구로 광주/전남을 가른다.
+_SIDO_TOKENS: tuple[tuple[str, str | None], ...] = tuple(
+    sorted(
+        [
+            *((name, short) for name, short in _SIDO.items() if name != "세종"),
+            (_INTEGRATED_CITY, None),
+            ("전남광주", None),
+        ],
+        key=lambda kv: -len(kv[0]),
+    )
+)
+
+# 기관명 앞에 붙는 법인 표기 — 지역명은 그 뒤에서 찾는다
+_ORG_PREFIX = re.compile(
+    r"^[\s(\[（【「『]*(?:(?:재단법인|사단법인|학교법인|의료법인|사회복지법인|법인)\s*|\(재\)\s*|\(사\)\s*)?"
+)
 
 CATEGORIES = ("육아", "출산", "청년", "주거", "창업", "기타복지")
 
@@ -126,6 +391,137 @@ def region(sido: str, sigungu: str = "") -> tuple[str, str]:
         if sido.startswith(full):
             return short, sigungu
     return sido, sigungu
+
+
+def _sido_key(sido: str) -> str:
+    """지역 표기를 화면·URL 키로 통일 — normalize.region 과 달리 제주는 '제주' (web/lib/regions.ts 키)."""
+    return "제주" if sido in ("제주도", "제주특별자치도") else sido
+
+
+def _sido_hits(text: str) -> set[str]:
+    """이름 안에 나오는 시·도 (약칭). 통합특별시는 뒤에 오는 시·군·구로 광주/전남을 가른다."""
+    work, hits = text, set()
+    for token, short in _SIDO_TOKENS:
+        while token in work:
+            idx = work.index(token)
+            if short is None:
+                tail = work[idx + len(token) :]
+                districts = _district_hits(tail, allow_short=False)
+                hits.add("광주" if {s for s, _ in districts} == {"광주"} else "전남")
+            else:
+                hits.add(_sido_key(short))
+            work = work[:idx] + " " * len(token) + work[idx + len(token) :]
+    return hits
+
+
+def _district_hits(text: str, *, allow_short: bool) -> set[tuple[str, str]]:
+    """이름 안에 나오는 시·군·구 — (시도, 이름). 긴 이름을 먼저 찾아 가린다."""
+    work, hits = text, set()
+    for name, sido in sorted(_DISTRICT_SIDO.items(), key=lambda kv: -len(kv[0])):
+        if name in work:
+            hits.add((_sido_key(sido), name))
+            work = work.replace(name, " " * len(name))
+    if allow_short:
+        for stem, (sido, name) in _DISTRICT_SHORT.items():
+            if stem in work:
+                hits.add((_sido_key(sido), name))
+    return hits
+
+
+def _guess_region(text: str, *, allow_short: bool) -> tuple[str, str] | None:
+    """한 이름에서 읽어 낸 (시도, 시군구). 시·도가 둘 이상이거나 하나도 없으면 None."""
+    body = _ORG_PREFIX.sub("", (text or "").strip())
+    if not body:
+        return None
+    districts = _district_hits(body, allow_short=allow_short)
+    sidos = _sido_hits(body) | {s for s, _ in districts}
+    if len(sidos) != 1:
+        return None
+    sido = next(iter(sidos))
+    names = {name for s, name in districts if s == sido}
+    return sido, (next(iter(names)) if len(names) == 1 else "")
+
+
+def _leading_region(text: str) -> tuple[str, str] | None:
+    """사업명 맨 앞의 지역 — "전남 중소기업 면접비 지원", "경기도 소상공인지원자금보증".
+
+    사업명은 문장이라 중간의 지역명을 근거로 쓰면 엉뚱한 곳으로 간다(예: "광주시 교통약자 이동지원센터"
+    는 경기도 광주시가 아니라 광주광역시 사업). 그래서 **맨 앞**에 있을 때만 쓴다.
+    """
+    body = _ORG_PREFIX.sub("", (text or "").strip())
+    for name, sido in sorted(_DISTRICT_SIDO.items(), key=lambda kv: -len(kv[0])):
+        if body.startswith(name):
+            return _sido_key(sido), name
+    for token, short in _SIDO_TOKENS:
+        if not body.startswith(token):
+            continue
+        if short is None:
+            tail = body[len(token) :]
+            districts = _district_hits(tail, allow_short=False)
+            gwangju = {name for s, name in districts if s == "광주"}
+            return ("광주", next(iter(gwangju))) if gwangju else ("전남", "")
+        return _sido_key(short), ""
+    return None
+
+
+def infer_region(*texts: str) -> tuple[str, str] | None:
+    """기관명·사업명에 드러난 지역으로 (시도, 시군구)를 추정한다 — 근거가 없거나 어긋나면 None.
+
+    정부24 는 소관기관유형이 '시군구·광역시도·시도' 일 때만 그 값으로 지역을 정한다. 도시공사·시설관리공단·
+    지방의료원·문화재단·신용보증재단 같은 지자체 산하기관은 유형이 달라 **사업이 모두 '전국'** 이 됐다
+    (2026-12-01: 시흥도시공사 12건, 강원 원주·영월·속초·삼척의료원 8건 등). 이름만으로 보정하되,
+    "국민건강보험공단 서울강원지역본부" 처럼 시·도가 둘 이상 섞이면 손대지 않는다.
+
+    texts 는 기관명 → 사업명 순서로 준다. 기관명에서는 시·군·구의 줄인 이름까지 보고(영월의료원·시흥도시공사),
+    사업명에서는 맨 앞의 지역명만 본다.
+    """
+    for text in texts[:-1]:
+        guess = _guess_region(text, allow_short=True)
+        if guess:
+            # 통합특별시 전체 기관(전남광주통합특별시도시공사)은 사업명이 광주/전남을 말하면 그쪽으로
+            if guess == ("전남", "") and text and _INTEGRATED_CITY in text:
+                lead = _leading_region(texts[-1]) if texts[-1] else None
+                if lead and lead[0] in ("광주", "전남"):
+                    return lead
+            return guess
+    if texts:
+        return _leading_region(texts[-1])
+    return None
+
+
+# ── 시설 이용료 감면 안내 — 2차 가공·대기열에서 거른다 ─────────────────────────
+# 체육시설·주차장·문화시설·도시철도·청소년센터 같은 공공시설의 "대상자별 이용료 감면율"과 근거 법령만
+# 나열한 공고다. 신청 절차도, 지원금도 없어 글(가공본)으로 만들 내용이 없고, 대기열 자리를 크게 차지한다
+# (2026-12-01: 80건 중 16건 — 시흥도시공사·광주도시관리공사·용산/도봉 시설관리공단 등).
+# 보수적으로 본다: 이름에 시설명 + 감면이 함께 있고, 지원 내용이 이용료/요금 감면이며,
+# **지원금·지급·바우처 같은 실제 혜택 말이 없고 신청 절차(서류·접수·심사)도 없을 때**만 거른다.
+# "스터디카페·독서실 이용료 지원"(원주시, 최대 10만원) 같은 실제 지원사업은 이름에 '지원'이 있어 걸리지 않는다.
+_FACILITY_WORDS = re.compile(
+    r"체육시설|체육관|체육센터|문화체육|문화시설|청소년센터|청소년수련관|운동장|축구장|야구장|수영장|테니스장"
+    r"|주차장|주차|캠핑장|장사시설|화장장|납골|도시철도|지하철|경전철|자치회관"
+)
+_DISCOUNT_WORDS = re.compile(r"감면|감액|할인|면제")
+_FEE_WORDS = re.compile(r"이용료|이용요금|사용료|요금|운임|수강료|입장료|관람료|체험료|비용|\d+\s*%")
+_BENEFIT_MONEY = re.compile(r"지원금|지원액|보조금|바우처|현금|지급|장학금|수당|급여|월\s*\d+만\s*원")
+_APPLY_STEPS = re.compile(r"신청서|구비서류|제출|접수|심사|선정|상담|방문 예약")
+FACILITY_NOTICE_REASON = "시설 이용료 감면 안내 — 지원금·신청 절차 없음(대기열에서 뺌)"
+
+
+def is_facility_notice(norm: dict) -> bool:
+    """시설 이용료 감면 안내만 적힌 공고인가 — 맞으면 (source, source_id) 를 스킵으로 내린다.
+
+    norm 은 1차 가공 결과(또는 그와 같은 키를 가진 dict): name·benefit_raw·apply_raw 를 본다.
+    """
+    name = norm.get("name") or ""
+    benefit = norm.get("benefit_raw") or ""
+    apply_text = norm.get("apply_raw") or ""
+    if not (_FACILITY_WORDS.search(name) and _DISCOUNT_WORDS.search(name)):
+        return False
+    if not (_FEE_WORDS.search(benefit) and _DISCOUNT_WORDS.search(benefit)):
+        return False
+    if _BENEFIT_MONEY.search(benefit):
+        return False
+    return not _APPLY_STEPS.search(apply_text)
 
 
 def category(*texts: str, default: str | None = None) -> str:
