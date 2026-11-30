@@ -32,7 +32,7 @@ export default function AdsenseStats({ ads }: { ads: AdSenseResult }) {
       <header className="mb-4">
         <Heading level={2} accessibilityLevel={2}>애드센스 수익·성과</Heading>
         <Text as="p" display="block" color="secondary" className="mt-1">
-          AdSense Management API · gov.mmiinngg.com 사이트 기준 · 예상 수익이라 마감 전 숫자는 바뀔 수 있어요
+          AdSense Management API · 운영 사이트 기준 · 예상 수익이라 마감 전 숫자는 바뀔 수 있어요
         </Text>
       </header>
 
@@ -153,7 +153,7 @@ function Report({ report: r }: { report: Extract<AdSenseResult, { ok: true }>["r
       )}
 
       <Text as="p" display="block" color="secondary" className="mt-3">
-        {r.account} · 통화 {r.currency} · {fmtKst(r.fetchedAt)} 기준 (10분 캐시)
+        {r.account} · {r.domain} · 통화 {r.currency} · {fmtKst(r.fetchedAt)} 기준 (10분 캐시)
       </Text>
     </>
   );

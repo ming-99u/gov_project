@@ -11,7 +11,7 @@ const mod = { exports: {} };
 new Function('exports', 'require', 'module', code)(mod.exports, require, mod);
 const {
   cellObjects, metricsOf, sumMetrics, isoDate, shiftDate, siteFilter, fillDays, buildReport, accountFromEnv, zeroMetrics,
-  reportAttempts, isCombinationError, AdApiError,
+  reportAttempts, isCombinationError, AdApiError, pickSiteDomain,
 } = mod.exports;
 
 // ── 헤더 순서대로 cells 를 키로 바꾼다 ───────────────────────────────────────────
@@ -201,6 +201,14 @@ assert.equal(partial.platforms.length, 1);
 assert.equal(partial.periods.today.earnings, 30); // 요약은 일별에서 (필터 유지)
 assert.deepEqual(partial.breakdown.missing, [{ label: '광고 단위', message: 'The combination of requested dimensions is unavailable.' }]);
 assert.equal(partial.breakdown.siteFiltered, false); // 필터가 풀린 표가 하나 있다
+
+// ── 사이트 필터 도메인: 등록된 상위 도메인을 골라 쓴다 ────────────────────────
+assert.equal(pickSiteDomain(['mmiinngg.com', 'example.com'], 'gov.mmiinngg.com'), 'mmiinngg.com');
+assert.equal(pickSiteDomain(['gov.mmiinngg.com'], 'gov.mmiinngg.com'), 'gov.mmiinngg.com');
+assert.equal(pickSiteDomain(['mmiinngg.com', 'sub.mmiinngg.com'], 'a.sub.mmiinngg.com'), 'sub.mmiinngg.com');
+assert.equal(pickSiteDomain(['GOV.MMIINNGG.COM.'], 'gov.mmiinngg.com'), 'gov.mmiinngg.com'); // 대소문자·끝점 정리
+assert.equal(pickSiteDomain(['example.com'], 'gov.mmiinngg.com'), 'gov.mmiinngg.com'); // 못 찾으면 설정값 그대로
+assert.equal(pickSiteDomain([], 'gov.mmiinngg.com'), 'gov.mmiinngg.com');
 
 // ── 사이트 필터가 조합과 안 맞을 때의 재시도 순서 ────────────────────────────────
 const spec = { dimensions: ['AD_UNIT_NAME'], metrics: ['ESTIMATED_EARNINGS'] };
