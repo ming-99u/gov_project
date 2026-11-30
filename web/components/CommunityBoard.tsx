@@ -38,6 +38,8 @@ export default function CommunityBoard({ initial }: Props) {
   const [writing, setWriting] = useState(false);
   const [editing, setEditing] = useState<CommunityPost | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 카드에서 `후기 쓰기` 로 들어왔는지 — 비로그인이면 무엇을 하려던 참인지 알려 준다 */
+  const [writeIntent, setWriteIntent] = useState(false);
   /** 카드에서 넘겨준 지원사업 — 작성 폼이 미리 그 사업을 물고 있다 */
   const [composerProgram, setComposerProgram] = useState<{ id: string; name: string } | null>(null);
   /** 로그인 뒤에도 "이 사업 후기" 의도가 남도록 주소 조건을 붙인다 */
@@ -51,6 +53,7 @@ export default function CommunityBoard({ initial }: Props) {
     setLoginHref(`/auth/login?callbackUrl=${encodeURIComponent(pathname + search)}`);
     const intent = parseWriteIntent(search);
     if (intent.write) {
+      setWriteIntent(true);
       setWriting(true);
       if (intent.programId) setComposerProgram({ id: intent.programId, name: intent.programName ?? "" });
     }
@@ -122,6 +125,20 @@ export default function CommunityBoard({ initial }: Props) {
       </Card>
 
       {notice && <Banner status="info" title={notice} role="status" />}
+
+      {/* 카드의 `후기 쓰기` 로 들어왔는데 로그인이 안 돼 있으면, 예전에는 화면이 평범한 목록 그대로라
+          링크를 눌러도 아무 일이 없는 것처럼 보였다. 무엇을 쓰려던 참인지와 로그인 버튼을 맨 위에 띄운다.
+          로그인 뒤에는 callbackUrl 로 원래 `?write=1&program_id=…` 으로 돌아와 작성 폼이 그 사업을 물고 열린다. */}
+      {writeIntent && status === "unauthenticated" && (
+        <Banner
+          status="info"
+          title={`‘${
+            composerProgram?.name?.trim() || "이 사업"
+          }’ 후기를 쓰려면 로그인해 주세요`}
+          description="로그인하면 방금 누른 사업이 그대로 선택된 후기 작성 화면으로 이어져요. 글·댓글 읽기는 로그인하지 않아도 됩니다."
+          endContent={<Button label="로그인하고 후기 쓰기" variant="primary" href={loginHref} />}
+        />
+      )}
 
       {writing && loggedIn && (
         <CommunityComposer

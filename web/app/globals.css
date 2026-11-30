@@ -93,6 +93,21 @@ html, body {
   letter-spacing: -0.011em;
 }
 
+/* ── 한글 줄바꿈 ─────────────────────────────────
+   keep-all: 띄어쓰기 자리에서만 줄을 바꾼다. 기본값(normal)은 음절 사이에서도 끊어
+   `대상이에 / 요`, `묻 / 는 질문`, `전남 여수시에서 받을 수 있는 다른 지 / 원` 처럼 낱말이 갈라졌다.
+   긴 URL·영문 파일명처럼 띄어쓰기 없는 덩어리는 어쩔 수 없어 그때만 끊는다(overflow-wrap). */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+/* 본문·제목처럼 긴 주소가 실제로 섞이는 자리는 한 줄을 넘기지 않게 더 적극적으로 끊는다 */
+.prose p,
+.prose li,
+.prose td,
+.prose dd,
+.prose th { overflow-wrap: anywhere; }
+
 h1, h2, h3 { letter-spacing: -0.03em; }
 
 button, [role="button"] { cursor: pointer; }
@@ -268,6 +283,8 @@ button, [role="button"] { cursor: pointer; }
   align-items: center;
   min-height: 100px;
   margin-block: 20px 8px;
+  /* 위쪽 20px 은 '광고' 라벨 자리 — 라벨이 광고 그림을 덮지 않게 비워 둔다 */
+  padding-top: 20px;
   overflow: hidden;
 }
 
@@ -294,15 +311,19 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   margin-bottom: 4px;
 }
 
-/* 광고임을 밝힌다 — 콘텐츠로 오인하게 두지 않는다 (채워졌을 때만) */
+/* 광고임을 밝힌다 — 콘텐츠로 오인하게 두지 않는다 (채워졌을 때만).
+   2026-11-30: 라벨이 top:-14px 인데 wrap 이 overflow:hidden 이라 화면에서 잘려 보이지 않았다.
+   라벨을 wrap 안쪽 위에 두고 그만큼 자리(padding-top)를 비워, 상세·다운로드 본문 광고에도 보이게 했다. */
 .ad-banner-wrap:not(:has(ins[data-ad-status="filled"]))::before { content: none; }
 .ad-banner-wrap::before {
   content: "광고";
   position: absolute;
-  top: -14px;
-  left: 0;
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  top: 0;
+  left: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.08em;
   color: var(--text-subtle);
 }
 
@@ -577,6 +598,10 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
   .page-float-nav { background: color-mix(in srgb, var(--color-background-card, #fff) 96%, transparent); }
 }
+/* 휴대폰에는 두지 않는다 (2026-11-30) — 하단 메뉴가 이미 있고 브라우저 자체 스크롤이 있어 쓰임이 적은데,
+   오른쪽 아래에서 카드의 `자세히 보기`·찜, 계산기 결과 숫자를 덮었다. 넓은 화면은 아래 미디어쿼리대로
+   본문 바깥 여백으로 나가고, 여백이 모자란 폭은 컴포넌트가 아예 그리지 않는다. */
+@media (max-width: 767px) { .page-float-nav { display: none; } }
 @media (min-width: 768px) { .page-float-nav { right: 10px; bottom: 14px; } }
 @media (min-width: 1024px) { .page-float-nav { right: max(10px, calc((100vw - var(--float-content-w, 64rem)) / 2 - 3.5rem)); bottom: 20px; } }
 @media print { .page-float-nav { display: none; } }
@@ -623,6 +648,21 @@ ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
 
 /* 본문(DB 가공본) 끝의 원문 링크 — 줄 높이는 그대로 두고 누르는 범위만 44px 로 */
 .source-link a { padding: 12px 0; }
+
+/* ── 서식 다운로드 페이지 경로(.dl-crumbs) ─────────────────────
+   홈 › 분야 지원사업 › 사업명 › 서식 다운로드 네 단계를 한 줄에 담는다.
+   Astryx 기본값은 줄을 바꾸며 구분자(›)가 둘째 줄 첫머리에 홀로 남았다 — 사업명만 말줄임하고
+   나머지 칸은 글자 폭을 지킨다. 사업명은 상세 페이지로 가는 링크다. */
+.dl-crumbs ol { flex-wrap: nowrap; min-width: 0; }
+.dl-crumbs ol > li { min-width: 0; flex: 0 0 auto; }
+.dl-crumbs ol > li > [aria-hidden="true"] { flex: 0 0 auto; }
+.dl-crumbs ol > li:nth-child(3) { flex: 0 1 auto; }
+.dl-crumbs ol > li:nth-child(3) > a {
+  display: block; min-width: 0; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 지금 보는 자리(`서식 다운로드`)는 중간에서 끊지 않는다 */
+.dl-crumbs ol > li:last-child > span:not([aria-hidden="true"]) { white-space: nowrap; }
 
 /* 휴대폰: 버튼은 손가락 크기(44px)로 */
 @media (max-width: 767px) { }

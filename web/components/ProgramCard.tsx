@@ -78,8 +78,10 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
       {/* 카테고리 — 색은 아이콘과 글자에만, 배경은 쓰지 않는다 */}
       {/* 오른쪽(후기 배지·마감 문구)은 줄어들 수 있게 둔다. 마감 원문이 긴 사업(예: "휴가를 시작한 날 이후 1개월부터…")은
-          한 줄로 뻗어 카드와 화면을 오른쪽으로 밀어냈다 — 좁은 화면에서는 말줄임으로 자른다 */}
-      <div className="mb-3 flex items-center justify-between gap-2">
+          한 줄로 뻗어 카드와 화면을 오른쪽으로 밀어냈다 — 좁은 화면에서는 말줄임으로 자른다.
+          지역은 2026-11-30 부터 이 줄로 올렸다. 아래 한 줄에 [지역][후기 쓰기][자세히 보기][찜] 을 다 넣으면
+          `전남 여…` 처럼 잘려, 어디 사업인지가 카드에서 사라졌다(지역은 목록을 고르는 핵심 정보다). */}
+      <div className="mb-3 flex items-center gap-2">
         <span
           className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-bold tracking-tight"
           style={{ color }}
@@ -87,7 +89,16 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           <CategoryIcon name={f.카테고리} className="h-3.5 w-3.5" />
           {categoryLabel(f.카테고리)}
         </span>
-        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+        {region && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-[var(--text-subtle)]">
+            <svg className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span className="whitespace-nowrap">{region}</span>
+          </span>
+        )}
+        <span className="ml-auto flex min-w-0 items-center justify-end gap-1.5">
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다 */}
           {reviewCount > 0 && (
             <Badge variant="info" label={`후기 ${reviewCount}`} />
@@ -125,20 +136,8 @@ export default function ProgramCard({ data }: ProgramCardProps) {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-[var(--text-subtle)]">
-          {region && (
-            <>
-              <svg className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              <Text color="secondary" maxLines={1} hasTruncateTooltip={false}>{region}</Text>
-            </>
-          )}
-        </span>
-
-        <span className="flex shrink-0 items-center gap-2">
+      <div className="mt-4 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-3">
+        <span className="flex min-w-0 items-center gap-2">
           {/* 후기 쓰기 — 그 사업을 물고 게시판 작성 폼으로 (링크 안 링크가 되지 않게 형제로 두고 위로 띄운다) */}
           {writeHref && (
             <Button href={writeHref} label={`${f.사업명} 후기 쓰기`} variant="secondary" size="sm" className="relative z-20 shrink-0">

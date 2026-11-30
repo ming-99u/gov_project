@@ -12,6 +12,9 @@
  *
  * 애드센스: 파일 버튼만 있는 빈 화면은 도어웨이 페이지가 된다. 사업 안내·준비 서류·주의할 점을 함께 두고,
  * 버튼과 광고 사이는 넉넉히 띄운다(my-8). 검색 결과에는 내보내지 않는다(noindex, follow).
+ * 2026-11-30: 광고가 위에 있으면 `공식 문서 다운받기` 버튼이 첫 화면 아래로 밀렸다 —
+ * 제목 카드·다운로드 카드를 먼저 두고 광고 두 개는 그 아래(첫 번째는 다운로드 카드 다음,
+ * 두 번째는 마무리 카드 앞)로 내렸다.
  */
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -152,7 +155,9 @@ export default async function FormDownloadPage({
     <div className="min-h-screen bg-[var(--bg)]">
       <div className="max-w-5xl mx-auto px-4 py-8">
         <div className="mx-auto max-w-3xl">
-          <Breadcrumbs label="현재 위치" separator="›" variant="supporting">
+          {/* 경로 — 현재 위치(서식 다운로드)까지 4단계. 2026-11-30 부터 사업명은 상세로 가는 링크이고,
+              휴대폰에서도 줄이 바뀌지 않게 사업명만 말줄임한다 (globals.css .dl-crumbs). */}
+          <Breadcrumbs label="현재 위치" separator="›" variant="supporting" className="dl-crumbs">
             <BreadcrumbItem href="/">홈</BreadcrumbItem>
             {program.category && (
               <BreadcrumbItem href={catPage ? `/category/${catPage.slug}` : `/?cat=${encodeURIComponent(program.category)}&all=1`}>
@@ -160,6 +165,7 @@ export default async function FormDownloadPage({
               </BreadcrumbItem>
             )}
             <BreadcrumbItem href={detailHref}>{program.name}</BreadcrumbItem>
+            <BreadcrumbItem isCurrent>서식 다운로드</BreadcrumbItem>
           </Breadcrumbs>
 
           <article className="mt-4 space-y-4">
@@ -204,10 +210,9 @@ export default async function FormDownloadPage({
               </p>
             </Card>
 
-            {/* 첫 광고 — 제목·한눈에 보기를 읽은 지점. 파일 버튼과는 떨어져 있다 */}
-            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap mt-6" />
-
-            {/* 파일 다운로드 — 이 페이지의 목적 */}
+            {/* 파일 다운로드 — 이 페이지의 목적. 2026-11-30 부터 첫 광고보다 위에 둔다.
+                전에는 광고(휴대폰 844px)가 먼저 나와, 정작 `공식 문서 다운받기` 버튼이
+                첫 화면의 두 배 지점까지 밀렸다. */}
             <Card elevation="low" padding={6} id="download">
               <Heading level={2}>파일 다운로드</Heading>
               <p className="mt-2 break-all text-[15px] font-semibold leading-snug text-[var(--text)]">{form.name}</p>
@@ -239,8 +244,8 @@ export default async function FormDownloadPage({
               </p>
             </Card>
 
-            {/* 두 번째 광고 — 파일 카드와 my-8 로 띄우고, 카드 안내문 다음에 둔다 (버튼 바로 밑에 붙이지 않는다) */}
-            <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap my-8" />
+            {/* 첫 광고 — 다운로드 카드를 지난 지점(버튼과는 mt-8 로 떨어뜨린다) */}
+            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap my-8" />
 
             {summary && (
               <Card elevation="low" padding={6}>
@@ -324,6 +329,10 @@ export default async function FormDownloadPage({
                 </ul>
               </Card>
             )}
+
+            {/* 둘째 광고 — 본문 카드를 다 읽고 마무리로 넘어가는 자리. 다운로드 버튼과는 여러 화면 떨어져 있고,
+                첫 광고와도 카드 여러 장으로 떨어져 있다 */}
+            <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap my-8" />
 
             {/* 마무리 — 어디로 돌아가고, 무엇을 믿어야 하는지 */}
             <Card elevation="low" padding={6}>
