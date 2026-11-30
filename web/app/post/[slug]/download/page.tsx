@@ -99,8 +99,8 @@ export async function generateMetadata({
   if (!data) return { title: "서식을 찾을 수 없어요", robots: { index: false, follow: true } };
   const { form, program } = data;
   return {
-    title: `${form.name} 내려받기`,
-    description: `${program.name} 신청에 쓰는 ${form.name} 파일을 공식 사이트에서 내려받는 방법과 함께 준비할 서류, 놓치기 쉬운 점을 안내합니다.`,
+    title: `${form.name} 다운로드`,
+    description: `${program.name} 신청에 쓰는 ${form.name} 파일을 공식 사이트에서 다운로드하는 방법과 함께 준비할 서류, 놓치기 쉬운 점을 안내합니다.`,
     // 같은 내용이 상세 페이지에 이어지는 화면이라 검색 결과에서 중복으로 잡히지 않게 한다.
     // follow 는 남긴다 — 상세·출처로 가는 링크는 따라가게.
     robots: { index: false, follow: true },
@@ -167,14 +167,14 @@ export default async function FormDownloadPage({
               <Banner
                 status="warning"
                 title="신청 기간이 끝난 사업입니다"
-                description="서식은 참고용으로 내려받을 수 있어요. 다음 공고가 나오면 알림으로 알려 드릴게요."
+                description="서식은 참고용으로 다운로드할 수 있어요. 다음 공고가 나오면 알림으로 알려 드릴게요."
               />
             )}
 
             {/* 제목 — 어떤 사업의 어떤 파일인지 먼저 보여 준다 */}
             <Card elevation="low" padding={6}>
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <Badge label="서식 내려받기" />
+                <Badge label="서식 다운로드" />
                 {program.category && (
                   <Badge
                     label={categoryLabel(program.category)}
@@ -185,7 +185,7 @@ export default async function FormDownloadPage({
               </div>
               <Heading level={1}>{form.name}</Heading>
               <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">
-                {program.name} 신청에 쓰는 서식이에요. 파일을 내려받기 전에 어느 사업의 서식인지, 함께 준비할 서류와
+                {program.name} 신청에 쓰는 서식이에요. 파일을 다운받기 전에 어느 사업의 서식인지, 함께 준비할 서류와
                 놓치기 쉬운 점을 확인해 두세요.
               </p>
 
@@ -200,16 +200,16 @@ export default async function FormDownloadPage({
 
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
                 이 페이지는 서식 파일을 복사해 두지 않아요. 아래 버튼을 누르면 {source ?? "출처 기관"} 공식 사이트가 열리고,
-                파일은 그곳에서 내려받아집니다.
+                파일은 그곳에서 다운로드됩니다.
               </p>
             </Card>
 
             {/* 첫 광고 — 제목·한눈에 보기를 읽은 지점. 파일 버튼과는 떨어져 있다 */}
             <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap mt-6" />
 
-            {/* 파일 내려받기 — 이 페이지의 목적 */}
+            {/* 파일 다운로드 — 이 페이지의 목적 */}
             <Card elevation="low" padding={6} id="download">
-              <Heading level={2}>파일 내려받기</Heading>
+              <Heading level={2}>파일 다운로드</Heading>
               <p className="mt-2 break-all text-[15px] font-semibold leading-snug text-[var(--text)]">{form.name}</p>
               <p className="mt-1 text-[13px] text-[var(--text-subtle)]">
                 {source ?? "출처 기관"} 공식 사이트의 원본 파일 주소로 연결해요.
@@ -225,7 +225,7 @@ export default async function FormDownloadPage({
                 />
               </div>
               <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
-                새 창이 열리면 파일이 바로 내려받아지거나, 내려받기 버튼이 있는 화면이 나옵니다.
+                새 창이 열리면 파일이 바로 다운받아지거나, 다운로드 버튼이 있는 화면이 나옵니다.
                 {kind === "한글(HWP)" || kind === "한글(HWPX)" || kind === "한글(HML)"
                   ? " 한글 파일은 한글 뷰어나 한글 오피스에서 열려요."
                   : kind === "PDF"
@@ -298,7 +298,7 @@ export default async function FormDownloadPage({
               <Card elevation="low" padding={6}>
                 <Heading level={2}>같은 글의 다른 서식</Heading>
                 <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
-                  서식이 여러 개면 이름을 보고 골라 내려받으세요. 이 페이지에서 파일마다 안내를 볼 수 있어요.
+                  서식이 여러 개면 이름을 보고 골라 다운받으세요. 이 페이지에서 파일마다 안내를 볼 수 있어요.
                 </p>
                 <ul className="mt-3 divide-y divide-[var(--border)]">
                   {others.map((o) => (
@@ -327,11 +327,11 @@ export default async function FormDownloadPage({
 
             {/* 마무리 — 어디로 돌아가고, 무엇을 믿어야 하는지 */}
             <Card elevation="low" padding={6}>
-              <Heading level={2}>내려받은 서식, 이렇게 쓰세요</Heading>
+              <Heading level={2}>다운로드한 서식, 이렇게 쓰세요</Heading>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
                 <li>· 서식에 적는 내용은 공고의 신청 자격·기간과 같은지 먼저 확인하세요.</li>
                 <li>· 제출처와 제출 방법은 사업마다 달라요. {agency ?? source ?? "공고의 안내"}에 적힌 방법을 따라 주세요.</li>
-                <li>· 서식이 개정되면 예전 파일과 내용이 다를 수 있어요. 신청 직전에 이 페이지에서 다시 내려받는 편이 안전해요.</li>
+                <li>· 서식이 개정되면 예전 파일과 내용이 다를 수 있어요. 신청 직전에 이 페이지에서 다시 다운받는 편이 안전해요.</li>
               </ul>
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
                 복지알리미는 정부 공식 사이트가 아니에요. 서식의 최신 판과 제출 방법은 {agency ?? source ?? "출처 기관"} 안내를 따르세요.

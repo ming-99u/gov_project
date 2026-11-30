@@ -55,7 +55,7 @@ export interface ProgramGuide {
 export interface ProgramForm {
   /** 파일 이름 (예: "2026년 청년월세 지원 신청서") */
   name: string;
-  /** 내려받을 주소 — https 만 */
+  /** 다운로드할 주소 — https 만 */
   url: string;
 }
 
