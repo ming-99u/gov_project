@@ -1,8 +1,8 @@
 /**
  * 게시판 글 하나 (/community/[id]).
  *
- * 비로그인에게는 본문 앞 2줄만 서버가 그리고, 나머지 본문·댓글은 로그인 회원이 되어야
- * API(/api/community/posts/[id])가 내려 준다. 잠근 글의 본문은 HTML 에도 들어가지 않는다.
+ * 2026-11-30 부터 누구나 본문 전문과 댓글을 읽는다 — 첫 HTML 에 글 본문이 그대로 들어가고, 검색에도 본문이 남다.
+ * 댓글은 첫 HTML 에 넣지 않고 화면이 API(/api/community/posts/[id])로 받아 그린다(ISR 재생성 CPU 를 아끼려고).
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -33,8 +33,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       url,
       siteName: SITE_NAME,
       locale: "ko_KR",
-      // 머리말만 공개하는 글은 검색 결과에 요약문으로만 남긴다 (전문은 회원 전용)
-      ...(post.locked && { images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630, alt: post.title }] }),
     },
   };
 }
@@ -59,7 +57,7 @@ export default async function CommunityPostPage({ params }: { params: Promise<{ 
             author: { "@type": "Person", name: post.author },
             publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
             url: `${SITE_URL}/community/${post.id}`,
-            ...(post.locked ? {} : { articleBody: post.body }),
+            articleBody: post.body,
           }),
         }}
       />

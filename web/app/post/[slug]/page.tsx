@@ -626,8 +626,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 두 번째 광고와 4,900px 떨어져 있었다. 개수는 그대로 3개, 신청 버튼과는 떨어져 있다 */}
             <AdGate surface="in-article" slot="post-bottom" className="ad-banner-wrap" />
 
-            {/* 회원이 직접 남긴 후기·꿀팁 & 질문 — 공식 정보·해설을 읽은 자리에서 이어진다.
-                비로그인은 최신 2건만 전문, 나머지는 로그인 안내(본문은 서버가 보내지 않는다) */}
+            {/* 회원이 직접 남긴 후기·꿀팁 & 건의 — 공식 정보·해설을 읽은 자리에서 이어진다.
+                누구나 전문을 읽는다(2026-11-30). 쓰기만 로그인 회원. */}
             {post.id && (
               <CommunityProgramReviews programId={post.id} programName={post.제목} />
             )}

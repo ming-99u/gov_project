@@ -1,9 +1,9 @@
 /**
- * 회원 게시판(후기·꿀팁 / 질문 / 건의·제보) — DB 접근은 이 파일 하나로 모은다.
+ * 회원 게시판(후기·꿀팁 / 건의·제보) — DB 접근은 이 파일 하나로 모은다.
  *
  * 지키는 것
- *  1) **잠근 글의 본문은 서버 밖으로 나가지 않는다.** 비로그인 방문자에게 3번째부터의 글은
- *     제목·분류·날짜만 내보내고 content 는 빈 문자열로 만든다(화면에서만 흐리게 가리는 방식이 아니다).
+ *  1) **글·댓글은 누구나 읽는다**(2026-11-30 부터 전부 공개). 본문·꿀팁·댓글을 가리거나 비우지 않고
+ *     그대로 내보낸다. 쓰기·수정·삭제만 로그인 회원(수정·삭제는 작성자 본인)이다.
  *  2) 025 마이그레이션 전 DB(테이블 없음)에서도 500 이 나지 않는다 — 빈 목록 + ready:false.
  *  3) 개인정보 코드(lib/pii.ts)를 임포트하지 않는다. 작성자 이름은 화면에 내보내지 않는다 —
  *     DB 의 author_label 은 구분용으로만 남기고(회원 = 김○○, 수집 후기 = 익명(evan)),
@@ -13,9 +13,7 @@
  */
 import { db, publicDb, REVIEW_REVALIDATE } from "./supabase";
 import {
-  PREVIEW_LIMIT,
   excerpt,
-  gateByIndex,
   isCategory,
   isEmptyRange,
   isMissingColumn,
@@ -100,7 +98,7 @@ interface CommentRow {
   created_at: string;
 }
 
-/** 화면에 그대로 넘기는 글 — 잠긴 글은 body 가 빈 문자열이다 (정의는 lib/community-types.ts) */
+/** 화면에 그대로 넘기는 글 (정의는 lib/community-types.ts) */
 
 export interface Viewer {
   memberId: string | null;
@@ -125,56 +123,38 @@ function client(viewer: Viewer) {
 }
 
 function categoryOf(v: string): CommunityCategory {
+  // 옛 분류(question)가 남아 있어도 그대로 읽는다 — 라벨은 CATEGORY_LABEL 이 정한다
   return isCategory(v) ? v : "review";
 }
 
 /**
  * 행 → 화면용 글.
- *  locked  = 본문을 아예 내보내지 않는다(잠금)
- *  full    = 전문을 내보낸다(아니면 앞 2줄만)
- *  preview = 앞 2줄(excerpt)을 내보낸다 — 목록·상세의 "첫 2줄 공개" 는 true,
- *            지원사업 상세에서 3번째부터 잠그는 글은 false(제목만 남긴다)
+ *  읽는 사람이 누구든 **본문 전문과 꿀팁을 그대로** 내보낸다(2026-11-30 부터 잠금 없음).
+ *  excerpt 는 목록 한 줄 소개와 검색·공유 카드의 설명글에 쓴다.
  */
-function toPost(row: PostRow, viewer: Viewer, opts: { locked: boolean; full: boolean; preview: boolean }): CommunityPost {
-  const locked = opts.locked;
+function toPost(row: PostRow, viewer: Viewer): CommunityPost {
   const content = row.content ?? "";
   const ex = excerpt(content);
-  const body = locked ? "" : opts.full ? content : ex.text;
   return {
     id: row.id,
     category: categoryOf(row.category),
     title: row.title,
-    body,
-    locked,
-    excerpt: opts.preview ? ex.text : "",
+    body: content,
+    excerpt: ex.text,
     author: DISPLAY_AUTHOR,
     mine: !!viewer.memberId && row.member_id === viewer.memberId,
     programId: row.program_id,
     programName: row.program_name,
     programSlug: row.program_slug,
-    // 잠근 글에는 꿀팁 칸도 내보내지 않는다 — 제목만 보이고 내용은 로그인 뒤에
-    tips: locked
-      ? { outcome: null, duration: null, docs: null }
-      : { outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs },
+    tips: { outcome: row.tip_outcome, duration: row.tip_duration, docs: row.tip_docs },
     commentCount: row.comment_count ?? 0,
     createdAt: row.created_at,
     sourceType: row.source_type === "web_summary" ? "web_summary" : "member",
   };
 }
 
-/** 행 배열 → 화면용 (앞 limit 개만 전문, 나머지는 잠금. 로그인 회원은 전부 전문) */
-function present(rows: PostRow[], viewer: Viewer, limit = PREVIEW_LIMIT): { items: CommunityPost[]; lockedCount: number } {
-  const loggedIn = !!viewer.memberId;
-  // gateByIndex 는 "본문이 있는 객체" 를 받아 잠금 여부만 정한다 — 실제 변환은 toPost 가 한다
-  const gated = gateByIndex(rows.map((r) => ({ ...r, content: r.content ?? "" })), loggedIn, limit);
-  const items = gated.items.map((g) =>
-    toPost(g as PostRow, viewer, { locked: g.locked, full: !g.locked, preview: !g.locked }),
-  );
-  return { items, lockedCount: gated.lockedCount };
-}
-
-// ── 지원사업 상세 — 그 사업의 후기·질문 ────────────────────────
-/** 상세 페이지 칸에 보여 줄 만큼만 (최신 20건). 비로그인은 2건 전문 + 나머지 잠금 */
+// ── 지원사업 상세 — 그 사업의 후기·건의 ────────────────────────
+/** 상세 페이지 칸에 보여 줄 만큼만 (최신 20건). 모두 전문 */
 export async function listProgramPosts(programId: string, viewer: Viewer): Promise<PostList> {
   if (!programId) return { items: [], lockedCount: 0, total: 0, reviewTotal: 0, ready: true };
   const { data, error, count } = await runPostQuery((cols) =>
@@ -194,10 +174,10 @@ export async function listProgramPosts(programId: string, viewer: Viewer): Promi
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
   const rows = (data ?? []) as unknown as PostRow[];
-  const { items, lockedCount } = present(rows, viewer);
-  // 상단 메타의 "회원 후기 N" — 질문·건의는 빼고 후기·꿀팁만 센다(실패하면 0, 화면은 그대로)
+  const items = rows.map((r) => toPost(r, viewer));
+  // 상단 메타의 "회원 후기 N" — 건의·제보는 빼고 후기·꿀팁만 센다(실패하면 0, 화면은 그대로)
   const reviewTotal = await countReviewsByProgram([programId]).then((m) => m[programId] ?? 0).catch(() => 0);
-  return { items, lockedCount, total: count ?? rows.length, reviewTotal, ready: true };
+  return { items, lockedCount: 0, total: count ?? rows.length, reviewTotal, ready: true };
 }
 
 /**
@@ -236,7 +216,7 @@ export async function countReviewsByProgram(
 }
 
 // ── 전체 게시판 ───────────────────────────────────────────────
-/** /community 목록 — 비로그인은 본문 앞 2줄만, 로그인 회원은 전문 */
+/** /community 목록 — 누구나 전문. (목록 카드가 줄 수로 접어 보여 주는 것은 화면의 일이다) */
 export async function listBoardPosts(
   opts: { category?: CommunityCategory | null; limit?: number; offset?: number },
   viewer: Viewer,
@@ -272,8 +252,7 @@ export async function listBoardPosts(
     throw new Error(`게시판 글 조회 실패: ${error.message}`);
   }
   const rows = (data ?? []) as unknown as PostRow[];
-  // 목록에서는 잠그지 않는다 — 비로그인도 앞 2줄은 본다(전체는 상세에서 로그인)
-  const items = rows.map((r) => toPost(r, viewer, { locked: false, full: !!viewer.memberId, preview: true }));
+  const items = rows.map((r) => toPost(r, viewer));
   return { items, lockedCount: 0, total: count ?? rows.length, ready: true };
 }
 
@@ -286,7 +265,7 @@ async function countBoardPosts(category: CommunityCategory | null, viewer: Viewe
   return count ?? 0;
 }
 
-/** 상세 — 없거나(숨김 포함) 주소가 틀리면 null */
+/** 상세 — 없거나(숨김 포함) 주소가 틀리면 null. 본문은 누구에게나 전문 */
 export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ post: CommunityPost; hasComments: number } | null> {
   const { data, error } = await runPostQuery((cols) =>
     client(viewer).from("community_posts").select(cols).eq("id", id).eq("is_hidden", false).maybeSingle(),
@@ -300,10 +279,7 @@ export async function getCommunityPost(id: string, viewer: Viewer): Promise<{ po
   }
   if (!data) return null;
   const row = data as unknown as PostRow;
-  const ex = excerpt(row.content ?? "");
-  // 본문 전체는 로그인 회원에게만. 비로그인은 앞 2줄 + (더 있으면) 잠금
-  const locked = !viewer.memberId && ex.truncated;
-  return { post: toPost(row, viewer, { locked, full: !locked, preview: true }), hasComments: row.comment_count ?? 0 };
+  return { post: toPost(row, viewer), hasComments: row.comment_count ?? 0 };
 }
 
 // ── 쓰기 ─────────────────────────────────────────────────────
@@ -390,7 +366,10 @@ export async function isPostOwner(id: string, memberId: string): Promise<boolean
 }
 
 // ── 댓글 ─────────────────────────────────────────────────────
-/** 댓글 목록 — **로그인 회원에게만** 부른다(라우트가 확인). 답글은 부모 아래로 묶어 준다 */
+/**
+ * 댓글 목록 — **누구나 읽는다**(2026-11-30 부터). 쓰기·삭제만 로그인 회원이다(라우트가 확인).
+ * 답글은 부모 아래로 묶어 준다. 볼 사람이 없으면 로그인 여부만 다르고 내용은 같다.
+ */
 export async function listComments(postId: string, viewer: Viewer): Promise<CommunityComment[]> {
   const { data, error } = await client(viewer)
     .from("community_comments")
@@ -489,4 +468,3 @@ async function recountComments(postId: string): Promise<void> {
     console.error("[community] 댓글 수 갱신 실패:", err);
   }
 }
-

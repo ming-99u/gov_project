@@ -2,7 +2,8 @@
 
 /**
  * 게시판 글 한 장 — 지원사업 상세의 후기 칸과 /community 목록이 같이 쓴다.
- * 본문이 잘린 글(비로그인 목록의 2줄 미리보기)은 "전문은 로그인" 안내와 함께 상세로 보낸다.
+ * 누구나 읽는 글이다. 목록처럼 긴 글을 접어 보여 줄 자리(clamp)에서는 "전체 보기" 로 상세에 보낸다.
+ * (접는 것은 화면 배치이고, 로그인과는 상관없다 — 2026-11-30)
  */
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";

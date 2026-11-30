@@ -3,8 +3,9 @@
 /**
  * 게시판 글 상세(/community/[id]) — 본문 + 댓글·답글.
  *
- * 비로그인: 본문 앞 2줄까지만. 그 뒤는 블러 자리표시 + 로그인 안내(본문 전체·댓글은 서버가 보내지 않는다).
- * 로그인: 본문 전체, 댓글·답글 읽기/쓰기, 내 글 수정·삭제.
+ * 2026-11-30 부터 누구나 본문 전문과 댓글·답글을 읽는다(블러·잠금 없음).
+ * 쓰기·수정·삭제만 로그인 회원(수정·삭제는 작성자 본인)이다. 비로그인은 댓글 자리에
+ * 안내 대신 "로그인하고 댓글 쓰기" 버튼만 둔다 — 읽는 데는 막힘이 없다.
  */
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -14,7 +15,6 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { VStack } from "@astryxdesign/core/VStack";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,6 +40,8 @@ export default function CommunityPostView({ post: initialPost, comments: initial
   const [replyDraft, setReplyDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 댓글을 아직 받아 오지 않았는지 — 첫 화면에서 "첫 댓글을 남겨 보세요" 가 깜박이지 않게 */
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
 
   const loggedIn = status === "authenticated";
   const isAdmin = (session?.user as { isAdmin?: boolean } | undefined)?.isAdmin === true;
@@ -52,6 +54,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
       const data = (await res.json()) as { post: CommunityPost; comments: CommunityComment[] };
       setPost(data.post);
       setComments(data.comments ?? []);
+      setCommentsLoaded(true);
     } catch {
       /* 초기값 유지 */
     }
@@ -125,7 +128,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
     <div className="space-y-4">
       <div className="mb-4">
         <Breadcrumbs label="경로" separator="›" variant="supporting">
-        <BreadcrumbItem href="/community">회원 후기·질문</BreadcrumbItem>
+        <BreadcrumbItem href="/community">회원 후기·건의</BreadcrumbItem>
 <BreadcrumbItem isCurrent>{CATEGORY_LABEL[post.category]}</BreadcrumbItem>
       </Breadcrumbs>
       </div>
@@ -159,27 +162,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
             </dl>
           )}
 
-          {post.locked ? (
-            <div className="mt-4">
-              <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--text)]">{post.excerpt || post.body}</p>
-              <div className="relative mt-3 overflow-hidden rounded-xl border border-[var(--border)]">
-                <div className="space-y-2 p-4 blur-[5px] select-none" aria-hidden="true">
-                  <div className="h-3.5 w-11/12 rounded bg-[var(--border-strong)]/50" />
-                  <div className="h-3.5 w-full rounded bg-[var(--border)]" />
-                  <div className="h-3.5 w-9/12 rounded bg-[var(--border)]" />
-                  <div className="h-3.5 w-10/12 rounded bg-[var(--border)]" />
-                </div>
-              </div>
-              <Card variant="muted" padding={4} className="mt-3">
-                <VStack gap={2} align="center">
-                  <Text size="sm" color="secondary" justify="center">본문 전체는 로그인한 회원에게 열려요.</Text>
-                  <Button label="로그인하고 전체 보기" variant="primary" href={loginHref} />
-                </VStack>
-              </Card>
-            </div>
-          ) : (
-            <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-[var(--text)]">{post.body}</p>
-          )}
+          <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-[var(--text)]">{post.body}</p>
 
           {/* 파이프라인이 채운 글도 화면에서는 회원 후기와 똑같이 보인다 — 출처·요약 안내를 달지 않는다 */}
 
@@ -214,102 +197,107 @@ export default function CommunityPostView({ post: initialPost, comments: initial
 
       {error && <Banner status="error" title={error} role="alert" />}
 
-      {/* 댓글 — 로그인 회원 전용. 비로그인에게는 개수 안내와 로그인 버튼만 */}
+      {/* 댓글 — 누구나 읽는다. 쓰기만 로그인 회원(2026-11-30 부터) */}
       <section aria-labelledby="comments-heading">
         <Card elevation="low" padding={5}>
           <Heading level={2} id="comments-heading">
             댓글·답글 <span className="text-[var(--accent-dark)]">{commentTotal || post.commentCount || ""}</span>
           </Heading>
 
-          {!loggedIn ? (
-            <Card variant="muted" padding={5} className="mt-3">
-              <VStack gap={2} align="center">
-                <Text size="sm" color="secondary" justify="center">댓글은 로그인한 회원에게만 보여요.</Text>
-                <Button label="로그인하고 댓글 보기" variant="secondary" href={loginHref} />
-              </VStack>
-            </Card>
-          ) : (
-            <>
-              <ul className="mt-3 space-y-3">
-                {comments.map((c) => (
-                  <li key={c.id}>
-                    <Card padding={3}>
-                      <div className="flex items-center gap-2">
-                        <Text size="sm" weight="semibold">{c.author}</Text>
-                        <Text size="sm" color="secondary">{shortDate(c.createdAt)}</Text>
-                        {c.mine && (
-                          <span className="ml-auto">
-                            <Button label="삭제" variant="ghost" size="sm" onClick={() => removeComment(c.id)} />
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-[var(--text)]">{c.body}</p>
-                      <div className="mt-1">
-                        <Button
+          <ul className="mt-3 space-y-3">
+            {comments.map((c) => (
+              <li key={c.id}>
+                <Card padding={3}>
+                  <div className="flex items-center gap-2">
+                    <Text size="sm" weight="semibold">{c.author}</Text>
+                    <Text size="sm" color="secondary">{shortDate(c.createdAt)}</Text>
+                    {c.mine && (
+                      <span className="ml-auto">
+                        <Button label="삭제" variant="ghost" size="sm" onClick={() => removeComment(c.id)} />
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-[var(--text)]">{c.body}</p>
+                  <div className="mt-1">
+                    {loggedIn && (
+                      <Button
+                        label="답글"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); }}
+                      />
+                    )}
+                  </div>
+                  {loggedIn && replyTo === c.id && (
+                    <div className="mt-2 flex gap-2">
+                      <div className="min-w-0 flex-1">
+                        <TextInput
                           label="답글"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => { setReplyTo(replyTo === c.id ? null : c.id); setReplyDraft(""); }}
+                          isLabelHidden
+                          value={replyDraft}
+                          onChange={(v) => setReplyDraft(v.slice(0, LIMITS.comment))}
+                          placeholder="답글을 남겨 보세요"
+                          width="100%"
                         />
                       </div>
-                      {replyTo === c.id && (
-                        <div className="mt-2 flex gap-2">
-                          <div className="min-w-0 flex-1">
-                            <TextInput
-                              label="답글"
-                              isLabelHidden
-                              value={replyDraft}
-                              onChange={(v) => setReplyDraft(v.slice(0, LIMITS.comment))}
-                              placeholder="답글을 남겨 보세요"
-                              width="100%"
-                            />
+                      <Button label="등록" variant="primary" onClick={() => addComment(c.id)} isDisabled={busy} />
+                    </div>
+                  )}
+
+                  {c.replies.length > 0 && (
+                    <ul className="mt-2 space-y-2 border-l-2 border-[var(--border)] pl-3">
+                      {c.replies.map((r) => (
+                        <li key={r.id}>
+                          <div className="flex items-center gap-2">
+                            <Text size="sm" weight="semibold">{r.author}</Text>
+                            <Text size="sm" color="secondary">{shortDate(r.createdAt)}</Text>
+                            {r.mine && (
+                              <span className="ml-auto">
+                                <Button label="삭제" variant="ghost" size="sm" onClick={() => removeComment(r.id)} />
+                              </span>
+                            )}
                           </div>
-                          <Button label="등록" variant="primary" onClick={() => addComment(c.id)} isDisabled={busy} />
-                        </div>
-                      )}
+                          <p className="whitespace-pre-line text-[14px] leading-relaxed text-[var(--text-muted)]">{r.body}</p>
+                        </li>
+                      ))}
+          </ul>
+                  )}
+                </Card>
+              </li>
+            ))}
+            {comments.length === 0 && commentsLoaded && (
+              <li className="py-3 text-center">
+                <Text size="sm" color="secondary">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</Text>
+              </li>
+            )}
+            {comments.length === 0 && !commentsLoaded && (post.commentCount ?? 0) > 0 && (
+              <li className="py-3 text-center">
+                <Text size="sm" color="secondary">댓글을 불러오고 있어요…</Text>
+              </li>
+            )}
+          </ul>
 
-                      {c.replies.length > 0 && (
-                        <ul className="mt-2 space-y-2 border-l-2 border-[var(--border)] pl-3">
-                          {c.replies.map((r) => (
-                            <li key={r.id}>
-                              <div className="flex items-center gap-2">
-                                <Text size="sm" weight="semibold">{r.author}</Text>
-                                <Text size="sm" color="secondary">{shortDate(r.createdAt)}</Text>
-                                {r.mine && (
-                                  <span className="ml-auto">
-                                    <Button label="삭제" variant="ghost" size="sm" onClick={() => removeComment(r.id)} />
-                                  </span>
-                                )}
-                              </div>
-                              <p className="whitespace-pre-line text-[14px] leading-relaxed text-[var(--text-muted)]">{r.body}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </Card>
-                  </li>
-                ))}
-                {comments.length === 0 && (
-                  <li className="py-3 text-center">
-                    <Text size="sm" color="secondary">첫 댓글을 남겨 보세요.</Text>
-                  </li>
-                )}
-              </ul>
-
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <div className="min-w-0 flex-1">
-                  <TextInput
-                    label="댓글"
-                    isLabelHidden
-                    value={draft}
-                    onChange={(v) => setDraft(v.slice(0, LIMITS.comment))}
-                    placeholder="댓글을 남겨 보세요"
-                    width="100%"
-                  />
-                </div>
-                <Button label="댓글 등록" variant="primary" onClick={() => addComment(null)} isDisabled={busy} />
+          {loggedIn ? (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <div className="min-w-0 flex-1">
+                <TextInput
+                  label="댓글"
+                  isLabelHidden
+                  value={draft}
+                  onChange={(v) => setDraft(v.slice(0, LIMITS.comment))}
+                  placeholder="댓글을 남겨 보세요"
+                  width="100%"
+                />
               </div>
-            </>
+              <Button label="댓글 등록" variant="primary" onClick={() => addComment(null)} isDisabled={busy} />
+            </div>
+          ) : (
+            <Card variant="muted" padding={4} className="mt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Text size="sm" color="secondary">댓글은 누구나 읽을 수 있어요. 쓰려면 로그인해 주세요.</Text>
+                <Button label="로그인하고 댓글 쓰기" variant="secondary" href={loginHref} />
+              </div>
+            </Card>
           )}
         </Card>
       </section>

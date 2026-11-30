@@ -1,7 +1,7 @@
 /**
  * 회원 게시판 글 API
  *   GET  ?program_id=&category=&limit=&offset=   → { items, lockedCount, total, ready }
- *        비로그인도 읽을 수 있다. 다만 **잠근 글의 본문은 내보내지 않는다**(lib/community.ts).
+ *        누구나 읽는다. 본문·꿀팁도 그대로 내려간다(2026-11-30 부터 잠금 없음).
  *   POST { category, title, content, tip*, program_id? }  → { id }   로그인 회원만
  */
 import { NextRequest, NextResponse } from "next/server";

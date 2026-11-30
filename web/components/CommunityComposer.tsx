@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * 후기·질문 쓰기/고치기 폼 — 지원사업 상세와 게시판이 같이 쓴다.
+ * 후기·건의 쓰기/고치기 폼 — 지원사업 상세와 게시판이 같이 쓴다.
  *
+ * 분류는 후기·꿀팁과 건의·제보 둘이다. 질문(question)은 2026-11-30 에 없앴고, 그 전에 쓴 글을 고칠 때만 남아 있다.
  * 로그인 확인은 부모(화면)가 한다. 여기서는 보내기만 하고, 검증·권한은 서버가 다시 본다
  * (POST /api/community/posts, PATCH /api/community/posts/[id]).
  */
@@ -18,6 +19,7 @@ import { useEffect, useState } from "react";
 import {
   COMMUNITY_CATEGORIES, LIMITS, OUTCOME_CHOICES,
   type CommunityCategory,
+  type WritableCategory,
 } from "@/lib/community-rules";
 import type { CommunityPost } from "@/lib/community-types";
 
@@ -27,7 +29,7 @@ interface Props {
   programName?: string | null;
   /** 게시판에서 쓸 때 — 지원사업을 검색해 고르거나 연결을 해제할 수 있다 (상세에서는 고정) */
   allowProgramChange?: boolean;
-  defaultCategory?: CommunityCategory;
+  defaultCategory?: WritableCategory;
   /** 수정 모드 — 원래 글을 채워 넣는다 */
   editing?: CommunityPost | null;
   onSaved: (postId: string) => void;
@@ -49,8 +51,7 @@ export default function CommunityComposer({
   onSaved,
   onCancel,
 }: Props) {
-  const [category, setCategory] = useState<CommunityCategory>(editing?.category ?? defaultCategory);
-  const [title, setTitle] = useState(editing?.title ?? "");
+  const [category, setCategory] = useState<CommunityCategory>(editing?.category ?? defaultCategory);  const [title, setTitle] = useState(editing?.title ?? "");
   const [content, setContent] = useState(editing?.body ?? "");
   const [outcome, setOutcome] = useState(editing?.tips.outcome ?? "");
   const [duration, setDuration] = useState(editing?.tips.duration ?? "");
@@ -140,18 +141,18 @@ export default function CommunityComposer({
       <Card elevation="low" padding={5}>
         <div className="flex items-center justify-between gap-3">
           <Heading level={3}>
-            {editing ? "글 고치기" : "후기·질문 남기기"}
+            {editing ? "글 고치기" : "후기·건의 남기기"}
           </Heading>
           {program?.name && !editing && (
             <Text size="sm" color="secondary" maxLines={1}>{program.name}</Text>
           )}
         </div>
 
-        {/* 지원사업 연결 — 게시판에서만 바꿀 수 있다. 고르지 않으면 일반 후기·질문으로 올라간다 */}
+        {/* 지원사업 연결 — 게시판에서만 바꿀 수 있다. 고르지 않으면 일반 후기·건의로 올라간다 */}
         {allowProgramChange && !editing && (
           <Card variant="muted" padding={3} className="mt-4">
             <Text as="p" display="block" size="sm" weight="semibold">
-              지원사업 연결 <Text size="sm" weight="normal" color="secondary">— 선택. 하지 않으면 일반 후기·질문으로 올라가요</Text>
+              지원사업 연결 <Text size="sm" weight="normal" color="secondary">— 선택. 하지 않으면 일반 후기·건의로 올라가요</Text>
             </Text>
             {program ? (
               <div className="mt-2 flex items-center gap-2">
@@ -209,7 +210,7 @@ export default function CommunityComposer({
         </div>
         <div className="mt-1.5">
           <Text as="p" display="block" size="sm" color="secondary">
-            {COMMUNITY_CATEGORIES.find((c) => c.value === category)?.hint}
+            {COMMUNITY_CATEGORIES.find((c) => c.value === category)?.hint ?? ""}
           </Text>
         </div>
 
@@ -218,7 +219,7 @@ export default function CommunityComposer({
             label="제목"
             value={title}
             onChange={(v) => setTitle(v.slice(0, LIMITS.title))}
-            placeholder={isReview ? "예: 서울 청년월세 지원, 3주 만에 입금됐어요" : "궁금한 점을 한 줄로"}
+            placeholder={isReview ? "예: 서울 청년월세 지원, 3주 만에 입금됐어요" : "잘못된 정보·바라는 점을 한 줄로"}
             width="100%"
           />
         </div>
@@ -233,7 +234,7 @@ export default function CommunityComposer({
             placeholder={
               isReview
                 ? "언제 신청했고, 무엇이 걸렸고, 어떻게 해결했는지 적어 주세요. 금액·자격은 공식 공고와 다를 수 있어요."
-                : "상황(지역·나이·가구)을 함께 적으면 답을 받기 쉬워요."
+                : "어느 공고의 무엇이 어떻게 다른지, 상황(지역·사업명)과 함께 적어 주세요."
             }
             width="100%"
           />
