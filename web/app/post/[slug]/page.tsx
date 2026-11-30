@@ -625,6 +625,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </div></Card>
             )}
 
+            {/* 휴대폰: 신청 방법('신청은 이렇게 해요')을 읽은 바로 그 자리 — 넓은 화면은 오른쪽 카드에 있다.
+                본문이 세 갈래(가공본문+원문 / 원문만 / 폴백)로 갈려도 어느 쪽이든 본문 끝 = 신청 방법 끝이다 */}
+            {post.해설?.forms && (
+              <div className="lg:hidden">
+                <RelatedForms forms={post.해설.forms} variant="inline" />
+              </div>
+            )}
+
             <MedianIncomeBox percents={medianPercents} color={color} />
 
             {/* 해설(guide)이 아직 없는 글 — 서류·함정·기준 변경은 원문에서 뽑은 값만으로도 보여 준다 */}
@@ -638,13 +646,6 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {post.해설 && (
               <ProgramGuideSections guide={post.해설} color={color} name={post.제목} detail={detail} slug={post.슬러그} />
-            )}
-
-            {/* 휴대폰: 서류 준비 체크리스트(해설 칸)를 읽은 자리 — 넓은 화면은 오른쪽 카드에 있다 */}
-            {post.해설?.forms && (
-              <div className="lg:hidden">
-                <RelatedForms forms={post.해설.forms} variant="inline" />
-              </div>
             )}
 
             {/* 세 번째 광고 — 해설(FAQ)을 다 읽은 자리. 예전에는 글 맨 끝(휴대폰에서 82% 지점)이라 거의 보이지 않았고,
