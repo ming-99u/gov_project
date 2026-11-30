@@ -195,15 +195,6 @@ export default async function FormDownloadPage({
                 놓치기 쉬운 점을 확인해 두세요.
               </p>
 
-              <dl className="mt-5 divide-y divide-[var(--border)] border-y border-[var(--border)]">
-                {facts.map((f) => (
-                  <div key={f.label} className="flex gap-4 py-2.5">
-                    <dt className="w-16 shrink-0 pt-px text-[14px] text-[var(--text-subtle)]">{f.label}</dt>
-                    <dd className="min-w-0 break-all text-sm leading-relaxed text-[var(--text)]">{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
                 이 페이지는 서식 파일을 복사해 두지 않아요. 아래 버튼을 누르면 {source ?? "출처 기관"} 공식 사이트가 열리고,
                 파일은 그곳에서 다운로드됩니다.
@@ -212,7 +203,8 @@ export default async function FormDownloadPage({
 
             {/* 파일 다운로드 — 이 페이지의 목적. 2026-11-30 부터 첫 광고보다 위에 둔다.
                 전에는 광고(휴대폰 844px)가 먼저 나와, 정작 `공식 문서 다운받기` 버튼이
-                첫 화면의 두 배 지점까지 밀렸다. */}
+                첫 화면의 두 배 지점까지 밀렸다. 서식 정보 표(facts)도 이 카드 아래로 내려
+                버튼이 휴대폰 첫 화면 안에 들어오게 했다. */}
             <Card elevation="low" padding={6} id="download">
               <Heading level={2}>파일 다운로드</Heading>
               <p className="mt-2 break-all text-[15px] font-semibold leading-snug text-[var(--text)]">{form.name}</p>
@@ -242,6 +234,20 @@ export default async function FormDownloadPage({
                   ← {program.name} 안내로 돌아가기
                 </Link>
               </p>
+            </Card>
+
+            {/* 서식 정보 — 누가 낸 서식이고 어느 기관에 물어보는지. 버튼을 누르기 전에 읽어야 하는 내용은 아니라
+                다운로드 카드 아래로 내리고(2026-11-30), 광고보다는 위에 두어 광고가 정보를 가리지 않게 했다. */}
+            <Card elevation="low" padding={6}>
+              <Heading level={2}>서식 정보</Heading>
+              <dl className="mt-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+                {facts.map((f) => (
+                  <div key={f.label} className="flex gap-4 py-2.5">
+                    <dt className="w-16 shrink-0 pt-px text-[14px] text-[var(--text-subtle)]">{f.label}</dt>
+                    <dd className="min-w-0 break-all text-sm leading-relaxed text-[var(--text)]">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </Card>
 
             {/* 첫 광고 — 다운로드 카드를 지난 지점(버튼과는 mt-8 로 떨어뜨린다) */}
