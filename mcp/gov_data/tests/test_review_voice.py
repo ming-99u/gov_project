@@ -74,6 +74,9 @@ def _install(monkeypatch):
                     "url": "https://b.com/1",
                     "date": "2026-11",
                     "title": "원래 제목",
+                    # 2026-11-30 9항 개편 뒤에 찾아본 후기에는 headline 이 있어야 한다 —
+                    # 확인일을 명시하지 않은 테스트는 '오늘'로 적히므로 오늘 날짜가 개편일을 넘기면 여기서 막힌다(2026-12-01).
+                    "headline": "난자 냉동, 병원 여섯 번 다닌 이야기",
                 },
                 {
                     "summary": "유방 치료를 앞두고 난자를 냉동했어요. 병원에 다섯 번 갔어요.",
@@ -118,7 +121,14 @@ def test_review_patch_replaces_only_the_review_text(monkeypatch):
     assert out["counts"]["guides_applied"] == 1
     guide = written[0]["guide"]
     assert guide["reviews"] == [
-        {"summary": GOOD, "site": "네이버 블로그", "url": "https://b.com/1", "date": "2026-11", "title": "원래 제목"}
+        {
+            "summary": GOOD,
+            "site": "네이버 블로그",
+            "url": "https://b.com/1",
+            "date": "2026-11",
+            "title": "원래 제목",
+            "headline": "난자 냉동, 병원 여섯 번 다닌 이야기",
+        }
     ]
     # 다른 칸은 그대로
     assert guide["forms"] == row["guide"]["forms"]
@@ -177,6 +187,8 @@ def test_review_patch_unknown_url_is_skipped(monkeypatch):
 
 def test_review_patch_dry_run_writes_nothing(monkeypatch):
     row, written, synced = _install(monkeypatch)
+    # b.com/2 는 제목(headline)이 없는 옛 후기다 — 9항 개편일 이후로 적히면 제목 요구에 걸리므로 날짜를 고정한다
+    _pin_today(monkeypatch)
     out = exchange.apply_payload(
         {"guides": [{"program_id": "p1", "review_patch": [{"url": "https://b.com/2", "set": GOOD}]}]}, dry_run=True
     )

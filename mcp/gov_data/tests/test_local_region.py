@@ -86,7 +86,9 @@ def test_gov24_normalized_gets_corrected_region():
     assert (p.region, p.district) == ("경기", "시흥시")
 
     # 소관기관유형이 시군구면 지금처럼 소관기관명을 그대로 쓴다
-    p = Gov24().to_normalized(_gov24(**{"소관기관유형": "시군구", "소관기관명": "경기도 시흥시", "서비스명": "동네관리소 집수리"}))
+    p = Gov24().to_normalized(
+        _gov24(**{"소관기관유형": "시군구", "소관기관명": "경기도 시흥시", "서비스명": "동네관리소 집수리"})
+    )
     assert (p.region, p.district) == ("경기", "시흥시")
 
     # 전국 기관은 그대로 전국
@@ -101,7 +103,9 @@ def _notice(name: str, benefit: str, apply_text: str = "방문신청", target: s
 
 def test_facility_notices_are_caught():
     assert n.is_facility_notice(
-        _notice("체육시설 이용요금 감면", "체육시설 이용요금 감면(50%) - 국가유공자, 장애인", "정부24온라인신청||방문신청")
+        _notice(
+            "체육시설 이용요금 감면", "체육시설 이용요금 감면(50%) - 국가유공자, 장애인", "정부24온라인신청||방문신청"
+        )
     )
     assert n.is_facility_notice(
         _notice("공영주차장 요금 감면", "행정정보공동이용센터 연계 공영주차장 이용요금 자동감면 - 국가유공자 100%")
@@ -118,11 +122,12 @@ def test_facility_notices_are_caught():
         _notice("용산청소년센터 프로그램 할인(가임여성)", "수영 프로그램에 한하여 13~55세 여성 10% 할인")
     )
     assert n.is_facility_notice(
-        _notice("거주자우선주차 요금감면", "도봉구 주차장설치 및 관리 조례에 따른 대상자 이용료 감면 - 국가유공자(80%), 장애인(80%)")
+        _notice(
+            "거주자우선주차 요금감면",
+            "도봉구 주차장설치 및 관리 조례에 따른 대상자 이용료 감면 - 국가유공자(80%), 장애인(80%)",
+        )
     )
-    assert n.is_facility_notice(
-        _notice("장사시설 이용요금 감면", "국가유공자, 기초생활수급자 화장비용 감면")
-    )
+    assert n.is_facility_notice(_notice("장사시설 이용요금 감면", "국가유공자, 기초생활수급자 화장비용 감면"))
 
 
 def test_real_support_programs_are_not_caught():
@@ -148,8 +153,18 @@ def test_real_support_programs_are_not_caught():
 
 def test_queue_drops_facility_notices():
     rows = [
-        {"source_id": "1", "normalized": {"name": "체육시설 이용요금 감면", "benefit_raw": "이용요금 50% 감면", "apply_raw": "방문신청"}},
-        {"source_id": "2", "normalized": {"name": "청년월세 지원", "benefit_raw": "월 20만 원", "apply_raw": "온라인신청"}},
+        {
+            "source_id": "1",
+            "normalized": {
+                "name": "체육시설 이용요금 감면",
+                "benefit_raw": "이용요금 50% 감면",
+                "apply_raw": "방문신청",
+            },
+        },
+        {
+            "source_id": "2",
+            "normalized": {"name": "청년월세 지원", "benefit_raw": "월 20만 원", "apply_raw": "온라인신청"},
+        },
     ]
     kept = _without_notices(rows)
     assert [r["source_id"] for r in kept] == ["2"]
