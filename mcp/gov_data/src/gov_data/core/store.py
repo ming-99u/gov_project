@@ -694,7 +694,7 @@ def staging_candidates(
     PostgREST 는 한 번에 1000 행까지만 주므로 나눠 받는다 — 한 번만 받으면 정부24(1만 건)에서
     조회수 높은 대표 사업이 임의로 빠진다. names 를 주면 이름에 그 말이 든 행만 서버에서 거른다."""
     params = {
-        "select": "source,source_id,stage,recruit_status,item_date,normalized,raw",
+        "select": "source,source_id,stage,recruit_status,item_date,content_hash,normalized,raw",
         "source": f"eq.{source}",
         "stage": _in(stages),
         "recruit_status": _in(recruit),

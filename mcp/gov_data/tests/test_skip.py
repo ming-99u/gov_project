@@ -220,7 +220,7 @@ def test_skipped_item_does_not_come_back_to_export(monkeypatch):
     exchange.apply_payload(
         {"schema": exchange.READY_SCHEMA, "skipped": [{"source": "gov24", "source_id": "1", "content_hash": "h1"}]}
     )
-    items, _ = exchange._refine_items(10, today=__import__("datetime").date(2026, 11, 24))
+    items, _, _ = exchange._refine_items(10, today=__import__("datetime").date(2026, 11, 24))
 
     assert [it["source_id"] for it in items] == ["2"]
 

@@ -816,6 +816,8 @@ def collect(
         detail_budget = max_details if left is None else max(0, min(max_details, left - DETAIL_RESERVE))
         res = Counter()
         samples: list[dict] = []
+        facility_notices: list[tuple[str, str, str]] = []  # (source_id, content_hash, 이름) — 스킵할 시설 안내
+        notice_names: list[str] = []
         eff_since = since_d
         if incremental:
             last = (state.get(ad.name) or {}).get("last_success")
@@ -934,8 +936,21 @@ def collect(
                     samples.append(_sample(p))
                 if not dry_run:
                     rows.append(_staging_row(p, item, h, "normalized", d, raw_detail))
+                    # 시설 이용료 감면 안내만 적힌 공고 — 글을 쓸 내용이 없고 대기열 자리만 차지한다.
+                    # stage 를 'skipped' 로 내려 다음 대기열에 나오지 않게 하고, 왜 뺐는지도 남긴다(2026-12-01).
+                    if n.is_facility_notice(p.to_json()):
+                        facility_notices.append((sid, h, p.name))
             if rows:
                 store.staging_upsert(rows)
+            for sid, h, notice_name in facility_notices:
+                try:
+                    if store.staging_skip(ad.name, sid, h, reason=n.FACILITY_NOTICE_REASON):
+                        res["skipped_facility_notice"] += 1
+                except Exception:  # noqa: BLE001 — 스킵 기록 실패로 수집 전체를 실패로 만들지 않는다
+                    res["facility_notice_error"] += 1
+                if len(notice_names) < 10:
+                    notice_names.append(notice_name)
+            facility_notices.clear()
             if changed_published and not dry_run:
                 # 이전 원문을 보관해 두고, publish 때 새 원문과 비교해 이력을 남긴다
                 for sid, prev in changed_published:
@@ -954,6 +969,8 @@ def collect(
                 except Exception:  # noqa: BLE001
                     pass
         entry["counts"] = dict(res)
+        if notice_names:
+            entry["facility_notices"] = notice_names
         entry["api_calls"] = http.CALLS[ad.name] - calls_before
         entry["used_today"], entry["remaining_today"] = http.used_today(ad.name), http.remaining(ad.name)
         entry["detail_budget_left"] = detail_budget
@@ -1112,8 +1129,10 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
             )
         )
 
-    changed = fetch({"prev_normalized": "not.is.null"})[:limit]
-    fresh = fetch({"prev_normalized": "is.null"})[: limit - len(changed)] if len(changed) < limit else []
+    changed = _without_notices(fetch({"prev_normalized": "not.is.null"}))[:limit]
+    fresh = (
+        _without_notices(fetch({"prev_normalized": "is.null"}))[: limit - len(changed)] if len(changed) < limit else []
+    )
     # 이어 쓸 기준은 staging 의 옛 가공본이 아니라 **지금 사이트에 실린 글**(programs)이다.
     # 재수집이 staging.refined 를 비우고(_staging_row), guide_save 는 programs 만 고치기 때문 — staging 쪽은 비었거나 낡았다.
     live: dict[tuple[str, str], dict] = {}
@@ -1139,6 +1158,15 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
         items.append(item)
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
     return {"count": len(items), "updates": len(changed), "remaining_including_these": remaining, "items": items}
+
+
+def _without_notices(rows: list[dict]) -> list[dict]:
+    """시설 이용료 감면 안내만 적힌 공고는 대기열에서 뺀다 — 대기열 칸을 실제 사업에 넘긴다.
+
+    collect 가 새로 수집한 건은 stage='skipped' 로 내리지만, 그 전에 이미 normalized 로 쌓인 건은
+    여기서 걸러야 대기열(기본 30건)을 차지하지 않는다. DB 는 건드리지 않는다(대기열 만드는 단계는 읽기만 한다).
+    """
+    return [r for r in rows if not n.is_facility_notice(r.get("normalized") or {})]
 
 
 _ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
@@ -2053,6 +2081,7 @@ def staging_pick(
         rows = _pick_order(ad, store.staging_candidates(ad.name, PICK_STAGES, recruit, names=wanted))
         picked, skipped, errors = [], 0, []
         skipped_thin: list[str] = []
+        skipped_notice: list[str] = []
         low_demand = 0
         for r in rows:
             if len(picked) >= per_source:
@@ -2071,6 +2100,17 @@ def staging_pick(
             if skip_thin and not ad.has_detail and len(thin_fields(norm)) >= 2:
                 if len(skipped_thin) < 10:
                     skipped_thin.append(norm.get("name") or r["source_id"])
+                continue
+            # 시설 이용료 감면 안내만 적힌 공고 — 글을 쓸 내용이 없으니 대기열 자리를 쓰지 않는다 (2026-12-01)
+            if n.is_facility_notice(norm):
+                if len(skipped_notice) < 10:
+                    skipped_notice.append(norm.get("name") or r["source_id"])
+                digest = str(r.get("content_hash") or "")
+                if not dry_run and digest:
+                    try:
+                        store.staging_skip(ad.name, r["source_id"], digest, reason=n.FACILITY_NOTICE_REASON)
+                    except store.StoreError:
+                        pass
                 continue
             if dry_run:
                 unknown = r.get("recruit_status") == "unknown"
@@ -2120,6 +2160,7 @@ def staging_pick(
                 "picked": picked,
                 "skipped_after_detail": skipped,
                 "skipped_thin": skipped_thin,
+                "skipped_facility_notice": skipped_notice,
                 "skipped_low_views": low_demand,
                 "errors": errors,
             }

@@ -67,16 +67,21 @@ class Gov24(SourceAdapter):
     def to_normalized(self, item):
         agency_type = item.get("소관기관유형", "")
         agency = item.get("소관기관명", "")
+        name = n.clean(item.get("서비스명"))
         if agency_type in ("시군구", "광역시도", "시도"):
             parts = agency.split()
             region, district = n.region(parts[0] if parts else "", parts[1] if len(parts) > 1 else "")
         else:
             region, district = "전국", ""
+            # 도시공사·시설관리공단·지방의료원·문화재단처럼 소관기관유형이 시군구가 아닌 지자체 산하기관은
+            # 소관기관명에 지역이 드러나도 전국으로 들어온다 — 이름으로 보정한다 (2026-12-01)
+            guess = n.infer_region(agency, name)
+            if guess:
+                region, district = guess
         deadline_type = item.get("신청기한유형", "")
         deadline = n.clean(item.get("신청기한"))
         start, end = n.period(deadline)
         always = deadline_type == "상시신청" or (not (start or end) and bool(re.search(r"상시|수시|연중", deadline)))
-        name = n.clean(item.get("서비스명"))
         target = n.clean(item.get("지원대상"))
         summary = n.clean(item.get("서비스목적요약"))
         return NormalizedProgram(
