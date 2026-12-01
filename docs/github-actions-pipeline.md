@@ -368,6 +368,10 @@ tools/queue/queue.sh push                 # 올리고 반영 워크플로를 깨
 tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
 ```
 
+- `pull`·`status`·`result` 는 파일을 **`git fetch origin pipeline/queue` + `git show`** 로 받는다.
+  GitHub Contents API 가 **1MB 가 넘는 파일의 본문을 주지 않기** 때문이다(2026-12-02 `pending_refine.json` 이 1.5MB 가 되자
+  `content=""`·`encoding="none"` 이 와서 0바이트 파일을 받았다). git 을 못 쓰는 자리(저장소 밖·origin 이 다른 저장소)에서는
+  Git Blobs API(100MB 까지) → Contents API 순서로 물러나고, 받은 파일은 임시 파일에서 성공했을 때만 제자리로 옮긴다.
 - `push` 는 파일을 `pipeline/queue` 브랜치에 올린 뒤 `repository_dispatch(refined-ready)` 를 보낸다.
   dispatch 가 실패해도 09:30 안전망 실행이 파일을 집어 가므로 결과는 유실되지 않는다(지연만 생김).
 - 워크플로를 손으로 돌리려면 `tools/queue/queue.sh apply` 또는 `gh workflow run apply-refined.yml`.
@@ -435,6 +439,7 @@ gh run watch
 
 | 증상 | 원인·대처 |
 |---|---|
+| `pull` 이 0바이트 `pending_refine.json` 을 받는다 | Contents API 는 1MB 초과 파일 본문을 주지 않는다 → 2026-12-02 부터 `git fetch`+`git show` 로 받는다(워크스페이스 클론을 최신 `queue.sh` 로 갱신) |
 | `pipeline/queue` 체크아웃 실패 | 브랜치가 지워졌다 → `tools/queue/queue.sh init` |
 | push 했는데 반영이 안 된다 | dispatch 가 막혔다 → `tools/queue/queue.sh apply` 로 직접 실행. 워크플로 파일이 기본 브랜치(main)에 있는지 확인 |
 | 반영은 됐는데 `applied/` 가 계속 늘어난다 | 정상(최근 60쌍 유지). 더 줄이려면 워크플로의 `tail -n +61` 값 조정 |
