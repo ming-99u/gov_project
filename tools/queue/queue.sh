@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 피클(키 없음) 쪽 2차 가공 대기열 도구 — DB·API 키 없이 git 대신 gh api 만 쓴다.
+# 피클(키 없음) 쪽 2차 가공 대기열 도구 — DB·API 키 없이 git·gh 로 대기열 브랜치만 오간다.
 #
 #   tools/queue/queue.sh pull           # Actions 가 만든 대기열 → .queue/pending_refine.json
 #   tools/queue/queue.sh status         # 대기열 건수·생성 시각
@@ -21,13 +21,73 @@ DIR="$ROOT/$DIR"
 die() { echo "✗ $*" >&2; exit 1; }
 need_gh() { command -v gh >/dev/null || die "gh 가 필요합니다 (GitHub CLI)"; }
 
-# 저장소의 파일 하나를 그대로 받아 온다 (base64 → 원문)
+# ── 파일 받아오기 ─────────────────────────────────────────────────────────────
+# Contents API 는 1MB 가 넘는 파일의 본문을 주지 않는다(content="", encoding="none").
+# 2026-12-02 에 pending_refine.json 이 1.5MB 가 되자 pull 이 0바이트 파일을 받았다.
+# 그래서 크기 제한이 없는 git fetch + git show 로 먼저 받고, git 을 못 쓰는 자리에서는
+# Git Blobs API(100MB 까지) → Contents API(1MB 미만) 순서로 물러난다.
+# 어느 쪽이든 임시 파일에 받아 두었다가 성공했을 때만 제자리로 옮긴다(0바이트 파일이 남지 않게).
+QUEUE_REF="refs/pickle-queue/$BRANCH"
+GIT_FETCH_TRIED=0
+GIT_FETCH_OK=0
+
+fetch_via_git() { # $1 = 저장소 경로, $2 = 받을 파일
+  local path=$1 out=$2 url
+  if [ "$GIT_FETCH_TRIED" = 0 ]; then
+    GIT_FETCH_TRIED=1
+    url=$(git -C "$ROOT" remote get-url origin 2>/dev/null || true)
+    # origin 이 다른 저장소면(QUEUE_REPO 로 바꿔 쓸 때) git 으로는 받지 않는다.
+    if [ -n "$url" ] && printf '%s' "$url" | grep -qiF -- "$REPO" \
+       && GIT_TERMINAL_PROMPT=0 git -C "$ROOT" fetch --no-tags --quiet origin \
+            "+refs/heads/$BRANCH:$QUEUE_REF" >/dev/null 2>&1; then
+      GIT_FETCH_OK=1
+    fi
+  fi
+  [ "$GIT_FETCH_OK" = 1 ] || return 1
+  if git -C "$ROOT" show "$QUEUE_REF:$path" > "$out.part" 2>/dev/null && [ -s "$out.part" ]; then
+    mv "$out.part" "$out"
+    return 0
+  fi
+  rm -f "$out.part"
+  return 1
+}
+
+fetch_via_blob() { # $1 = 저장소 경로, $2 = 받을 파일 — Git Blobs API (100MB 까지)
+  local path=$1 out=$2 sha
+  sha=$(gh api "repos/$REPO/contents/$path?ref=$BRANCH" --jq '.sha // empty' 2>/dev/null || true)
+  [ -n "$sha" ] || return 1
+  if gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/git/blobs/$sha" > "$out.part" 2>/dev/null \
+     && [ -s "$out.part" ]; then
+    mv "$out.part" "$out"
+    return 0
+  fi
+  rm -f "$out.part"
+  return 1
+}
+
+fetch_via_contents() { # $1 = 저장소 경로, $2 = 받을 파일 — Contents API (base64, 1MB 미만)
+  local path=$1 out=$2
+  if gh api "repos/$REPO/contents/$path?ref=$BRANCH" --jq .content 2>/dev/null \
+     | python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' > "$out.part" 2>/dev/null \
+     && [ -s "$out.part" ]; then
+    mv "$out.part" "$out"
+    return 0
+  fi
+  rm -f "$out.part"
+  return 1
+}
+
+# 저장소의 파일 하나를 그대로 받아 온다 (git → Blobs API → Contents API)
 fetch_file() { # $1 = 저장소 경로, $2 = 받을 파일
   local path=$1 out=$2
   mkdir -p "$(dirname "$out")"
-  gh api "repos/$REPO/contents/$path?ref=$BRANCH" --jq .content \
-    | python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' > "$out"
+  fetch_via_git "$path" "$out" \
+    || fetch_via_blob "$path" "$out" \
+    || fetch_via_contents "$path" "$out" \
+    || { echo "✗ 받지 못했습니다: $BRANCH:$path" >&2; return 1; }
 }
+
+file_size() { wc -c < "$1" | tr -d ' '; }
 
 # 저장소의 파일 하나를 커밋한다 (있으면 덮어쓰기 — sha 자동)
 put_file() { # $1 = 저장소 경로, $2 = 올릴 파일, $3 = 커밋 메시지
@@ -68,7 +128,7 @@ case "$cmd" in
   pull)
     need_gh
     fetch_file "pipeline/queue/pending_refine.json" "$DIR/pending_refine.json"
-    echo "✓ $DIR/pending_refine.json"
+    echo "✓ $DIR/pending_refine.json ($(file_size "$DIR/pending_refine.json") bytes)"
     counts "$DIR/pending_refine.json"
     ;;
   status)
