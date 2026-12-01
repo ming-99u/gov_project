@@ -1,0 +1,524 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-01T21:31:05+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 40,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 3,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 40,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {
+  "updated": 2,
+  "changes_recorded": 1,
+  "inserted": 38
+ },
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "454000000179",
+   "name": "논산시 청년결혼축하금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100044",
+   "name": "청년미래적금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100037",
+   "name": "햇살론일반"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100033",
+   "name": "서민금융진흥원 금융교육"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100027",
+   "name": "불법사금융예방대출"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100013",
+   "name": "미소금융 금융취약계층 생계자금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100009",
+   "name": "햇살론유스"
+  },
+  {
+   "source": "gov24",
+   "source_id": "401000000487",
+   "name": "시흥시 시민안전보험"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100008",
+   "name": "저소득층 아동보험(한부모가정 의료보험) 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00031700001",
+   "name": "상수도요금 감면"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100010",
+   "name": "햇살론카드"
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000102",
+   "name": "결혼이민자 자격증 취득 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "449000000106",
+   "name": "대학생 학자금 대출이자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "543000000106",
+   "name": "영농자재 무상지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100028",
+   "name": "햇살론119"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00004900004",
+   "name": "광주시 교통약자 이동지원센터"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100036",
+   "name": "서민금융진흥원 취업성공수당"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100038",
+   "name": "햇살론특례"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100042",
+   "name": "미소금융 청년 미래이음 대출"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100029",
+   "name": "경남동행론"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100031",
+   "name": "미소드림적금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "476100000024",
+   "name": "노인 목욕비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "476100000023",
+   "name": "어르신 이미용권 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00003200001",
+   "name": "평택항 화물유치 인센티브 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55470700001",
+   "name": "광주형일자리 기업 발굴 육성 및 컨설팅 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000529",
+   "name": "다문화가족 자녀 언어발달지원사업"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100041",
+   "name": "소상공인 특례 햇살론카드"
+  },
+  {
+   "source": "gov24",
+   "source_id": "183000000010",
+   "name": "4·19혁명공로수당"
+  },
+  {
+   "source": "gov24",
+   "source_id": "473000000113",
+   "name": "농산물 가격안정 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "654000000011",
+   "name": "한방 난임부부 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "494000000211",
+   "name": "예비맘 풍진 예방접종지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "322000000125",
+   "name": "아빠 육아휴직장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100035",
+   "name": "서민금융진흥원 고용보조금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "418100000003",
+   "name": "한방난임 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000855",
+   "name": "어르신 안전 하우징"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00408400002",
+   "name": "제2차 경상북도 장애인 평생교육이용권 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "497000000137",
+   "name": "2026년 디지털 소상공인 전환 지원사업"
+  },
+  {
+   "source": "gov24",
+   "source_id": "313000000145",
+   "name": "장수축하물품 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00043900003",
+   "name": "2026년 경기도 장애인 평생교육이용권 지원(우수이용자[2차] 모집)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "628000000781",
+   "name": "2026년 천사지원금 지급"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "77e62b6d-7c63-4a10-a009-3c7e279bb46a",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "63c366d5-fdbd-45cf-b0f3-7c553496adbf",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "ca20dc55-7978-46e9-bcb4-5d47deab2dc5",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "347000000118",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 2,540 · 블로그 60"
+   },
+   {
+    "source": "gov24",
+    "source_id": "351050000111",
+    "name": null,
+    "reason": "원문 부실 — 지원 금액이 '본인부담금 일부 지원'뿐이고 신청절차도 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "434000000108",
+    "name": null,
+    "reason": "원문 부실 — 명절 위문품 전달 한 줄, 신청 절차 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000143",
+    "name": null,
+    "reason": "원문 부실 — 충전 10% 할인 한 줄, 신청 절차 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000114",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,243 · 블로그 2"
+   },
+   {
+    "source": "gov24",
+    "source_id": "543000000123",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,170 · 블로그 154"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000121",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,157 · 블로그 0"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000141",
+    "name": null,
+    "reason": "원문 부실 — 지원 내용이 '수박묘 지원' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000162",
+    "name": null,
+    "reason": "원문 부실 — 체험활동 한 줄, 대상·신청 절차 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "547000000103",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,058 · 블로그 326"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000114",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,052 · 블로그 30"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000107",
+    "name": null,
+    "reason": "원문 부실 — 지원 내용이 '최저보험료 미만 지원'으로 모호함"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00092900002",
+    "name": null,
+    "reason": "시설 이용료 감면 안내 — 장례식장 이용요금 감면율만 있고 신청 절차·지원금 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000120",
+    "name": null,
+    "reason": "원문 부실 — 지원 내용이 '배 꽃가루 지원' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000160",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 900 · 블로그 218"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000161",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 896 · 블로그 326"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476000000111",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 854 · 블로그 30"
+   },
+   {
+    "source": "gov24",
+    "source_id": "514000000117",
+    "name": null,
+    "reason": "수요 미달 — '친환경 농업자재' 일반명으로 블로그 수가 부풀려짐 · 지원 내용 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476100000008",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 517 · 블로그 305"
+   },
+   {
+    "source": "gov24",
+    "source_id": "B55370100007",
+    "name": null,
+    "reason": "원문 부실 — 구인구직 상담·알선 한 줄, 지원 내용 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00018500001",
+    "name": null,
+    "reason": "원문 부실 — 우선입주 한 줄, 일반명으로 블로그 수가 부풀려짐"
+   },
+   {
+    "source": "gov24",
+    "source_id": "452000000353",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 379 · 블로그 464 (마감 12/15까지 13일)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476100000028",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 326 · 블로그 216"
+   },
+   {
+    "source": "gov24",
+    "source_id": "476100000020",
+    "name": null,
+    "reason": "원문 부실 — 지원 범위·금액 없이 '보상금 지원'만 적힘"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00003200003",
+    "name": null,
+    "reason": "시설 이용료 감면 안내 — 안전체험관 프로그램 이용료 면제·50% 감면만 안내"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00007400005",
+    "name": null,
+    "reason": "수요 미달 — 일반명으로 블로그 수가 부풀려짐 · 지원 내용 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "560000000144",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 241 · 블로그 196 (마감 12/10까지 8일)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "560000000143",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 445 · 블로그 354"
+   },
+   {
+    "source": "gov24",
+    "source_id": "497000000126",
+    "name": null,
+    "reason": "원문 부실 — 보장 금액이 단위 없이 숫자로만 적혀 금액을 옮길 수 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "351050000130",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 419 · 블로그 4"
+   },
+   {
+    "source": "gov24",
+    "source_id": "391000000550",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 415 · 블로그 36"
+   },
+   {
+    "source": "gov24",
+    "source_id": "553000000591",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 414 · 블로그 4"
+   },
+   {
+    "source": "gov24",
+    "source_id": "B55370100030",
+    "name": null,
+    "reason": "원문 부실 — 보장 종류만 나열되고 보장 내용·금액 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00045700008",
+    "name": null,
+    "reason": "원문 부실 — 지원금액 없이 컨설팅·지원금 항목만 적힘"
+   },
+   {
+    "source": "gov24",
+    "source_id": "319000000190",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 508 · 블로그 26"
+   },
+   {
+    "source": "gov24",
+    "source_id": "442000000639",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 495 · 블로그 3"
+   },
+   {
+    "source": "gov24",
+    "source_id": "315000000288",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 412 · 블로그 11"
+   },
+   {
+    "source": "gov24",
+    "source_id": "351050000129",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 379 · 블로그 68"
+   },
+   {
+    "source": "gov24",
+    "source_id": "505000000159",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 375 · 블로그 472"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00045700011",
+    "name": null,
+    "reason": "원문 부실 — 콜센터 상담 운영 한 줄, 지원 내용 없음"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "created": 0,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 28,
+  "checked": 28,
+  "dry_run": false,
+  "items": []
+ }
+}

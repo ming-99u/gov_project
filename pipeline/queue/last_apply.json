@@ -1,9 +1,9 @@
 {
  "schema": "gov-data/refined-ready@1",
- "applied_at": "2026-11-30T21:28:47+00:00",
+ "applied_at": "2026-12-01T21:31:05+00:00",
  "dry_run": false,
  "counts": {
-  "applied": 11,
+  "applied": 40,
   "skipped": 0,
   "errors": 0,
   "guides_applied": 3,
@@ -12,23 +12,208 @@
   "curated_applied": 0,
   "curated_skipped": 0,
   "curated_errors": 0,
-  "skips_applied": 67,
+  "skips_applied": 40,
   "skips_skipped": 0,
   "skips_errors": 0,
   "rules_changed": 0
  },
  "published": {
-  "updated": 1,
-  "changes_recorded": 0,
-  "inserted": 10
+  "updated": 2,
+  "changes_recorded": 1,
+  "inserted": 38
  },
  "detail_columns_skipped": false,
  "skip_columns_skipped": false,
  "applied": [
   {
    "source": "gov24",
-   "source_id": "630000000660",
-   "name": "대전시 다자녀가정 수도 요금 감면 신청"
+   "source_id": "454000000179",
+   "name": "논산시 청년결혼축하금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100044",
+   "name": "청년미래적금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100037",
+   "name": "햇살론일반"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100033",
+   "name": "서민금융진흥원 금융교육"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100027",
+   "name": "불법사금융예방대출"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100013",
+   "name": "미소금융 금융취약계층 생계자금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100009",
+   "name": "햇살론유스"
+  },
+  {
+   "source": "gov24",
+   "source_id": "401000000487",
+   "name": "시흥시 시민안전보험"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100008",
+   "name": "저소득층 아동보험(한부모가정 의료보험) 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00031700001",
+   "name": "상수도요금 감면"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100010",
+   "name": "햇살론카드"
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000102",
+   "name": "결혼이민자 자격증 취득 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "449000000106",
+   "name": "대학생 학자금 대출이자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "543000000106",
+   "name": "영농자재 무상지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100028",
+   "name": "햇살론119"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00004900004",
+   "name": "광주시 교통약자 이동지원센터"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100036",
+   "name": "서민금융진흥원 취업성공수당"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100038",
+   "name": "햇살론특례"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100042",
+   "name": "미소금융 청년 미래이음 대출"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100029",
+   "name": "경남동행론"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100031",
+   "name": "미소드림적금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "476100000024",
+   "name": "노인 목욕비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "476100000023",
+   "name": "어르신 이미용권 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00003200001",
+   "name": "평택항 화물유치 인센티브 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55470700001",
+   "name": "광주형일자리 기업 발굴 육성 및 컨설팅 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000529",
+   "name": "다문화가족 자녀 언어발달지원사업"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100041",
+   "name": "소상공인 특례 햇살론카드"
+  },
+  {
+   "source": "gov24",
+   "source_id": "183000000010",
+   "name": "4·19혁명공로수당"
+  },
+  {
+   "source": "gov24",
+   "source_id": "473000000113",
+   "name": "농산물 가격안정 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "654000000011",
+   "name": "한방 난임부부 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "494000000211",
+   "name": "예비맘 풍진 예방접종지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "322000000125",
+   "name": "아빠 육아휴직장려금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "B55370100035",
+   "name": "서민금융진흥원 고용보조금"
+  },
+  {
+   "source": "gov24",
+   "source_id": "418100000003",
+   "name": "한방난임 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000855",
+   "name": "어르신 안전 하우징"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00408400002",
+   "name": "제2차 경상북도 장애인 평생교육이용권 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "497000000137",
+   "name": "2026년 디지털 소상공인 전환 지원사업"
+  },
+  {
+   "source": "gov24",
+   "source_id": "313000000145",
+   "name": "장수축하물품 지원"
   },
   {
    "source": "gov24",
@@ -37,48 +222,8 @@
   },
   {
    "source": "gov24",
-   "source_id": "631000000139",
-   "name": "산후조리비 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "553000000582",
-   "name": "태아기형아 검사비 지원사업"
-  },
-  {
-   "source": "gov24",
-   "source_id": "641000000183",
-   "name": "경기도 민주화운동 관련자 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "O00007100013",
-   "name": "교통약자 이동지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "337000000484",
-   "name": "연제구 면접사진 촬영비 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "454000000134",
-   "name": "암환자 의료비 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "454000000184",
-   "name": "저소득층생활민원처리서비스"
-  },
-  {
-   "source": "gov24",
-   "source_id": "O00045200002",
-   "name": "경기도 소상공인지원자금보증 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "631000000723",
-   "name": "난임부부 시술비 지원사업"
+   "source_id": "628000000781",
+   "name": "2026년 천사지원금 지급"
   }
  ],
  "skipped": [],
@@ -86,22 +231,22 @@
  "guides": {
   "applied": [
    {
-    "program_id": "0e1b651b-a577-418f-a5e8-3de71c2b05c9",
-    "name": "횡성군 중소기업 5년 적립 3,000만원",
+    "program_id": "77e62b6d-7c63-4a10-a009-3c7e279bb46a",
+    "name": null,
     "reason": null,
     "community_summary": "unchanged",
     "dry_run": false
    },
    {
-    "program_id": "85c2a3d0-7a30-47e4-a002-a0440db027c3",
-    "name": "국가유공자·유가족 심리재활 상담·검사",
+    "program_id": "63c366d5-fdbd-45cf-b0f3-7c553496adbf",
+    "name": null,
     "reason": null,
     "community_summary": "unchanged",
     "dry_run": false
    },
    {
-    "program_id": "636343d8-b058-4cd7-b98b-cd4dda95659c",
-    "name": "한부모가족 매입임대주택 최장 6년 거주",
+    "program_id": "ca20dc55-7978-46e9-bcb4-5d47deab2dc5",
+    "name": null,
     "reason": null,
     "community_summary": "unchanged",
     "dry_run": false
@@ -119,405 +264,243 @@
   "applied": [
    {
     "source": "gov24",
-    "source_id": "O00007100011",
+    "source_id": "347000000118",
     "name": null,
-    "reason": "수요 미달(정부24 조회 4,414·블로그 49) · 갯골캠핑장 이용요금 감면"
+    "reason": "수요 미달 — 정부24 조회 2,540 · 블로그 60"
    },
    {
     "source": "gov24",
-    "source_id": "311000000146",
+    "source_id": "351050000111",
     "name": null,
-    "reason": "원문 부실: 대상이 '구민 누구나' 한 줄, 신청 방법도 '기타 온라인신청·방문신청'뿐 · 같은 주제 무료법률상담 글 4건 이미 공개"
+    "reason": "원문 부실 — 지원 금액이 '본인부담금 일부 지원'뿐이고 신청절차도 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "454000000150",
+    "source_id": "434000000108",
     "name": null,
-    "reason": "원문 부실: 대상·지원 내용이 같은 문장 한 줄이고 금액 없음(논산시 출산지원금)"
+    "reason": "원문 부실 — 명절 위문품 전달 한 줄, 신청 절차 없음"
    },
    {
     "source": "gov24",
-    "source_id": "570000000104",
+    "source_id": "476000000143",
     "name": null,
-    "reason": "수요 미달(조회 2,540·블로그 301) · 아빠 육아휴직 장려금 글 5건 이미 공개"
+    "reason": "원문 부실 — 충전 10% 할인 한 줄, 신청 절차 없음"
    },
    {
     "source": "gov24",
-    "source_id": "454000000102",
+    "source_id": "454000000114",
     "name": null,
-    "reason": "원문 부실: 대상 34자·지원 내용 41자·신청 방법 '방문신청' 한 줄(논산시 산후조리도우미)"
+    "reason": "수요 미달 — 정부24 조회 1,243 · 블로그 2"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100014",
+    "source_id": "543000000123",
     "name": null,
-    "reason": "수요 미달(조회 2,320·블로그 62) · 시흥어울림국민체육센터 이용료 감면"
+    "reason": "수요 미달 — 정부24 조회 1,170 · 블로그 154"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100019",
+    "source_id": "454000000121",
     "name": null,
-    "reason": "원문이 감면 대상 법령 나열뿐이고 신청 절차 없음('별도 신청절차 없음') · 시흥도시공사 사업인데 지역이 '전국'으로 분류"
+    "reason": "수요 미달 — 정부24 조회 1,157 · 블로그 0"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100015",
+    "source_id": "454000000141",
     "name": null,
-    "reason": "시설 이용료 감면 대상 나열뿐, 신청 절차 없음 · 시흥 소재인데 지역 '전국' 분류"
+    "reason": "원문 부실 — 지원 내용이 '수박묘 지원' 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "401000000123",
+    "source_id": "476000000162",
     "name": null,
-    "reason": "수요 미달(조회 1,636·블로그 350) · 시흥돌봄SOS센터"
+    "reason": "원문 부실 — 체험활동 한 줄, 대상·신청 절차 없음"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100010",
+    "source_id": "547000000103",
     "name": null,
-    "reason": "수요 미달(조회 1,635·블로그 19) · 능곡어울림센터 이용료 감면"
+    "reason": "수요 미달 — 정부24 조회 1,058 · 블로그 326"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100006",
+    "source_id": "476000000114",
     "name": null,
-    "reason": "수요 미달(조회 1,521·블로그 198) · 인조잔디구장 이용료 감면"
+    "reason": "수요 미달 — 정부24 조회 1,052 · 블로그 30"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100001",
+    "source_id": "476000000107",
     "name": null,
-    "reason": "원문 부실: 대상 칸이 6자, 신청 방법 없음 · 공영주차장 야간 무료개방"
+    "reason": "원문 부실 — 지원 내용이 '최저보험료 미만 지원'으로 모호함"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100018",
+    "source_id": "O00092900002",
     "name": null,
-    "reason": "수요 미달(조회 1,391·블로그 50) · 정왕평생학습관 이용료 감면"
+    "reason": "시설 이용료 감면 안내 — 장례식장 이용요금 감면율만 있고 신청 절차·지원금 없음"
    },
    {
     "source": "gov24",
-    "source_id": "454000000151",
+    "source_id": "454000000120",
     "name": null,
-    "reason": "수요 미달(조회 1,373·블로그 47)·원문 부실(대상 15자·지원 내용 43자) · 논산맘 출산축하 꾸러미"
+    "reason": "원문 부실 — 지원 내용이 '배 꽃가루 지원' 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100002",
+    "source_id": "454000000160",
     "name": null,
-    "reason": "원문 부실: 대상 24자·신청 방법 '방문신청' 한 줄 · 공공체육시설 사용료 감면"
+    "reason": "수요 미달 — 정부24 조회 900 · 블로그 218"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100003",
+    "source_id": "476000000161",
     "name": null,
-    "reason": "수요 미달(조회 1,217·블로그 56) · 갯골생태공원 체험 이용료 감면"
+    "reason": "수요 미달 — 정부24 조회 896 · 블로그 326"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100012",
+    "source_id": "476000000111",
     "name": null,
-    "reason": "수요 미달(조회 1,203·블로그 34) · 배곧한울공원 이용료 감면"
+    "reason": "수요 미달 — 정부24 조회 854 · 블로그 30"
    },
    {
     "source": "gov24",
-    "source_id": "454000000162",
+    "source_id": "514000000117",
     "name": null,
-    "reason": "수요 미달(조회 1,185·블로그 47)·원문 부실(대상 13자·지원 내용 32자) · 논산맘 임신축하 꾸러미"
+    "reason": "수요 미달 — '친환경 농업자재' 일반명으로 블로그 수가 부풀려짐 · 지원 내용 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "454000000116",
+    "source_id": "476100000008",
     "name": null,
-    "reason": "수요 미달(조회 1,135·블로그 30)·원문 부실(지원 내용 29자·신청 방법 4자) · 논산맘 산모사랑꾸러미"
+    "reason": "수요 미달 — 정부24 조회 517 · 블로그 305"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100021",
+    "source_id": "B55370100007",
     "name": null,
-    "reason": "수요 미달(조회 1,073·블로그 4) · 시흥아이꿈터 이용료 감면"
+    "reason": "원문 부실 — 구인구직 상담·알선 한 줄, 지원 내용 없음"
    },
    {
     "source": "gov24",
-    "source_id": "O00007100020",
+    "source_id": "O00018500001",
     "name": null,
-    "reason": "수요 미달(조회 1,017·블로그 6) · 은계1어울림센터 수영장 이용료 감면"
+    "reason": "원문 부실 — 우선입주 한 줄, 일반명으로 블로그 수가 부풀려짐"
    },
    {
     "source": "gov24",
-    "source_id": "401000000500",
+    "source_id": "452000000353",
     "name": null,
-    "reason": "수요 미달(조회 802·블로그 271)·신청 방법 4자 · 시흥시 소상공인 특례보증"
+    "reason": "수요 미달 — 정부24 조회 379 · 블로그 464 (마감 12/15까지 13일)"
    },
    {
     "source": "gov24",
-    "source_id": "500000000143",
+    "source_id": "476100000028",
     "name": null,
-    "reason": "수요 미달(조회 634·블로그 293)·원문 부실(지원 내용 49자·신청 방법 4자) · 진도군 입학축하금"
+    "reason": "수요 미달 — 정부24 조회 326 · 블로그 216"
    },
    {
     "source": "gov24",
-    "source_id": "O00045300001",
+    "source_id": "476100000020",
     "name": null,
-    "reason": "원문 부실: 지원 종류만 세 줄 나열하고 금액·신청 방법·기간이 없음('상반기 중') · 예술인 창작기반지원"
+    "reason": "원문 부실 — 지원 범위·금액 없이 '보상금 지원'만 적힘"
    },
    {
     "source": "gov24",
-    "source_id": "537000001450",
+    "source_id": "O00003200003",
     "name": null,
-    "reason": "수요 미달(조회 470·블로그 8) · 거제시 중장년 자격증 응시료"
+    "reason": "시설 이용료 감면 안내 — 안전체험관 프로그램 이용료 면제·50% 감면만 안내"
    },
    {
     "source": "gov24",
-    "source_id": "O00024000039",
+    "source_id": "O00007400005",
     "name": null,
-    "reason": "수요 미달(조회 1,705·블로그 393)·원문 부실(대상 26자) · 용산청소년센터 기초생활수급자 할인"
+    "reason": "수요 미달 — 일반명으로 블로그 수가 부풀려짐 · 지원 내용 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "O00037200002",
+    "source_id": "560000000144",
     "name": null,
-    "reason": "원문 부실: 진료비 지원 세 줄뿐이고 신청 방법 '방문신청' · 원주 소재 의료원인데 지역 '전국' 분류"
+    "reason": "수요 미달 — 정부24 조회 241 · 블로그 196 (마감 12/10까지 8일)"
    },
    {
     "source": "gov24",
-    "source_id": "O00093300002",
+    "source_id": "560000000143",
     "name": null,
-    "reason": "원문 부실: 지원 내용 42자·신청 방법 10자 · 전남 중소기업 면접비"
+    "reason": "수요 미달 — 정부24 조회 445 · 블로그 354"
    },
    {
     "source": "gov24",
-    "source_id": "473000000101",
+    "source_id": "497000000126",
     "name": null,
-    "reason": "원문 부실: 대상 27자·지원 내용 70자·신청 방법 4자 · 진안군 산모·신생아 본인부담금"
+    "reason": "원문 부실 — 보장 금액이 단위 없이 숫자로만 적혀 금액을 옮길 수 없음"
    },
    {
     "source": "gov24",
-    "source_id": "477000000136",
+    "source_id": "351050000130",
     "name": null,
-    "reason": "원문 부실: 대상 39자·지원 내용 66자·신청 방법 4자 · 순창군 폐축사 지원"
+    "reason": "수요 미달 — 정부24 조회 419 · 블로그 4"
    },
    {
     "source": "gov24",
-    "source_id": "O00093000005",
+    "source_id": "391000000550",
     "name": null,
-    "reason": "원문 부실: 대상 24자·신청 방법 14자 · 소상공인 디지털 전환 특화교육(비슷한 멘토링·컨설팅 글 다수)"
+    "reason": "수요 미달 — 정부24 조회 415 · 블로그 36"
    },
    {
     "source": "gov24",
-    "source_id": "315000000291",
+    "source_id": "553000000591",
     "name": null,
-    "reason": "원문 부실: 지원 내용 47자·신청 방법 4자 · 강서구 안심장비 지원"
+    "reason": "수요 미달 — 정부24 조회 414 · 블로그 4"
    },
    {
     "source": "gov24",
-    "source_id": "O00037400001",
+    "source_id": "B55370100030",
     "name": null,
-    "reason": "원문 부실: 서비스 소개 나열뿐 · 속초 소재 의료원인데 지역 '전국' 분류"
+    "reason": "원문 부실 — 보장 종류만 나열되고 보장 내용·금액 없음"
    },
    {
     "source": "gov24",
-    "source_id": "505000000160",
+    "source_id": "O00045700008",
     "name": null,
-    "reason": "원문 부실: 대상 33자·지원 내용 49자·신청 방법 4자 · 경주시 냉동난자 보조생식술"
+    "reason": "원문 부실 — 지원금액 없이 컨설팅·지원금 항목만 적힘"
    },
    {
     "source": "gov24",
-    "source_id": "440000000150",
+    "source_id": "319000000190",
     "name": null,
-    "reason": "원문 부실: 대상 11자·신청 방법 4자 · 제천시 아기와 함께하는 책사랑 운동"
+    "reason": "수요 미달 — 정부24 조회 508 · 블로그 26"
    },
    {
     "source": "gov24",
-    "source_id": "O00024000007",
+    "source_id": "442000000639",
     "name": null,
-    "reason": "수요 미달(조회 1,087·블로그 21)·원문 부실(지원 내용 40자) · 용산청소년센터 가임여성 할인"
+    "reason": "수요 미달 — 정부24 조회 495 · 블로그 3"
    },
    {
     "source": "gov24",
-    "source_id": "O00024000019",
+    "source_id": "315000000288",
     "name": null,
-    "reason": "원문 부실: 지원 내용 16자·신청 방법 15자 · 체육시설 이용요금 감면(기초생활수급자)"
+    "reason": "수요 미달 — 정부24 조회 412 · 블로그 11"
    },
    {
     "source": "gov24",
-    "source_id": "O00037500007",
+    "source_id": "351050000129",
     "name": null,
-    "reason": "지역 의료원(삼척) 방문재활이라 '전국' 분류가 맞지 않고 신청 절차 없음 · 수요 낮음(조회 948)"
+    "reason": "수요 미달 — 정부24 조회 379 · 블로그 68"
    },
    {
     "source": "gov24",
-    "source_id": "O00093000013",
+    "source_id": "505000000159",
     "name": null,
-    "reason": "원문 부실: 대상 24자·신청 방법 14자 · 소상공인 경영노하우 멘토링"
+    "reason": "수요 미달 — 정부24 조회 375 · 블로그 472"
    },
    {
     "source": "gov24",
-    "source_id": "O00037500009",
+    "source_id": "O00045700011",
     "name": null,
-    "reason": "지역 의료원(삼척) 퇴원환자 프로그램인데 지역이 '전국'으로 분류되고 신청 절차가 없어 독자가 할 일이 없음"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00024000016",
-    "name": null,
-    "reason": "원문 부실: 지원 내용 16자·신청 방법 15자 · 체육시설 이용요금 감면(국가유공자)"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00075600001",
-    "name": null,
-    "reason": "원문 부실: 도서관 대출기간을 15일에서 30일로 늘려 준다는 안내뿐 · 달성교육재단"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600008",
-    "name": null,
-    "reason": "같은 사업(퇴원환자 지역사회 연계 서비스)이 대기열에 두 번 올라온 중복"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00024000030",
-    "name": null,
-    "reason": "수요 미달(조회 926·블로그 160)·원문 부실(지원 내용 52자) · 용산청소년센터 다자녀 할인"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00093000012",
-    "name": null,
-    "reason": "원문 부실: 대상 24자·신청 방법 14자 · 소상공인 현장 컨설팅"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600010",
-    "name": null,
-    "reason": "지역 의료원(영월) 의료비 감면인데 지역 '전국' 분류·신청 절차 없음"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600002",
-    "name": null,
-    "reason": "원문 부실: 대상이 영월 다문화센터·경찰서 의뢰로 한정 · 소외계층 의료서비스"
-   },
-   {
-    "source": "gov24",
-    "source_id": "401000000495",
-    "name": null,
-    "reason": "원문 부실: 대상 73자·지원 내용 73자·신청 방법 4자 · 시흥 장애인보장구수리센터"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00007100023",
-    "name": null,
-    "reason": "수요 미달(조회 237·블로그 10) · 장곡동생활체육시설 이용료 감면"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600011",
-    "name": null,
-    "reason": "지역 의료원(영월) 간병 지원인데 지역 '전국' 분류 · 수요 낮음(조회 871)"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00096600001",
-    "name": null,
-    "reason": "원문 부실: 대상 6자·신청 방법 10자 · 자가품질검사 수수료 할인"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00080500001",
-    "name": null,
-    "reason": "원문 부실: 대상 26자·지원 내용 39자·신청 방법 4자 · 남도장학회 장학금"
-   },
-   {
-    "source": "gov24",
-    "source_id": "440000000129",
-    "name": null,
-    "reason": "이미 공개한 '제천 중증장애인 활동지원 월 15~80시간 추가'와 사업명·대상이 겹침(제천시 자체 추가지원)·신청 방법 4자"
-   },
-   {
-    "source": "gov24",
-    "source_id": "401000000498",
-    "name": null,
-    "reason": "원문 부실: 지원 내용 10자 · 동네관리소 간단 집수리"
-   },
-   {
-    "source": "gov24",
-    "source_id": "401000000509",
-    "name": null,
-    "reason": "수요 미달(조회 337·블로그 405) · 장애인 전동보장구 배상책임보험"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00093000006",
-    "name": null,
-    "reason": "수요 미달(조회 835·블로그 48) · 소상공인 리마인드 컨설팅"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00007100022",
-    "name": null,
-    "reason": "수요 미달(조회 224·블로그 21) · 목감2어울림센터 이용료 감면"
-   },
-   {
-    "source": "gov24",
-    "source_id": "352000000122",
-    "name": null,
-    "reason": "원문 부실: 지원 내용이 대상 문장의 반복(84자)·신청 방법 4자 · 비슷한 참전유공자 수당 글 다수"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00093000014",
-    "name": null,
-    "reason": "수요 미달(조회 822·블로그 435) · 소상공인 단체멘토링"
-   },
-   {
-    "source": "gov24",
-    "source_id": "315000000297",
-    "name": null,
-    "reason": "원문 부실: 감면 대상 나열뿐, 신청은 '동주민센터 방문' 한 줄 · 강서구 자치회관 프로그램"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600014",
-    "name": null,
-    "reason": "원문 부실: 대상 19자·신청 방법 5자 · 아동복지시설 아동 건강증진"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600012",
-    "name": null,
-    "reason": "지역 의료원(영월)인데 지역 '전국' 분류·신청 방법 4자 · 영월의료원 만성질환관리"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600001",
-    "name": null,
-    "reason": "수요 미달(조회 794·블로그 291) · 요양시설 중증응급환자 이송"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600009",
-    "name": null,
-    "reason": "지역 의료원(영월) 협약 요양시설 입소자 대상인데 '전국' 분류·신청 불필요"
-   },
-   {
-    "source": "gov24",
-    "source_id": "473100000005",
-    "name": null,
-    "reason": "수요 미달(조회 529·블로그 54)·원문 부실(대상 8자) · 진안군 군민안전보험"
-   },
-   {
-    "source": "gov24",
-    "source_id": "519000000156",
-    "name": null,
-    "reason": "수요 미달(조회 513·블로그 40) · 청도군 백일해 예방접종"
-   },
-   {
-    "source": "gov24",
-    "source_id": "O00037600007",
-    "name": null,
-    "reason": "수요 미달(조회 755·블로그 5) · 보건의료인력 역량강화 교육"
+    "reason": "원문 부실 — 콜센터 상담 운영 한 줄, 지원 내용 없음"
    }
   ],
   "skipped": [],
@@ -528,44 +511,14 @@
   "note": "rules_update 없음"
  },
  "community_summary_seed": {
-  "count": 2,
-  "created": 3,
+  "count": 0,
+  "created": 0,
   "updated": 0,
   "hidden": 0,
   "duplicate": 0,
   "already_ok": 28,
-  "checked": 30,
+  "checked": 28,
   "dry_run": false,
-  "items": [
-   {
-    "program_id": "1e0949ca-997f-4dd8-90d5-e2926eb0fde6",
-    "name": "화성시 태아기형아 검사비 최대 10만원",
-    "titles": [
-     "정부24에서 신청, 병원서 영수증·세부내역서 챙겨야",
-     "정부24 신청 뒤 두 달 만에 본인부담금 입금받았습니다"
-    ],
-    "mode": "create",
-    "created": 2,
-    "updated": 0,
-    "hidden": 0,
-    "unchanged": 0,
-    "duplicate": 0,
-    "action": "created"
-   },
-   {
-    "program_id": "810b6ce9-e534-4ce7-8350-8c0b25947411",
-    "name": "울산시 산후조리비 출생아 1인당 50만원",
-    "titles": [
-     "출생신고 때 한 번에 신청, 13일 만에 입금됐다"
-    ],
-    "mode": "create",
-    "created": 1,
-    "updated": 0,
-    "hidden": 0,
-    "unchanged": 0,
-    "duplicate": 0,
-    "action": "created"
-   }
-  ]
+  "items": []
  }
 }
