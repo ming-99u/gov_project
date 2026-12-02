@@ -24,6 +24,8 @@ export const RULES_CHECKED_AT = "2026-11-05";
 /** 2026-11-18 추가한 계산기(근로장려금·기초연금·전세대출)의 법정 기준 확인일 */
 export const GROWTH_CHECKED_AT = "2026-11-18";
 
+import { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, HOUSEHOLD_INCREMENT, MEDIAN_INCOME_YEAR } from "./median-income";
+
 // ── 실업급여(구직급여) ─────────────────────────────────────
 export const UNEMPLOYMENT = {
   minWageHourly: 10_320,
@@ -613,6 +615,42 @@ export function calcJeonse(
   return { results, best, worst, saving: best && worst ? worst.monthlyInterest - best.monthlyInterest : 0 };
 }
 
+// ── 기준 중위소득 (복지 자격 진단) ─────────────────────────────
+/**
+ * 출처: 보건복지부 고시 제2025-135호(2026년 기준 중위소득), 국민기초생활 보장법 제6조·시행령 별표(급여별 선정기준),
+ *       국민건강보험공단 2026년 보험료율 안내.
+ *
+ * 기준 중위소득은 매년 1월 고시로 바뀌고, 복지 자격 진단과 공고의 ‘중위소득 ○%’ 환산이 모두 이 표를 쓴다.
+ * 건강보험료 역산(소득 추정)도 요율이 바뀌면 함께 고쳐야 하므로 같은 규칙 묶음에 둔다.
+ *  - 소득 추정 = 월 건강보험료(근로자 부담) ÷ 근로자 부담률(건강보험료율의 절반)
+ *  - 급여별 선정기준: 생계 32% · 의료 40% · 주거 48% · 교육 50%
+ */
+export const WELFARE = {
+  year: MEDIAN_INCOME_YEAR,
+  /** 가구원 수(1~7인)별 기준 중위소득 100% (월, 원) */
+  baseMonthlyIncome: BASE_MONTHLY_INCOME,
+  /** 8인 이상 1인 증가분 */
+  householdIncrement: HOUSEHOLD_INCREMENT,
+  /** 기초생활보장 급여별 선정기준(%) */
+  benefitThresholds: BENEFIT_THRESHOLDS,
+  /** 직장가입자 건강보험료율의 근로자 부담분 (7.19% × 1/2) */
+  healthInsuranceWorkerRate: 0.03595,
+  /** 장기요양보험료율 (건강보험료의 13.14%) */
+  longTermCareRate: 0.1314,
+};
+
+/** DB 규칙(welfare)을 반영한 기준 중위소득 100% 월액 — 표에 없는 8인 이상은 증가분으로 더한다 */
+export function welfareBaseIncome(
+  rules: { baseMonthlyIncome: Record<number, number>; householdIncrement: number },
+  householdSize: number
+): number {
+  const size = Math.max(1, Math.floor(householdSize));
+  const table = rules.baseMonthlyIncome;
+  const seven = table[7] ?? table[6] ?? 0;
+  if (size <= 7) return table[size] ?? seven;
+  return seven + rules.householdIncrement * (size - 7);
+}
+
 // ── DB 갱신 규칙(calc_rule) ─────────────────────────────────────
 /**
  * 계산기 법정 수치의 **기본값 묶음**. 화면(app/calculator/*)과 계산 함수는 이 값을 기본으로 쓰고,
@@ -655,6 +693,9 @@ export const DEFAULT_CALC_RULES = {
     year: RULES_YEAR,
     ...BASIC_PENSION,
   },
+  welfare: {
+    ...WELFARE,
+  },
   "jeonse-loan": {
     year: RULES_YEAR,
     ...JEONSE,
@@ -674,6 +715,7 @@ export type ParentalLeaveRules = CalcRules["parental-leave"];
 export type InsuranceRules = CalcRules["health-insurance"];
 export type EarnedIncomeRules = CalcRules["earned-income"];
 export type BasicPensionRules = CalcRules["basic-pension"];
+export type WelfareRules = CalcRules["welfare"];
 export type JeonseRules = CalcRules["jeonse-loan"];
 
 /** DB 에 넣을 수 있는 계산기 규칙의 slug 목록 (= /calculator/<slug>) */
@@ -722,6 +764,13 @@ export const CALC_RULE_META: Record<CalcRuleSlug, { title: string; short: string
     description: "전세대출 계산기가 쓰는 기준 — 상품별 소득·보증금·한도·LTV, 소득·보증금 구간별 기본금리, 지방 금리 인하폭, 청년 나이와 순자산 상한.",
     verifiedAt: GROWTH_CHECKED_AT,
     sourceUrls: ["https://nhuf.molit.go.kr"],
+  },
+  welfare: {
+    title: "기준 중위소득·급여 선정기준",
+    short: "가구원수별 기준 중위소득과 생계·의료·주거·교육급여 기준",
+    description: "복지 자격 진단 계산기가 쓰는 기준 — 가구원수별 기준 중위소득(1~7인)과 8인 이상 증가분, 급여별 선정기준(%), 건강보험료 역산에 쓰는 근로자 부담률·장기요양보험료율.",
+    verifiedAt: RULES_CHECKED_AT,
+    sourceUrls: ["https://www.mohw.go.kr", "https://www.bokjiro.go.kr"],
   },
   severance: {
     title: "퇴직금 기준연도",

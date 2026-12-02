@@ -1,16 +1,7 @@
 // lib/calc-rules.ts — DB(calc_rule) 덮어쓰기 병합과 실제 계산 결과 변화 검증
 // node tests/calc-config.test.cjs
 const assert = require("node:assert/strict");
-const ts = require("typescript");
-const fs = require("node:fs");
-const path = require("node:path");
-
-const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../lib/calc-rules.ts"), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText;
-const m = { exports: {} };
-new Function("exports", "require", "module", code)(m.exports, require, m);
-const r = m.exports;
+const r = require("./_load-ts.cjs").lib("calc-rules");
 
 // ── 기본값 ──────────────────────────────────────────────────
 assert.deepEqual(r.CALC_RULE_SLUGS.slice().sort(), [
@@ -21,6 +12,7 @@ assert.deepEqual(r.CALC_RULE_SLUGS.slice().sort(), [
   "parental-leave",
   "severance",
   "unemployment",
+  "welfare",
 ]);
 assert.equal(r.DEFAULT_CALC_RULES.unemployment.minWageHourly, r.UNEMPLOYMENT.minWageHourly);
 assert.equal(r.DEFAULT_CALC_RULES.unemployment.year, r.RULES_YEAR);

@@ -1,14 +1,6 @@
 // lib/calc-rules.ts — 2026 법정 수치·계산식 확인 (node tests/calc-rules.test.cjs)
 const assert = require('node:assert/strict');
-const ts = require('typescript');
-const fs = require('node:fs');
-const path = require('node:path');
-const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/calc-rules.ts'), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText;
-const m = { exports: {} };
-new Function('exports', 'require', 'module', code)(m.exports, require, m);
-const r = m.exports;
+const r = require('./_load-ts.cjs').lib('calc-rules');
 
 // 실업급여: 하한 = 10,320 × 80% × 8 = 66,048, 상한 68,100
 assert.equal(r.unemploymentLower(8), 66_048);
@@ -52,3 +44,18 @@ assert.equal(r.unemploymentLower(3), r.unemploymentLower(4));
 assert.equal(r.unemploymentLower(10), r.unemploymentLower(8));
 assert.equal(r.unemploymentLower(6), 49_536); // 10,320 × 0.8 × 6
 console.log('Unemployment hours checks passed');
+
+// 복지 자격 진단 — 기준 중위소득·급여 선정기준·건강보험료 역산
+assert.equal(r.DEFAULT_CALC_RULES.welfare.baseMonthlyIncome[4], 6_494_738);
+assert.equal(r.welfareBaseIncome(r.DEFAULT_CALC_RULES.welfare, 4), 6_494_738);
+assert.equal(r.welfareBaseIncome(r.DEFAULT_CALC_RULES.welfare, 8), 9_515_150 + 959_198); // 8인 이상은 7인 + 증가분
+// DB(calc_rule)가 새 해 표로 덮어쓰면 계산도 그 표를 따라야 한다
+const nextYear = r.mergeCalcRule('welfare', { year: 2027, baseMonthlyIncome: { 4: 7_000_000 }, householdIncrement: 1_000_000 });
+assert.equal(r.welfareBaseIncome(nextYear, 4), 7_000_000);
+assert.equal(nextYear.baseMonthlyIncome[1], 2_564_238); // 보내지 않은 칸은 기본값 유지
+assert.equal(nextYear.year, 2027);
+// 모양이 틀린 값은 버린다 (계산이 깨지지 않게)
+const badWelfare = r.mergeCalcRule('welfare', { baseMonthlyIncome: 'x', healthInsuranceWorkerRate: '3.5' });
+assert.equal(badWelfare.healthInsuranceWorkerRate, 0.03595);
+assert.equal(badWelfare.baseMonthlyIncome[3], 5_359_036);
+console.log('Welfare rule checks passed');

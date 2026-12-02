@@ -80,6 +80,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 | `health-insurance` | 4대 보험료 | 건강보험·장기요양·고용보험·국민연금 요율, 기준소득월액 상·하한 |
 | `earned-income` | 근로장려금 | 가구유형별 소득·재산 기준, 최대 지급액, 구간, 감액률 |
 | `basic-pension` | 기초연금 | 기준연금액·선정기준액·공제·소득환산율·지역별 기본재산액 |
+| `welfare` | 복지 자격 진단 | 가구원수별 기준 중위소득(`baseMonthlyIncome`)·8인 이상 증가분·급여별 선정기준(`benefitThresholds`)·건강보험료 역산 요율 |
 | `jeonse-loan` | 전세대출 | 상품별 조건·한도·LTV, 소득·보증금 구간별 금리 |
 | `severance` | 퇴직금 | 기준연도만 (세율표는 코드) |
 
