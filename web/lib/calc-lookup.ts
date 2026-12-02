@@ -43,7 +43,12 @@ export interface CalcLookup {
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const man = (n: number) => `${(Math.round(n / 10_000)).toLocaleString("ko-KR")}만 원`;
 const eok = (n: number) => (n >= 100_000_000 ? `${Math.round((n / 100_000_000) * 10) / 10}억 원` : man(n));
-const pct = (r: number, digits = 2) => `${(r * 100).toFixed(digits).replace(/\.?0+$/, "")}%`;
+/** 비율 → "60%"·"3.595%" — 소수점이 있을 때만 꼬리 0 을 지운다 ("60" 을 "6" 으로 깎지 않게) */
+const pct = (r: number, digits = 2) => {
+  let text = (r * 100).toFixed(digits);
+  if (text.includes(".")) text = text.replace(/0+$/, "").replace(/\.$/, "");
+  return `${text}%`;
+};
 
 const HOUSEHOLD_LABEL: Record<string, string> = {
   single: "단독가구",

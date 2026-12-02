@@ -44,6 +44,19 @@ assert.ok(
   "덮어쓴 상한이 표에 반영돼야 한다"
 );
 
+// 비율 표기 — 60%·100% 의 0 이 깎이지 않아야 한다 (예전에 "6%"·"1%" 로 나왔다)
+const pctCells = lookup
+  .buildCalcLookup("unemployment", rules.mergeCalcRule("unemployment", {}))
+  .tables.flatMap((t) => t.rows)
+  .flat();
+assert.ok(pctCells.includes("평균임금의 60%"), "지급률이 60% 로 나와야 한다");
+assert.ok(pctCells.includes("최저임금의 80% × 1일 소정근로시간"), "하한이 80% 로 나와야 한다");
+const leaveRows = lookup
+  .buildCalcLookup("parental-leave", rules.mergeCalcRule("parental-leave", {}))
+  .tables.flatMap((t) => t.rows);
+assert.ok(leaveRows.some((r) => r[1] === "통상임금의 100%"), "육아휴직 지급률 100%");
+assert.ok(leaveRows.some((r) => r[1] === "통상임금의 80%"), "육아휴직 7개월~ 80%");
+
 // 수급일수 표는 규칙의 행 수와 같다
 const base = lookup.buildCalcLookup("unemployment", rules.mergeCalcRule("unemployment", {}));
 assert.equal(base.tables[0].rows.length, rules.DEFAULT_CALC_RULES.unemployment.benefitDays.length);
