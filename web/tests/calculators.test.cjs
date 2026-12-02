@@ -66,6 +66,18 @@ assert.match(hub, /"@type": "ItemList"/);
 for (const slug of slugs) {
   const page = read(`app/calculator/${slug}/page.tsx`);
   assert.match(page, /loadCalcNextSteps\("/, `${slug}: page 가 loadCalcNextSteps 로 서버에서 읽어야 한다`);
+
+  // 2026-12-02: JS 없는 AI 크롤러가 읽는 법정 기준표(서버가 그리는 <table>)를 모든 계산기가 낸다
+  assert.match(page, new RegExp(`buildCalcLookup\\("${slug}"`), `${slug}: page 가 기준표(buildCalcLookup)를 그려야 한다`);
+  assert.match(page, /<CalcLookup lookup=\{/, `${slug}: page 가 CalcLookup 컴포넌트를 그려야 한다`);
+
+  // 주소 파라미터 프리필 — AI 에이전트가 답변에 넣은 링크(?household=3&income=450)가 빈 화면으로 열리지 않게
+  const clientFiles = fs
+    .readdirSync(path.join(calcRoot, slug))
+    .filter((f) => f.endsWith(".tsx") && f !== "page.tsx" && f !== "layout.tsx")
+    .map((f) => read(`app/calculator/${slug}/${f}`));
+  const client = clientFiles.find((src) => src.includes('"use client"'));
+  assert.ok(client && client.includes("useCalcPrefill("), `${slug}: 계산기가 useCalcPrefill 로 주소 파라미터를 읽어야 한다`);
 }
 
 console.log('Calculator page checks passed');

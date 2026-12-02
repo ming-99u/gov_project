@@ -32,6 +32,7 @@ from collections import Counter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from . import indexnow
 from .core import exchange, pipeline
 
 KST = ZoneInfo("Asia/Seoul")
@@ -160,6 +161,13 @@ def cmd_apply_refined(args) -> int:
     if args.limit:
         payload = {**payload, "items": (payload.get("items") or [])[: args.limit]}
     result = exchange.apply_payload(payload, dry_run=args.dry_run)
+    # 색인 알림 — 이번에 공개·갱신한 글 주소를 Bing·네이버 등에 바로 알린다(indexnow.py).
+    # 키(web/public/<key>.txt)가 없거나 INDEXNOW_KEY="" 면 조용히 건너뛰고, 실패해도 반영 결과는 그대로 남긴다.
+    if not args.no_indexnow:
+        try:
+            result["indexnow"] = indexnow.submit(result.get("published_paths") or [], dry_run=args.dry_run)
+        except Exception as e:  # noqa: BLE001 — 색인 알림 실패로 반영을 되돌리지 않는다
+            result["indexnow"] = {"sent": 0, "error": f"{type(e).__name__}: {str(e)[:160]}"}
     # 해설을 쓰면서 후기 게시판 글도 맞췄다. 글이 없거나 옛 기준인 공개 글을 조금씩 더 맞춘다(백필).
     # 032 를 아직 실행하지 않은 DB 면 error 만 남기고 넘어간다.
     if not args.no_summary_seed:
@@ -172,11 +180,12 @@ def cmd_apply_refined(args) -> int:
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:
             f.write(exchange.ready_summary_markdown(result))
-    print(
-        json.dumps(
-            {k: result[k] for k in ("counts", "published", "applied_at", "dry_run")}, ensure_ascii=False, indent=1
-        )
-    )
+    printed = {k: result[k] for k in ("counts", "published", "applied_at", "dry_run")}
+    if "indexnow" in result:
+        printed["indexnow"] = {
+            k: v for k, v in result["indexnow"].items() if k != "sample"
+        }  # 보낸 주소 예시는 보고서에만 (로그는 짧게)
+    print(json.dumps(printed, ensure_ascii=False, indent=1))
     return 0
 
 
@@ -259,6 +268,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=20,
         help="이번에 맞출 후기 게시판 글 수 — 새 글 + 옛 기준 다시 쓰기 (기본 20)",
+    )
+    a.add_argument(
+        "--no-indexnow",
+        action="store_true",
+        help="새 글 주소를 IndexNow(Bing·네이버 즉시 색인)로 알리지 않는다 — 기본은 알린다",
     )
     a.set_defaults(func=cmd_apply_refined)
 

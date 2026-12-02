@@ -15,19 +15,26 @@ import type { CalcNextStep } from "@/lib/detail-blocks";
 export default function CalcNextSteps({
   items,
   calc,
+  ready = true,
 }: {
   items: CalcNextStep[];
   /** GA 이벤트 구분용 계산기 slug */
   calc: string;
+  /** 계산 결과가 나온 뒤인지 — 아니면 첫 화면에서도 읽히도록 중립 문구를 쓴다 */
+  ready?: boolean;
 }) {
   if (!items.length) return null;
   return (
     <section aria-labelledby={`calc-next-${calc}`}>
       <Card elevation="low" padding={5}>
       <Heading level={2} id={`calc-next-${calc}`}>
-        방금 조건으로 확인해 볼 만한 지원사업 · 준비서류
+        {ready ? "방금 조건으로 확인해 볼 만한 지원사업 · 준비서류" : "이 계산기와 함께 보면 좋은 지원사업 · 준비서류"}
       </Heading>
-      <p className="mt-1 text-[13px] text-[var(--text-subtle)]">지금 접수 중인 사업만 골랐어요. 마감이 가까운 순서예요.</p>
+      <p className="mt-1 text-[13px] text-[var(--text-subtle)]">
+        {ready
+          ? "지금 접수 중인 사업만 골랐어요. 마감이 가까운 순서예요."
+          : "지금 접수 중인 사업만 골랐어요. 계산 결과가 나오면 방금 조건으로 다시 확인해 보세요."}
+      </p>
 
       <ul className="mt-3 space-y-2.5">
         {items.map((p) => {

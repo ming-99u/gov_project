@@ -8,6 +8,48 @@ import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
 import { RULES_CHECKED_AT, RULES_YEAR } from "@/lib/calc-rules";
 
+// 계산기별 주소 파라미터 예시 — lib/calc-params.ts 와 짝을 이룬다 (바꿔면 둘 다 고친다).
+// AI 에이전트가 답변에 넣을 수 있는 링크의 기준이 된다.
+const CALC_PARAMS: Record<string, { example: string; keys: string }> = {
+  welfare: {
+    example: "/calculator/welfare?household=3&income=450&age=youth",
+    keys:
+      "household(1~7인)·income(월 소득)·annual(연 총급여)·insurance(월 건강보험료, 원)·method(direct|withholding|insurance)·age(youth|middle|senior)·conditions(noHome,pregnant,newlywed,singleParent,disabled,student,worker,startup)",
+  },
+  unemployment: {
+    example: "/calculator/unemployment?monthly=300&years=3&months=6&age=under50&hours=8",
+    keys: "monthly(퇴직 전 월급)·years(피보험기간 년)·months(개월)·age(under50|over50)·hours(1일 소정근로시간)",
+  },
+  "parental-leave": {
+    example: "/calculator/parental-leave?monthly=300&months=6&both=1",
+    keys: "monthly(월 통상임금)·months(휴직 기간 1~18)·both(6+6 제도)",
+  },
+  "health-insurance": {
+    example: "/calculator/health-insurance?monthly=300",
+    keys: "monthly(월 보수, 보수월액)",
+  },
+  "earned-income": {
+    example: "/calculator/earned-income?household=dual&pay=3000&assets=5000&late=0",
+    keys: "household(single|singleEarner|dual)·pay(부부합산 총급여)·assets(가구원 재산)·late(기한 후 신청)",
+  },
+  "basic-pension": {
+    example: "/calculator/basic-pension?household=couple&work=100&national=40&general=20000&area=metro",
+    keys: "household(single|couple)·work(근로소득)·national(국민연금)·other(기타소득)·general(일반재산)·financial(금융재산)·debt(부채)·area(metro|city|rural)",
+  },
+  "jeonse-loan": {
+    example: "/calculator/jeonse-loan?deposit=20000&income=4000&region=capital&newlywed=1",
+    keys: "deposit(임차보증금)·income(연소득)·region(capital|local)·newlywed·youth·twoKids·newborn·dual(참·거짓)",
+  },
+  severance: {
+    example: "/calculator/severance?join=2020-03-01&leave=2026-02-28&monthly=300&bonus=600",
+    keys: "join(입사일)·leave(퇴사일)·monthly(월 평균임금)·bonus(연간 상여·연차수당)",
+  },
+  apartment: {
+    example: "/calculator/apartment?noHomeYears=5&dependents=2&saveYears=10&saveMonths=3",
+    keys: "noHomeYears(무주택 기간)·under30(만 30세 미만 미혼)·dependents(부양가족 수)·saveYears·saveMonths(청약통장 가입기간)",
+  },
+};
+
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)
 export const revalidate = 3600; // 1시간마다 새로 만듦
 
@@ -46,7 +88,17 @@ export async function GET() {
     "",
     `## 생활 계산기 (${RULES_YEAR}년 법정 기준, 최종 확인 ${RULES_CHECKED_AT})`,
     "",
-    ...Object.values(CALC_GUIDES).map((g) => `- [${g.name}](${SITE_URL}/calculator/${g.slug}): ${g.description}`),
+    "각 계산기 페이지에는 법정 기준표(수급일수·보험료율·가구별 최대 지급액 등)가 HTML 표로 들어 있습니다 — 자바스크립트 없이 읽고 인용할 수 있습니다.",
+    "주소 파라미터로 입력값을 미리 채울 수 있습니다. 그 링크를 누르면 조건이 채워진 계산 결과가 바로 뜽니다.",
+    "",
+    ...Object.values(CALC_GUIDES).map(
+      (g) => `- [${g.name}](${SITE_URL}/calculator/${g.slug}): ${g.description}${CALC_PARAMS[g.slug] ? `\n  - 주소 예시: [${CALC_PARAMS[g.slug].example}](${SITE_URL}${CALC_PARAMS[g.slug].example}) — ${CALC_PARAMS[g.slug].keys}` : ""}`
+    ),
+    "",
+    "계산기 주소 파라미터 규칙:",
+    "- 금액은 원·만 원 어느 쪽으로도 넣을 수 있습니다: `300` = `3000000` = 300만 원, `20000` = 2억 원, `450만`·`2억` 표기도 됩니다.",
+    "- 건강보험료(`insurance`)처럼 작은 금액은 원 단위로만 읽습니다(`50000` = 5만 원).",
+    "- 참·거짓은 `1`·`0`, 날짜는 `YYYY-MM-DD` 입니다. 목록(`conditions`)은 쉼표로 이어 붙입니다.",
     "",
     "## 상황별 지원 가이드",
     "",

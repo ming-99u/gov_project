@@ -78,6 +78,7 @@
 | `YOUTH_POLICY_API_KEY` | ○ | 온통청년 수집 | youth 출처만 실패 |
 | `NAVER_SEARCH_CLIENT_ID` | △ | 후기 후보·블로그 수(규칙 9항) | `evidence` 가 비고, 피클은 `guide.reviews` 없이 쓴다 |
 | `NAVER_SEARCH_CLIENT_SECRET` | △ | 위와 같음 | 위와 같음 |
+| `INDEXNOW_KEY` | △ | 반영 뒤 Bing·네이버 즉시 색인 알림 | 코드에 든 기본 키(`DEFAULT_KEY`)를 쓴다 — **Secrets 없이도 동작한다** |
 
 - `GITHUB_TOKEN` 은 Actions 가 자동으로 주므로 따로 만들지 않는다 (`permissions: contents: write` 로 대기열 브랜치에 커밋).
 - 시크릿을 바꾸면 다음 실행부터 적용된다. 로그에는 값이 찍히지 않는다(코드가 값을 출력하지 않고, httpx 로그 레벨도 내려 두었다).
@@ -347,6 +348,16 @@
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
   보관 파일은 최근 60쌍만 남긴다.
+- **IndexNow 색인 알림** — 반영이 끝나면 이번에 공개·갱신한 지원사업 글과 가이드·비교 주소를
+  `https://api.indexnow.org/indexnow` 로 보낸다(Bing·네이버·Yandex 등 참여 검색엔진이 바로 크롤링 대기열에 넣는다).
+  - 코드: `mcp/gov_data/src/gov_data/indexnow.py` (파이프라인 `apply-refined` 끝에서 호출)
+  - 키 파일: `web/public/<key>.txt` (내용 = 키). 지금은 `web/public/29342ce88a7f47c168c0fce94c9eadef.txt`.
+  - 키를 바꾸려면 새 키로 `web/public/<key>.txt` 를 만들고 `INDEXNOW_KEY` 환경변수(또는 Secret)를 같은 값으로 넣는다.
+    `INDEXNOW_KEY=""` 로 두면 알림을 건너뛴다(미리보기·시험 배포).
+  - 사이트 주소는 `INDEXNOW_HOST` → `SITE_URL` → `NEXT_PUBLIC_URL` 순으로 읽는다. 없으면 `gov.mmiinngg.com`.
+    `gov.mmooaa.com` 으로 옮길 때 환경변수만 바꾸면 된다(키 파일은 그대로).
+  - 실패해도 반영은 성공으로 남는다 — 색인 알림은 부수 작업이고 다음 실행이 다시 보낸다.
+    `--no-indexnow` 로 끌 수 있다.
 - **`curated` 만 담긴 결과 파일도 반영된다** — "반영할 건이 있는지" 단계가 `items`+`guides`+`curated` 를 모두 센다(2026-11-24 고침).
   예전에는 `items`+`guides` 만 세서 `curated` 만 올린 날은 반영이 건너뛰겼다. `tools/queue/queue.sh push` 의 경고도 그에 맞춰 없앴다.
 - ⚠️ **`skipped` 만 담긴 파일은 아직 반영되지 않는다.** 위 "반영할 건이 있는지" 단계가 `items`+`guides`+`curated` 만

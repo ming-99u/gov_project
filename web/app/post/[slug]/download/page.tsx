@@ -27,8 +27,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
+import DocChecklist from "@/components/DocChecklist";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { findProgramForDetail, isExpired } from "@/lib/db";
+import { loadOpenProgramCards } from "@/lib/calc-next-steps";
 import { resolveDetailBlocks } from "@/lib/detail-blocks";
 import { downloadPath, otherForms, parseFormIndex, pickForm } from "@/lib/form-download";
 import { agencyLabel, contactText, sourceLabel } from "@/lib/program-contact";
@@ -140,6 +142,12 @@ export default async function FormDownloadPage({
   const docs = detail.docs.slice(0, 6);
   const pitfalls = detail.pitfalls.slice(0, 3);
   const summary = clip(program.summary, 400);
+  // 관련 공고 동선 — 같은 분야에서 지금 접수 중인 사업 3건(모자라면 전체에서). 서식만 받고 나가지 않게 한다.
+  const related = await loadOpenProgramCards({
+    categories: program.category ? [program.category] : [],
+    excludeSlugs: [postSlug],
+    limit: 3,
+  }).catch(() => []);
 
   const facts: { label: string; value: string }[] = [
     { label: "지원사업", value: program.name },
@@ -266,21 +274,14 @@ export default async function FormDownloadPage({
             )}
 
             {docs.length > 0 && (
-              <Card elevation="low" padding={6}>
-                <Heading level={2}>서식과 함께 준비할 서류</Heading>
-                <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
+              <section>
+                <p className="mb-2 px-1 text-[13.5px] text-[var(--text-subtle)]">
                   이 사업 공고에서 확인한 서류예요. 신청하기 전에 미리 챙겨 두면 한 번에 끝낼 수 있어요.
                 </p>
-                <ul className="mt-3 divide-y divide-[var(--border)]">
-                  {docs.map((doc) => (
-                    <li key={doc} className="flex gap-2.5 py-2.5 text-sm leading-relaxed text-[var(--text)]">
-                      <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                      <span className="min-w-0">{doc}</span>
-                    </li>
-                  ))}
-                </ul>
+                {/* 상세 페이지와 같은 체크리스트(localStorage 키 = 글 slug) — 어디서 체크해도 이어서 보인다 */}
+                <DocChecklist docs={docs} slug={postSlug} />
                 {detail.docs.length > docs.length && (
-                  <p className="mt-2 text-[13px] text-[var(--text-subtle)]">
+                  <p className="mt-2 px-1 text-[13px] text-[var(--text-subtle)]">
                     외 {detail.docs.length - docs.length}개는{" "}
                     <Link href={`${detailHref}#doccheck`} className="underline underline-offset-2">
                       지원사업 안내의 서류 체크리스트
@@ -288,7 +289,7 @@ export default async function FormDownloadPage({
                     에서 볼 수 있어요.
                   </p>
                 )}
-              </Card>
+              </section>
             )}
 
             {pitfalls.length > 0 && (
@@ -333,6 +334,41 @@ export default async function FormDownloadPage({
                     </li>
                   ))}
                 </ul>
+              </Card>
+            )}
+
+            {/* 관련 공고 동선 — 이 사업과 같은 분야에서 지금 접수 중인 글. 서식만 받고 사이트를 떠나지 않게
+                내부 링크를 둔다(이 화면 자체는 noindex 라 검색 유입이 아니라 이동 동선이 목적이다). */}
+            {related.length > 0 && (
+              <Card elevation="low" padding={6}>
+                <Heading level={2}>지금 접수 중인 다른 지원사업</Heading>
+                <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
+                  서식을 준비하는 김에 함께 살펴보세요. 마감이 가까운 순서예요.
+                </p>
+                <ul className="mt-3 divide-y divide-[var(--border)]">
+                  {related.map((p) => (
+                    <li key={p.slug} className="py-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          href={`/post/${encodeURIComponent(p.slug)}`}
+                          className="min-w-0 break-all text-sm font-semibold leading-snug text-[var(--text)] underline-offset-2 hover:underline"
+                        >
+                          {p.name}
+                        </Link>
+                        <Badge variant={p.dday.startsWith("D-") && Number(p.dday.slice(2)) <= 7 ? "error" : "neutral"} label={p.dday} />
+                      </div>
+                      {p.amount && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-muted)]">{p.amount}</p>}
+                      <p className="mt-1 text-[12.5px] text-[var(--text-subtle)]">{p.deadlineText}</p>
+                    </li>
+                  ))}
+                </ul>
+                {catPage && (
+                  <p className="mt-3 text-[13px]">
+                    <Link href={`/category/${catPage.slug}`} className="text-[var(--accent-dark)] underline underline-offset-2">
+                      {categoryLabel(program.category ?? "")} 지원사업 전체 보기 →
+                    </Link>
+                  </p>
+                )}
               </Card>
             )}
 

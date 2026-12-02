@@ -16,6 +16,8 @@ import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcParentalLeave, type ParentalLeaveRules } from "@/lib/calc-rules";
+import { paramBool, paramInt, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 
 // 상·하한과 지급률은 lib/calc-rules.ts 한 곳에서 관리한다 — 화면에 쓰는 값은 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
 const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
@@ -25,6 +27,16 @@ export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: P
   const [monthly, setMonthly]   = useState("");
   const [isBoth,  setIsBoth]    = useState(false);  // 6+6 부모육아휴직제
   const [months,  setMonths]    = useState(12);
+
+  // 주소 파라미터 — ?monthly=300&months=6&both=1 (lib/calc-params.ts). 금액은 원·만 원 모두 읽는다
+  useCalcPrefill((p) => {
+    const pay = paramMoney(p, "monthly");
+    const both = paramBool(p, "both");
+    const m = paramInt(p, "months", 1, maxMonthsExtended);
+    if (pay !== null) setMonthly(pay.toLocaleString("ko-KR"));
+    if (both !== null) setIsBoth(both);
+    if (m !== null) setMonths(m);
+  });
 
   const tracked = useRef(false);
   const result = useMemo(() => {
@@ -201,9 +213,13 @@ export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: P
                 <Text as="p" size="sm">• 휴직 기간 중 매달 전액 지급 (2025년부터 복직 후 25% 사후지급 폐지)</Text>
               </VStack>
             </Banner>
-            <CalcNextSteps items={nextSteps} calc="parental-leave" />
           </VStack>
         )}
+
+        {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+        <div className="mt-4">
+          <CalcNextSteps items={nextSteps} calc="parental-leave" ready={!!result} />
+        </div>
 
         <div className="mt-6 text-center">
           <Button

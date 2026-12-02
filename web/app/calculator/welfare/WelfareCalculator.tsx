@@ -10,6 +10,8 @@ import {
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { track } from "@/lib/track";
 import { welfareBaseIncome, type WelfareRules } from "@/lib/calc-rules";
+import { paramEnum, paramInt, paramList, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { Card } from "@astryxdesign/core/Card";
@@ -165,16 +167,62 @@ export default function CalculatorPage({ nextSteps, rules }: { nextSteps: CalcNe
   };
 
   // ── 결과 계산 ─────────────────────────────────────────
-  const calcResult = () => {
-    const income = resolveMonthlyIncome(incomeInput, rules);
-    const r = calcRatio(income, userInput.householdSize, rules);
-    const programs = matchPrograms(r, userInput);
+  // 버튼과 주소 파라미터(?household=3&income=450)가 같은 함수를 쓴다 — 링크로 들어와도 바로 진단 결과가 뜬다.
+  const runDiagnosis = (u: UserInput = userInput, inc: IncomeInput = incomeInput) => {
+    const income = resolveMonthlyIncome(inc, rules);
+    const r = calcRatio(income, u.householdSize, rules);
+    const programs = matchPrograms(r, u);
+    setUserInput(u);
+    setIncomeInput(inc);
     setMonthlyIncome(income);
     setRatio(r);
     setMatched(programs);
     setStep(3);
     track("calc_submit", { calc: "welfare" });
   };
+
+  const calcResult = () => runDiagnosis();
+
+  // 주소 파라미터 — AI 에이전트가 답변에 넣은 링크가 빈 화면으로 열리지 않게 조건을 채운다 (lib/calc-params.ts)
+  const AGE_GROUPS = ["youth", "middle", "senior"] as const;
+  const CONDITIONS = [
+    "noHome", "pregnant", "newlywed", "singleParent", "disabled", "student", "worker", "startup",
+  ] as const;
+  const METHODS = ["direct", "withholding", "insurance"] as const;
+  useCalcPrefill((p) => {
+    const household = paramInt(p, "household", 1, 7);
+    const age = paramEnum(p, "age", AGE_GROUPS);
+    const conditions = paramList(p, "conditions", CONDITIONS);
+    const method = paramEnum(p, "method", METHODS);
+    const income = paramMoney(p, "income"); // 450 = 450만 원
+    const annual = paramMoney(p, "annual");
+    const premium = paramMoney(p, "insurance", "won"); // 건강보험료는 원 단위
+    const given = household !== null || age !== null || conditions.length > 0 || method !== null || income !== null || annual !== null || premium !== null;
+    if (!given) return;
+    const nextUser: UserInput = {
+      householdSize: household ?? userInput.householdSize,
+      ageGroup: age ?? userInput.ageGroup,
+      conditions: conditions.length ? conditions : userInput.conditions,
+    };
+    const nextIncome: IncomeInput = {
+      ...incomeInput,
+      method: method ?? (annual !== null ? "withholding" : premium !== null ? "insurance" : "direct"),
+      monthlyIncome: income ?? incomeInput.monthlyIncome,
+      annualIncome: annual ?? incomeInput.annualIncome,
+      workerInsurance: premium ?? incomeInput.workerInsurance,
+    };
+    const hasIncome =
+      nextIncome.method === "direct"
+        ? nextIncome.monthlyIncome > 0
+        : nextIncome.method === "withholding"
+          ? nextIncome.annualIncome > 0
+          : nextIncome.workerInsurance > 0;
+    if (hasIncome) runDiagnosis(nextUser, nextIncome);
+    else {
+      setUserInput(nextUser);
+      setIncomeInput(nextIncome);
+    }
+  });
 
   const base = welfareBaseIncome(rules, userInput.householdSize);
 
@@ -766,6 +814,13 @@ export default function CalculatorPage({ nextSteps, rules }: { nextSteps: CalcNe
               onClick={() => { setStep(1); setUserInput({ householdSize: 1, ageGroup: "youth", conditions: [] }); setIncomeInput({ method: "direct", monthlyIncome: 0, annualIncome: 0, workerInsurance: 0, isEmployee: true }); }}
             />
           </VStack>
+        )}
+
+        {/* 첫 화면(진단 전)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+        {step !== 3 && (
+          <div className="mt-4">
+            <CalcNextSteps items={nextSteps} calc="welfare" ready={false} />
+          </div>
         )}
 
         {/* 하단 안내 */}

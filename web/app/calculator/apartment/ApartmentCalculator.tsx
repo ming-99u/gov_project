@@ -14,35 +14,15 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
+import { dependentPoint, noHomePoint, savingPoint, scoreGrade } from "@/lib/apartment-score";
+import { paramBool, paramInt } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 
-// ── 무주택 기간 점수 (최대 32점) ──────────────────────────
-function getNoHomePt(years: number, isUnder30Unmarried: boolean): number {
-  if (isUnder30Unmarried) return 0;
-  if (years < 1)  return 2;
-  const pts = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32];
-  const idx = Math.min(Math.floor(years), 15);
-  return pts[idx];
-}
-
-// ── 부양가족 수 점수 (최대 35점) ──────────────────────────
-function getDependentPt(count: number): number {
-  return Math.min(count + 1, 6) * 5;
-}
-
-// ── 청약통장 가입기간 점수 (최대 17점) ────────────────────
-function getSavingPt(years: number): number {
-  if (years < 0.5) return 1;
-  if (years < 1)   return 2;
-  return Math.min(Math.floor(years) + 2, 17);
-}
-
-// ── 점수 등급 ─────────────────────────────────────────────
-function getGrade(score: number): { label: string; color: string; desc: string } {
-  if (score >= 70) return { label: "매우 높음", color: "#059669", desc: "서울 주요 단지도 도전 가능한 수준입니다" };
-  if (score >= 55) return { label: "높음",     color: "#0891b2", desc: "수도권 중·대형 단지 당첨 가능성이 있습니다" };
-  if (score >= 40) return { label: "보통",     color: "#d97706", desc: "지방 또는 비인기 지역 도전을 추천합니다" };
-  return            { label: "낮음",     color: "#dc2626", desc: "가점을 더 쌓은 후 청약을 고려해보세요" };
-}
+// 배점 함수는 lib/apartment-score.ts 로 옮겼다 — 계산기와 서버 기준표(lib/calc-lookup.ts)가 같은 함수를 쓴다.
+const getNoHomePt = noHomePoint;
+const getDependentPt = dependentPoint;
+const getSavingPt = savingPoint;
+const getGrade = scoreGrade;
 
 export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNextStep[] }) {
   // 무주택
@@ -53,6 +33,20 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
   // 청약통장
   const [savingYears,  setSavingYears]  = useState("");
   const [savingMonths, setSavingMonths] = useState("");
+
+  // 주소 파라미터 — ?noHomeYears=5&dependents=2&saveYears=10&saveMonths=3&under30=0 (lib/calc-params.ts)
+  useCalcPrefill((p) => {
+    const nh = paramInt(p, "noHomeYears", 0, 60);
+    const dep = paramInt(p, "dependents", 0, 6);
+    const sy = paramInt(p, "saveYears", 0, 60);
+    const sm = paramInt(p, "saveMonths", 0, 11);
+    const under30 = paramBool(p, "under30");
+    if (nh !== null) setNoHomeYears(String(nh));
+    if (dep !== null) setDependents(dep);
+    if (sy !== null) setSavingYears(String(sy));
+    if (sm !== null) setSavingMonths(String(sm));
+    if (under30 !== null) setIsUnder30(under30);
+  });
 
 
   const touched = noHomeYears !== "" || savingYears !== "" || savingMonths !== "" || dependents > 0 || isUnder30;
@@ -259,7 +253,7 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
         </Card>
 
         {/* 결과 아래 — 방금 점수 조건으로 확인해 볼 만한 지원사업·준비서류 (lib/calc-next-steps.ts) */}
-        {touched && <div className="mt-4"><CalcNextSteps items={nextSteps} calc="apartment" /></div>}
+        <div className="mt-4"><CalcNextSteps items={nextSteps} calc="apartment" ready={touched} /></div>
 
         <div className="mt-6 text-center">
           <Button

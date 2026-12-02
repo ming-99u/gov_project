@@ -8,6 +8,8 @@ import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
 import { calcUnemployment, type UnemploymentRules } from "@/lib/calc-rules";
+import { paramEnum, paramInt, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Button } from "@astryxdesign/core/Button";
@@ -31,6 +33,26 @@ export default function UnemploymentCalculator({ rules, nextSteps }: { rules: Un
   const [age, setAge]               = useState<"under50" | "over50">("under50");
   const [dailyHours, setDailyHours] = useState(8); // 1일 소정근로시간 — 하한액 계산에 쓴다
   const [calculated, setCalculated] = useState(false);
+
+  // 주소 파라미터 — ?monthly=300&years=3&age=under50 처럼 들어온 링크는 바로 결과까지 보여 준다 (lib/calc-params.ts)
+  const AGES = ["under50", "over50"] as const;
+  useCalcPrefill((p) => {
+    const pay = paramMoney(p, "monthly"); // 300 = 300만 원, 3,000,000 도 같다
+    const years = paramInt(p, "years", 0, 50);
+    const months = paramInt(p, "months", 0, 11);
+    const ageParam = paramEnum(p, "age", AGES);
+    const hours = paramInt(p, "hours", 1, 24);
+    if (pay === null && years === null && months === null && ageParam === null && hours === null) return;
+    const nextYears = years ?? Number(insuredYears || 0);
+    const nextMonths = months ?? Number(insuredMonths || 0);
+    if (pay !== null) setMonthly(pay.toLocaleString("ko-KR"));
+    if (years !== null) setInsuredYears(String(years));
+    if (months !== null) setInsuredMonths(String(months));
+    if (ageParam !== null) setAge(ageParam);
+    if (hours !== null) setDailyHours(Math.min(8, Math.max(4, hours)));
+    const ready = (pay !== null || !!monthly) && (nextYears > 0 || nextMonths >= 6);
+    if (ready) setCalculated(true);
+  });
 
   const result = useMemo(() => {
     const monthlyNum = Number((monthly || "0").replace(/,/g, ""));
@@ -271,6 +293,9 @@ export default function UnemploymentCalculator({ rules, nextSteps }: { rules: Un
               <CalcNextSteps items={nextSteps} calc="unemployment" />
             </VStack>
           )}
+
+          {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+          {!calculated && <CalcNextSteps items={nextSteps} calc="unemployment" ready={false} />}
 
           <HStack justify="center">
             <Button

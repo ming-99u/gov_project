@@ -7,6 +7,8 @@ import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
+import { paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { calcInsurance, type InsuranceRules } from "@/lib/calc-rules";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -23,6 +25,12 @@ const fmtP = (r: number) => (r * 100).toFixed(3);
 
 export default function HealthInsuranceCalculator({ rules, nextSteps }: { rules: InsuranceRules; nextSteps: CalcNextStep[] }) {
   const [monthly, setMonthly] = useState("");
+
+  // 주소 파라미터 — ?monthly=300 (300만 원) 또는 ?monthly=3000000 (lib/calc-params.ts)
+  useCalcPrefill((p) => {
+    const pay = paramMoney(p, "monthly");
+    if (pay !== null) setMonthly(pay.toLocaleString("ko-KR"));
+  });
 
   const tracked = useRef(false);
   const result = useMemo(() => {
@@ -180,9 +188,11 @@ export default function HealthInsuranceCalculator({ rules, nextSteps }: { rules:
                   </VStack>
                 }
               />
-              <CalcNextSteps items={nextSteps} calc="health-insurance" />
             </VStack>
           )}
+
+          {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+          <CalcNextSteps items={nextSteps} calc="health-insurance" ready={!!result} />
 
           {/* 요율 출처 */}
           <Card variant="muted" padding={4}>

@@ -9,6 +9,7 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from urllib.parse import quote
 
 from .. import attachments as attach
 from . import config, http, priority, reviews, store
@@ -1344,6 +1345,7 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     reg = load_sources()
     result = Counter()
     preview = []
+    published_slugs: list[str] = []  # IndexNow·사이트맵 알림용 — 이번에 공개·갱신한 글 주소
     for src, group in by_src.items():
         cls = reg.get(src)
         ad = cls() if cls else None  # 조회수를 원문에서 꺼낼 때만 쓴다 (없는 출처여도 공개는 진행)
@@ -1368,11 +1370,13 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                     result["restored"] += 1
                 store.programs_update(old["id"], fields)  # status·slug 는 건드리지 않음 (elig_* 는 가공이 뽑았을 때만)
                 result["updated"] += 1
+                if old.get("slug"):
+                    published_slugs.append(old["slug"])
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
-                inserts.append(
-                    {**row, "status": _insert_status(g["normalized"]), "slug": n.slug(row["name"], src, g["source_id"])}
-                )
+                slug = n.slug(row["name"], src, g["source_id"])
+                inserts.append({**row, "status": _insert_status(g["normalized"]), "slug": slug})
+                published_slugs.append(slug)
         if inserts:
             store.programs_insert(inserts)
             result["inserted"] += len(inserts)
@@ -1384,6 +1388,9 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                     {"stage": "published", "published_at": store.now_iso(), "prev_normalized": None},
                 )
     out = {"dry_run": dry_run, "counts": dict(result), "preview": preview}
+    # 이번에 공개·갱신한 글의 상대 주소 — apply-refined 가 IndexNow 로 알린다(indexnow.py).
+    # 주소는 웹과 같은 인코딩(encodeURIComponent 와 같은 규칙)을 쓴다.
+    out["paths"] = [f"/post/{quote(slug, safe='')}" for slug in dict.fromkeys(published_slugs) if slug]
     if store.detail_columns_missing():
         # 022 를 아직 적용하지 않은 DB — 값은 guide 안에 있으니 화면은 뜬다. 사람이 마이그레이션을 실행하면 컬럼도 채워진다
         out["detail_columns_skipped"] = True

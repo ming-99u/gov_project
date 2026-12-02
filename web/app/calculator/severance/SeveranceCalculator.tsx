@@ -7,6 +7,8 @@ import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
+import { paramDate, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { calcSeverancePay, calcSeveranceTax, type CalcRules } from "@/lib/calc-rules";
 import { Card } from "@astryxdesign/core/Card";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -28,6 +30,19 @@ export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcR
   const [monthly, setMonthly]     = useState("");
   const [bonus, setBonus]         = useState("");     // 연간 상여금
   const [calculated, setCalculated] = useState(false);
+
+  // 주소 파라미터 — ?join=2020-03-01&leave=2026-02-28&monthly=300&bonus=600 (lib/calc-params.ts)
+  useCalcPrefill((p) => {
+    const join = paramDate(p, "join");
+    const leave = paramDate(p, "leave");
+    const pay = paramMoney(p, "monthly");
+    const annualBonus = paramMoney(p, "bonus");
+    if (join !== null) setJoinDate(join);
+    if (leave !== null) setLeaveDate(leave);
+    if (pay !== null) setMonthly(pay.toLocaleString("ko-KR"));
+    if (annualBonus !== null) setBonus(annualBonus.toLocaleString("ko-KR"));
+    if (join !== null && leave !== null && pay !== null) setCalculated(true);
+  });
 
   const result = useMemo(() => {
     if (!joinDate || !leaveDate || !monthly) return null;
@@ -204,9 +219,11 @@ export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcR
                   </VStack>
                 }
               />
-              <CalcNextSteps items={nextSteps} calc="severance" />
             </VStack>
           )}
+
+          {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+          <CalcNextSteps items={nextSteps} calc="severance" ready={calculated} />
 
           {/* 공식 안내 */}
           <Card variant="muted" padding={4}>
