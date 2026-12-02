@@ -1,17 +1,30 @@
 /**
  * "기준 중위소득 N% 이하" 를 원화로 — 공고문에 비율이 나올 때만 그린다.
+ *
+ * 중위소득 표는 Supabase curated_pages(kind='calc_rule', slug='welfare')에서 읽는다 —
+ * 없거나 DB 오류면 lib/median-income.ts 기본값(2026년 고시). 1월 고시가 나오면 DB만 고쳐도 상세 페이지가 새 금액으로 바뀐다.
  */
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import Link from "next/link";
-import { MEDIAN_YEAR, medianTable } from "@/lib/median-threshold";
+import { loadCalcRule } from "@/lib/calc-config";
+import { welfareBaseIncome, type WelfareRules } from "@/lib/calc-rules";
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
-export default function MedianIncomeBox({ percents, color }: { percents: number[]; color: string }) {
+/** 1~6인 가구 표 (월, 원 단위 버림) — DB 규칙의 표를 쓴다 */
+function medianRowsFor(percents: number[], rules: WelfareRules) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const base = welfareBaseIncome(rules, i + 1);
+    return { household: i + 1, base, amounts: percents.map((p) => Math.floor((base * p) / 100)) };
+  });
+}
+
+export default async function MedianIncomeBox({ percents, color }: { percents: number[]; color: string }) {
   if (!percents.length) return null;
-  const rows = medianTable(percents);
+  const rules = await loadCalcRule("welfare");
+  const rows = medianRowsFor(percents, rules);
   return (
     <section aria-labelledby="median-box"><Card elevation="low" padding={6}>
       <Heading level={2} id="median-box" className="mb-1">
@@ -19,7 +32,7 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
         소득 기준, 원으로 보면
       </Heading>
       <p className="mb-3 text-[14px] leading-relaxed text-[var(--text-muted)]">
-        공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {MEDIAN_YEAR}년 고시 금액으로 바꾼 월 소득 기준이에요.
+        공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {rules.year}년 고시 금액으로 바꾼 월 소득 기준이에요.
       </p>
       <div className="overflow-x-auto">
         {/* 휴대폰: 가구원마다 카드로 — 비율이 3개 이상이면 390px에서 오른쪽 열이 잘렸다 */}
@@ -66,7 +79,7 @@ export default function MedianIncomeBox({ percents, color }: { percents: number[
         </Table>
       </div>
       <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-subtle)]">
-        출처: 보건복지부 {MEDIAN_YEAR}년 기준 중위소득 고시. 실제 심사는 소득에 재산 환산액을 더한 &lsquo;소득인정액&rsquo;으로 하는 경우가 많아요.{" "}
+        출처: 보건복지부 {rules.year}년 기준 중위소득 고시. 실제 심사는 소득에 재산 환산액을 더한 &lsquo;소득인정액&rsquo;으로 하는 경우가 많아요.{" "}
         <Link href="/calculator/welfare" className="underline">내 소득은 몇 %인지 계산하기 →</Link>
       </p>
     </Card></section>

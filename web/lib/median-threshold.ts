@@ -1,6 +1,9 @@
 /**
  * 공고문 속 "기준 중위소득 N%" 를 가구원 수별 원화 금액으로 환산한다.
- * 원문 숫자를 바꾸지 않고 보건복지부 고시표(lib/eligibility.ts)로 계산만 하므로 지어낸 정보가 아니다.
+ * 원문 숫자를 바꾸지 않고 보건복지부 고시표로 계산만 하므로 지어낸 정보가 아니다.
+ *
+ * 표의 기본값은 lib/median-income.ts(2026년 고시)이고, 상세 페이지의 중위소득 표 상자(components/MedianIncomeBox.tsx)는
+ * DB(calc_rule 'welfare')로 덮어쓴 표를 쓴다 — 1월 고시가 바뀌면 DB만 고쳐도 새 금액으로 보인다.
  */
 import { BASE_MONTHLY_INCOME, YEAR } from "./eligibility";
 

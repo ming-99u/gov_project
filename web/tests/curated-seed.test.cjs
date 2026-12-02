@@ -57,6 +57,6 @@ assert.equal(slugs.size, saved.length, "kind/slug 중복");
 
 // calc_rule 은 calc-rules.ts 의 계산기(slug = /calculator/<slug>)와 1:1 이어야 한다 — 빠지면 그 계산기만 DB 갱신이 안 된다
 const calcSlugs = saved.filter((r) => r.kind === "calc_rule").map((r) => r.slug).sort();
-assert.deepEqual(calcSlugs, ["basic-pension", "earned-income", "health-insurance", "jeonse-loan", "parental-leave", "severance", "unemployment"]);
+assert.deepEqual(calcSlugs, ["basic-pension", "earned-income", "health-insurance", "jeonse-loan", "parental-leave", "severance", "unemployment", "welfare"]);
 
 console.log(`Curated seed checks passed (${saved.length}건 — calc_rule ${calcSlugs.length})`);

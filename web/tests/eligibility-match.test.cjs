@@ -15,8 +15,9 @@ function load(name, shim = {}) {
 }
 const regions = load('regions');
 const age = load('age');
+const medianIncome = load('median-income');
 const sigungu = load('sigungu', { './regions': regions });
-const e = load('eligibility', { './regions': regions, './age': age, './sigungu': sigungu });
+const e = load('eligibility', { './regions': regions, './age': age, './sigungu': sigungu, './median-income': medianIncome });
 const E = (o) => ({ ...e.EMPTY_ELIGIBILITY, ...o });
 
 const 제주이사비 = [E({ incomeMaxRatio: 180, ageMin: 19, ageMax: 39, regions: ['제주'], requires: ['noHome'], excludes: ['foreigner'], confidence: 'high' }), '제주도'];

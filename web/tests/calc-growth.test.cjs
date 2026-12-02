@@ -1,16 +1,7 @@
 // lib/calc-rules.ts — 2026-11-18 추가 계산기(근로장려금·기초연금·전세대출) 검증
 // node tests/calc-growth.test.cjs
 const assert = require("node:assert/strict");
-const ts = require("typescript");
-const fs = require("node:fs");
-const path = require("node:path");
-
-const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../lib/calc-rules.ts"), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText;
-const m = { exports: {} };
-new Function("exports", "require", "module", code)(m.exports, require, m);
-const r = m.exports;
+const r = require("./_load-ts.cjs").lib("calc-rules");
 
 // ── 근로장려금 (2025년 귀속) ────────────────────────────────
 assert.equal(r.EARNED_INCOME.incomeCap.single, 22_000_000);

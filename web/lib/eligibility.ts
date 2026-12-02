@@ -12,46 +12,22 @@
 import { normalizeSido } from "./regions";
 import { districtMatches, isSidoWide } from "./sigungu";
 import { ageVerdict } from "./age";
+import {
+  BASE_MONTHLY_INCOME,
+  BENEFIT_THRESHOLDS,
+  HOUSEHOLD_INCREMENT,
+  MEDIAN_INCOME_YEAR,
+  baseIncomeFor,
+  incomeRatio,
+} from "./median-income";
 
-// ── 2026년 기준 중위소득 (월, 원) ─────────────────────────
-// 출처: 보건복지부 고시 제2025-135호 (2026년 기준 중위소득)
-// 전년 대비 6.51% 인상 — 역대 최대폭
-export const YEAR = 2026;
+// ── 기준 중위소득 (월, 원) ──────────────────────────────────
+// 단일 출처는 lib/median-income.ts — 계산기 법정 수치(calc_rule 'welfare')가 같은 값을 덮어쓸 수 있다.
+// 여기서는 사이트 전체(자격 판정·상세 중위소득 표·가이드)가 쓰던 이름 그대로 다시 내보낸다.
+export { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, HOUSEHOLD_INCREMENT, baseIncomeFor, incomeRatio };
 
-export const BASE_MONTHLY_INCOME: Record<number, number> = {
-  1: 2_564_238,
-  2: 4_199_292,
-  3: 5_359_036,
-  4: 6_494_738,
-  5: 7_556_719,
-  6: 8_555_952,
-  7: 9_515_150,
-};
-
-/** 8인 이상은 1인 증가마다 이 금액을 더한다 */
-export const HOUSEHOLD_INCREMENT = 959_198;
-
-/** 기초생활보장 급여별 선정기준 (기준 중위소득 대비 %) */
-export const BENEFIT_THRESHOLDS = {
-  생계급여: 32,
-  의료급여: 40,
-  주거급여: 48,
-  교육급여: 50,
-} as const;
-
-/** 가구원 수에 따른 기준 중위소득 100% 월액 */
-export function baseIncomeFor(householdSize: number): number {
-  const size = Math.max(1, Math.floor(householdSize));
-  if (size <= 7) return BASE_MONTHLY_INCOME[size];
-  return BASE_MONTHLY_INCOME[7] + HOUSEHOLD_INCREMENT * (size - 7);
-}
-
-/** 월 소득 → 기준 중위소득 대비 % (소수 한 자리) */
-export function incomeRatio(monthlyIncome: number, householdSize: number): number {
-  const base = baseIncomeFor(householdSize);
-  if (!base) return 0;
-  return Math.round((monthlyIncome / base) * 1000) / 10;
-}
+/** 자격 판정·화면이 쓰는 기준 연도 (기준 중위소득 고시 연도) */
+export const YEAR = MEDIAN_INCOME_YEAR;
 
 // ── 건강보험료 역산 ───────────────────────────────────────
 // 2026년: 건강보험료율 7.19%(근로자 절반 3.595%), 장기요양 = 건강보험료 × 13.14% — lib/calc-rules.ts 와 같은 값

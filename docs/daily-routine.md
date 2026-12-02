@@ -280,6 +280,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | `health-insurance` | 4대 보험료 | 건강보험·장기요양·고용보험·국민연금 요율, 기준소득월액 상·하한 |
 | `earned-income` | 근로장려금 | 가구유형별 소득·재산 기준, 최대 지급액, 점증/평탄/점감 구간, 감액률 |
 | `basic-pension` | 기초연금 | 기준연금액·선정기준액·공제·소득환산율·지역별 기본재산액 |
+| `welfare` | 복지 자격 진단 | 가구원수별 기준 중위소득(1~7인)·8인 이상 증가분, 급여별 선정기준(%), 건강보험료 역산 요율·장기요양보험료율 |
 | `jeonse-loan` | 전세대출 | 상품별 조건·한도·LTV, 소득·보증금 구간별 금리, 지방 인하폭 |
 | `severance` | 퇴직금 | 기준연도만 (공제·세율표는 소득세법 개정 시 코드 수정) |
 
@@ -291,7 +292,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 - 하루 2건. 가이드·비교의 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.
 - 내용이 그대로면 `verified_at` 만 오늘로 올린다 — 안 올리면 내일 또 같은 페이지가 올라온다.
-- 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql`(계산기 수치까지 쓰려면 `021_calc_rule.sql` 도) 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json` — 가이드 5·비교 3·계산기 수치 7건, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
+- 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql`(계산기 수치까지 쓰려면 `021_calc_rule.sql` 도) 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json` — 가이드 5·비교 3·계산기 수치 8건, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
 - 정적 데이터와 시드가 어긋나면 `web/tests/curated-seed.test.cjs` 가 CI 에서 잡는다.
 
 # 시간표와 겹침

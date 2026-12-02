@@ -1359,6 +1359,43 @@
   },
   {
     "kind": "calc_rule",
+    "slug": "welfare",
+    "title": "기준 중위소득·급여 선정기준",
+    "short": "가구원수별 기준 중위소득과 생계·의료·주거·교육급여 기준",
+    "description": "복지 자격 진단 계산기가 쓰는 기준 — 가구원수별 기준 중위소득(1~7인)과 8인 이상 증가분, 급여별 선정기준(%), 건강보험료 역산에 쓰는 근로자 부담률·장기요양보험료율.",
+    "keywords": [],
+    "payload": {
+      "year": 2026,
+      "baseMonthlyIncome": {
+        "1": 2564238,
+        "2": 4199292,
+        "3": 5359036,
+        "4": 6494738,
+        "5": 7556719,
+        "6": 8555952,
+        "7": 9515150
+      },
+      "householdIncrement": 959198,
+      "benefitThresholds": {
+        "생계급여": 32,
+        "의료급여": 40,
+        "주거급여": 48,
+        "교육급여": 50
+      },
+      "healthInsuranceWorkerRate": 0.03595,
+      "longTermCareRate": 0.1314
+    },
+    "linked_program_slugs": [],
+    "category_tags": [],
+    "source_urls": [
+      "https://www.mohw.go.kr",
+      "https://www.bokjiro.go.kr"
+    ],
+    "verified_at": "2026-11-05",
+    "status": "published"
+  },
+  {
+    "kind": "calc_rule",
     "slug": "jeonse-loan",
     "title": "전세자금대출 금리·한도",
     "short": "버팀목·청년·신혼부부·신생아 특례 조건과 금리 구간",

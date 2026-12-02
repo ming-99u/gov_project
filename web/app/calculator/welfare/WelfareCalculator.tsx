@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 import {
-  YEAR,
-  BASE_MONTHLY_INCOME,
-  HEALTH_INSURANCE_WORKER_RATE,
   PROGRAMS,
   type AgeGroup,
   type SpecialCondition,
@@ -12,7 +9,7 @@ import {
 } from "@/lib/calculator-data";
 import { CATEGORY_COLORS } from "@/lib/constants";
 import { track } from "@/lib/track";
-import { baseIncomeFor } from "@/lib/eligibility";
+import { welfareBaseIncome, type WelfareRules } from "@/lib/calc-rules";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { Card } from "@astryxdesign/core/Card";
@@ -45,17 +42,20 @@ interface IncomeInput {
 }
 
 // ── 중위소득 % 계산 ───────────────────────────────────────
-function calcRatio(monthlyIncome: number, size: number): number {
-  const base = baseIncomeFor(size);
+// 표는 서버가 DB(curated_pages kind='calc_rule', slug='welfare')에서 읽어 넘긴 rules 를 쓴다 —
+// DB 가 비었거나 끊겨도 lib/calc-rules.ts 의 기본값(2026년 고시)으로 그대로 계산된다.
+function calcRatio(monthlyIncome: number, size: number, rules: WelfareRules): number {
+  const base = welfareBaseIncome(rules, size);
+  if (!base) return 0;
   return Math.round((monthlyIncome / base) * 100 * 10) / 10;
 }
 
 // ── 실제 월 소득 환산 ─────────────────────────────────────
-function resolveMonthlyIncome(inc: IncomeInput): number {
+function resolveMonthlyIncome(inc: IncomeInput, rules: WelfareRules): number {
   if (inc.method === "direct") return inc.monthlyIncome;
   if (inc.method === "withholding") return Math.round(inc.annualIncome / 12);
-  // 건강보험료 역산: 근로자 부담 ÷ 3.545%
-  return Math.round(inc.workerInsurance / HEALTH_INSURANCE_WORKER_RATE);
+  // 건강보험료 역산: 근로자 부담 ÷ 근로자 부담률(2026년 3.595%)
+  return Math.round(inc.workerInsurance / rules.healthInsuranceWorkerRate);
 }
 
 // ── 프로그램 매칭 ─────────────────────────────────────────
@@ -130,7 +130,7 @@ function StepIndicator({ current }: { current: number }) {
 }
 
 // ── 메인 ─────────────────────────────────────────────────
-export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[] }) {
+export default function CalculatorPage({ nextSteps, rules }: { nextSteps: CalcNextStep[]; rules: WelfareRules }) {
   const [step, setStep] = useState(1);
 
   // Step 1 state
@@ -166,8 +166,8 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
 
   // ── 결과 계산 ─────────────────────────────────────────
   const calcResult = () => {
-    const income = resolveMonthlyIncome(incomeInput);
-    const r = calcRatio(income, userInput.householdSize);
+    const income = resolveMonthlyIncome(incomeInput, rules);
+    const r = calcRatio(income, userInput.householdSize, rules);
     const programs = matchPrograms(r, userInput);
     setMonthlyIncome(income);
     setRatio(r);
@@ -176,7 +176,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
     track("calc_submit", { calc: "welfare" });
   };
 
-  const base = baseIncomeFor(userInput.householdSize);
+  const base = welfareBaseIncome(rules, userInput.householdSize);
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -184,7 +184,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
 
         {/* 헤더 */}
         <VStack gap={3} align="center" className="mb-8">
-          <Badge variant="info" label={`${YEAR}년 기준 중위소득 기준`} />
+          <Badge variant="info" label={`${rules.year}년 기준 중위소득 기준`} />
           <Heading level={1} justify="center">
             복지 자격 진단
           </Heading>
@@ -326,7 +326,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
                     />
                     {incomeInput.monthlyIncome > 0 && (
                       <Text size="sm" color="accent" weight="medium" justify="end" display="block">
-                        기준 중위소득 {calcRatio(incomeInput.monthlyIncome, userInput.householdSize)}%
+                        기준 중위소득 {calcRatio(incomeInput.monthlyIncome, userInput.householdSize, rules)}%
                       </Text>
                     )}
                   </VStack>
@@ -428,7 +428,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
                           월 환산: <Text size="sm" weight="semibold" color="primary">{fmt(Math.round(incomeInput.annualIncome / 12))}원</Text>
                         </Text>
                         <Text size="sm" color="accent" weight="medium">
-                          기준 중위소득 {calcRatio(Math.round(incomeInput.annualIncome / 12), userInput.householdSize)}%
+                          기준 중위소득 {calcRatio(Math.round(incomeInput.annualIncome / 12), userInput.householdSize, rules)}%
                         </Text>
                       </VStack>
                     )}
@@ -511,18 +511,19 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
                         <Text size="sm" color="secondary">
                           추정 월 소득:{" "}
                           <Text size="sm" weight="semibold" color="primary">
-                            {fmt(Math.round(incomeInput.workerInsurance / HEALTH_INSURANCE_WORKER_RATE))}원
+                            {fmt(Math.round(incomeInput.workerInsurance / rules.healthInsuranceWorkerRate))}원
                           </Text>
                         </Text>
                         <Text size="sm" color="accent" weight="medium">
                           기준 중위소득{" "}
                           {calcRatio(
-                            Math.round(incomeInput.workerInsurance / HEALTH_INSURANCE_WORKER_RATE),
+                            Math.round(incomeInput.workerInsurance / rules.healthInsuranceWorkerRate),
                             userInput.householdSize,
+                            rules,
                           )}%
                         </Text>
                         <Text size="sm" color="secondary">
-                          * 직장가입자 보험료율 {(HEALTH_INSURANCE_WORKER_RATE * 100).toFixed(3)}% 기준 추정값
+                          * 직장가입자 보험료율 {(rules.healthInsuranceWorkerRate * 100).toFixed(3)}% 기준 추정값
                         </Text>
                       </VStack>
                     )}
@@ -638,10 +639,10 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
               {/* 기준 중위소득 참고 */}
               <Card variant="muted" padding={3} className="mt-4">
                 <VStack gap={1}>
-                  <Text size="sm" weight="medium" color="secondary">{YEAR}년 {userInput.householdSize}인 가구 기준</Text>
+                  <Text size="sm" weight="medium" color="secondary">{rules.year}년 {userInput.householdSize}인 가구 기준</Text>
                   <HStack justify="between" gap={3}>
                     <Text size="sm" color="secondary">기준 중위소득 100%</Text>
-                    <Text size="sm" weight="medium" color="secondary">{fmt(baseIncomeFor(userInput.householdSize))}원</Text>
+                    <Text size="sm" weight="medium" color="secondary">{fmt(base)}원</Text>
                   </HStack>
                   <HStack justify="between" gap={3}>
                     <Text size="sm" color="secondary">내 소득</Text>
@@ -770,7 +771,7 @@ export default function CalculatorPage({ nextSteps }: { nextSteps: CalcNextStep[
         {/* 하단 안내 */}
         <Text as="p" size="sm" color="secondary" justify="center" display="block">
           <span className="block mt-8">
-            {YEAR}년 기준 중위소득 기준 · 실제 수급 여부는 담당 기관의 심사에 따릅니다<br />
+            {rules.year}년 기준 중위소득 기준 · 실제 수급 여부는 담당 기관의 심사에 따릅니다<br />
             자격 조건은 지원사업에 따라 다를 수 있으니 반드시 공식 사이트에서 확인하세요
           </span>
         </Text>
