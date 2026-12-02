@@ -375,7 +375,9 @@ const apartment: CalcGuide = {
 
 // ── 복지 자격 진단 ─────────────────────────────────────────
 const median = Object.entries(BASE_MONTHLY_INCOME).map(([n, v]) => [Number(n), v] as const);
-const pctOf = (v: number, p: number) => won(Math.floor((v * p) / 100));
+// 급여 선정기준액 — 기준 중위소득 × 비율. 반올림은 lib/calc-lookup.ts 의 기준표와 같은 규칙을 쓴다
+// (2026-12-02: 예전엔 여기만 버림(Math.floor)이라 같은 표가 화면에 두 번 나올 때 1원씩 달랐다)
+const pctOf = (v: number, p: number) => won(Math.round((v * p) / 100));
 
 const welfare: CalcGuide = {
   slug: "welfare",
