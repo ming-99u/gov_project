@@ -320,6 +320,30 @@ export async function listSameRegionPrograms(
 }
 
 /**
+ * 지금 접수 중인 사업 중 분야와 상관없이 마감 임박 순 — 계산기 카드가 모자랄 때 빈자리를 채운다.
+ * listOpenProgramsByCategories 와 같은 모양(guide 포함)으로 돌려준다.
+ */
+export async function listOpenPrograms(limit = 4, excludeSlugs: string[] = []): Promise<ProgramRow[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(`${PROGRAM_LIST_COLUMNS},application_end,guide`)
+    .in("status", VISIBLE_STATUS)
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit * 4 + excludeSlugs.length);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as (ProgramRow & { application_end?: string | null })[];
+  const skip = new Set(excludeSlugs);
+  return rows
+    .filter((r) => !!r.slug && !skip.has(r.slug))
+    .filter((r) => {
+      const end = deadlineEnd(r.application_end, r.deadline);
+      return !end || daysUntil(end) >= 0;
+    })
+    .slice(0, limit);
+}
+
+/**
  * 상세 하단 폴백 — 같은 분야·같은 지역 사업이 모자랄 때 마감 임박 순으로 채운다.
  * (분야가 적은 초기에는 '이런 지원사업도 있어요' 가 아예 비어 한 페이지만 보고 나가게 된다)
  */

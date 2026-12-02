@@ -15,6 +15,8 @@ import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
+import { paramEnum, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { calcBasicPension, type BasicPensionRules, type PensionArea, type PensionHousehold } from "@/lib/calc-rules";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다
@@ -52,6 +54,32 @@ export default function BasicPensionCalculator({ rules, nextSteps }: { rules: Ba
   const [debt, setDebt] = useState("");
   const [area, setArea] = useState<PensionArea>("metro");
   const [calculated, setCalculated] = useState(false);
+
+  // 주소 파라미터 — ?household=couple&work=100&national=40&general=20000&area=city (lib/calc-params.ts)
+  const HOUSEHOLDS = ["single", "couple"] as const;
+  const AREA_KEYS = ["metro", "city", "rural"] as const;
+  useCalcPrefill((p) => {
+    const householdParam = paramEnum(p, "household", HOUSEHOLDS);
+    const areaParam = paramEnum(p, "area", AREA_KEYS);
+    const nums = {
+      work: paramMoney(p, "work"),
+      national: paramMoney(p, "national"),
+      other: paramMoney(p, "other"),
+      general: paramMoney(p, "general"),
+      financial: paramMoney(p, "financial"),
+      debt: paramMoney(p, "debt"),
+    };
+    if (householdParam !== null) setHousehold(householdParam);
+    if (areaParam !== null) setArea(areaParam);
+    if (nums.work !== null) setWork(nums.work.toLocaleString("ko-KR"));
+    if (nums.national !== null) setNational(nums.national.toLocaleString("ko-KR"));
+    if (nums.other !== null) setOther(nums.other.toLocaleString("ko-KR"));
+    if (nums.general !== null) setGeneral(nums.general.toLocaleString("ko-KR"));
+    if (nums.financial !== null) setFinancial(nums.financial.toLocaleString("ko-KR"));
+    if (nums.debt !== null) setDebt(nums.debt.toLocaleString("ko-KR"));
+    const hasFigure = Object.values(nums).some((v) => v !== null);
+    if (hasFigure) setCalculated(true);
+  });
 
   const result = useMemo(
     () =>
@@ -292,9 +320,11 @@ export default function BasicPensionCalculator({ rules, nextSteps }: { rules: Ba
                 </VStack>
               </Card>
             )}
-            <CalcNextSteps items={nextSteps} calc="basic-pension" />
           </VStack>
         )}
+
+        {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+        <CalcNextSteps items={nextSteps} calc="basic-pension" ready={calculated} />
 
         <div className="mt-6 text-center">
           <Button

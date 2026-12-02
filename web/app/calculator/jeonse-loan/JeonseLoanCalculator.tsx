@@ -17,6 +17,8 @@ import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
+import { paramBool, paramEnum, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { calcJeonse, type JeonseRegion, type JeonseRules } from "@/lib/calc-rules";
 
 // 법정 수치·계산식은 lib/calc-rules.ts 한 곳에서 관리한다 — 화면에 쓰는 값은 서버가 DB(calc_rule)에서 읽어 prop 으로 준다.
@@ -39,6 +41,30 @@ export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: Jeon
   const [newborn, setNewborn] = useState(false);
   const [dual, setDual] = useState(false);
   const [calculated, setCalculated] = useState(false);
+
+  // 주소 파라미터 — ?deposit=20000&income=4000&region=capital&newlywed=1 (lib/calc-params.ts). 금액은 원·만 원 모두 읽는다
+  const REGIONS = ["capital", "local"] as const;
+  useCalcPrefill((p) => {
+    const dep = paramMoney(p, "deposit");
+    const inc = paramMoney(p, "income");
+    const regionParam = paramEnum(p, "region", REGIONS);
+    const flags = {
+      newlywed: paramBool(p, "newlywed"),
+      youth: paramBool(p, "youth"),
+      twoKids: paramBool(p, "twoKids"),
+      newborn: paramBool(p, "newborn"),
+      dual: paramBool(p, "dual"),
+    };
+    if (dep !== null) setDeposit(dep.toLocaleString("ko-KR"));
+    if (inc !== null) setIncome(inc.toLocaleString("ko-KR"));
+    if (regionParam !== null) setRegion(regionParam);
+    if (flags.newlywed !== null) setNewlywed(flags.newlywed);
+    if (flags.youth !== null) setYouth(flags.youth);
+    if (flags.twoKids !== null) setTwoKids(flags.twoKids);
+    if (flags.newborn !== null) setNewborn(flags.newborn);
+    if (flags.dual !== null) setDual(flags.dual);
+    if (dep !== null && inc !== null) setCalculated(true);
+  });
 
   const result = useMemo(
     () => calcJeonse({ deposit: toNum(deposit), income: toNum(income), region, newlywed, youth, twoKids, newborn, dualIncome: dual }, rules),
@@ -272,9 +298,11 @@ export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: Jeon
               <Button href="/compare/jeonse-loan" label="버팀목 vs 신생아 특례 비교 →" />
               <Button href="/guide/jeonse-home" label="전세·내집마련 준비 패키지 →" />
             </HStack>
-            <CalcNextSteps items={nextSteps} calc="jeonse-loan" />
           </VStack>
         )}
+
+        {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+        <CalcNextSteps items={nextSteps} calc="jeonse-loan" ready={calculated} />
 
         <div className="mt-6 text-center">
           <Button

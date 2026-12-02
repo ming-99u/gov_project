@@ -14,6 +14,8 @@ import { Divider } from "@astryxdesign/core/Divider";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import CalcIcon from "@/components/CalcIcon";
 import { track } from "@/lib/track";
+import { paramBool, paramEnum, paramMoney } from "@/lib/calc-params";
+import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { EARNED_INCOME_PREV, calcEarnedIncome, type EarnedIncomeHousehold, type EarnedIncomeRules } from "@/lib/calc-rules";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
@@ -48,6 +50,20 @@ export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: Ea
   const [assets, setAssets] = useState("");
   const [late, setLate] = useState(false);
   const [calculated, setCalculated] = useState(false);
+
+  // 주소 파라미터 — ?household=dual&pay=3000&assets=5000&late=1 (lib/calc-params.ts). 금액은 원·만 원 모두 읽는다
+  const HOUSEHOLDS = ["single", "singleEarner", "dual"] as const;
+  useCalcPrefill((p) => {
+    const householdParam = paramEnum(p, "household", HOUSEHOLDS);
+    const payParam = paramMoney(p, "pay");
+    const assetsParam = paramMoney(p, "assets");
+    const lateParam = paramBool(p, "late");
+    if (householdParam !== null) setHousehold(householdParam);
+    if (payParam !== null) setPay(payParam.toLocaleString("ko-KR"));
+    if (assetsParam !== null) setAssets(assetsParam.toLocaleString("ko-KR"));
+    if (lateParam !== null) setLate(lateParam);
+    if (payParam !== null) setCalculated(true);
+  });
 
   const result = useMemo(
     () => calcEarnedIncome({ household, grossPay: toNum(pay), assets: toNum(assets), late }, rules),
@@ -256,9 +272,11 @@ export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: Ea
             )}
 
             {/* 계산 결과 바로 아래 — 지금 접수 중인 지원사업·준비서류로 이어 준다 (lib/calc-next-steps.ts) */}
-            <CalcNextSteps items={nextSteps} calc="earned-income" />
           </VStack>
         )}
+
+        {/* 계산 전(첫 화면)에도 지원사업 링크를 그려 둔다 — JS 없는 크롤러가 읽을 수 있게 */}
+        <CalcNextSteps items={nextSteps} calc="earned-income" ready={calculated} />
 
         <div className="mt-6 text-center">
           <Button

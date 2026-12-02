@@ -29,6 +29,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import quote
 
 from . import config, pipeline, priority, reviews, store
 from . import normalize as n
@@ -845,6 +846,15 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
     curated_result = _apply_curated(curated, dry_run)
     # 규칙 본문도 같은 파일로 올릴 수 있다 — docs/refine-rules.md 와 DB(refine_rules)의 현재 행을 같은 버전으로
     rules_result = _apply_rules(payload.get("rules_update"), dry_run)
+    # 색인 알림(IndexNow)용 주소 — 이번에 공개·갱신한 지원사업 글 + 가이드·비교 페이지.
+    # calc_rule(계산기 법정 수치)은 별도 주소가 없어 계산기 페이지가 만료되기를 기다린다.
+    index_paths = list(published.get("paths") or [])
+    for a in curated_result["applied"]:
+        kind, slug = a.get("kind"), a.get("slug")
+        if kind == "guide" and slug:
+            index_paths.append(f"/guide/{quote(str(slug), safe='')}")
+        elif kind == "compare" and slug:
+            index_paths.append(f"/compare/{quote(str(slug), safe='')}")
     return {
         "schema": READY_SCHEMA,
         "applied_at": _now_utc(),
@@ -865,6 +875,7 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
             "rules_changed": 1 if rules_result.get("changed") else 0,
         },
         "published": published.get("counts", {}),
+        "published_paths": index_paths,
         # 022(상세 위젯 컬럼)를 아직 적용하지 않은 DB — 값은 guide 안에 있고 화면은 뜬다
         "detail_columns_skipped": store.detail_columns_missing(),
         # 025(스킵 사유 컬럼) 이전 DB — stage 만 바꾸고 사유는 남기지 않는다
@@ -894,6 +905,13 @@ def ready_summary_markdown(result: dict) -> str:
         f"- 영구 스킵: 반영 {c.get('skips_applied', 0)} · 건너뜀 {c.get('skips_skipped', 0)}"
         f" · 오류 {c.get('skips_errors', 0)}",
     ]
+    ix = result.get("indexnow") or {}
+    if ix.get("sent"):
+        lines.append(f"- IndexNow 색인 알림: {ix.get('sent')}건 (성공 배치 {ix.get('ok', 0)} · 실패 {ix.get('failed', 0)})")
+    elif ix.get("skipped") == "no_key":
+        lines.append("- IndexNow: 키가 없어 건너뜀 (`INDEXNOW_KEY` 또는 web/public/<key>.txt 확인)")
+    elif ix.get("error"):
+        lines.append(f"- IndexNow 실패(반영은 완료): {ix.get('error')}")
     ru = result.get("rules") or {}
     if ru.get("changed"):
         lines.append(f"- 2차 가공 규칙: 새 버전 **{ru.get('version')}** 로 저장 (이전 {ru.get('previous_version')})")
