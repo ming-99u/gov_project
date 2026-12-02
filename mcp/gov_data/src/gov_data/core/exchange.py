@@ -907,7 +907,9 @@ def ready_summary_markdown(result: dict) -> str:
     ]
     ix = result.get("indexnow") or {}
     if ix.get("sent"):
-        lines.append(f"- IndexNow 색인 알림: {ix.get('sent')}건 (성공 배치 {ix.get('ok', 0)} · 실패 {ix.get('failed', 0)})")
+        lines.append(
+            f"- IndexNow 색인 알림: {ix.get('sent')}건 (성공 배치 {ix.get('ok', 0)} · 실패 {ix.get('failed', 0)})"
+        )
     elif ix.get("skipped") == "no_key":
         lines.append("- IndexNow: 키가 없어 건너뜀 (`INDEXNOW_KEY` 또는 web/public/<key>.txt 확인)")
     elif ix.get("error"):
