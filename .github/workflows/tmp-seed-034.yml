@@ -1,0 +1,46 @@
+# 임시 워크플로 — 계산기 법정 수치(calc_rule) 시드 7종을 DB(curated_pages)에 적재한다.
+# pipeline/sql/migrations/034_calc_rule_seed.sql 과 같은 결과(같은 시드 파일, kind='calc_rule' 7행만, welfare 제외).
+# 실행이 끝나면 이 파일은 지운다.
+name: tmp-seed-034
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 코드
+        uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: 의존성
+        working-directory: mcp/gov_data
+        run: uv sync --frozen
+
+      - name: 미리보기 (dry run)
+        working-directory: mcp/gov_data
+        run: |
+          uv run python -c "import json; from gov_data.core.pipeline import curated_seed; print(json.dumps(curated_seed(True, 'calc_rule'), ensure_ascii=False, indent=2))"
+
+      - name: 시드 적재
+        working-directory: mcp/gov_data
+        run: |
+          uv run python -c "import json; from gov_data.core.pipeline import curated_seed; print(json.dumps(curated_seed(False, 'calc_rule'), ensure_ascii=False, indent=2))"
+
+      - name: 확인 (DB 의 calc_rule 목록)
+        working-directory: mcp/gov_data
+        run: |
+          uv run python -c "import json; from gov_data.core.pipeline import curated_list; print(json.dumps(curated_list('calc_rule'), ensure_ascii=False, indent=2))"
