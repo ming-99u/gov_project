@@ -125,7 +125,11 @@ export async function countCardReviews(
 ): Promise<Record<string, number>> {
   const ids = Array.from(new Set(programIds.filter(Boolean))).slice(0, 100);
   if (!ids.length) return {};
-  return countReviewsByProgram(ids, opts).catch(() => ({} as Record<string, number>));
+  const counted = await countReviewsByProgram(ids, opts).catch(() => ({} as Record<string, number>));
+  // 요청한 id 는 전부 0 이상으로 돌려줘다(빠진 id = 0 으로 읽힐 수 있지만, 응답 모양을 일정하게)
+  const counts: Record<string, number> = {};
+  for (const id of ids) counts[id] = counted[id] ?? 0;
+  return counts;
 }
 
 /**
