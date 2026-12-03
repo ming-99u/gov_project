@@ -100,9 +100,18 @@ OpenNext 의 R2 ISR 캐시 키에는 buildId 가 들어가지만, 이 저장소�
 
 ## 남은 것 / 되돌리는 법
 
-- `/region/[sido]`(=`?cat=`) 와 `/post/[slug]/download`(=`?i=`) 는 `searchParams` 를 서버에서 읽어
-  **여전히 요청마다 SSR** 이다(`cache-control: private, no-store`). 이 둘은 503(1102)이 남는다 —
-  `?cat`·`?i` 를 클라이언트가 읽게 바꾸면 정적으로 만들 수 있다(홈의 `?cat=`·`?q=` 와 같은 방식).
+- ~~`/region/[sido]`(=`?cat=`) 와 `/post/[slug]/download`(=`?i=`) 는 `searchParams` 를 서버에서 읽어
+  여전히 요청마다 SSR 이다~~ → **2026-12-03 정적으로 바꿨다**(아래).
+- 2026-12-03: `?cat=` · `?i=` 를 브라우저가 읽게 바꿔 두 화면을 정적(`revalidate = false`)으로 만들었다.
+  - `/region/[sido]`: 서버는 분야와 무관한 그 지역 전체(최대 50건)를 그리고, 분야 탭의 `?cat=` 은
+    `components/RegionProgramList.tsx` 가 읽어 거른다. 배포 때 모든 시도 허브를 그려 둔다
+    (`generateStaticParams` = `SIDO_LIST`) — 첫 방문 요청에서 렌더하지 않는다.
+  - `/post/[slug]/download`: 글(slug)로 정해지는 내용은 서버가, 서식 번호(`?i=`)로 정해지는 조각
+    (형식 배지·제목·다운로드 카드·서식 정보 두 줄·다른 서식 목록)은 `components/FormDownloadParts.tsx`
+    가 브라우저에서 고른다. 범위 밖 `?i=` 는 404 대신 첫 서식을 연다(화면은 noindex, 들어오는 링크는 모두
+    상세 페이지가 만드는 올바른 번호).
+  - 주소를 읽는 방식은 홈과 같다 — `next/navigation` 의 `useSearchParams` 가 아니라 `app/useUrlParams.ts`
+    (정적 HTML 에서 목록을 떼어 내지 않으려고 브라우저에서 주소를 직접 읽는다).
 - 화면별 5분 갱신을 되살리려면 둘 중 하나가 먼저다.
   1. Workers 유료 플랜(월 $5, CPU 30초)으로 올려 재생성이 끝까지 돌게 한다.
   2. `@opennextjs/cloudflare` 가 재생성을 요청 컨텍스트 밖(`ctx.waitUntil`/DO 큐)에서 끝내도록 고쳐진 뒤
