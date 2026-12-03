@@ -71,12 +71,19 @@ in the request that created it, and settling it after that request ends is dropp
 TTL 이 5분으로 깎이므로** 화면 렌더에는 `viewer.revalidate = PUBLIC_REVALIDATE` 를 넘긴다.
 새 글은 화면이 브라우저에서 `/api/community`(5분)로 받아 덮으므로 첫 그림이 배포 시점이어도 된다.
 
+**3) 카드의 후기 수만 브라우저가 다시 받는다** — 화면이 배포 때 만들어지면 목록 카드의 `후기 N` 도
+그때 값에 머문다(`withReviewCounts` 도 `{ revalidate: PUBLIC_REVALIDATE }` 로 센다). 숫자만은 새 글이
+올라오면 바로 보여야 하므로 `/api/community/counts?ids=…`(최대 100개, `no-store`, DB 캐시 없이 집계)를
+두고 `components/ReviewBadge.tsx` 가 마운트 때 한 번(카드 여러 장 → 요청 1번) 받아 배지를 덮어쓴다.
+조회가 실패하면 서버가 그린 값을 그대로 둔다.
+
 내용 갱신은 이렇게 이뤄진다.
 
 - **공고·해설·사이트맵**: 매일 06:10 수집·가공 뒤 `cloudflare-deploy.yml` 재배포에서 새로 만든다.
   (배포가 곧 갱신이므로 5분·30분 지연을 잃는 것이 아니라, 배포 주기만큼만 늦어진다.)
 - **목록·후기·통계**: 화면이 브라우저에서 `/api/programs` · `/api/stats` · 게시판 API 로 받아 덮는다
-  (`HomeClient` · `CommunityBoard` · `BookmarkProvider`). 새 후기는 지금도 바로 보인다.
+  (`HomeClient` · `CommunityBoard` · `BookmarkProvider`). 카드의 후기 수는 `ReviewBadge` 가
+  `/api/community/counts` 로 숫자만 다시 받으므로 새 후기가 바로 보인다.
 - **계산기 법정 수치(calc_rule)·공고 데이터**: DB 수정은 **다음 배포부터** 반영된다.
   Data Cache 도 배포 전까지 유지되므로, SQL 로 급히 고친 값은 재배포해야 화면·`/api/programs` 에 보인다.
 
