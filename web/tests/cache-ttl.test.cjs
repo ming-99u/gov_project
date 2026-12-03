@@ -59,7 +59,7 @@ for (const p of ['app/community/page.tsx', 'app/community/[id]/page.tsx']) {
 
 // 3) 후기·게시판 공개 읽기는 5분 — 게시판 목록·글·댓글·개수 집계가 publicDb(REVIEW_REVALIDATE) 를 쓴다
 const community = read('lib/community.ts');
-assert.match(community, /viewer\.fresh \? db\(\) : publicDb\(REVIEW_REVALIDATE\)/, '게시판 공개 읽기는 5분 캐시');
+assert.match(community, /viewer\.fresh \? db\(\) : publicDb\(viewer\.revalidate \?\? REVIEW_REVALIDATE\)/, '게시판 공개 읽기는 기본 5분 캐시(화면 렌더는 viewer.revalidate 로 길게)');
 assert.match(community, /publicDb\(opts\.revalidate \?\? REVIEW_REVALIDATE\)/, '후기 개수 집계 기본값은 5분 캐시');
 
 // 4) community_* 를 읽는 파일은 lib/community.ts 하나뿐이다 — 다른 곳에서 캐시 주기를 따로 정하지 않게
