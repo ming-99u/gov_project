@@ -23,8 +23,13 @@ import { listProgramsByCategory } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { normalizeSido } from "@/lib/regions";
 
-// 5분마다 새로 만들고 그 사이에는 만들어 둔 페이지를 보낸다 (DB 조회도 5분 캐시)
-export const revalidate = 300;
+// 2026-12-03: 시간 갱신(ISR)을 끄고 배포 때 만든 HTML 을 그대로 쓴다.
+// 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
+// 10ms 를 넘겨 죽으면 Next 의 요청 간 중복제거 프로미스가 끝나지 않은 채 남고, 다음 요청이
+// 그걸 기다리다 500("This promise was created by a request that has since ended")이 됐다.
+// 내용 갱신은 매일 06:10 수집 뒤 재배포로 하고, 목록·후기는 화면이 /api 로 받아 덮는다.
+// 경위·되돌리는 법: docs/isr-cache.md
+export const revalidate = false;
 
 // 6개 분야는 빌드 때 미리 만든다 (없으면 Next 14 가 매 요청 새로 그리는 페이지로 취급)
 export function generateStaticParams() {

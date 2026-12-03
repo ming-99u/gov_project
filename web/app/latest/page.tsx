@@ -17,7 +17,13 @@ import { listLatestAndClosing } from "@/lib/db";
 import { isThinListing } from "@/lib/ad-policy";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const revalidate = 300;
+// 2026-12-03: 시간 갱신(ISR)을 끄고 배포 때 만든 HTML 을 그대로 쓴다.
+// 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
+// 10ms 를 넘겨 죽으면 Next 의 요청 간 중복제거 프로미스가 끝나지 않은 채 남고, 다음 요청이
+// 그걸 기다리다 500("This promise was created by a request that has since ended")이 됐다.
+// 내용 갱신은 매일 06:10 수집 뒤 재배포로 하고, 목록·후기는 화면이 /api 로 받아 덮는다.
+// 경위·되돌리는 법: docs/isr-cache.md
+export const revalidate = false;
 
 const TITLE = "이번 주 새 정부지원사업·마감 임박 지원";
 const DESCRIPTION =

@@ -11,9 +11,10 @@ import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } fr
 //
 // 2026-11-25 이전에는 `force-dynamic` 이라 크롤러가 부를 때마다 DB 를 여러 번 읽어(사업 행·지역 집계·분야
 // 건수) XML 을 새로 만들었다. 그 작업이 Workers 무료 플랜 CPU 10ms 를 넘겨 `/sitemap.xml` 이
-// 503(error code: 1102)로 끊겼다. 15분마다 한 번만 새로 만들고 그 사이에는 만들어 둔 XML 을 그대로
-// 보낸다 (결과는 R2 ISR 캐시). 15분이면 새 글이 사이트맵에 들어오기에 충분하다 — 예전 CDN 캐시도 5분이었다.
-export const revalidate = 900;
+// 503(error code: 1102)로 끊겼다. 2026-12-03 부터는 배포 때 한 번 만들고 그대로 보낸다 —
+// 15분 ISR 은 재생성이 요청 안에서 일어나다 죽으면 이 라우트가 500 으로 굳었다(docs/isr-cache.md).
+// 새 글은 매일 06:10 수집 뒤 재배포에서 사이트맵에 들어간다.
+export const revalidate = false;
 
 type Entry = { url: string; priority: string; changefreq: string; lastmod?: string };
 

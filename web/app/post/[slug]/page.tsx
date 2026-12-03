@@ -42,12 +42,17 @@ import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
 import FloatingNav from "@/components/FloatingNav";
 
-// 30분마다 새로 만든다. 2026-11-25 이전에는 300초였는데, 상세 142건을 5분마다 다시 그리려면
-// 분당 28번의 재생성이 필요했다. 무료 플랜에서 실제로 성공하는 재생성은 분당 10번 안팎이라
-// (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 캐시가 늘 STALE 에 머물렀다.
-// 공고 데이터는 하루 한 번(07:30 수집) 갱신되므로 30분 지연은 내용에 영향이 없고,
-// 재생성 부하는 6분의 1 로 줄어 CPU 10ms 를 넘기던 글이 새로 그려질 여지가 생긴다.
-export const revalidate = 1800;
+// 배포 때 만든 HTML 을 그대로 쓴다. 2026-11-25 에는 300초 → 30분으로 늘려 재생성 부하를 줄였지만
+// (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 그것으로는 아래 문제가 남았다.
+//
+// 2026-12-03: 그 30분 갱신도 껐다.
+// 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
+// 10ms 를 넘겨 죽으면 Next 의 요청 간 중복제거 프로미스가 끝나지 않은 채 남고, 다음 요청이
+// 그걸 기다리다 500("This promise was created by a request that has since ended")이 됐다.
+// 내용 갱신은 매일 06:10 수집 뒤 재배포로 하고, 목록·후기는 화면이 /api 로 받아 덮는다.
+// 경위·되돌리는 법: docs/isr-cache.md
+// 배포에 없는 새 글은 dynamicParams(기본 true)로 첫 요청 때 그리고, 그 뒤로는 배포까지 그대로 쓴다.
+export const revalidate = false;
 
 /**
  * 빌드할 때 공개 글의 페이지를 **미리 다 그려** R2 ISR 캐시에 넣어 둔다.
