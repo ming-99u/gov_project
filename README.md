@@ -556,6 +556,7 @@ cd mcp/gov_data && uv sync && uv run python -c "from gov_data.core import pipeli
 |---|---|
 | [`docs/todo-2026-11-07.md`](docs/todo-2026-11-07.md) | **남은 일** — 환경변수·애드센스·검색엔진 등록·자격 추출 복원·규칙 수정 후 리필 (점검 반영 후) |
 | [`docs/refine-rules.md`](docs/refine-rules.md) | 2차 가공 규칙 참고 사본 (실제 규칙은 DB `refine_rules`) |
+| [`docs/compare-calendar-guards.md`](docs/compare-calendar-guards.md) | 마감일 캘린더 저장 · 지역 비교 허브 · 옛 기준 금액·본문 후퇴 가드 · 대기열 구성 (2026-12-04) |
 | [`docs/daily-routine.md`](docs/daily-routine.md) | **매일 12시 데이터 루틴** — 수집·갱신·후기 재확인 순서와 예약 프롬프트 |
 | [`docs/setup-resend-and-preview-db.md`](docs/setup-resend-and-preview-db.md) | **직접 해야 하는 설정** — Resend 메일 키, 프리뷰 DB 분리 절차 |
 | [`docs/pii-encryption.md`](docs/pii-encryption.md) | 회원 개인정보 암호화 설계 (AES-GCM·이메일 조회칸·3단계 전환) |

@@ -325,13 +325,19 @@ def staging_counts() -> list[dict]:
 
 # ── programs ────────────────────────────────────
 def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
+    """이미 공개된 글 — 있음/없음과 함께 지금 본문도 가져온다.
+
+    본문(summary·target·amount·apply_method·content_html)은 2026-12-04 추가했다 — 갱신할 때
+    **원문이 짧아져 생긴 후퇴**를 막으려면 기존 길이와 비교해야 한다(pipeline.guard_regressions).
+    실제 응답은 '이미 있는 글'만 오므로(새 건은 빠진다) 하루 대기열(80건)에서는 몇십 건 규모다.
+    """
     out: dict[str, dict] = {}
     for i in range(0, len(ids), 150):
         r = _check(
             _c().get(
                 "/programs",
                 params={
-                    "select": "id,source_id,slug,status",
+                    "select": "id,source_id,slug,status,summary,target,amount,apply_method,content_html",
                     "source": f"eq.{source}",
                     "source_id": _in(ids[i : i + 150]),
                 },

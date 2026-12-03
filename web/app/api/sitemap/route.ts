@@ -4,6 +4,7 @@ import { isThinListing } from "@/lib/ad-policy";
 import { RULES_CHECKED_AT } from "@/lib/calc-rules";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
+import { REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { normalizeSido } from "@/lib/regions";
 import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } from "@/lib/site";
 
@@ -68,6 +69,8 @@ export async function GET() {
     // 상황별 가이드·제도 비교 — 검색 유입을 노리는 롱테일 랜딩
     { url: `${SITE_URL}/guide`, priority: "0.7", changefreq: "weekly", lastmod: today },
     { url: `${SITE_URL}/compare`, priority: "0.7", changefreq: "weekly", lastmod: today },
+    // 지역별 비교 허브 — 참전위로금·장학금·출산축하금을 지역별로 모은 표 (2026-12-04)
+    ...REGIONAL_HUBS.map((h) => ({ url: `${SITE_URL}/compare/regional/${h.slug}`, priority: "0.7", changefreq: "weekly", lastmod: today })),
     ...guides.map((g) => ({ url: `${SITE_URL}/guide/${g.slug}`, priority: "0.8", changefreq: "monthly", lastmod: g.updatedAt || today })),
     ...compares.map((c) => ({ url: `${SITE_URL}/compare/${c.slug}`, priority: "0.8", changefreq: "monthly", lastmod: c.updatedAt || today })),
     // 계산기 각각 — "실업급여 계산기 2026" 같은 검색어의 입구. 수정일은 법정 기준 확인일

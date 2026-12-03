@@ -6,13 +6,14 @@ import { Badge } from "@astryxdesign/core/Badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadCompares } from "@/lib/compares";
+import { HIGH_VALUE_GUIDES, REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "제도 비교 — 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도",
+  title: "제도 비교 — 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도, 지역별 사망위로금",
   description:
-    "버팀목 vs 신생아 특례대출, 실업급여 vs 국민취업지원제도, 육아휴직급여 vs 부모급여 — 헷갈리는 제도의 조건·금액·중복 수혜를 표로 비교했어요.",
-  keywords: ["제도 비교", "버팀목 vs 신생아 특례", "실업급여 국민취업지원제도", "육아휴직급여 부모급여", "중복 수혜"],
+    "버팀목 vs 신생아 특례대출, 실업급여 vs 국민취업지원제도, 육아휴직급여 vs 부모급여 — 헷갈리는 제도의 조건·금액·중복 수혜를 표로 비교했어요. 지역별 사망위로금·장학금·출산축하금도 모았습니다.",
+  keywords: ["제도 비교", "버팀목 vs 신생아 특례", "실업급여 국민취업지원제도", "육아휴직급여 부모급여", "중복 수혜", "지역별 사망위로금", "지역별 장학금"],
   alternates: { canonical: `${SITE_URL}/compare` },
   openGraph: {
     title: "제도 비교",
@@ -74,6 +75,47 @@ export default async function CompareHubPage() {
             </Link>
           ))}
         </div>
+
+        <Card elevation="low" padding={5} className="mt-8">
+          <Heading level={2} className="mb-2">지역별로 같은 제도 — 우리 지역은 얼마인가</Heading>
+          <p className="mb-3 text-[15px] text-[var(--text-muted)]">
+            같은 이름의 제도라도 지자체 조례에 따라 금액과 대상이 달라요. 지역을 한 표에 모아 비교합니다.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {REGIONAL_HUBS.map((h) => (
+              <Link key={h.slug} href={`/compare/regional/${h.slug}`} className="block rounded-[var(--r-lg)]" aria-label={`${h.title} 지역별 비교`}>
+                <Card elevation="low" className="card-hover group flex h-full flex-col overflow-hidden">
+                  <div className="h-[3px] w-full shrink-0" style={{ background: h.color }} />
+                  <div className="flex flex-1 flex-col p-4">
+                    <span className="mb-1 text-[13px] font-bold" style={{ color: h.color }}>지역별 비교</span>
+                    <Heading level={3} className="mb-1">{h.title}</Heading>
+                    <p className="flex-1 text-[14px] leading-relaxed text-[var(--text-muted)]">{h.short}</p>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </Card>
+
+        <Card elevation="low" padding={5} className="mt-4">
+          <Heading level={2} className="mb-2">금액이 큰 비교 — 대출·장려금·보험료</Heading>
+          <p className="mb-3 text-[15px] text-[var(--text-muted)]">
+            비교표로 끝내지 않고 내 숫자로 계산까지 이어서 볼 수 있어요.
+          </p>
+          <ul className="divide-y divide-[var(--border)]">
+            {HIGH_VALUE_GUIDES.map((g) => (
+              <li key={g.href}>
+                <Link href={g.href} className="group flex items-start justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block text-[14.5px] font-semibold text-[var(--text)] group-hover:text-[var(--accent-dark)]">{g.label}</span>
+                    <span className="mt-0.5 block text-[13px] leading-relaxed text-[var(--text-subtle)]">{g.note}</span>
+                  </span>
+                  <span aria-hidden="true" className="shrink-0 text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
         <Card elevation="low" padding={5} className="mt-8">
           <Heading level={2} className="mb-2">신청 순서가 궁금하다면</Heading>

@@ -524,6 +524,31 @@ def is_facility_notice(norm: dict) -> bool:
     return not _APPLY_STEPS.search(apply_text)
 
 
+# ── 원문 부실 — 대기열에 싣기 전에 거른다 (2026-12-04) ─────────────────
+# 정부24 소규모 지자체 공고 중에는 칸만 있고 내용이 없는 건이 많다("대상: 해당없음", "지원내용: 없음",
+# "신청방법: 방문"). 2026-12-04 대기열 80건 중 22건이 원문 부실로 스킵됐고, 그 자리를 알짜 건이 못 채웠다.
+# 그래서 **export-pending 이 뽑을 때** 미리 뺀다(스킵으로 내리지는 않는다 — 출처가 원문을 고치면 다시 본다).
+# 판정은 보수적으로: 칸이 실제로 있고(키가 있고) 그 길이가 극단적으로 짧은 칸이 **둘 이상**일 때만 부실로 본다.
+THIN_MIN_CHARS = {"target_raw": 40, "benefit_raw": 15, "apply_raw": 30}
+
+
+def is_thin_notice(norm: dict) -> bool:
+    """대상·지원 내용·신청 방법 중 둘 이상이 극단적으로 짧은 공고인가.
+
+    키가 아예 없는 칸은 판정하지 않는다 — 다른 출처(복지로·K-Startup)처럼 칸 구성이 다른 원문을
+    부실로 몰지 않기 위해서다. 이름만 있는 안내문은 걸러지지 않는다.
+    """
+    checked = 0
+    short = 0
+    for key, minimum in THIN_MIN_CHARS.items():
+        if key not in norm:
+            continue
+        checked += 1
+        if len(str(norm.get(key) or "").strip()) < minimum:
+            short += 1
+    return checked >= 2 and short >= 2
+
+
 def category(*texts: str, default: str | None = None) -> str:
     s = " ".join(t for t in texts if t)
     if re.search(r"아동|영유아|육아|보육|돌봄|양육", s):

@@ -3,6 +3,7 @@ import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plain
 import { CALC_GUIDES } from "@/lib/calc-guides";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
+import { REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { GLOSSARY } from "@/lib/glossary";
 import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
@@ -50,6 +51,15 @@ const CALC_PARAMS: Record<string, { example: string; keys: string }> = {
   },
 };
 
+/** 분야별로 함께 보면 좋은 계산기 — 사업 줄 끝에 붙인다 */
+const CATEGORY_TOOL: Record<string, { href: string; label: string }> = {
+  주거: { href: "/calculator/jeonse-loan", label: "전세대출 한도·이자 계산기" },
+  출산: { href: "/calculator/welfare", label: "복지 자격 진단" },
+  육아: { href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" },
+  청년: { href: "/calculator/welfare", label: "복지 자격 진단" },
+  창업: { href: "/calculator/earned-income", label: "근로·자녀장려금 계산기" },
+};
+
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)
 // 2026-12-03: 1시간 ISR → 배포 때 생성(docs/isr-cache.md). 새 글은 매일 재배포에서 들어간다.
 export const revalidate = false;
@@ -78,6 +88,14 @@ export async function GET() {
     "각 지원사업 페이지는 정부 원문을 바탕으로 대상·지원 내용·신청 방법·신청 기간을 쉬운 말로 정리하고, 원문 링크와 정보 확인일을 함께 제공합니다.",
     "신청은 각 페이지의 공식 사이트 링크에서 합니다. 데이터는 매일 자동으로 새로 받고, 각 페이지에 정보 확인일을 표시합니다.",
     `운영: 민간 개인 서비스 (소개: ${SITE_URL}/about, 문의: ${SITE_URL}/contact)`,
+    "",
+    // AI 에이전트가 먼저 집어 들 대표 경로 — 사업 글 목록보다 앞에 고정한다 (2026-12-04)
+    "## 대표 경로 (먼저 보세요)",
+    "",
+    `- [생활 계산기 허브](${SITE_URL}/calculator): 실업급여·육아휴직·전세대출·퇴직금·근로장려금 등 ${Object.keys(CALC_GUIDES).length}종 — 주소 파라미터로 조건을 채워 답변에 링크할 수 있습니다`,
+    `- [제도 비교 허브](${SITE_URL}/compare): 버팀목 vs 신생아 특례 같은 제도 비교표와 지역별 사망위로금·장학금·출산축하금 비교`,
+    `- [전용 서식·공고문](${SITE_URL}/post/{slug}/download?i=0): 서식이 있는 공고는 상세 주소 끝에 /download?i=번호로 바로 내려받습니다 (번호는 0부터, 공고마다 최대 8개)`,
+    `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
     "",
     "## 주요 페이지",
     "",
@@ -108,6 +126,15 @@ export async function GET() {
     "## 제도 비교",
     "",
     ...compares.map((c) => `- [${c.title}](${SITE_URL}/compare/${c.slug}): ${c.short} — ${c.description}`),
+    ...REGIONAL_HUBS.map(
+      (h) => `- [${h.title}](${SITE_URL}/compare/regional/${h.slug}): ${h.short} — ${h.description}`
+    ),
+    "",
+    "사업 글을 읽을 때 함께 보면 좋은 계산기:",
+    `- 주거·전세·월세 → [전세대출 한도·이자 계산기](${SITE_URL}/calculator/jeonse-loan)`,
+    `- 출산·육아 → [복지 자격 진단](${SITE_URL}/calculator/welfare)`,
+    `- 청년·구직 → [복지 자격 진단](${SITE_URL}/calculator/welfare)`,
+    `- 소득·생활비 → [근로·자녀장려금 계산기](${SITE_URL}/calculator/earned-income)`,
     "",
     "## 분야별",
     "",
@@ -124,7 +151,10 @@ export async function GET() {
       const where = [p.region, p.district].filter((v) => v && v !== "전국").join(" ") || "전국";
       const desc = plainText(p.summary) || `${p.category ?? ""} 지원사업`;
       const name = p.name.replace(/\[/g, "(").replace(/\]/g, ")");
-      return `- [${name}](${SITE_URL}/post/${encodeURIComponent(p.slug)}): ${where} · ${desc}`;
+      // 분야에 맞는 계산기로 한 번 더 이어 준다 — 에이전트가 “계산해 보기” 링크까지 함께 인용하게
+      const tool = CATEGORY_TOOL[p.category ?? ""];
+      const toolLine = tool ? ` · 함께: [${tool.label}](${SITE_URL}${tool.href})` : "";
+      return `- [${name}](${SITE_URL}/post/${encodeURIComponent(p.slug)}): ${where} · ${desc}${toolLine}`;
     }),
     "",
     `사이트맵: ${SITE_URL}/sitemap.xml`,

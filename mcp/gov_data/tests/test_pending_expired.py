@@ -63,7 +63,7 @@ def test_export_skips_closed_and_still_fills_limit(monkeypatch):
     monkeypatch.setattr(exchange.store, "staging_select", staging_select)
     monkeypatch.setattr(exchange.store, "programs_live", lambda src, ids: {})
 
-    items, expired, _ = exchange._refine_items(2, today=TODAY)
+    items, expired, _, _ = exchange._refine_items(2, today=TODAY)
 
     assert expired == 3
     assert [it["source_id"] for it in items] == ["open1", "always1"]  # 상시는 마감이 없어 남는다

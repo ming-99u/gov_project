@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from urllib.parse import quote
 
 from .. import attachments as attach
-from . import config, http, priority, reviews, store
+from . import config, http, median, priority, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
@@ -1183,7 +1183,12 @@ _PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline", "tit
 
 
 def check_refined_rules(it: dict) -> list[str]:
-    """docs/refine-rules.md 2항 중 기계로 볼 수 있는 것 — 요약 70자, 텍스트 칸 마크다운 금지, content_html 허용 태그·원문 링크."""
+    """docs/refine-rules.md 2항 중 기계로 볼 수 있는 것 — 요약 70자, 텍스트 칸 마크다운 금지, content_html 허용 태그·원문 링크.
+
+    2026-12-04 추가: 원문에 적힌 '중위소득 N% = X원'이 지금 고시(median.py)와 다르면 거절한다 —
+    옛 기준 금액을 그대로 옮기면 같은 화면의 환산표와 숫자가 어긋나 보인다(세종 청년 구직활동비 3,342,668원).
+    %만 남기면 된다.
+    """
     errs = []
     summary = str(it.get("summary") or "")
     if len(summary) > 70:
@@ -1192,6 +1197,14 @@ def check_refined_rules(it: dict) -> list[str]:
         v = str(it.get(k) or "")
         if "**" in v or re.search(r"<[a-zA-Z/!]", v) or re.search(r"(^|\n)#{1,6}\s", v):
             errs.append(f"{k} 는 평문 (마크다운·HTML 금지)")
+    # 중위소득 비율과 함께 적은 금액이 옛 기준이면 거절 — target·amount 에서 금액을 빼고 %만 남긴다
+    stale = median.stale_amounts("\n".join(str(it.get(k) or "") for k in ("target", "amount", "summary")))
+    if stale:
+        errs.append(
+            "중위소득 환산 금액이 옛 기준: "
+            + median.stale_hint(stale)
+            + f" — {median.YEAR}년 고시와 다르다. 원문 금액은 옮기지 말고 %만 남긴다(환산표는 화면이 그린다)"
+        )
     html = str(it.get("content_html") or "")
     tags = {t.lower() for t in re.findall(r"</?([a-zA-Z][a-zA-Z0-9]*)", html)}
     bad = sorted(tags - _ALLOWED_TAGS)
@@ -1222,7 +1235,12 @@ def validate_refined_item(it: dict, rules_version: str | None = None) -> tuple[d
     rule_errs = check_refined_rules(it)
     if rule_errs:
         return None, f"규칙 위반: {rule_errs}"
-    refined = {k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None}
+    refined = {
+        k: it.get(k)
+        # allow_shorter: 원문이 정말 짧아져 본문을 줄여도 된다고 사람이 판단한 건 (발행 단계의 후퇴 가드를 푼다)
+        for k in (*REFINED_REQUIRED, "category", "refine_notes", "title", "allow_shorter")
+        if it.get(k) is not None
+    }
     guide, guide_errs = clean_guide(it.get("guide"))
     if guide_errs:
         return None, f"guide 규격 오류: {guide_errs}"
@@ -1344,6 +1362,34 @@ def _insert_status(norm: dict) -> str:
 
 PUBLISH_SELECT = "source,source_id,normalized,refined,prev_normalized,raw"
 
+# ── 본문 후퇴 가드 (2026-12-04) ─────────────────────────────
+# 원문 상세 칸이 줄어든 갱신에서 기존 글을 더 짧은 글로 덮으면 화면과 검색이 후퇴한다.
+# 2026-12-04 실제: '사회적 배려대상자 도시가스요금 경감'의 원문 신청 방법이 `방문신청` 한 줄로 줄어
+# 정부24·복지로 온라인 신청 안내가 사라질 뻔했다(그날은 손으로 막았다). 이제 반영 단계가 막는다.
+REGRESSION_GUARD_FIELDS = ("summary", "target", "amount", "apply_method", "content_html")
+REGRESSION_MIN_CHARS = 40  # 기존 값이 이보다 짧으면 비교하지 않는다 — 금액·한 줄짜리 칸은 짧은 게 정상이다
+REGRESSION_RATIO = 0.6  # 새 값이 기존 길이의 60% 미만이면 후퇴로 본다
+
+
+def guard_regressions(row: dict, old: dict) -> list[str]:
+    """새 값이 기존보다 크게 짧은 칸은 기존 값을 남긴다 — 남긴 칸 이름을 돌려준다.
+
+    row 를 그 자리에서 고쳐 쓴다(_publish_rows 가 바로 저장하기 때문에 복사본이 필요 없다).
+    원문이 정말 짧아진 것을 반영하고 싶으면 refined 에 `allow_shorter: true` 를 달아 보낸다.
+    """
+    kept: list[str] = []
+    for field in REGRESSION_GUARD_FIELDS:
+        if field not in row:
+            continue
+        new = str(row.get(field) or "").strip()
+        previous = str(old.get(field) or "").strip()
+        if len(previous) < REGRESSION_MIN_CHARS:
+            continue
+        if len(new) < len(previous) * REGRESSION_RATIO:
+            row[field] = old[field]
+            kept.append(field)
+    return kept
+
 
 def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     """이미 골라 온 staging(refined) 행을 programs 에 upsert. (source, source_id) 기준이라 두 번 해도 같다."""
@@ -1353,6 +1399,7 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     reg = load_sources()
     result = Counter()
     preview = []
+    guarded: list[dict] = []  # 본문 후퇴 가드로 기존 값을 남긴 건 — 보고에 보인다
     published_slugs: list[str] = []  # IndexNow·사이트맵 알림용 — 이번에 공개·갱신한 글 주소
     for src, group in by_src.items():
         cls = reg.get(src)
@@ -1376,6 +1423,13 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                     # 되돌리지 않으면 한 번 내려간 글이 영구 삭제될 때까지 숨은 재로 남는다.
                     fields = {**row, "status": "published", "deleted_at": None}
                     result["restored"] += 1
+                # 원문·가공 본문이 크게 짧아진 갱신이면 기존 값을 남긴다 (allow_shorter 로 풀 수 있다)
+                if not (g.get("refined") or {}).get("allow_shorter"):
+                    kept = guard_regressions(fields, old)
+                    if kept:
+                        result["regression_guarded"] += 1
+                        if len(guarded) < 20:
+                            guarded.append({"source_id": g["source_id"], "name": row.get("name"), "kept": kept})
                 store.programs_update(old["id"], fields)  # status·slug 는 건드리지 않음 (elig_* 는 가공이 뽑았을 때만)
                 result["updated"] += 1
                 if old.get("slug"):
@@ -1396,6 +1450,8 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                     {"stage": "published", "published_at": store.now_iso(), "prev_normalized": None},
                 )
     out = {"dry_run": dry_run, "counts": dict(result), "preview": preview}
+    if guarded:
+        out["regression_guarded"] = guarded
     # 이번에 공개·갱신한 글의 상대 주소 — apply-refined 가 IndexNow 로 알린다(indexnow.py).
     # 주소는 웹과 같은 인코딩(encodeURIComponent 와 같은 규칙)을 쓴다.
     out["paths"] = [f"/post/{quote(slug, safe='')}" for slug in dict.fromkeys(published_slugs) if slug]
