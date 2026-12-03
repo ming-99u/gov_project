@@ -33,7 +33,9 @@ import { extractMedianPercents } from "@/lib/median-threshold";
 import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 import ShareButtons from "@/components/ShareButtons";
-import { deadlineDisplay } from "@/lib/deadline";
+import { deadlineDisplay, deadlineEnd } from "@/lib/deadline";
+import AddToCalendar from "@/components/AddToCalendar";
+import CompareHubLink from "@/components/CompareHubLink";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
 import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
 import DocChecklist from "@/components/DocChecklist";
@@ -371,6 +373,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   // "2026-10-02 ~ 2026-11-20" → "10월 2일 ~ 11월 20일 · D-13" (lib/deadline.ts)
   const dl = deadlineDisplay(post.마감일, post.신청마감일);
   const dday = dl.days === null ? null : dl.dday;
+  // 캘린더에 저장할 마감일 — 상시(마감일 없음)·이미 마감된 글에는 버튼을 두지 않는다
+  const calEnd = dl.days !== null && !dl.closed ? deadlineEnd(post.마감일, post.신청마감일) : null;
+  const postUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const deadline = dday ? `${dl.text} · ${dl.dday}` : dl.text;
   // 본문 속 맨글자 주소(gwwell.kr/…, 네이버 단축 주소)는 눌리게
   const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML, !!post.문의).map(linkifyHtml) as [string, string] : ["", ""];
@@ -519,7 +524,19 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
               {/* 공유 + 휴대폰 신청·찜 (넓은 화면은 오른쪽 카드가 맡는다) */}
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <ShareButtons title={post.제목} text={post.요약 ? plainText(post.요약) : undefined} url={`${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`} slug={post.슬러그} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShareButtons title={post.제목} text={post.요약 ? plainText(post.요약) : undefined} url={postUrl} slug={post.슬러그} />
+                  {/* 넓은 화면은 오른쪽 신청 기간 카드가 같은 버튼을 갖고 있다 — 여기서는 휴대폰만 */}
+                  <div className="lg:hidden">
+                    <AddToCalendar
+                      title={post.제목}
+                      end={calEnd}
+                      url={postUrl}
+                      summary={post.요약 ? plainText(post.요약) : undefined}
+                      agency={post.출처}
+                    />
+                  </div>
+                </div>
                 {(primaryHref || post.id) && (
                   <div className="flex items-center gap-2 lg:hidden">
                     {post.id && <BookmarkButton programId={post.id} name={post.제목} size="sm" />}
@@ -628,7 +645,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </div>
             )}
 
-            <MedianIncomeBox percents={medianPercents} color={color} />
+            <MedianIncomeBox percents={medianPercents} color={color} texts={[post.지원대상, post.요약]} />
 
             {/* 해설(guide)이 아직 없는 글 — 서류·함정·기준 변경은 원문에서 뽑은 값만으로도 보여 준다 */}
             {!post.해설 && (detail.pitfalls.length > 0 || detail.docs.length > 0 || detail.yearChanges.length > 0) && (
@@ -760,6 +777,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               color={color}
             />
 
+            {/* 같은 제도를 지역별로 비교하는 허브 — 사망위로금·장학금·출산축하금 글에만 붙는다 (제목으로 판정) */}
+            <CompareHubLink title={post.제목} color={color} />
+
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
             {/* 휴대폰 하단 고정 신청 바는 2026-11-30에 걷었다 — 화면 아래를 계속 덮고 있어
                 본문보다 외부 이동을 재촉하는 것처럼 보였다는 지적. 신청·원문 링크는 본문의
@@ -774,6 +794,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 {deadline}
               </p>
               {post.id && <BookmarkButton programId={post.id} name={post.제목} size="lg" />}
+              <div className="mt-2">
+                <AddToCalendar
+                  title={post.제목}
+                  end={calEnd}
+                  url={postUrl}
+                  summary={post.요약 ? plainText(post.요약) : undefined}
+                  agency={post.출처}
+                  block
+                />
+              </div>
               {primaryHref && (
                 <Button label="신청 방법 보기 ↓" variant="ghost" width="100%" href={applyAnchor} />
               )}

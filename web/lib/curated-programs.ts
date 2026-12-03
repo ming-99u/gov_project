@@ -47,9 +47,11 @@ interface ProgramRow {
   slug: string | null;
   status: string | null;
   url: string | null;
+  region?: string | null;
+  district?: string | null;
 }
 
-const COLUMNS = "id,name,category,summary,amount,deadline,application_end,slug,status,url";
+const COLUMNS = "id,name,category,summary,amount,deadline,application_end,slug,status,url,region,district";
 // 마감 정리가 내려 둔 글(status='expired')은 걸지 않는다
 const VISIBLE = VISIBLE_STATUS;
 
@@ -135,6 +137,49 @@ function byDeadline(rows: ProgramRow[]): ProgramRow[] {
     const eb = deadlineEnd(b.application_end, b.deadline) ?? "9999-12-31";
     return ea.localeCompare(eb);
   });
+}
+
+/** 지역별 비교 허브의 표 한 줄 */
+export interface RegionalProgram {
+  id: string;
+  name: string;
+  /** 지역 표시 — "부산 남구" / "경기" (전국은 빼고 센다) */
+  region: string;
+  amount: string;
+  summary: string;
+  deadlineBadge: string;
+  days: number | null;
+  href: string;
+}
+
+/**
+ * 같은 제도를 지역별로 모은 목록 (/compare/regional/[hub]).
+ * 이름·요약에 낱말이 걸리는 공개 글을 넉넉히 받아 지역별로 묶고, 마감이 지난 건 뺀다.
+ * 시·도 순서는 이름순 — 표에서 지역이 흩어지지 않게 한다.
+ */
+export async function listRegionalPrograms(keywords: string[], limit = 60): Promise<RegionalProgram[]> {
+  const rows = await selectByKeywords(keywords, Math.max(10, Math.min(limit * 2, 200)));
+  const out: RegionalProgram[] = [];
+  for (const row of rows) {
+    const item = toCuratedProgram(row);
+    if (!item || (item.days !== null && item.days < 0)) continue;
+    const sido = (row.region ?? "").trim();
+    if (!sido || sido === "전국") continue; // 지역 비교표에 '전국'은 넣지 않는다
+    const district = (row.district ?? "").trim();
+    out.push({
+      id: item.id,
+      name: item.name,
+      region: district && !sido.includes(district) ? `${sido} ${district}` : sido,
+      amount: (row.amount ?? "").trim(),
+      summary: item.summary,
+      deadlineBadge: item.deadlineBadge,
+      days: item.days,
+      href: item.href,
+    });
+  }
+  return out
+    .sort((a, b) => a.region.localeCompare(b.region, "ko"))
+    .slice(0, limit);
 }
 
 /**

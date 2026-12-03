@@ -10,6 +10,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import Link from "next/link";
 import { loadCalcRule } from "@/lib/calc-config";
 import { welfareBaseIncome, type WelfareRules } from "@/lib/calc-rules";
+import { staleMedianAmounts } from "@/lib/median-threshold";
 
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
@@ -21,10 +22,21 @@ function medianRowsFor(percents: number[], rules: WelfareRules) {
   });
 }
 
-export default async function MedianIncomeBox({ percents, color }: { percents: number[]; color: string }) {
+export default async function MedianIncomeBox({
+  percents,
+  color,
+  texts = [],
+}: {
+  percents: number[];
+  color: string;
+  /** 공고 대상·요약 같은 평문 — 원문에 적힌 금액이 지금 고시와 다른지 보려고 받는다 */
+  texts?: (string | null | undefined)[];
+}) {
   if (!percents.length) return null;
   const rules = await loadCalcRule("welfare");
   const rows = medianRowsFor(percents, rules);
+  // 원문에 적힌 금액이 옛 기준(예: 2024년)이면 표와 어긺나는 이유를 위에 적는다 — 숫자를 지우지 않고 설명한다
+  const stale = staleMedianAmounts(texts, rows.map((r) => r.base));
   return (
     <section aria-labelledby="median-box"><Card elevation="low" padding={6}>
       <Heading level={2} id="median-box" className="mb-1">
@@ -34,6 +46,11 @@ export default async function MedianIncomeBox({ percents, color }: { percents: n
       <p className="mb-3 text-[14px] leading-relaxed text-[var(--text-muted)]">
         공고의 &lsquo;기준 중위소득 {percents.map((p) => `${p}%`).join("·")}&rsquo;를 {rules.year}년 고시 금액으로 바꾼 월 소득 기준이에요.
       </p>
+      {stale.length > 0 && (
+        <p className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] p-3 text-[13px] leading-relaxed text-[var(--text-muted)]">
+          공고 원문에는 {stale.map((s) => `‘중위소득 ${s.percent}%, ${won(s.amount)}’`).join("·")}처럼 적혀 있어요. 예전 연도 고시 기준이라 아래 표({rules.year}년) 금액과 다릅니다 — 신청 전에 담당 기관에 확인하세요.
+        </p>
+      )}
       <div className="overflow-x-auto">
         {/* 휴대폰: 가구원마다 카드로 — 비율이 3개 이상이면 390px에서 오른쪽 열이 잘렸다 */}
         <ul className="space-y-2 sm:hidden">

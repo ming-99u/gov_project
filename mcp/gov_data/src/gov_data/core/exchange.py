@@ -46,6 +46,11 @@ DEFAULT_LIMIT = 80
 # 한 번에 증거(검색·글 열기)를 받는 건수 — 네이버 API 하루 25,000회 한도와 블로그 서버 부담을 같이 본다
 EVIDENCE_WORKERS = 4
 
+# 조회수가 확인된 건(정부24)에 대기열의 이 만큼을 먼저 배정한다 — 소규모 공고가 80칸을 다 차지하지 않게
+DEMAND_LANE_SHARE = 0.5
+# 이 조회수 이상이면 '수요 있는 건'으로 본다 (정부24 소규모 지자체 공고는 대개 0~수백)
+DEMAND_LANE_MIN_VIEWS = 500
+
 # 대기열 행을 고를 때 쓰는 칸 — content_hash 는 '어느 원문을 고쳤는지' 를 잇는 동시성 토큰이고,
 # item_date·collected_at 은 순서(최신도) 계산에 쓴다.
 _QUEUE_SELECT = "source,source_id,normalized,prev_normalized,refined,content_hash,recruit_status,item_date,collected_at"
@@ -100,15 +105,25 @@ def deadline_passed(norm: dict, today: date | None = None) -> bool:
     return bool(end and end < (today or n.today()))
 
 
-def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int, list[str]]:
+def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int, list[str], int]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
 
     각 묶음 안의 순서는 **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**다(core/priority.py).
     예전처럼 collected_at 오름차순(먼저 수집된 것부터)으로 뽑으면 몇 달 전 백로그가 하루 분량을 다 먹고,
     새로 올라온 공고는 큐 뒤로 밀린다. 순서·모양은 MCP `staging_next` 와 같게 맞춘다(같은 대기열을 두 곳에서 쓴다).
 
-    신청이 끝난 건은 대기열에 싣지 않는다(가공해도 공개되지 않는다 — 넣지 않고 건수만 돌려준다).
+    신청이 끝난 건·시설 이용료 감면 안내·**원문 부실 건**은 대기열에 싣지 않는다(가공해도 공개되지 않는다).
     걸러내도 limit 을 채우도록 몇 배를 넉넉히 본다(걸러진 건은 수집의 _expire_pending 이 대기에서 내린다).
+
+    2026-12-04: 두 가지를 바꿨다.
+      ① 원문 부실(대상·지원 내용·신청 방법 중 둘 이상이 극단적으로 짧음) 건을 **뽑기 전에** 뺀다.
+         12-04 대기열 80건 중 22건이 부실이라 그 자리를 다른 건이 못 채웠다(발행 상한 30건에 4건 모자람).
+      ② 조회수(정부24 views)가 확인된 '수요 있는 건'에 대기열의 절반(DEMAND_LANE_SHARE)을 먼저 배정한다.
+         소규모 gov24 공고(조회수 0)가 80칸을 다 차지하면 검색 유입이 붙는 글을 못 만든다.
+         블로그 검색량(blog_posts)은 네이버 키가 필요한 값이라 **뽑을 때는 못 본다** — 대기열에 실은 뒤
+         evidence 로 확인하고, 수요가 모자라면 2차 가공에서 스킵한다(규칙 8항).
+
+    돌려주는 값: (items, 마감 지난 건수, 시설 안내로 뺀 이름, 원문 부실로 뺀 건수)
     """
     scan = max(limit * PRIORITY_SCAN_FACTOR, limit + 20)
     pipeline._reset_attachment_budget()  # noqa: SLF001 — 첨부 다운로드 예산은 대기열 한 번 단위다
@@ -124,25 +139,52 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
         today,
     )
     picked: list[dict] = []
+    taken: set[int] = set()  # id() — 같은 행을 두 번 넣지 않는다 (딕셔너리 값 비교는 느리고 부정확하다)
     expired = 0
+    thin = 0
     notices: list[str] = []
+    # 수요 우선 배정 칸 — 조회수가 확인된 건에 먼저 준다(그것도 우선순위 순)
+    demand_slots = max(1, round(limit * DEMAND_LANE_SHARE)) if limit > 1 else limit
+
+    def take(r: dict) -> bool:
+        """한 건을 넣을 수 있으면 넣고 True. 빼는 건은 이유별로 세기만 한다."""
+        nonlocal expired, thin
+        norm = r.get("normalized") or {}
+        if deadline_passed(norm, today):
+            expired += 1
+            return False
+        # 체육시설·주차장·문화시설 이용료 감면율만 적은 공고 — 글을 쓸 내용이 없다.
+        # collect 가 새로 보는 건은 skipped 로 내리지만, 이미 normalized 인 건은 여기서 빼야 80칸을 안 쓴다.
+        if n.is_facility_notice(norm):
+            if len(notices) < 20:
+                notices.append(norm.get("name") or r["source_id"])
+            return False
+        # 원문 부실 — 대상·지원 내용·신청 방법이 비어 있는 수준이면 글로 만들 수 없다.
+        # 영구 스킵으로 내리지 않는다: 출처가 원문을 채우면 다시 봐야 한다.
+        if n.is_thin_notice(norm):
+            thin += 1
+            return False
+        picked.append(r)
+        taken.add(id(r))
+        return True
 
     def pick(rows: list[dict]) -> None:
-        """순서를 지키며 limit 을 채운다 — 마감 지난 건과 시설 이용료 감면 안내는 빼고 센다."""
-        nonlocal expired
+        """순서를 지키며 limit 을 채운다 — 먼저 수요 있는 건으로 절반을, 그다음 우선순위 순으로 전부."""
+        if len(picked) < demand_slots:
+            for r in rows:
+                if len(picked) >= min(demand_slots, limit):
+                    break
+                if id(r) in taken:
+                    continue
+                if priority.views_of(r.get("normalized") or {}) < DEMAND_LANE_MIN_VIEWS:
+                    continue
+                take(r)
         for r in rows:
             if len(picked) >= limit:
                 return
-            if deadline_passed(r.get("normalized") or {}, today):
-                expired += 1
+            if id(r) in taken:
                 continue
-            # 체육시설·주차장·문화시설 이용료 감면율만 적은 공고 — 글을 쓸 내용이 없다.
-            # collect 가 새로 보는 건은 skipped 로 내리지만, 이미 normalized 인 건은 여기서 빼야 80칸을 안 쓴다.
-            if n.is_facility_notice(r.get("normalized") or {}):
-                if len(notices) < 20:
-                    notices.append((r.get("normalized") or {}).get("name") or r["source_id"])
-                continue
-            picked.append(r)
+            take(r)
 
     pick(changed)
     if len(picked) < limit:  # 원문이 바뀐 건만으로 못 채우면 새 건을 보태다
@@ -193,7 +235,7 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
                 "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
             }
         items.append(pipeline._with_attachments(norm, item))  # noqa: SLF001 — 서식·첨부 본문도 MCP 와 같은 모양
-    return items, expired, notices
+    return items, expired, notices, thin
 
 
 def _attach_site_reviews(items: list[dict]) -> None:
@@ -383,7 +425,7 @@ def build_pending(
     items(새 수집·원문이 바뀜) · guides(해설 없음·보강·후기 재확인) · curated(가이드·비교·계산기 수치 점검)를
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
-    items, expired_skipped, notices_skipped = _refine_items(max(1, limit))
+    items, expired_skipped, notices_skipped, thin_skipped = _refine_items(max(1, limit))
     guide_report: dict = {}
     guide_items = _guide_items(max(0, guides), guide_report)
     curated_items: list[dict] = []
@@ -412,6 +454,10 @@ def build_pending(
             "expired_skipped": expired_skipped,
             # 시설 이용료 감면 안내라 대기열에서 뺀 건수 — 대기열 자리는 다음 순서의 실제 사업이 채운다
             "facility_notices_skipped": len(notices_skipped),
+            # 원문 부실(대상·지원 내용·신청 방법이 비어 있는 수준)이라 대기열에서 뺀 건수 — 영구 스킵은 아니다
+            "thin_skipped": thin_skipped,
+            # 조회수(정부24)가 확인된 '수요 있는 건' — 이 건들에 대기열의 절반을 먼저 배정했다
+            "demand_lane": sum(1 for it in items if (it.get("views") or 0) >= DEMAND_LANE_MIN_VIEWS),
             "pending_normalized": pending_normalized,
         },
         "items": items,
@@ -968,6 +1014,8 @@ def pending_summary_markdown(payload: dict) -> str:
     ]
     if c.get("expired_skipped"):
         lines.append(f"- 신청이 끝나 뺄 건: {c['expired_skipped']}건 (다음 수집의 마감 정리가 대기에서 내린다)")
+    if c.get("thin_skipped"):
+        lines.append(f"- 원문이 비어 있어 뺄 건: {c['thin_skipped']}건 (영구 스킵 아님 — 원문이 채워지면 다시 본다)")
     for it in (payload.get("items") or [])[:10]:
         flag = " · 갱신" if it.get("update_of") else ""
         lines.append(f"- `{it.get('source')}/{it.get('source_id')}` {it.get('name')}{flag}")
