@@ -374,7 +374,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const dl = deadlineDisplay(post.마감일, post.신청마감일);
   const dday = dl.days === null ? null : dl.dday;
   // 캘린더에 저장할 마감일 — 상시(마감일 없음)·이미 마감된 글에는 버튼을 두지 않는다
-  const calEnd = dl.days !== null && !dl.closed ? deadlineEnd(post.마감일, post.신청마감일) : null;
+  // 인자 순서: deadlineEnd(신청마감일, 마감일문구). 뒤집으면 "2026-02-02 ~ 2026-12-11" 의 첫 날짜가
+  // 마감일로 잡혀 기간 시작일이 저장된다 (2026-12-04 라이브 확인).
+  const calEnd = dl.days !== null && !dl.closed ? deadlineEnd(post.신청마감일, post.마감일) : null;
   const postUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const deadline = dday ? `${dl.text} · ${dl.dday}` : dl.text;
   // 본문 속 맨글자 주소(gwwell.kr/…, 네이버 단축 주소)는 눌리게
