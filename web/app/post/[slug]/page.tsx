@@ -13,7 +13,7 @@ import BackButton from "@/components/BackButton";
 import { reviewIndexByProgram } from "@/lib/community";
 import { reviewHrefs } from "@/lib/review-key";
 import { PUBLIC_REVALIDATE } from "@/lib/supabase";
-import DetailPrograms, { DetailChanges } from "@/components/DetailRelated";
+import DetailPrograms, { DetailChanges, ExpiredNearby } from "@/components/DetailRelated";
 import { findPostBySlug, findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
@@ -457,6 +457,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 }
               />
             )}
+            {/* 마감 안내 바로 밑 — 지금 신청할 수 있는 비슷한 지원 3건 (상세 하단과 같은 점수식) */}
+            {post.마감 && (
+              <ExpiredNearby
+                slug={post.슬러그}
+                category={post.카테고리}
+                region={post.시도}
+                district={post.시군구}
+                title={post.제목}
+              />
+            )}
             <header id="post-header"><Card elevation="low" padding={6}>
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 {dday && (
@@ -653,6 +663,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               region={post.시도}
               district={post.시군구}
               programId={post.id}
+              title={post.제목}
             />
 
             {/* 신청 전에 같이 보면 좋아요 — 공식 신청 링크보다 먼저.
@@ -745,6 +756,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               categoryHref={catPage ? `/category/${catPage.slug}` : post.카테고리 ? `/?cat=${encodeURIComponent(post.카테고리)}&all=1` : null}
               categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : undefined}
               programId={post.id}
+              title={post.제목}
               color={color}
             />
 

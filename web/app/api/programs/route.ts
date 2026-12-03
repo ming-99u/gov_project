@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const q = searchParams.get("q") || "";
   const region = searchParams.get("region") || "";
   const sigungu = searchParams.get("sigungu") || "";
-  const sort = searchParams.get("sort") || "latest";
+  const sort = searchParams.get("sort") || "deadline";
   const pageSize = Math.min(parseInt(searchParams.get("pageSize") || "30", 10) || 30, 100);
   const offset = searchParams.get("offset") || "";
 

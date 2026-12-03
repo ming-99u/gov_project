@@ -2,7 +2,7 @@
  * 계산기 결과 → \"방금 조건으로 확인해 볼 만한 지원사업 · 준비서류\".
  *
  * 계산기마다 lib/calc-guides.ts 의 relatedCategories(분야)를 쓰고, programs 에서 **지금 접수 중인** 사업만
- * 마감 임박 순으로 4건 골라 카드로 만든다(요청 범위 3~5건, 기본 4건). 그 분야에 접수 중인 글이 3건보다
+ * 마감 임박 순으로 3건 골라 카드로 만든다(네 사이트 공통 "계산 결과 → 지금 신청 가능한 3건"). 그 분야에 접수 중인 글이 3건보다
  * 적으면(지자체 사업이 몰린 시기 등) 전체 접수 중 사업으로 모자란 수를 채워 카드가 1~2장만 남지 않게 한다.
  * 준비서류는 그 사업의 checklist_docs → guide.documents → 원문(대상·요약)에 적힌 서류 이름 순으로 채운다
  * (lib/detail-blocks.ts).
@@ -62,7 +62,7 @@ export async function loadOpenProgramCards(args: {
   return keep.map(toCard);
 }
 
-export async function loadCalcNextSteps(slug: string, limit = 4): Promise<CalcNextStep[]> {
+export async function loadCalcNextSteps(slug: string, limit = 3): Promise<CalcNextStep[]> {
   let categories: string[] = [];
   try {
     categories = calcGuide(slug).relatedCategories;
