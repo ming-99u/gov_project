@@ -1,9 +1,9 @@
 {
  "schema": "gov-data/refined-ready@1",
- "applied_at": "2026-12-02T21:23:32+00:00",
+ "applied_at": "2026-12-03T21:36:34+00:00",
  "dry_run": false,
  "counts": {
-  "applied": 30,
+  "applied": 27,
   "skipped": 0,
   "errors": 0,
   "guides_applied": 3,
@@ -12,198 +12,182 @@
   "curated_applied": 0,
   "curated_skipped": 0,
   "curated_errors": 0,
-  "skips_applied": 45,
+  "skips_applied": 53,
   "skips_skipped": 0,
   "skips_errors": 0,
   "rules_changed": 0
  },
  "published": {
-  "inserted": 30
+  "updated": 1,
+  "changes_recorded": 2,
+  "inserted": 26
  },
  "published_paths": [
-  "/post/%EC%84%9C%EC%B4%88%EA%B5%AC-%EC%9C%A0%EC%B6%95%EA%B8%B0-%EB%AC%B4%EB%A3%8C-%EB%8C%80%EC%97%AC-%EC%B5%9C%EB%8C%80-2%EA%B0%9C%EC%9B%94-30b315ef",
-  "/post/%EC%82%B0%EC%9E%AC%EA%B7%BC%EB%A1%9C%EC%9E%90-%EC%9E%AC%ED%99%9C%EB%B3%B4%EC%A1%B0%EA%B8%B0%EA%B5%AC-232%EA%B0%9C-%ED%92%88%EB%AA%A9-%EC%A7%80%EA%B8%89-3c21a619",
-  "/post/%EC%A0%95%EB%B6%80%EC%96%91%EA%B3%A1-6090-%ED%95%A0%EC%9D%B8-1%EC%9D%B8%EB%8B%B9-%EC%9B%94-10kg%EA%B9%8C%EC%A7%80-f5543b47",
-  "/post/%EC%98%88%EB%B9%84%EC%9C%A0%EB%8B%88%EC%BD%98-%ED%8A%B9%EB%B3%84%EB%B3%B4%EC%A6%9D-%EA%B8%B0%EC%97%85%EB%8B%B9-%EC%B5%9C%EB%8C%80-200%EC%96%B5%EC%9B%90-134d74eb",
-  "/post/%EA%B0%9C%EB%B3%84%EC%97%B0%EC%9E%A5%EA%B8%89%EC%97%AC-%EA%B5%AC%EC%A7%81%EA%B8%89%EC%97%AC-%EC%B5%9C%EB%8C%80-60%EC%9D%BC-%EB%8D%94-%EB%B0%9B%EA%B8%B0-f99f270a",
-  "/post/%EC%98%81%EC%84%B8-%EC%9E%90%EC%98%81%EC%97%85%EC%9E%90-%EB%B0%A9%EB%AC%B8-%EA%B2%BD%EC%98%81%EC%A7%84%EB%8B%A8%EC%BB%A8%EC%84%A4%ED%8C%85-%EB%AC%B4%EB%A3%8C-158c8b73",
-  "/post/%EC%9A%B8%EC%82%B0-%ED%98%84%EB%8C%80%EC%B2%AD%EC%9A%B4%EA%B3%A0-%EA%B5%90%EA%B3%BC%EC%84%9C%EB%8C%80%EA%B8%88-%EC%A0%84%EC%95%A1-%EC%A7%80%EC%9B%90-953c2074",
-  "/post/%EC%A0%95%EC%B1%85%EC%9E%90%EA%B8%88-one-stop-%EA%B8%B0%EB%B3%B4-%EA%B8%B0%EC%88%A0%ED%8F%89%EA%B0%80%EB%A1%9C-%EC%A7%80%EC%9E%90%EC%B2%B4-%EC%9E%90%EA%B8%88-%EC%8B%A0%EC%B2%AD-cea6f9f9",
-  "/post/%EB%B2%A4%EC%B2%98%ED%88%AC%EC%9E%90%EC%97%B0%EA%B3%84%EB%B3%B4%EC%A6%9D-%ED%88%AC%EC%9E%90-5%EC%96%B5-%EB%B0%9B%EC%9D%80-%EC%B0%BD%EC%97%85-7%EB%85%84-%EA%B8%B0%EC%97%85-c204851f",
-  "/post/%EA%B2%BD%EA%B8%B0-%EC%9E%AC%EB%8F%84%EC%A0%84-%ED%9D%AC%EB%A7%9D-%ED%8A%B9%EB%A1%80%EB%B3%B4%EC%A6%9D-1%EC%96%B5%EC%9B%90-%EC%9D%B4%EC%B0%A8%EB%B3%B4%EC%A0%84-20p-5015aef8",
-  "/post/%EC%9E%AC%EC%B0%BD%EC%97%85-%EC%9E%AC%EA%B8%B0%EC%A7%80%EC%9B%90-%EB%B3%B4%EC%A6%9D-%EC%B1%84%EB%AC%B4%EA%B0%90%EB%A9%B4-%EC%B5%9C%EB%8C%80-75%EC%9E%90%EA%B8%88-30%EC%96%B5-77fdd0fb",
-  "/post/vc%ED%88%AC%EC%9E%90%EB%A7%A4%EC%B9%AD-%ED%8A%B9%EB%B3%84%EB%B3%B4%EC%A6%9D-%ED%88%AC%EC%9E%90-%EC%9C%A0%EC%B9%98-%EA%B8%B0%EC%97%85-%EC%B5%9C%EB%8C%80-50%EC%96%B5-934a76da",
-  "/post/%EC%9A%B8%EC%82%B0-%EB%82%9C%EC%B9%98%EB%B3%91-%ED%95%99%EC%83%9D-%EC%B9%98%EB%A3%8C%EB%B9%84-%EC%97%B0-300%EB%A7%8C%EC%9B%90%EA%B9%8C%EC%A7%80-ab4fc38e",
-  "/post/%EC%A0%84%EB%B6%81-%EC%9E%84%EC%82%B0%EB%B6%80-%EC%B9%9C%ED%99%98%EA%B2%BD%EB%86%8D%EC%82%B0%EB%AC%BC-%EA%BE%B8%EB%9F%AC%EB%AF%B8-48%EB%A7%8C%EC%9B%90-6e7c8bfb",
-  "/post/%EC%A0%84%EB%B6%81-%EB%82%A8%EC%84%B1-%EC%9C%A1%EC%95%84%ED%9C%B4%EC%A7%81-%EC%9E%A5%EB%A0%A4%EA%B8%88-%EC%9B%94-30%EB%A7%8C%EC%9B%903%EA%B0%9C%EC%9B%94-c86af494",
-  "/post/%EA%B9%80%ED%8F%AC%EC%8B%9C-%EB%B0%B1%EC%9D%BC%ED%95%B4-%EC%98%88%EB%B0%A9%EC%A0%91%EC%A2%85tdap-%EC%A0%91%EC%A2%85%EB%B9%84-%EC%A7%80%EC%9B%90-6abbeb31",
-  "/post/%EB%B0%B0%EC%9A%B0%EC%9E%90-%EC%B6%9C%EC%82%B0%ED%9C%B4%EA%B0%80-%EA%B8%89%EC%97%AC-20%EC%9D%BC-%EC%83%81%ED%95%9C-168%EB%A7%8C-4210%EC%9B%90-c9fe3bfc",
-  "/post/%ED%9B%88%EB%A0%A8%EC%97%B0%EC%9E%A5%EA%B8%89%EC%97%AC-%EC%A7%81%EC%97%85%ED%9B%88%EB%A0%A8-%EB%B0%9B%EB%8A%94-%EB%8F%99%EC%95%88-%EA%B5%AC%EC%A7%81%EA%B8%89%EC%97%AC-%EC%B5%9C%EB%8C%80-2%EB%85%84-5658570c",
-  "/post/%EA%B3%A0%EB%A0%B9%EC%9E%90-%EA%B3%84%EC%86%8D%EA%B3%A0%EC%9A%A9%EC%9E%A5%EB%A0%A4%EA%B8%88-1%EC%9D%B8%EB%8B%B9-%EB%B6%84%EA%B8%B0-90%EB%A7%8C%EC%9B%903%EB%85%84-272e48be",
-  "/post/%EC%83%81%EB%B3%91%EA%B8%89%EC%97%AC-%EC%8B%A4%EC%97%85%EA%B8%89%EC%97%AC-%EB%B0%9B%EB%8B%A4-%EB%8B%A4%EC%B9%98%EA%B1%B0%EB%82%98-%EB%B3%91%EB%82%98%EB%A9%B4-%EA%B7%B8%EB%82%A0%EB%A7%8C%ED%81%BC-%EC%A7%80%EA%B8%89-609f79a1",
-  "/post/%EC%95%84%EB%8F%99%EC%95%88%EC%A0%84%EC%A7%80%ED%82%B4%EC%9D%B4-%EC%B4%88%EB%93%B1%ED%95%99%EA%B5%90-%EC%A3%BC%EB%B3%80-%EC%A7%80%ED%82%A4%EA%B3%A0-%ED%99%9C%EB%8F%99%EB%B9%84-%EB%B0%9B%EA%B8%B0-3354bcad",
-  "/post/%EC%9E%A5%EC%95%A0%EC%9D%B8-%EC%B7%A8%EC%97%85%EC%84%B1%EA%B3%B5%ED%8C%A8%ED%82%A4%EC%A7%80-%EC%B7%A8%EC%97%85%EC%84%B1%EA%B3%B5%EC%88%98%EB%8B%B9-%EC%B5%9C%EB%8C%80-80%EB%A7%8C%EC%9B%90-b202224f",
-  "/post/%EC%A7%80%EC%8B%9D%EC%9E%AC%EC%82%B0ip%ED%8F%89%EA%B0%80-%EB%B3%B4%EC%A6%9D-%ED%8A%B9%ED%97%88-%EC%82%AC%EC%97%85%ED%99%94-%EC%9E%90%EA%B8%88-%EC%9A%B0%EB%8C%80-9d8efda6",
-  "/post/%EB%A7%88%EC%9D%B4%EC%8A%A4%ED%84%B0-%EA%B8%B0%EC%88%A0%EC%B0%BD%EC%97%85%EB%B3%B4%EC%A6%9D-%EA%B8%B0%EC%88%A0%EA%B2%BD%EB%A0%A5%EC%9E%90-%EC%B0%BD%EC%97%85-7%EB%85%84-%EC%9D%B4%EB%82%B4-08b12f1a",
-  "/post/rd%EB%B3%B4%EC%A6%9D-%EA%B0%9C%EB%B0%9C-%EC%A4%91%EC%9D%B4%EA%B1%B0%EB%82%98-%EA%B0%9C%EB%B0%9C-%EB%81%9D%EB%82%9C-%EA%B8%B0%EC%97%85-%EC%9E%90%EA%B8%88-%EC%A7%80%EC%9B%90-128a0676",
-  "/post/%EC%97%94%EC%A0%A4%ED%88%AC%EC%9E%90%EC%97%B0%EA%B3%84%EB%B3%B4%EC%A6%9D-%ED%88%AC%EC%9E%90%EB%B0%9B%EC%9D%80-%EC%B0%BD%EC%97%85-7%EB%85%84-%EA%B8%B0%EC%97%85-%EC%B5%9C%EB%8C%80-3%EC%96%B5-3bba56f2",
-  "/post/%EB%B9%84%EB%8C%80%EB%A9%B4%EB%94%94%EC%A7%80%ED%84%B8-%EA%B8%B0%EC%97%85-%EC%9A%B0%EB%8C%80%EB%B3%B4%EC%A6%9D-%EB%B3%B4%EC%A6%9D%EB%B9%84%EC%9C%A8-9095-896a8ff3",
-  "/post/%EC%98%88%EB%B9%84%EC%B0%BD%EC%97%85%EC%9E%90-%EC%82%AC%EC%A0%84%EB%B3%B4%EC%A6%9D-6%EA%B0%9C%EC%9B%94-%EB%82%B4-%EC%B0%BD%EC%97%85-%EC%98%88%EC%A0%95%EC%9D%B4%EB%A9%B4-%EC%8B%A0%EC%B2%AD-7c73931c",
-  "/post/%EB%AF%B8%EC%86%8C%EA%B8%88%EC%9C%B5-%EC%9A%B4%EC%98%81%EC%9E%90%EA%B8%88-%EC%B5%9C%EB%8C%80-2000%EB%A7%8C%EC%9B%90-%EC%97%B0-45-%EB%82%B4%EC%99%B8-4575c8a6",
-  "/post/%EC%9A%B0%EC%88%98%EA%B8%B0%EC%88%A0%EC%82%AC%EC%97%85%ED%99%94-%EB%8C%80%ED%95%99%EC%97%B0%EA%B5%AC%EC%86%8C-%EC%B6%9C%EC%8B%A0-%EC%B0%BD%EC%97%85-%EB%8B%A8%EA%B3%84%EB%B3%84-%EB%B3%B4%EC%A6%9D-3943b34b"
+  "/post/%EB%B6%80%EC%82%B0-%EB%82%A8%EA%B5%AC-%EC%B0%B8%EC%A0%84%EC%9C%A0%EA%B3%B5%EC%9E%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-20%EB%A7%8C%EC%9B%90-74389bf6",
+  "/post/%EA%B4%91%EC%A3%BC-%EB%B6%81%EA%B5%AC-%ED%96%89%EB%B3%B5%EB%91%A5%EC%A7%80-%EC%A7%91%EC%88%98%EB%A6%AC%EA%B3%B5%EB%B6%80%EB%B0%A9-%EC%A7%80%EC%9B%90-dfd85b47",
+  "/post/%EA%B4%80%EC%95%85%EA%B5%AC-%EC%9E%84%EC%82%B0%EB%B6%80-%EA%B2%80%EC%82%AC%EC%97%BD%EC%82%B0%EC%9C%A0%EC%B6%95%EA%B8%B0-%EB%8C%80%EC%97%AC-4670ae81",
+  "/post/%EA%B4%80%EC%95%85%EA%B5%AC-%EA%B5%AD%EA%B0%80%EB%B3%B4%ED%9B%88%EB%8C%80%EC%83%81%EC%9E%90-%EB%B3%B4%ED%9B%88%EC%88%98%EB%8B%B9-%EC%9B%94-820%EB%A7%8C%EC%9B%90-bd651f31",
+  "/post/%EC%9A%B8%EC%A3%BC%EA%B5%B0-%EC%82%AC%EB%9E%91%EC%9D%B4%EC%9D%8C-%EA%B2%B0%ED%98%BC%EC%8B%9D-%EC%98%88%EC%8B%9D%EC%9E%A5%EC%9B%A8%EB%94%A9%ED%8C%A8%ED%82%A4%EC%A7%80-237fbdb3",
+  "/post/%EC%9A%A9%EC%9D%B8%EC%8B%9C-%EC%9E%A5%EC%95%A0%EC%9D%B8-%EC%A3%BC%ED%83%9D-%EC%95%88%EC%A0%84%EB%B0%94%EA%B2%BD%EC%82%AC%EB%A1%9C-%EC%84%A4%EC%B9%98-%EC%A7%80%EC%9B%90-785c66be",
+  "/post/%EB%8F%99%ED%95%B4%EC%8B%9C-%EC%9E%AC%EA%B0%80%EB%85%B8%EC%9D%B8-%EB%8F%84%EC%8B%9C%EB%9D%BD-%ED%95%98%EB%A3%A8-1%EC%8B%9D-%EB%B0%B0%EB%8B%AC-4be6763c",
+  "/post/%EA%B1%B0%EC%A0%9C%EC%82%AC%EB%9E%91%EC%83%81%ED%92%88%EA%B6%8C-510-%ED%95%A0%EC%9D%B8-%EA%B5%AC%EB%A7%A4-942d97d4",
+  "/post/%EC%B6%A9%EB%B6%81-%EC%B6%95%EC%82%B0%EB%86%8D%EA%B0%80-%EC%B6%95%EC%82%AC-%EC%98%A8%EB%8F%84%EC%A1%B0%EC%A0%88-%EC%84%A4%EB%B9%84-1500%EB%A7%8C%EC%9B%90-c683c3f1",
+  "/post/%EA%B2%BD%EB%82%A8-%EB%B6%81%ED%95%9C%EC%9D%B4%ED%83%88%EC%A3%BC%EB%AF%BC-%ED%95%84%EC%88%98%EA%B0%80%EC%A0%84%EC%A0%9C%ED%92%88%EC%A0%95%EC%B0%A9-%EC%A7%80%EC%9B%90-e5738174",
+  "/post/%EC%82%AC%ED%9A%8C%EC%A0%81-%EB%B0%B0%EB%A0%A4%EB%8C%80%EC%83%81%EC%9E%90-%EB%8F%84%EC%8B%9C%EA%B0%80%EC%8A%A4%EC%9A%94%EA%B8%88-%EA%B2%BD%EA%B0%90-174bfdc5",
+  "/post/%EC%84%9C%EB%8C%80%EB%AC%B8%EA%B5%AC-%EC%9E%84%EC%8B%A0%EC%B6%95%ED%95%98%EA%B8%88-%EB%8B%A8%ED%83%9C%EC%95%84-30%EB%A7%8C%EC%9B%90-ab6821e5",
+  "/post/%EC%8B%9C%ED%9D%A5%EC%8B%9C-%EB%86%8D%EA%B8%B0%EA%B3%84-%EA%B5%AC%EC%9E%85%EB%B9%84-35-%EC%B5%9C%EB%8C%80-1000%EB%A7%8C%EC%9B%90-ba75d535",
+  "/post/%EC%B2%9C%EC%95%88%EC%8B%9C-%EC%9E%90%EC%82%B0%ED%98%95%EC%84%B1%ED%86%B5%EC%9E%A5-%EC%9B%94-10%EB%A7%8C%EC%9B%90-%EB%84%A3%EC%9C%BC%EB%A9%B4-30%EB%A7%8C%EC%9B%90-43dc67d2",
+  "/post/%EC%86%A1%ED%8C%8C%EA%B5%AC-%EC%9E%A5%EC%95%A0%EC%9D%B8-%EC%9D%B4%EB%8F%99%EA%B8%B0%EA%B8%B0-%EC%88%98%EB%A6%AC%EB%B9%84-%EC%97%B0-2030%EB%A7%8C%EC%9B%90-208d6bbf",
+  "/post/%EA%B0%95%EC%9B%90-%EC%B0%A8%EC%83%81%EC%9C%84-%EA%B8%B4%EA%B8%89%EB%B3%B5%EC%A7%80%EC%A7%80%EC%9B%90-%EC%A4%91%EC%9C%84-85-%EC%9D%B4%ED%95%98-%EC%9C%84%EA%B8%B0%EA%B0%80%EA%B5%AC-9d6969f4",
+  "/post/%EA%B4%91%EC%A7%84%EA%B5%AC-%EC%B2%AB%EB%8F%8C%EC%B6%95%ED%95%98%EA%B8%88-%EC%B2%AB%EC%A7%B8-100%EB%A7%8C%EC%9B%90%EB%8B%A4%EC%84%AF%EC%A7%B8-300%EB%A7%8C%EC%9B%90-9b56d4b1",
+  "/post/%ED%8C%8C%EC%A3%BC%EC%8B%9C-%EC%B2%AD%EB%85%84%EC%9B%94%EC%84%B8-%EC%9B%94-10%EB%A7%8C%EC%9B%90-%EC%B5%9C%EB%8C%80-120%EB%A7%8C%EC%9B%90-c72bfe6c",
+  "/post/%EC%88%98%EC%9B%90%EC%8B%9C-%EB%86%8D%EC%97%85%EA%B8%B0%EA%B3%84-%EA%B5%AC%EC%9E%85%EB%B9%84-50-%EC%A7%80%EC%9B%90-b0cdf20c",
+  "/post/%EA%B3%84%EC%96%91%EA%B5%AC-%EC%98%88%EB%B9%84%EB%B6%80%EB%B6%80-%EC%97%BD%EC%82%B0%EC%A0%9C-1%EC%9D%B8%EB%8B%B9-3%EA%B0%9C%EC%9B%94%EB%B6%84-c628e5b2",
+  "/post/%EA%B0%95%EB%B6%81%EA%B5%AC-%EC%A0%80%EC%86%8C%EB%93%9D-%EA%B0%80%EA%B5%AC-%EA%B1%B4%EA%B0%95%EB%B3%B4%ED%97%98%EB%A3%8C-%EB%8C%80%EB%82%A9-e46fe7a9",
+  "/post/%EC%9A%B8%EC%A7%84%EA%B5%B0-%EC%9E%A5%EC%95%A0%EC%95%84%EB%8F%99-%EB%8C%80%EC%A4%91%EA%B5%90%ED%86%B5-%EC%9D%B4%EC%9A%A9%EA%B6%8C-%EC%9B%94-60%EB%A7%A4-4d36a3d2",
+  "/post/%EB%B6%80%EC%82%B0-%EB%8F%99%EA%B5%AC-ai-%EC%8A%A4%ED%94%BC%EC%BB%A4%EB%A1%9C-%EB%8F%85%EA%B1%B0%EB%85%B8%EC%9D%B8-%EB%8F%8C%EB%B4%84-2d562fe6",
+  "/post/%EC%84%B8%EC%A2%85%EC%8B%9C-%EC%B2%AD%EB%85%84-%EA%B5%AC%EC%A7%81%ED%99%9C%EB%8F%99%EB%B9%84-%EC%9B%94-50%EB%A7%8C%EC%9B%90-%EC%B5%9C%EB%8C%80-300%EB%A7%8C%EC%9B%90-f5439e3e",
+  "/post/%EC%97%AC%EC%A3%BC%EC%8B%9C-%EC%83%81%EC%88%98%EB%8F%84%EC%9A%94%EA%B8%88-%EA%B0%80%EA%B5%AC%EC%9B%90-1%EB%AA%85%EB%8B%B9-5-%EA%B0%90%EB%A9%B4-ce1f3b14",
+  "/post/%EA%B8%88%EC%82%B0%EA%B5%B0-%EB%86%8D%EC%96%B4%EC%B4%8C-%EC%97%AC%EC%84%B1-%EA%B3%A8%EB%8B%A4%EA%B3%B5%EC%A6%9D%EA%B0%91%EC%83%81%EC%84%A0-%EA%B2%80%EC%82%AC-2493c463",
+  "/post/%EC%A0%9C%EC%A3%BC-%EC%A4%91%EA%B3%A0%ED%8A%B9%EC%88%98%ED%95%99%EA%B5%90-1%ED%95%99%EB%85%84-%EB%AC%B4%EC%83%81%EA%B5%90%EB%B3%B5-%EC%A7%80%EC%9B%90-f519577e"
  ],
  "detail_columns_skipped": false,
  "skip_columns_skipped": false,
  "applied": [
   {
    "source": "gov24",
-   "source_id": "B49000100043",
-   "name": "요양급여(보조기)-산재보험급여"
+   "source_id": "537000000132",
+   "name": "지역화폐(거제사랑상품권)"
   },
   {
    "source": "gov24",
-   "source_id": "999000000092",
-   "name": "양곡할인"
+   "source_id": "312000000125",
+   "name": "임신축하금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000010",
-   "name": "장애인 취업성공패키지"
+   "source_id": "642000000691",
+   "name": "강원특별자치도 차상위 긴급복지지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000009",
-   "name": "고령자 계속고용장려금"
+   "source_id": "643000000123",
+   "name": "가축 기후변화 대응 시설 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000005",
-   "name": "상병급여"
+   "source_id": "304000000108",
+   "name": "첫돌(출산)축하금 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000004",
-   "name": "배우자 출산휴가 급여"
+   "source_id": "401000000114",
+   "name": "농기계 구입비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000002",
-   "name": "개별연장급여"
+   "source_id": "406000000515",
+   "name": "파주시 청년월세 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000001",
-   "name": "아동안전지킴이"
+   "source_id": "373000000123",
+   "name": "사랑이음 결혼식 지원"
   },
   {
    "source": "gov24",
-   "source_id": "999000000012",
-   "name": "훈련연장급여"
+   "source_id": "374000000104",
+   "name": "농업기계구입지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55370100006",
-   "name": "자영업 컨설팅 서비스"
+   "source_id": "449000000101",
+   "name": "수급자 및 차상위계층 자산형성지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400033",
-   "name": "예비창업자 사전보증"
+   "source_id": "O00008900001",
+   "name": "상수도요금 감면"
   },
   {
    "source": "gov24",
-   "source_id": "B55370100003",
-   "name": "미소금융 운영자금 지원"
+   "source_id": "405000000635",
+   "name": "장애인 주택개조 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400035",
-   "name": "정책자금 One-stop 지원"
+   "source_id": "355000000101",
+   "name": "예비부부 엽산제 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400007",
-   "name": "재창업 재기지원 보증"
+   "source_id": "455000000110",
+   "name": "농어촌 여성 건강검진 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400032",
-   "name": "엔젤투자연계보증"
+   "source_id": "308000000120",
+   "name": "저소득 주민 국민건강보험료 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400017",
-   "name": "VC투자매칭 특별보증"
+   "source_id": "320000000105",
+   "name": "임산부 서비스 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400030",
-   "name": "예비유니콘 특별보증"
+   "source_id": "525000000115",
+   "name": "장애아동 이동 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400026",
-   "name": "비대면·디지털 기업 우대보증"
+   "source_id": "362000000106",
+   "name": "행복둥지 사랑의 집수리 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400023",
-   "name": "마이스터 기술창업보증"
+   "source_id": "648000001076",
+   "name": "북한이탈주민 정착 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400010",
-   "name": "지식재산(IP)평가 보증"
+   "source_id": "331000000108",
+   "name": "참전유공자 사망위로금 지급"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400004",
-   "name": "벤처투자연계보증"
+   "source_id": "327000000109",
+   "name": "인공지능(AI) 감성케어 돌봄서비스"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400016",
-   "name": "R&D보증"
+   "source_id": "323000000108",
+   "name": "(송파구)장애인 이동기기 수리비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "B55369400034",
-   "name": "우수기술사업화 지원"
+   "source_id": "569000000390",
+   "name": "세종시 청년 구직활동비 지원"
   },
   {
    "source": "gov24",
-   "source_id": "748000000222",
-   "name": "난치병 학생 치료비 지원"
+   "source_id": "320000000119",
+   "name": "관악구 국가보훈대상자 보훈수당"
   },
   {
    "source": "gov24",
-   "source_id": "654000000030",
-   "name": "임산부 친환경농산물 꾸러미 지원"
+   "source_id": "929000000213",
+   "name": "무상교복 지원"
   },
   {
    "source": "gov24",
-   "source_id": "748000000203",
-   "name": "고등학교 교과서대금 지원"
+   "source_id": "421000000637",
+   "name": "재가노인 식사배달"
   },
   {
    "source": "gov24",
-   "source_id": "654000000031",
-   "name": "남성근로자 육아휴직 장려금 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "409000000160",
-   "name": "김포시 백일해 예방접종 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "O00045200003",
-   "name": "재도전 희망 특례보증 지원"
-  },
-  {
-   "source": "gov24",
-   "source_id": "321000000146",
-   "name": "유축기 대여 서비스"
+   "source_id": "B55121000003",
+   "name": "사회적 배려대상자 도시가스요금 경감"
   }
  ],
  "skipped": [],
@@ -211,21 +195,21 @@
  "guides": {
   "applied": [
    {
-    "program_id": "92e9f904-2cc4-4b7b-80af-fa86197bc082",
-    "name": null,
-    "reason": null,
-    "community_summary": "created",
-    "dry_run": false
-   },
-   {
-    "program_id": "70d12194-f12f-46ec-b776-4fc3d65e1bef",
+    "program_id": "683624e3-fa37-4ed4-867f-5ef76d138310",
     "name": null,
     "reason": null,
     "community_summary": "unchanged",
     "dry_run": false
    },
    {
-    "program_id": "e14a7665-427d-4bd3-a7fc-1b40be30d32a",
+    "program_id": "c2ab86a5-6fb1-4243-8ec8-340b6e0b2253",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "76ebe30c-9cba-460a-a552-06fd64bb15c2",
     "name": null,
     "reason": null,
     "community_summary": "unchanged",
@@ -244,273 +228,321 @@
   "applied": [
    {
     "source": "gov24",
-    "source_id": "999000000074",
+    "source_id": "641000000671",
     "name": null,
-    "reason": "원문 부실: 대상이 '예비창업자' 한 줄, 신청 방법도 '공고 확인' 한 줄"
+    "reason": "2026년 예산 소진으로 신규 접수 중단(원문: 접수 중단일 2026.12.01)"
    },
    {
     "source": "gov24",
-    "source_id": "999000000085",
+    "source_id": "O00045800003",
     "name": null,
-    "reason": "원문 부실: 지원 내용이 '시상 및 후속연계지원' 한 줄, 신청 방법 표기 없음"
+    "reason": "원문 부실: 대상이 '경기도민 40~65세미만 중장년 및 가족' 한 줄, 신청 방법 칸이 비어 있음"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400003",
+    "source_id": "399000000116",
     "name": null,
-    "reason": "원문 부실: 대상 29자·지원 내용 한 문장, 신청 방법 한 줄"
+    "reason": "원문 부실: 지원 내용이 '명절에 수당 지급' 한 줄로 금액이 없고 대상도 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "999000000071",
+    "source_id": "SD0000016521",
     "name": null,
-    "reason": "원문 부실: 대상 26자·지원 내용 한 문장, 신청 방법 25자"
+    "reason": "시설 이용료 감면 안내: 휴양림 이용요금 감면율만 나열, 신청 절차·지원금 없음"
    },
    {
     "source": "gov24",
-    "source_id": "999000000077",
+    "source_id": "B55206100004",
     "name": null,
-    "reason": "지난 공고: 신청 시기가 '25.1월중'으로 표기"
+    "reason": "원문 부실: 대상이 '5세~7세' 한 줄, 체험 무료 외에 줄 내용이 없음"
    },
    {
     "source": "gov24",
-    "source_id": "999000000070",
+    "source_id": "140000000171",
     "name": null,
-    "reason": "원문 부실: 대상 24자·신청 방법 25자, 신청 시기 '2월'로 지남"
+    "reason": "시설 이용료 감면 안내: 국가정원 입장료 면제 대상 나열, 신청 절차 없음"
    },
    {
     "source": "gov24",
-    "source_id": "999000000072",
+    "source_id": "347000000118",
     "name": null,
-    "reason": "원문 부실: 대상 '장애인기업' 한 줄·신청 방법 25자"
+    "reason": "수요 미달(정부24 조회 2,548·블로그 60)"
    },
    {
     "source": "gov24",
-    "source_id": "748000000219",
+    "source_id": "440000000192",
     "name": null,
-    "reason": "원문 부실: 신청 방법이 '직접입력'으로 비어 있음"
+    "reason": "수요 미달(정부24 조회 2,297·블로그 0)·원문 부실(대상·지원 내용이 시술비 지원 잔액 조건 한 줄)"
    },
    {
     "source": "gov24",
-    "source_id": "999000000073",
+    "source_id": "627000000102",
     "name": null,
-    "reason": "원문 부실: 대상 7자·지원 내용 한 문장"
+    "reason": "지난 공고: 신청 시기가 '3월말'로 지났고 원문 재료가 얇음"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400001",
+    "source_id": "374000000110",
     "name": null,
-    "reason": "원문 부실: 지원 내용 34자·신청 방법 14자"
+    "reason": "같은 사업 중복: 수원시 농업기계구입지원(정부24 374000000104)과 대상·지원 내용이 같음"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400005",
+    "source_id": "432000000239",
     "name": null,
-    "reason": "수요 미달(정부24 조회 1,621·블로그 267)"
+    "reason": "원문 부실: 대상 '기초생활수급자 및 차상위계층', 지원 내용 '전세자금 및 창업자금 융자지원'이 각 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400002",
+    "source_id": "570000000121",
     "name": null,
-    "reason": "수요 미달(정부24 조회 1,582·블로그 223)"
+    "reason": "개인 신청 절차 없음(신청불필요) — 특정 요양시설 입소자에게 지급되는 사업"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400027",
+    "source_id": "642000000713",
     "name": null,
-    "reason": "원문 부실: 지원 내용 32자·신청 방법 14자"
+    "reason": "원문 부실: 대상 칸이 사업 목적 문장이고 지원 내용이 '고성군 보건소 월 2회' 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400021",
+    "source_id": "320000000104",
     "name": null,
-    "reason": "원문 부실: 신청 방법 8자, 기업 대상 기술임치 서비스"
+    "reason": "원문 부실: 대상·지원 내용이 각 한 줄(검진·관리 사업 소개)"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400024",
+    "source_id": "393000000107",
     "name": null,
-    "reason": "원문 부실: 지원 내용 17자·신청 방법 14자"
+    "reason": "원문 부실: 지원 내용이 '활성처리제, 영양제, 기자재 지원' 한 줄로 수량·금액 없음"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400006",
+    "source_id": "449000000107",
     "name": null,
-    "reason": "원문 부실: 지원 내용 한 문장·신청 방법 4자"
+    "reason": "수요 미달(정부24 조회 1,492·블로그 6)"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400008",
+    "source_id": "O00045800002",
     "name": null,
-    "reason": "원문 부실: 신청 방법 8자, 기업 대상 기술거래기록 보관 서비스"
+    "reason": "원문 부실: 대상이 '경기도 내 노인 및 노인가족' 한 줄, 지원 내용이 상담 시간·번호뿐"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400012",
+    "source_id": "314000000103",
     "name": null,
-    "reason": "원문 부실: 지원 내용 34자·신청 방법 14자"
+    "reason": "수요 미달(정부24 조회 1,539·블로그 109)"
    },
    {
     "source": "gov24",
-    "source_id": "B55369400031",
+    "source_id": "393000000133",
     "name": null,
-    "reason": "수요 미달(정부24 조회 1,249·블로그 469)·원문 부실(지원 내용 26자)"
+    "reason": "원문 부실: 대상·지원 내용이 각 한 줄(포장재·생산자재 구입비)"
    },
    {
     "source": "gov24",
-    "source_id": "654000000025",
+    "source_id": "324000000105",
     "name": null,
-    "reason": "원문 부실: 대상 28자·지원 내용 17자로 같은 문장"
+    "reason": "원문 부실: 지원 내용이 '학원 수강권 및 교재비 지원' 한 줄로 금액·기준 없음"
    },
    {
     "source": "gov24",
-    "source_id": "650000001131",
+    "source_id": "471000000128",
     "name": null,
-    "reason": "수요 미달(정부24 조회 897·블로그 61)"
+    "reason": "수요 미달(정부24 조회 1,343·블로그 275)"
    },
    {
     "source": "gov24",
-    "source_id": "748000000212",
+    "source_id": "393000000130",
     "name": null,
-    "reason": "원문 부실: 신청 방법이 '직접입력'으로 비어 있음"
+    "reason": "원문 부실: 대상 '관내 수도작 농가' 한 줄, 신청 방법이 방문신청뿐"
    },
    {
     "source": "gov24",
-    "source_id": "748000000205",
+    "source_id": "421000000632",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요) — 학교·기관 대상 프로그램"
+    "reason": "원문 부실: 지원 금액이 '이사회에서 결정한 금액'으로 비어 있음"
    },
    {
     "source": "gov24",
-    "source_id": "800000000005",
+    "source_id": "327000000102",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요) — 학교 급식으로 자동 지원"
+    "reason": "원문 부실: 대상·지원 내용이 각 한 줄(최저보험료 이하 세대)"
    },
    {
     "source": "gov24",
-    "source_id": "748000000204",
+    "source_id": "452000000149",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요)·수요 미달(808·339)"
+    "reason": "수요 미달(정부24 조회 1,121·블로그 3)"
    },
    {
     "source": "gov24",
-    "source_id": "654000000015",
+    "source_id": "451000000118",
     "name": null,
-    "reason": "원문 부실: 지원 내용 29자·신청 방법 8자"
+    "reason": "수요 미달(정부24 조회 1,199·블로그 0)"
    },
    {
     "source": "gov24",
-    "source_id": "748000000221",
+    "source_id": "442000000107",
     "name": null,
-    "reason": "원문 부실: 신청 방법이 '직접입력'으로 비어 있음"
+    "reason": "원문 부실: 지원 내용이 '혈통·도체·번식정보 조사 및 혈통분석' 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "748000000206",
+    "source_id": "489000000103",
     "name": null,
-    "reason": "원문 부실: 대상 22자·신청 방법 14자"
+    "reason": "수요 미달(정부24 조회 1,177·블로그 403)·보성군 장학생 4건 중복"
    },
    {
     "source": "gov24",
-    "source_id": "654000000013",
+    "source_id": "440000000189",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요) — 지자체가 읍면을 방문하는 사업"
+    "reason": "수요 미달(정부24 조회 1,049·블로그 119)"
    },
    {
     "source": "gov24",
-    "source_id": "553000000589",
+    "source_id": "327000000106",
     "name": null,
-    "reason": "수요 미달(정부24 조회 354·블로그 3)"
+    "reason": "다른 지역 같은 사업(참전유공자 사망위로금)과 내용이 거의 같고 원문이 얇음(20만원 한 줄)"
    },
    {
     "source": "gov24",
-    "source_id": "B55370100034",
+    "source_id": "519000000116",
     "name": null,
-    "reason": "수요 미달(정부24 조회 546·블로그 28)"
+    "reason": "다른 지역 같은 사업(참전유공자 사망위로금)과 내용이 거의 같음 — 부산 남구 건으로 발행"
    },
    {
     "source": "gov24",
-    "source_id": "O00102400008",
+    "source_id": "442000000120",
     "name": null,
-    "reason": "수요 미달(정부24 조회 536·블로그 406)"
+    "reason": "원문 부실: 지원 내용이 '설탕사료 구입비 지원' 한 줄로 단가 없음"
    },
    {
     "source": "gov24",
-    "source_id": "536000000611",
+    "source_id": "489000000116",
     "name": null,
-    "reason": "수요 미달(정부24 조회 335·블로그 7)"
+    "reason": "수요 미달(정부24 조회 1,101·블로그 300)·보성군 장학생 4건 중복"
    },
    {
     "source": "gov24",
-    "source_id": "538000000656",
+    "source_id": "451000000135",
     "name": null,
-    "reason": "수요 미달(정부24 조회 362·블로그 13)"
+    "reason": "수요 미달(정부24 조회 1,101·블로그 354)"
    },
    {
     "source": "gov24",
-    "source_id": "484000000396",
+    "source_id": "346000000102",
     "name": null,
-    "reason": "원문 부실: 대상 26자·신청 방법 4자(방문신청만)"
+    "reason": "다른 지역 같은 사업(참전유공자 사망위로금)과 내용이 거의 같음 — 부산 남구 건으로 발행"
    },
    {
     "source": "gov24",
-    "source_id": "654000000032",
+    "source_id": "539000000119",
     "name": null,
-    "reason": "원문 부실: 대상 18자·신청 방법 4자(방문신청만)"
+    "reason": "원문 부실: 대상 '생활이 어려운 보훈대상자' 한 줄, 지원 내용이 공사 항목 나열뿐"
    },
    {
     "source": "gov24",
-    "source_id": "484000000398",
+    "source_id": "367000000117",
     "name": null,
-    "reason": "원문 부실: 대상 26자·신청 방법 4자(방문신청만)"
+    "reason": "원문 불일치: 사업명은 참전유공자 사망위로금인데 지원 내용이 '만 100세 장수노인 100만원'으로 다른 사업 내용"
    },
    {
     "source": "gov24",
-    "source_id": "416000000267",
+    "source_id": "472000000105",
     "name": null,
-    "reason": "수요 미달(정부24 조회 323·블로그 2)"
+    "reason": "다른 지역 같은 사업(참전유공자 사망위로금)과 내용이 거의 같음 — 부산 남구 건으로 발행"
    },
    {
     "source": "gov24",
-    "source_id": "490000000289",
+    "source_id": "489000000109",
     "name": null,
-    "reason": "수요 미달(정부24 조회 336·블로그 13)"
+    "reason": "수요 미달(정부24 조회 1,075·블로그 165)·보성군 장학생 4건 중복"
    },
    {
     "source": "gov24",
-    "source_id": "O00101000017",
+    "source_id": "525000000122",
     "name": null,
-    "reason": "수요 미달(정부24 조회 492·블로그 3)"
+    "reason": "수요 미달(정부24 조회 994·블로그 19)"
    },
    {
     "source": "gov24",
-    "source_id": "319000000191",
+    "source_id": "475000000225",
     "name": null,
-    "reason": "수요 미달(정부24 조회 386·블로그 27)"
+    "reason": "수요 미달(정부24 조회 980·블로그 41)·원문 부실(지원 내용이 사업명 나열)"
    },
    {
     "source": "gov24",
-    "source_id": "523000000556",
+    "source_id": "425000000625",
     "name": null,
-    "reason": "수요 미달(정부24 조회 326·블로그 42) — 농가 대상"
+    "reason": "원문 부실: 지원 내용이 '해가림자재, 토양개량제 등' 한 줄"
    },
    {
     "source": "gov24",
-    "source_id": "474100000025",
+    "source_id": "336000000198",
     "name": null,
-    "reason": "원문 부실: 대상 19자·지원 내용 24자"
+    "reason": "수요 미달(정부24 조회 1,052·블로그 8)"
    },
    {
     "source": "gov24",
-    "source_id": "O00045700025",
+    "source_id": "452000000102",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요)·수요 미달(450·7)"
+    "reason": "수요 미달(정부24 조회 972·블로그 8)"
    },
    {
     "source": "gov24",
-    "source_id": "O00045700019",
+    "source_id": "489000000101",
     "name": null,
-    "reason": "개인 신청 절차 없음(신청불필요) — 행사 운영 사업"
+    "reason": "수요 미달(정부24 조회 1,050·블로그 112)·보성군 장학생 4건 중복"
+   },
+   {
+    "source": "gov24",
+    "source_id": "467000000119",
+    "name": null,
+    "reason": "원문 부실: 지원 내용이 저감제 품목 조건 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "643000000108",
+    "name": null,
+    "reason": "원문 부실: 대상 '축산농가' 한 줄, 지원 내용이 인증 비용 항목 나열뿐"
+   },
+   {
+    "source": "gov24",
+    "source_id": "461000000105",
+    "name": null,
+    "reason": "원문 부실: 지원 내용에 금액이 없이 '보훈수당(사망위로금) 지원' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "516000000161",
+    "name": null,
+    "reason": "원문 부실: 지원 내용이 '끈끈이 평판트랩 활용' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "452000000111",
+    "name": null,
+    "reason": "다른 지역 같은 사업(참전유공자 사망위로금)과 내용이 거의 같고 지원 내용이 '10만 원' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "477000000103",
+    "name": null,
+    "reason": "수요 미달(정부24 조회 966·블로그 152)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "421000000633",
+    "name": null,
+    "reason": "원문 부실: 지원 내용이 '노인돌보미를 통한 음료지원 및 안부확인' 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "454000000180",
+    "name": null,
+    "reason": "수요 미달(정부24 조회 934·블로그 172)"
    }
   ],
   "skipped": [],
@@ -521,19 +553,19 @@
   "note": "rules_update 없음"
  },
  "indexnow": {
-  "sent": 30,
+  "sent": 27,
   "ok": 1,
   "failed": 0,
   "status": [
    {
-    "batch": 30,
+    "batch": 27,
     "status": 200
    }
   ],
   "sample": [
-   "https://gov.mmiinngg.com/post/%EC%84%9C%EC%B4%88%EA%B5%AC-%EC%9C%A0%EC%B6%95%EA%B8%B0-%EB%AC%B4%EB%A3%8C-%EB%8C%80%EC%97%AC-%EC%B5%9C%EB%8C%80-2%EA%B0%9C%EC%9B%94-30b315ef",
-   "https://gov.mmiinngg.com/post/%EC%82%B0%EC%9E%AC%EA%B7%BC%EB%A1%9C%EC%9E%90-%EC%9E%AC%ED%99%9C%EB%B3%B4%EC%A1%B0%EA%B8%B0%EA%B5%AC-232%EA%B0%9C-%ED%92%88%EB%AA%A9-%EC%A7%80%EA%B8%89-3c21a619",
-   "https://gov.mmiinngg.com/post/%EC%A0%95%EB%B6%80%EC%96%91%EA%B3%A1-6090-%ED%95%A0%EC%9D%B8-1%EC%9D%B8%EB%8B%B9-%EC%9B%94-10kg%EA%B9%8C%EC%A7%80-f5543b47"
+   "https://gov.mmiinngg.com/post/%EB%B6%80%EC%82%B0-%EB%82%A8%EA%B5%AC-%EC%B0%B8%EC%A0%84%EC%9C%A0%EA%B3%B5%EC%9E%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-20%EB%A7%8C%EC%9B%90-74389bf6",
+   "https://gov.mmiinngg.com/post/%EA%B4%91%EC%A3%BC-%EB%B6%81%EA%B5%AC-%ED%96%89%EB%B3%B5%EB%91%A5%EC%A7%80-%EC%A7%91%EC%88%98%EB%A6%AC%EA%B3%B5%EB%B6%80%EB%B0%A9-%EC%A7%80%EC%9B%90-dfd85b47",
+   "https://gov.mmiinngg.com/post/%EA%B4%80%EC%95%85%EA%B5%AC-%EC%9E%84%EC%82%B0%EB%B6%80-%EA%B2%80%EC%82%AC%EC%97%BD%EC%82%B0%EC%9C%A0%EC%B6%95%EA%B8%B0-%EB%8C%80%EC%97%AC-4670ae81"
   ]
  },
  "community_summary_seed": {
