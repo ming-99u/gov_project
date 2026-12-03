@@ -32,7 +32,7 @@ import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
 import DocChecklist from "@/components/DocChecklist";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
-import { findProgramForDetail, isExpired } from "@/lib/db";
+import { findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
 import { loadOpenProgramCards } from "@/lib/calc-next-steps";
 import { resolveDetailBlocks } from "@/lib/detail-blocks";
 import { pickForm } from "@/lib/form-download";
@@ -50,6 +50,16 @@ import { categoryPageByCategory, plainText } from "@/lib/site";
 // 배포 때 만든 HTML 을 그대로 보낸다(시간 갱신 없음, docs/isr-cache.md).
 // 서식 번호(`?i=`)는 서버가 읽지 않는다 — 그 조각만 브라우저가 고른다(components/FormDownloadParts.tsx).
 export const revalidate = false;
+
+/**
+ * 배포 때 서식 다운로드 안내도 미리 그려 둔다 — 첫 방문 요청에서 그리면 Workers 무료 CPU 10ms 를 넘겨
+ * 503(1102)이 날 수 있다(상세 페이지의 generateStaticParams 와 같은 이유). 서식이 없는 글은 404 로 남고
+ * (예전과 같은 응답), 배포 뒤 새로 들어온 글은 요청 때 그려진다. 빌드 때 DB 를 못 읽으면 미리 그리기를 건너뛴다.
+ */
+export async function generateStaticParams() {
+  const rows = await listSitemapPrograms().catch(() => []);
+  return rows.filter((row) => !!row.slug).slice(0, 400).map((row) => ({ slug: row.slug }));
+}
 
 /** 화면에서 보여 줄 만큼만 자른 한 줄 — 원문 문장을 새로 쓰지 않는다 */
 function clip(text: string | null | undefined, max: number): string {
