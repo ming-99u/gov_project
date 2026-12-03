@@ -1,0 +1,83 @@
+# 화면 캐시 — 왜 시간 갱신(ISR)을 끄고 배포 때 HTML 을 만드는가
+
+2026-12-03 `https://gov.mmiinngg.com/` 의 `/` · `/latest` · `/category/*` · `/calculator/*` ·
+`/post/*` 가 **간헐 HTTP 500 (Internal Server Error)** 과 **503 (error code: 1102)** 으로
+8번 중 3~5번 끊겼다. 원인을 Cloudflare 대시보드(관측 로그·이슈)와 배포된 `worker.js` 로
+확인했고, 아래처럼 고쳤다.
+
+## 증상
+
+| 경로 | 응답 | 비고 |
+| --- | --- | --- |
+| `/` · `/latest` · `/category/*` · `/calculator/*` · `/post/*` · `/community` | 200 과 500/503 이 섞임 (40~50%) | `export const revalidate` 가 있던 화면 |
+| `/about` · `/privacy` · `/terms` · `/glossary` · `/contact` | 항상 200 | `revalidate` 가 없던 정적 화면 |
+| `/api/programs` | 항상 200 | 캐시를 쓰지 않는 라우트 |
+| `/api/stats` · `/api/sitemap` · `/rss.xml` | 500 섞임 | `revalidate` 가 있던 라우트 |
+
+500 응답은 `content-type: text/plain`, 본문 `Internal Server Error` (21바이트) 였고
+`server-timing: cfWorker;dur=6` / 호출 메타데이터 `CPU 시간 5ms` 로 **CPU 문제가 아니라
+렌더 도중 던져진 예외**였다. 503 은 `1102` = 무료 플랜 CPU 10ms 초과로, 둘은 별개 증상이다.
+
+## 원인 — 요청이 끝난 뒤에 끝나야 하는 재생성
+
+Cloudflare 관측 로그(이슈 탭)에 남은 실제 오류:
+
+```
+Error: This promise was created by a request that has since ended, so it can never settle.
+With the handle_cross_request_promise_resolution compatibility flag, a promise can only settle
+in the request that created it, and settling it after that request ends is dropped.
+    at async rF.get (worker.js:33649:206)              ← Next 16 ResponseCache.get
+    at async o6.handleResponse (worker.js:38142:57)    ← NextNodeServer.handleResponse
+    at async NextNodeServer.renderToResponseWithComponentsImpl
+    ...
+```
+
+`handle_cross_request_promise_resolution` 은 `compatibility_date` 2024-10-14 부터 기본으로 켜지는
+플래그다(우리는 `compatibility_date: 2026-11-01`). 즉 이 오류는 새 동작을 위반했다는 뜻이고,
+**켜거나 끌 설정 문제가 아니라 Next 16 과 Workers 요청 수명이 맞지 않는 문제**다.
+
+일어난 순서:
+
+1. ISR 화면의 캐시가 `revalidate`(5분·30분) 만큼 지나 STALE 이 된다.
+2. `ResponseCache.get()` 이 **먼저 낡은 HTML 로 응답을 끝낸다**(`resolve(previousEntry)`).
+3. 같은 함수가 이어서 진행 중인 재생성(페이지 다시 그리기 → R2 쓰기)은 그 요청 컨텍스트에 매달려 있다.
+4. 응답이 끝나 요청 컨텍스트가 사라지면, 그 안의 후속 작업(continue)은 **버려진다**.
+   Cloudflare 문서: "promise continuations ... dropped with a warning if the correct context has already ended".
+5. 재생성 프로미스는 끝나지 않은 채 `ResponseCache.getBatcher.pending` 에 남는다(이 맵은
+   라우트 모듈마다 하나 = **isolate 하나를 여러 요청이 공유**).
+6. 다음 요청이 같은 화면을 부르면 그 죽은 프로미스를 기다린다 → 위 오류 → 500 (6ms, 즉시 실패).
+7. isolate 가 살아 있는 동안 그 화면은 계속 500 → 8번 중 3~5번 실패처럼 보인다.
+
+무료 플랜 CPU 10ms 안에서 12~50장 카드를 다시 그리는 재생성이 끝나지 못하는 것이 4번을
+거의 확정으로 만들고, 그래서 `/` 같은 무거운 화면이 가장 자주 걸렸다. 가벼운 `/about`(정적,
+`revalidate` 없음)은 이 경로를 아예 타지 않아 한 번도 실패하지 않았다.
+
+## 고친 방법 — 시간 갱신을 끄고 배포 때 HTML 을 만든다
+
+`export const revalidate = 300 | 1800 | 3600` → **`false`** 로 바꿨다. 정적 화면은
+`cacheKey` 가 없어 `ResponseCache.get` 이 배처를 쓰지 않는다 → 4~6번 경로가 사라진다.
+
+바뀐 화면: `/` · `/latest` · `/category/[slug]` · `/region/[sido]/[sigungu]` · `/guide(/[slug])` ·
+`/compare(/[slug])` · `/calculator/*`(9종) · `/post/[slug]` · `/community(/[id])` ·
+`/api/stats` · `/api/sitemap` · `/rss.xml` · `/llms.txt`.
+
+내용 갱신은 이렇게 이뤄진다.
+
+- **공고·해설·사이트맵**: 매일 06:10 수집·가공 뒤 `cloudflare-deploy.yml` 재배포에서 새로 만든다.
+  (배포가 곧 갱신이므로 5분·30분 지연을 잃는 것이 아니라, 배포 주기만큼만 늦어진다.)
+- **목록·후기·통계**: 화면이 브라우저에서 `/api/programs` · `/api/stats` · 게시판 API 로 받아 덮는다
+  (`HomeClient` · `CommunityBoard` · `BookmarkProvider`). 새 후기는 지금도 바로 보인다.
+- **계산기 법정 수치(calc_rule)**: DB 수정은 **다음 배포부터** 반영된다.
+
+## 남은 것 / 되돌리는 법
+
+- `/region/[sido]`(=`?cat=`) 와 `/post/[slug]/download`(=`?i=`) 는 `searchParams` 를 서버에서 읽어
+  **여전히 요청마다 SSR** 이다(`cache-control: private, no-store`). 이 둘은 503(1102)이 남는다 —
+  `?cat`·`?i` 를 클라이언트가 읽게 바꾸면 정적으로 만들 수 있다(홈의 `?cat=`·`?q=` 와 같은 방식).
+- 화면별 5분 갱신을 되살리려면 둘 중 하나가 먼저다.
+  1. Workers 유료 플랜(월 $5, CPU 30초)으로 올려 재생성이 끝까지 돌게 한다.
+  2. `@opennextjs/cloudflare` 가 재생성을 요청 컨텍스트 밖(`ctx.waitUntil`/DO 큐)에서 끝내도록 고쳐진 뒤
+     `revalidate` 를 되돌린다. 2026-12-03 현재 1.20.18 → 1.20.19 에는 이 수정이 없다
+     (관련: opennextjs-cloudflare#1464 "cross-request dedupe hangs requests").
+- 되돌릴 때는 화면 파일의 `export const revalidate = false;` 를 원래 초(300/1800/3600)로 바꾸면 된다.
+  위 1·2 중 하나가 준비되지 않은 상태에서 되돌리면 500 이 다시 시작된다.

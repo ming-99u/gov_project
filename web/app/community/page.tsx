@@ -14,10 +14,13 @@ import CommunityBoard from "@/components/CommunityBoard";
 import { listBoardPosts } from "@/lib/community";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-// 5분마다 새로 만들고 그 사이에는 만들어 둔 페이지를 보낸다 (ISR)
-// 60초였을 때는 매분 재생성이 요청 안에서 일어나 Workers 무료 플랜 CPU 10ms 를 넘겼다 —
-// 글 목록은 5분이면 충분하고, 재생성은 open-next.config.ts 의 큐가 요청 밖에서 한다
-export const revalidate = 300;
+// 2026-12-03: 시간 갱신(ISR)을 끄고 배포 때 만든 HTML 을 그대로 쓴다.
+// 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
+// 10ms 를 넘겨 죽으면 Next 의 요청 간 중복제거 프로미스가 끝나지 않은 채 남고, 다음 요청이
+// 그걸 기다리다 500("This promise was created by a request that has since ended")이 됐다.
+// 내용 갱신은 매일 06:10 수집 뒤 재배포로 하고, 목록·후기는 화면이 /api 로 받아 덮는다.
+// 경위·되돌리는 법: docs/isr-cache.md
+export const revalidate = false;
 
 const TITLE = "후기·꿀팁 & 건의 — 정부지원사업 신청 경험과 제보";
 const DESCRIPTION =

@@ -21,7 +21,8 @@ const _publicClients = new Map<number, SupabaseClient>();
  * `Cache-Control: s-maxage=300` · `x-nextjs-stale-time: 300` 으로 내려갔다(운영 실측).
  * 상세 재생성이 5분마다 필요해져 무료 플랜 CPU 10ms 안에서 STALE 고정·503 이 되풀이되던 원인이라
  * 상세 revalidate 와 같은 30분으로 맞춘다. 공고 데이터는 하루 한 번(07:30 수집) 갱신되므로 내용 지연은 없다.
- * 화면 쪽 주기는 라우트의 `export const revalidate`(목록·커뮤니티·계산기 300, 사이트맵 900)가 그대로 정한다.
+ * 화면 쪽 주기는 라우트의 `export const revalidate` 가 정한다 — 2026-12-03 부터 화면은 전부 `false`(배포 때 생성)이고,
+ * 아래 TTL 은 재배포 전에 데이터가 낡지 않게 하는 상한으로만 남는다.
  */
 export const PUBLIC_REVALIDATE = 1800;
 

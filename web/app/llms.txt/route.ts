@@ -51,7 +51,8 @@ const CALC_PARAMS: Record<string, { example: string; keys: string }> = {
 };
 
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)
-export const revalidate = 3600; // 1시간마다 새로 만듦
+// 2026-12-03: 1시간 ISR → 배포 때 생성(docs/isr-cache.md). 새 글은 매일 재배포에서 들어간다.
+export const revalidate = false;
 
 
 export async function GET() {

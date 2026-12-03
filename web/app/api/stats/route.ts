@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getProgramStats } from "@/lib/stats";
 
-// 통계는 입력이 없는 GET 이라 라우트 자체를 5분 캐시한다 — 홈·필터가 부를 때마다 RPC 를 다시 돌리지 않는다
-export const revalidate = 300;
+// 통계는 입력이 없는 GET 이라 라우트를 캐시한다 — 홈·필터가 부를 때마다 RPC 를 다시 돌리지 않는다.
+// 2026-12-03: 5분 ISR → 배포 때 생성. 재생성이 요청 안에서 죽으면 이 API 가 500 으로 굳었다(docs/isr-cache.md).
+// 화면은 아래 Cache-Control(max-age=300)대로 브라우저에서 5분마다 다시 받는다.
+export const revalidate = false;
 
 export async function GET() {
   try {
