@@ -80,6 +80,17 @@ TTL 이 5분으로 깎이므로** 화면 렌더에는 `viewer.revalidate = PUBLI
 - **계산기 법정 수치(calc_rule)·공고 데이터**: DB 수정은 **다음 배포부터** 반영된다.
   Data Cache 도 배포 전까지 유지되므로, SQL 로 급히 고친 값은 재배포해야 화면·`/api/programs` 에 보인다.
 
+## 배포 직후에 남는 것 — 옛 캐시 항목
+
+OpenNext 의 R2 ISR 캐시 키에는 buildId 가 들어가지만, 이 저장소에서는 배포를 넘겨 옛 항목이 그대로
+남는 것을 확인했다(옛 300초 항목이 배포 뒤에도 HIT/STALE 로 계속 나옴). `wrangler.jsonc` 의
+`NEXT_INC_CACHE_R2_PREFIX` 를 올려 두었지만, 미리보기 실측에서는 아직 옛 항목(`/llms.txt` 가 옛 값
+`s-maxage=3600`)이 보여 **값이 실제로 적용되는지는 확인되지 않았다**. 그래서 머지·배포 직후:
+
+- 대부분 경로는 배포 때 다시 채워져 `s-maxage=31536000`(시간 갱신 없음)으로 바뀐다.
+- 옛 300초 항목이 남은 경로는 한 번 더 STALE 이 될 수 있다. 그때 500 이 보이면 R2 버킷
+  `gov-project-inc-cache` 의 옛 앞머리(`incremental-cache/`)를 비우면 다음 요청부터 새로 그린다.
+
 ## 남은 것 / 되돌리는 법
 
 - `/region/[sido]`(=`?cat=`) 와 `/post/[slug]/download`(=`?i=`) 는 `searchParams` 를 서버에서 읽어
