@@ -57,6 +57,12 @@ for (const p of ['app/community/page.tsx', 'app/community/[id]/page.tsx']) {
   assert.match(read(p), /revalidate: PUBLIC_REVALIDATE/, `${p} 는 서버 렌더에 PUBLIC_REVALIDATE 를 넘겨야 한다`);
 }
 
+// 2-3) 목록 카드의 후기 수는 한 규칙 — 서버 렌더와 /api/community/counts 가 같은 숫자를 내야 한다.
+//      withReviewCounts 가 revalidate 를 안 넘기면 5분 fetch 가 목록 화면 캐시를 5분으로 깎는다.
+const dbFile = read('lib/db.ts');
+assert.match(dbFile, /export async function countCardReviews\(/, '카드 후기 수는 countCardReviews 하나로 센다');
+assert.match(dbFile, /countCardReviews\(records\.map\(\(r\) => r\.id\), \{ revalidate: PUBLIC_REVALIDATE \}\)/, '서버 렌더의 카드 후기 수는 PUBLIC_REVALIDATE 로 센다');
+
 // 3) 후기·게시판 공개 읽기는 5분 — 게시판 목록·글·댓글·개수 집계가 publicDb(REVIEW_REVALIDATE) 를 쓴다
 const community = read('lib/community.ts');
 assert.match(community, /viewer\.fresh \? db\(\) : publicDb\(viewer\.revalidate \?\? REVIEW_REVALIDATE\)/, '게시판 공개 읽기는 기본 5분 캐시(화면 렌더는 viewer.revalidate 로 길게)');
