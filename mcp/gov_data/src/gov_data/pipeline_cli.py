@@ -76,7 +76,8 @@ def _collect_summary(report: dict) -> dict:
 def run_cleanup(dry_run: bool, grace_days: int | None = None) -> dict:
     """수집 전 마감 정리 — 데스크톱 ①(12:00)의 첫 단계와 같다.
 
-    마감된 글은 지우지 않고 내리고(status='expired'), 유예(기본 30일)가 지난 건만 영구 삭제한다.
+    마감된 글은 지우지 않고 내린다(status='expired'). 영구 삭제는 2026-12-03 이후 하지 않는다
+    (pipeline.PURGE_ENABLED=False — 마감 글도 상세 주소·해설을 계속 보여 준다).
     마감 정리가 실패해도 수집은 계속한다(정리는 부수 작업, 수집이 본 작업). 결과에 오류를 남긴다.
     """
     try:
@@ -107,7 +108,11 @@ def cmd_collect(args) -> int:
         elif cleanup.get("expired") or cleanup.get("purged"):
             print(
                 f"· 마감 정리: {cleanup.get('expired', 0)}건 내림(비노출) · "
-                f"유예 {cleanup.get('grace_days', pipeline.SOFT_DELETE_GRACE_DAYS)}일 지난 {cleanup.get('purged', 0)}건 영구 삭제",
+                + (
+                    "영구 삭제는 하고 있지 않습니다 (기본 보관)"
+                    if cleanup.get("purge_hold")
+                    else f"유예 {cleanup.get('grace_days', pipeline.SOFT_DELETE_GRACE_DAYS)}일 지난 {cleanup.get('purged', 0)}건 영구 삭제"
+                ),
                 file=sys.stderr,
             )
         if cleanup.get("deleted_at_skipped"):
@@ -215,7 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--grace-days",
         type=int,
         default=None,
-        help=f"마감 글을 영구 삭제하기까지의 유예 일수 (기본 {pipeline.SOFT_DELETE_GRACE_DAYS})",
+        help=f"영구 삭제까지의 유예 일수 — 기본은 지우지 않습니다. 값을 주면 그 실행만 유예를 넘긴 글을 지웁니다 (기준 {pipeline.SOFT_DELETE_GRACE_DAYS}일)",
     )
     c.add_argument("--report", default=None, help="전체 보고서를 남길 파일")
     c.set_defaults(func=cmd_collect)
@@ -277,14 +282,14 @@ def build_parser() -> argparse.ArgumentParser:
     a.set_defaults(func=cmd_apply_refined)
 
     d = sub.add_parser(
-        "cleanup", help="마감 정리 — 마감된 글을 내리고(비노출), 유예 지난 건만 영구 삭제 (기본 미리보기)"
+        "cleanup", help="마감 정리 — 마감된 글을 내린다(비노출). 영구 삭제는 기본으로 하지 않는다 (기본 미리보기)"
     )
     d.add_argument("--apply", action="store_true", help="실제로 반영한다 (없으면 미리보기만)")
     d.add_argument(
         "--grace-days",
         type=int,
         default=None,
-        help=f"영구 삭제까지의 유예 일수 (기본 {pipeline.SOFT_DELETE_GRACE_DAYS})",
+        help=f"영구 삭제까지의 유예 일수 — 기본은 지우지 않습니다. 값을 주면 그 실행만 지웁니다 (기준 {pipeline.SOFT_DELETE_GRACE_DAYS}일)",
     )
     d.add_argument("--report", default=None)
     d.set_defaults(func=cmd_cleanup)

@@ -155,8 +155,9 @@ def publish(source: str | None = None, limit: int = 500, dry_run: bool = False) 
 def cleanup_expired(dry_run: bool = True, grace_days: int | None = None) -> dict:
     """마감 정리 — 신청 종료일(application_end)이 지난 글을 **지우지 않고 내린다**(status='expired', 웹 비노출).
 
-    내린 지 유예(기본 30일, grace_days 로 조절)가 지난 건만 programs·blog_posts 에서 영구 삭제한다.
-    기본은 미리보기(dry_run=True) — 결과의 expired(내릴 건수)·purged(지울 건수)를 보고 dry_run=False 로 실행한다.
+    2026-12-03 부터 영구 삭제는 하지 않는다(PURGE_ENABLED=False) — 마감 글도 상세 주소·해설·서식을 계속 보여 준다.
+    grace_days 를 직접 주면 그 실행만 예전처럼 유예를 넘긴 글을 지운다.
+    기본은 미리보기(dry_run=True) — 결과의 expired(내릴 건수)를 보고 dry_run=False 로 실행한다.
     deleted_at_skipped=true 면 023 마이그레이션 전 DB 라 status 만 바뀌었다 (마이그레이션 실행 필요)."""
     return pipeline.cleanup_expired(dry_run, grace_days=grace_days)
 
