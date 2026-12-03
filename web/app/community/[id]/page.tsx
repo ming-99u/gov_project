@@ -13,6 +13,7 @@ import PrivateSuggestionView from "@/components/PrivateSuggestionView";
 import { getCommunityPost } from "@/lib/community";
 import { isUuid, shortDate } from "@/lib/community-rules";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { PUBLIC_REVALIDATE } from "@/lib/supabase";
 
 // 2026-12-03: 시간 갱신(ISR)을 끄고 배포 때 만든 HTML 을 그대로 쓴다.
 // 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
@@ -25,7 +26,7 @@ export const revalidate = false;
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   if (!isUuid(id)) return { title: "글을 찾을 수 없어요" };
-  const found = await getCommunityPost(id, { memberId: null }).catch(() => null);
+  const found = await getCommunityPost(id, { memberId: null, revalidate: PUBLIC_REVALIDATE }).catch(() => null);
   if (!found) return { title: "글을 찾을 수 없어요" };
   // 비공개 건의·제보 — 제목도 검색·공유 카드에 남기지 않는다
   if (found.restricted || !found.post) {
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function CommunityPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const found = await getCommunityPost(id, { memberId: null }).catch(() => null);
+  const found = await getCommunityPost(id, { memberId: null, revalidate: PUBLIC_REVALIDATE }).catch(() => null);
   if (!found) notFound();
 
   // 건의·제보는 서버가 내용을 모른 채 셸만 보낸다(캐시에 내용이 남지 않게) — 볼 수 있는지는 브라우저가 API 로 확인

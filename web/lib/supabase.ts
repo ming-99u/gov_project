@@ -14,17 +14,18 @@ let _client: SupabaseClient | null = null;
 const _publicClients = new Map<number, SupabaseClient>();
 
 /**
- * 공개 데이터(지원사업 목록·상세·통계) 캐시 시간(초).
+ * 공개 데이터(지원사업 목록·상세·통계) Data Cache 시간(초).
  *
- * 2026-11-26: 300 → 1800. 상세 페이지(`app/post/[slug]/page.tsx`)가 `revalidate = 1800` 을 선언해도
- * 여기 fetch TTL 이 300 이면 OpenNext 가 페이지 캐시 TTL 을 더 짧은 fetch 쪽(300초)으로 잡아
- * `Cache-Control: s-maxage=300` · `x-nextjs-stale-time: 300` 으로 내려갔다(운영 실측).
- * 상세 재생성이 5분마다 필요해져 무료 플랜 CPU 10ms 안에서 STALE 고정·503 이 되풀이되던 원인이라
- * 상세 revalidate 와 같은 30분으로 맞춘다. 공고 데이터는 하루 한 번(07:30 수집) 갱신되므로 내용 지연은 없다.
- * 화면 쪽 주기는 라우트의 `export const revalidate` 가 정한다 — 2026-12-03 부터 화면은 전부 `false`(배포 때 생성)이고,
- * 아래 TTL 은 재배포 전에 데이터가 낡지 않게 하는 상한으로만 남는다.
+ * 2026-11-26: 300 → 1800 (상세 30분). OpenNext 는 **페이지 캐시 TTL 을 그 페이지가 부른 fetch TTL 중
+ * 가장 짧은 값**으로 잡는다(운영 실측 — 페이지 revalidate 를 1800 으로 올려도 fetch 가 300 이면 300).
+ * 2026-12-03: 1800 → 1년(사실상 무기한). 캐시가 지나 STALE 이 되면 그 재생성이 Workers 무료 CPU 10ms 를
+ * 넘겨 죽고, Next 의 요청 간 중복제거 프로미스가 남아 화면이 500 으로 굳었다(docs/isr-cache.md).
+ * 재생성 자체가 일어나지 않게 fetch TTL 을 배포 주기보다 훨씬 길게 둔다 — 공고 데이터는 매일 06:10
+ * 수집 뒤 재배포에서 새로 들어오고, 배포마다 캐시 키(buildId)가 바뀌어 새로 읽는다.
+ * 후기·게시판은 아래 REVIEW_REVALIDATE(5분)를 그대로 쓴다 — 화면은 lib/community.ts 의 viewer.revalidate 로
+ * 따로 길게 잡는다(첫 그림은 배포 때, 새 글은 브라우저가 API 로 받아 덮는다).
  */
-export const PUBLIC_REVALIDATE = 1800;
+export const PUBLIC_REVALIDATE = 31536000;
 
 /**
  * 후기·게시판(`community_posts`·`community_comments`) 공개 읽기 캐시 시간(초).

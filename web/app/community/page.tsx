@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import CommunityBoard from "@/components/CommunityBoard";
 import { listBoardPosts } from "@/lib/community";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { PUBLIC_REVALIDATE } from "@/lib/supabase";
 
 // 2026-12-03: 시간 갱신(ISR)을 끄고 배포 때 만든 HTML 을 그대로 쓴다.
 // 5분·30분 갱신이던 때 이 화면이 간헐 500 이었다 — 캐시가 지난 뒤의 재생성이 Workers 무료 CPU
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 
 export default async function CommunityPage() {
   // 테이블이 아직 없어도(025 실행 전) 화면은 뜬다 — 빈 목록 + ready:false
-  const initial = await listBoardPosts({ limit: 20 }, { memberId: null }).catch(() => ({
+  const initial = await listBoardPosts({ limit: 20 }, { memberId: null, revalidate: PUBLIC_REVALIDATE }).catch(() => ({
     items: [], lockedCount: 0, total: 0, ready: false,
   }));
 

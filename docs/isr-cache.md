@@ -49,17 +49,27 @@ in the request that created it, and settling it after that request ends is dropp
 7. isolate 가 살아 있는 동안 그 화면은 계속 500 → 8번 중 3~5번 실패처럼 보인다.
 
 무료 플랜 CPU 10ms 안에서 12~50장 카드를 다시 그리는 재생성이 끝나지 못하는 것이 4번을
-거의 확정으로 만들고, 그래서 `/` 같은 무거운 화면이 가장 자주 걸렸다. 가벼운 `/about`(정적,
-`revalidate` 없음)은 이 경로를 아예 타지 않아 한 번도 실패하지 않았다.
+거의 확정으로 만들고, 그래서 `/` 같은 무거운 화면이 가장 자주 걸렸다. `/about` 도 캐시는 30분마다
+낡았지만 재생성이 가벼워 요청 안에서 끝났고, 그래서 40회 넘게 요청해도 한 번도 실패하지 않았다.
 
-## 고친 방법 — 시간 갱신을 끄고 배포 때 HTML 을 만든다
+## 고친 방법 — 캐시가 STALE 이 되는 순간 자체를 없앤다
 
-`export const revalidate = 300 | 1800 | 3600` → **`false`** 로 바꿨다. 정적 화면은
-`cacheKey` 가 없어 `ResponseCache.get` 이 배처를 쓰지 않는다 → 4~6번 경로가 사라진다.
+두 겹으로 막았다.
 
+**1) 화면·라우트의 시간 갱신 끄기** — `export const revalidate = 300 | 1800 | 3600` → **`false`**.
 바뀐 화면: `/` · `/latest` · `/category/[slug]` · `/region/[sido]/[sigungu]` · `/guide(/[slug])` ·
-`/compare(/[slug])` · `/calculator/*`(9종) · `/post/[slug]` · `/community(/[id])` ·
+`/compare(/[slug])` · `/calculator/*`(9종 + layout) · `/post/[slug]` · `/community(/[id])` ·
 `/api/stats` · `/api/sitemap` · `/rss.xml` · `/llms.txt`.
+
+**2) 데이터 fetch TTL 도 배포 주기보다 길게** — `PUBLIC_REVALIDATE` 1800 → 365일
+(`lib/supabase.ts`). OpenNext 는 **페이지 캐시 TTL 을 그 페이지가 부른 fetch TTL 중 가장 짧은 값**으로
+잡는다(PR #74 에서 실측). 그래서 화면 revalidate 만 false 로 두면 fetch 1800초가 상한이 되어
+30분마다 STALE 이 되고 1~6번 경로가 그대로 남는다 — 실제로 배포된 미리보기에서 `/latest` 가
+`s-maxage=1800` 으로 나왔다. fetch TTL 까지 늘려야 캐시가 배포 전에 낡지 않는다.
+
+후기·게시판은 예외다. 공개 읽기는 5분(`REVIEW_REVALIDATE`)이지만, **게시판 화면이 그 값을 쓰면 페이지
+TTL 이 5분으로 깎이므로** 화면 렌더에는 `viewer.revalidate = PUBLIC_REVALIDATE` 를 넘긴다.
+새 글은 화면이 브라우저에서 `/api/community`(5분)로 받아 덮으므로 첫 그림이 배포 시점이어도 된다.
 
 내용 갱신은 이렇게 이뤄진다.
 
@@ -67,7 +77,8 @@ in the request that created it, and settling it after that request ends is dropp
   (배포가 곧 갱신이므로 5분·30분 지연을 잃는 것이 아니라, 배포 주기만큼만 늦어진다.)
 - **목록·후기·통계**: 화면이 브라우저에서 `/api/programs` · `/api/stats` · 게시판 API 로 받아 덮는다
   (`HomeClient` · `CommunityBoard` · `BookmarkProvider`). 새 후기는 지금도 바로 보인다.
-- **계산기 법정 수치(calc_rule)**: DB 수정은 **다음 배포부터** 반영된다.
+- **계산기 법정 수치(calc_rule)·공고 데이터**: DB 수정은 **다음 배포부터** 반영된다.
+  Data Cache 도 배포 전까지 유지되므로, SQL 로 급히 고친 값은 재배포해야 화면·`/api/programs` 에 보인다.
 
 ## 남은 것 / 되돌리는 법
 
@@ -81,3 +92,4 @@ in the request that created it, and settling it after that request ends is dropp
      (관련: opennextjs-cloudflare#1464 "cross-request dedupe hangs requests").
 - 되돌릴 때는 화면 파일의 `export const revalidate = false;` 를 원래 초(300/1800/3600)로 바꾸면 된다.
   위 1·2 중 하나가 준비되지 않은 상태에서 되돌리면 500 이 다시 시작된다.
+  `PUBLIC_REVALIDATE` 를 짧게 되돌릴 때도 마찬가지다 — 화면 revalidate 를 먼저 숫자로 되돌린 뒤에 줄인다.

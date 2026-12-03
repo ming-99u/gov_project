@@ -16,11 +16,11 @@ const read = (p) => fs.readFileSync(path.join(web, p), 'utf8');
 /** 주석은 빼고 본다 — "5분(REVIEW_REVALIDATE)은 쓰면 안 된다" 설명이 걸리지 않게 */
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 
-// 1) 상수 — 공고는 30분, 후기·게시판은 5분
+// 1) 상수 — 공고는 배포 전까지(사실상 무기한), 후기·게시판 API 는 5분
 const supabase = read('lib/supabase.ts');
 const publicTtl = Number((supabase.match(/export const PUBLIC_REVALIDATE = (\d+);/) || [])[1]);
 const reviewTtl = Number((supabase.match(/export const REVIEW_REVALIDATE = (\d+);/) || [])[1]);
-assert.equal(publicTtl, 1800, 'PUBLIC_REVALIDATE 는 1800 이어야 한다(상세 30분)');
+assert.ok(publicTtl >= 86400, 'PUBLIC_REVALIDATE 는 배포 주기보다 길어야 한다 — 짧으면 STALE 재생성이 CPU 10ms 를 넘겨 500 이 된다');
 assert.equal(reviewTtl, 300, 'REVIEW_REVALIDATE 는 300 이어야 한다(후기 5분)');
 // publicDb 는 기본값(PUBLIC_REVALIDATE)으로 부를 수 있어야 한다 — 상세 본문이 이 기본값을 쓴다
 assert.match(supabase, /export function publicDb\(revalidate: number = PUBLIC_REVALIDATE\)/, 'publicDb(revalidate = PUBLIC_REVALIDATE)');
@@ -52,6 +52,11 @@ const numeric = pages
   .filter((f) => /export const revalidate = \d+/.test(read(f)));
 assert.deepEqual(numeric, [], `화면·라우트는 revalidate = false 여야 한다(docs/isr-cache.md): ${numeric.join(', ')}`);
 
+// 2-2) 게시판 화면(ISR)은 배포 때 그림 — 5분 fetch TTL 로 페이지 캐시가 깎이지 않게 viewer.revalidate 를 넘긴다
+for (const p of ['app/community/page.tsx', 'app/community/[id]/page.tsx']) {
+  assert.match(read(p), /revalidate: PUBLIC_REVALIDATE/, `${p} 는 서버 렌더에 PUBLIC_REVALIDATE 를 넘겨야 한다`);
+}
+
 // 3) 후기·게시판 공개 읽기는 5분 — 게시판 목록·글·댓글·개수 집계가 publicDb(REVIEW_REVALIDATE) 를 쓴다
 const community = read('lib/community.ts');
 assert.match(community, /viewer\.fresh \? db\(\) : publicDb\(REVIEW_REVALIDATE\)/, '게시판 공개 읽기는 5분 캐시');
@@ -72,4 +77,4 @@ const readers = files
   .filter((f) => /community_(posts|comments)/.test(code(read(f))));
 assert.deepEqual(readers, [], `community_* 직접 조회는 lib/community.ts 로 모은다: ${readers.join(', ')}`);
 
-console.log('Cache TTL checks passed (화면 정적 · 공고 fetch 1800 · 후기 300)');
+console.log(`Cache TTL checks passed (화면 정적 · 공고 fetch ${publicTtl} · 후기 ${reviewTtl})`);

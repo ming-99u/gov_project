@@ -5,7 +5,7 @@
  *  - **코드가 기본값**(lib/calc-rules.ts 의 DEFAULT_CALC_RULES), DB 는 덮어쓰기만 한다.
  *    마이그레이션 전·시드 전·DB 미연결(빌드)·일시 장애에서는 기본값 그대로 계산기가 뜬다.
  *  - 캐시: 화면은 `revalidate = false` 라 배포 때 만든 HTML 을 그대로 쓴다(docs/isr-cache.md).
- *    DB 규칙 값은 `publicDb()` 의 Data Cache 에 PUBLIC_REVALIDATE(30분) 동안 남는다.
+ *    DB 규칙 값은 `publicDb()` 의 Data Cache 에 PUBLIC_REVALIDATE(배포 전까지) 동안 남는다.
  *    **DB 를 고쳐도 다음 배포 전에는 화면이 바뀌지 않는다** — 시드·수정은 배포와 함께 넣는다.
  *  - 잘못된 값이 들어와도 계산이 깨지지 않는다 — 병합은 모양(mergeCalcRule)이 맞는 칸만 반영한다.
  *

@@ -113,6 +113,13 @@ export interface Viewer {
   isAdmin?: boolean;
   /** true 면 캐시를 건너뛴다 — 로그인 회원 화면·글 쓴 직후 조회 */
   fresh?: boolean;
+  /**
+   * 공개 읽기 캐시 TTL(초). 기본은 REVIEW_REVALIDATE(5분) — 새 글이 5분 안에 보인다.
+   * ISR 화면(서버 렌더)은 PUBLIC_REVALIDATE 를 넘긴다: 페이지 캐시 TTL 이 이 fetch TTL 로 깎이므로
+   * 5분이면 5분마다 재생성이 일어나 Workers CPU 10ms 를 넘긴다(docs/isr-cache.md).
+   * 새 글은 화면이 브라우저에서 /api/community 로 받아 덮으므로 첫 그림이 낡아도 문제없다.
+   */
+  revalidate?: number;
 }
 
 /** 테이블이 없을 때(025 이전) 조용히 빈 목록을 준다 — 로그는 한 번만 */
@@ -128,7 +135,7 @@ function noteMissing(where: string, err: { code?: string; message?: string }) {
  * 로그인 회원 화면·글 쓴 직후(fresh)는 방금 쓴 글이 바로 보여야 하므로 캐시를 건너뛴다.
  */
 function client(viewer: Viewer) {
-  return viewer.fresh ? db() : publicDb(REVIEW_REVALIDATE);
+  return viewer.fresh ? db() : publicDb(viewer.revalidate ?? REVIEW_REVALIDATE);
 }
 
 function categoryOf(v: string): CommunityCategory {
