@@ -9,6 +9,10 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // 관측 로그·이슈 감지 (2026-12-03 대시보드에서 켬 — 무료 0.5GB/일). 500·1102 원인 추적에 쓴다
   "observability": { "enabled": true },
+  // ISR 캐시 키 앞머리. 2026-12-03 캐시 정책을 바꾸면서(revalidate=false + fetch TTL 1년,
+  // docs/isr-cache.md) 옛 300초 항목을 한 번에 버리려고 값을 올렸다 — 배포가 R2 를 새 앞머리로
+  // 미리 채우므로 옛 항목(STALE)이 남아 500 을 만들지 않는다. 다시 올리면 그 배포에서 캐시가 새로 채워진다.
+  "vars": { "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache-20261203" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "gov-project" }],
   // ISR 결과를 담는 곳 — 배포에 없는 새 글의 첫 렌더처럼 요청 때 만든 페이지가 여기 남는다
