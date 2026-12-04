@@ -13,6 +13,14 @@
  */
 import { daysUntil, deadlineEnd } from "./deadline";
 
+/**
+ * `/open`·홈 통계가 한 번에 읽는 최대 건수.
+ *
+ * 세는 곳(홈 히어로 '지원 N건'·분야 칩·지도 숫자)과 보여 주는 곳(`/open`)이 **같은 상한**을 써야
+ * 두 화면의 숫자가 어긋나지 않는다(2026-12-04: 홈 368 vs /open 366).
+ */
+export const OPEN_HUB_LIMIT = 600;
+
 export interface OpenHubItem {
   slug: string;
   name: string;
