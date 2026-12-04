@@ -57,7 +57,6 @@ export async function generateMetadata({
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
     description,
-    keywords: [`${sido} 지원사업`, `${sido} 복지`, `${sido} 지원금`, `${sido} 정부지원`, `${sido} 보조금`],
     openGraph: {
       title,
       description,

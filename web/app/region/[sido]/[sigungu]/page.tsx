@@ -64,7 +64,6 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
     description,
-    keywords: [`${sigungu} 지원금`, `${sigungu} 지원사업`, `${sigungu} 복지`, `${sigungu} 출산지원금`, `${sigungu} 청년 지원`],
     alternates: { canonical: url },
     openGraph: { title, description, url, siteName: SITE_NAME, images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }] },
   };

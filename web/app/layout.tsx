@@ -11,6 +11,8 @@ import NavBar from "@/components/NavBar";
 import LeftRailAd from "@/components/LeftRailAd";
 import SiteFloatingNav from "@/components/SiteFloatingNav";
 import NotOfficialNotice from "@/components/NotOfficialNotice";
+import { MoaSeriesFooter } from "@/components/MoaSeries";
+import { nextYearInfo } from "@/lib/next-year";
 import Analytics from "@/components/Analytics";
 import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
@@ -23,7 +25,6 @@ export const metadata: Metadata = {
     template: "%s | 복지모아",
   },
   description: SITE_DESCRIPTION,
-  keywords: ["정부지원사업", "복지", "지원금", "보조금", "청년지원", "출산지원금", "육아지원", "주거지원", "창업지원"],
   applicationName: SITE_NAME,
   alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지모아 새 지원사업" }] } },
   openGraph: {
@@ -129,6 +130,8 @@ export default async function RootLayout({
           <footer className="site-footer border-t border-[var(--border)] bg-[var(--bg)] mt-16">
             {/* 푸터 링크 그리드 */}
             <div className="max-w-[1120px] mx-auto px-4 py-10">
+              {/* 같은 운영자의 네 사이트 — 어느 화면에서든 같은 자리에 둔다 */}
+              <MoaSeriesFooter current="gov" />
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-10">
 
                 {/* 브랜드 */}
@@ -162,6 +165,10 @@ export default async function RootLayout({
                     </li>
                     <li>
                       <AxLink href="/compare" size="sm" color="secondary" weight="semibold">제도 비교</AxLink>
+                    </li>
+                    <li>
+                      {/* 연말에 다음 해로 자동 전환 — 연도를 코드에 박지 않는다 (lib/next-year.ts) */}
+                      <AxLink href="/next-year" size="sm" color="secondary" weight="semibold">{nextYearInfo().year}년 달라지는 점</AxLink>
                     </li>
                     <li>
                       <AxLink href="/community" size="sm" color="secondary" weight="semibold">회원 후기·꿀팁 &amp; 건의</AxLink>

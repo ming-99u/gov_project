@@ -26,7 +26,6 @@ export function calcMetadata(slug: string): Metadata {
   return {
     title,
     description: g.description,
-    keywords: g.keywords,
     alternates: { canonical: url },
     openGraph: {
       title,

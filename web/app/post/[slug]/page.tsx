@@ -43,6 +43,8 @@ import RelatedForms from "@/components/RelatedForms";
 import PitfallsBlock from "@/components/PitfallsBlock";
 import YearChangesBlock from "@/components/YearChangesBlock";
 import FloatingNav from "@/components/FloatingNav";
+import { MoaCrossLink } from "@/components/MoaSeries";
+import TrustBox from "@/components/TrustBox";
 
 // 배포 때 만든 HTML 을 그대로 쓴다. 2026-11-25 에는 300초 → 30분으로 늘려 재생성 부하를 줄였지만
 // (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 그것으로는 아래 문제가 남았다.
@@ -597,9 +599,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             </div>
 
-            {/* 상단 광고 — '한눈에 보기' 를 읽은 지점. 첫 화면은 콘텐츠로 시작하므로 제목 카드 위에는 두지 않는다 */}
-            <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />
-
+            {/* 첫 광고는 본문의 '신청은 이렇게 해요'를 읽은 뒤에 둔다 — 예전에는 자격·금액(이런 분이/이만큼)을
+                읽기 전에 떠서, 지원 내용을 확인하러 온 사람이 광고를 먼저 만났다(2026-12-04 이동).
+                첫 화면은 여전히 콘텐츠(제목·한눈에 보기)로 시작한다. */}
             {!post.가공본문 && !post.요약 && (
               <Banner
                 status="info"
@@ -616,11 +618,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             {post.가공본문 && post.본문_HTML ? (
               <Card elevation="low" padding={0}><div className="prose prose-lg max-w-none p-6 sm:p-8 prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 first:prose-h2:mt-0">
                 <div dangerouslySetInnerHTML={{ __html: bodyA }} />
-                {/* 본문 광고 1개 — '신청은 이렇게' 섹션이 있으면 그 앞, 없으면 본문 끝 (어느 쪽이든 항상 1개) */}
+                {bodyB && <div dangerouslySetInnerHTML={{ __html: bodyB }} />}
+                {/* 본문 광고 1개 — 자격·금액과 '신청은 이렇게'를 다 읽은 본문 끝 (2026-12-04 이동) */}
                 <div className="not-prose -mx-6 sm:-mx-8">
                   <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
                 </div>
-                {bodyB && <div dangerouslySetInnerHTML={{ __html: bodyB }} />}
               </div></Card>
             ) : post.본문_HTML ? (
               <>
@@ -643,8 +645,6 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   </section>
                 )}
 
-                <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
-
                 {post.신청방법 && (
                   <section>
                     <Heading level={2} className="mb-3">
@@ -666,6 +666,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                     </div>
                   </section>
                 )}
+
+                <AdGate surface="in-article" slot="post-mid" className="ad-banner-wrap" />
               </div></Card>
             )}
 
@@ -809,8 +811,22 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               color={color}
             />
 
+            {/* 분야가 다른 사이트와 이어지는 자리 — 주거는 공공임대모아, 창업은 비즈모아 */}
+            {(post.카테고리 === "주거" || post.카테고리 === "창업") && (
+              <MoaCrossLink kind={post.카테고리 === "주거" ? "housing" : "startup"} />
+            )}
+
             {/* 같은 제도를 지역별로 비교하는 허브 — 사망위로금·장학금·출산축하금 글에만 붙는다 (제목으로 판정) */}
             <CompareHubLink title={post.제목} color={color} />
+
+            {/* 신뢰 박스 — 출처·확인일·민간 서비스 고지·오류 신고. 본문을 다 읽은 자리에 고정 (2026-12-04) */}
+            <TrustBox
+              source={post.출처}
+              agency={post.담당}
+              contact={post.문의 ? contactText(post.문의) : undefined}
+              checkedAt={post.확인일}
+              officialUrl={post.공식URL}
+            />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
             {/* 휴대폰 하단 고정 신청 바는 2026-11-30에 걷었다 — 화면 아래를 계속 덮고 있어

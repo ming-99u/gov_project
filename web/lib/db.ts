@@ -470,6 +470,35 @@ export async function listOpenProgramsByCategories(
 }
 
 /**
+ * 계산기 결과의 '관련 제도' — 이름·요약에 낱말이 들어간 **지금 접수 중인** 사업만.
+ * 계산기마다 맞는 분야(육아·주거…)가 따로 없거나, 분야 안에서도 국민취업지원제도·조기재취업수당처럼
+ * 실업급여와 직접 이어지는 제도를 먼저 보여 주기 위해 쓴다 (lib/calc-next-steps.ts).
+ */
+export async function listOpenProgramsByKeywords(keywords: string[], limit = 3): Promise<ProgramRow[]> {
+  const terms = keywords
+    .map((k) => k.replace(/[(),%"\\]/g, "").trim())
+    .filter((k) => k.length >= 2)
+    .slice(0, 6);
+  if (!terms.length) return [];
+  const or = terms.map((k) => `name.ilike.%${k}%,summary.ilike.%${k}%`).join(",");
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(`${PROGRAM_LIST_COLUMNS},application_end,guide`)
+    .in("status", VISIBLE_STATUS)
+    // 마감 조건은 여기서 .or 로 한 번 더 걸지 않는다 — postgrest 에서 or 가 두 번이면 뒤엣것만 남는다.
+    // 아래에서 isPastEnd 로 한 번 더 거른다(수집·마감 정리가 하루 늦어도 지난 공고가 새지 않게).
+    .or(or)
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .limit(limit * 8);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as (ProgramRow & { application_end?: string | null })[];
+  return rows
+    .filter((r) => !!r.slug)
+    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .slice(0, limit);
+}
+
+/**
  * 상세 페이지 하단의 "같은 지역"·"이런 지원사업도" 칸 재료를 한 번에.
  *
  * 2026-11-25 이전에는 상세 페이지 서버 렌더가 이 세 조회(같은 지역 80행 + 같은 분야 + 폴백)를

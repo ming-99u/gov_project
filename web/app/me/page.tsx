@@ -213,8 +213,15 @@ export default function MyConditionsPage() {
         ) : (
           <Card elevation="low" className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 p-4 sm:px-5">
             <Summary label="가구" value={`${draft.householdSize}인`} />
-            {koreanAge(draft.birthDate) !== null && (
-              <Summary label="나이" value={`만 ${koreanAge(draft.birthDate)}세`} />
+            {draft.birthDate && (
+              <Summary
+                label="출생연도"
+                value={
+                  koreanAge(draft.birthDate) === null
+                    ? `${draft.birthDate.slice(0, 4)}년`
+                    : `${draft.birthDate.slice(0, 4)}년 · 만 ${koreanAge(draft.birthDate)}세`
+                }
+              />
             )}
             {ratio !== null && <Summary label="소득" value={`중위 ${ratio}%`} />}
             {draft.region && (

@@ -1,6 +1,5 @@
 "use client";
 
-import { DateInput } from "@astryxdesign/core/DateInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -49,6 +48,25 @@ export default function ProfileForm({
   const set = <K extends keyof ProfileDraft>(k: K, v: ProfileDraft[K]) =>
     onChange({ ...value, [k]: v });
 
+  // 출생연도 — 생년월일 전체를 받던 자리를 연도만으로 바꿨다 (2026-12-04).
+  // 복지 공고는 "1986~2007년 출생"처럼 연도로 적는 일이 흔하고, 날짜 선택기는 휴대폰에서 몇 번을 눌러야 했다.
+  // 연도만 받으면 7월 1일생으로 보고 만 나이를 계산한다 — 경계에 걸리는 사업은 '확인 필요'로 남는다.
+  const birthYear = value.birthDate ? Number(value.birthDate.slice(0, 4)) : null;
+  const setBirthYear = (raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 4);
+    if (digits === "") {
+      set("birthDate", null);
+      return;
+    }
+    const year = Number(digits);
+    const thisYear = new Date().getFullYear();
+    // 네 자리가 다 차기 전에는 저장하지 않는다 — 치는 중에 19xx 로 읽히지 않게
+    if (digits.length < 4 || year < 1900 || year > thisYear) return;
+    set("birthDate", `${year}-07-01`);
+  };
+  // 소득은 만원 단위로 받고, 화면에는 쉼표를 넣어 보여 준다 (3000000 → 300 → 3,000,000원)
+  const incomeMan = value.monthlyIncome === null ? "" : Math.round(value.monthlyIncome / 10000);
+
   const toggle = (key: ConditionKey) => {
     const conditions = value.conditions.includes(key)
       ? value.conditions.filter((c) => c !== key)
@@ -84,15 +102,18 @@ export default function ProfileForm({
         </div>
 
         <div>
-          {/* 사업 자격이 만 나이라 생일까지 있어야 경계가 정확하다. 터치 기기에서는 기기의 날짜 선택기가 뜬다 */}
-          <DateInput
-            label="생년월일"
+          {/* 출생연도만 — 생년월일 전체를 묻지 않는다. 연도만 넣으면 7월 1일생으로 보고 만 나이를 잡는다 */}
+          <TextInput
+            label="출생연도"
             width="100%"
-            placeholder="연도-월-일"
-            max={new Date().toISOString().slice(0, 10) as React.ComponentProps<typeof DateInput>["max"]}
-            value={(value.birthDate ?? undefined) as React.ComponentProps<typeof DateInput>["value"]}
-            onChange={(v) => set("birthDate", v ?? null)}
+            inputMode="numeric"
+            placeholder="1993"
+            value={birthYear === null ? "" : String(birthYear)}
+            onChange={(v) => setBirthYear(v)}
           />
+          <Text as="p" display="block" size="sm" color="secondary" className="mt-1">
+            연도만 넣으면 나이 경계에 걸리는 사업은 &lsquo;확인 필요&rsquo;로 보여 드려요.
+          </Text>
         </div>
       </div>
 
@@ -101,14 +122,15 @@ export default function ProfileForm({
         <div className="flex items-end gap-2">
           <TextInput
             id="income"
-            label="월 소득 (세전, 가구 합산)"
+            label="월 소득 (세전, 가구 합산) · 만원"
             inputMode="numeric"
-            placeholder="3000000"
-            value={value.monthlyIncome === null ? "" : String(value.monthlyIncome)}
-            // type="number" 가 아니라서 숫자가 아닌 글자는 여기서 걸러낸다 (NaN 이 저장되지 않게)
+            placeholder="300"
+            value={incomeMan === "" ? "" : Number(incomeMan).toLocaleString()}
+            // 만원 단위로 받는다 — 3,000,000원을 그대로 치면 자릿수를 세다 틀리기 쉬웠다.
+            // 쉼표는 화면에만 넣고 저장은 원 단위(number)로 한다 (기존 저장 값·API 와 같은 모양).
             onChange={(v) => {
               const digits = v.replace(/\D/g, "");
-              set("monthlyIncome", digits === "" ? null : Number(digits));
+              set("monthlyIncome", digits === "" ? null : Number(digits) * 10000);
             }}
             containerClassName="min-w-0 flex-1"
           />
@@ -119,7 +141,8 @@ export default function ProfileForm({
           <Card variant="muted" padding={3} className="mt-2">
             <Text as="p" display="block" color="secondary">
               건강보험료 납부확인서의 <b className="text-[var(--text)]">보수월액</b>이 가장 정확합니다.
-              대략만 넣어도 되고, 비워두면 소득 조건이 있는 사업은 &quot;확인 필요&quot;로 표시됩니다.
+              만원 단위로 대략만 넣어도 되고, 비워두면 소득 조건이 있는 사업은 &quot;확인 필요&quot;로 표시됩니다.
+              (예: 월 300만원 → 300)
             </Text>
           </Card>
         )}

@@ -66,11 +66,18 @@ export function untilSuffix(text: string): string {
   return /(까지|이내)$/.test(raw) ? raw : `${raw}까지`;
 }
 
-/** 화면 표시용: D-3, 오늘 마감, 마감됨 */
-export function dDayLabel(days: number | null): string {
+/**
+ * 화면 표시용: D-3, 오늘 마감, 마감됨 — 그리고 먼 마감은 날짜로.
+ *
+ * D-1170 처럼 세 자리를넘는 D-day 는 읽는 사람에게 아무 의미가 없다(2026-12-04).
+ * 4개월(120일)보다 먼 마감은 "2030년 2월까지"처럼 끝나는 달로 적는다.
+ * end 를 모르는 자리(찜 목록의 날짜만 있는 경우)는 예전처럼 D-N 을 쓴다.
+ */
+export function dDayLabel(days: number | null, end?: string | null): string {
   if (days === null) return "상시";
   if (days < 0) return "마감됨";
   if (days === 0) return "오늘 마감";
+  if (end && days > 120) return `${end.slice(0, 4)}년 ${+end.slice(5, 7)}월까지`;
   return `D-${days}`;
 }
 
@@ -96,5 +103,5 @@ export function deadlineDisplay(
   const endYear = +end.slice(0, 4);
   const endLabel = `${endYear !== now.getFullYear() ? `${endYear}년 ` : ""}${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
   const text = dates.length >= 2 ? `${dates[0]} ~ ${endLabel}` : `${endLabel}까지`;
-  return { text, days, dday: dDayLabel(days), closed: days < 0 };
+  return { text, days, dday: dDayLabel(days, end), closed: days < 0 };
 }

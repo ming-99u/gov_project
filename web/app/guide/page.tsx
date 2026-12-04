@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   title: "상황별 지원 가이드 — 신혼·퇴사·전세·청년·육아",
   description:
     "신혼·임신, 퇴사·구직, 전세·내집마련, 1인가구·청년, 육아·돌봄 — 상황마다 준비서류와 신청 순서를 체크리스트로 정리했어요. 관련 계산기와 제도 비교로 바로 이어져요.",
-  keywords: ["상황별 지원금", "정부지원 신청 순서", "준비서류 체크리스트", "신혼 지원", "퇴사 지원", "전세 준비", "청년 지원", "육아 지원"],
   alternates: { canonical: `${SITE_URL}/guide` },
   openGraph: {
+    images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }],
     title: "상황별 지원 가이드",
     description: "상황마다 준비서류와 신청 순서를 한 번에 확인하세요.",
     url: `${SITE_URL}/guide`,

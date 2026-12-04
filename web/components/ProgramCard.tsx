@@ -2,7 +2,6 @@
 
 import { Card } from "@astryxdesign/core/Card";
 import { Badge } from "@astryxdesign/core/Badge";
-import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
@@ -59,11 +58,6 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   // (링크 안에 링크·버튼을 넣으면 잘못된 HTML 이 되므로 카드 밖 형제로 두고 덮는 방식을 쓴다).
   const detailHref = slug ? `/post/${encodeURIComponent(slug)}` : f.공식URL || null;
   const externalDetail = !slug && !!f.공식URL;
-  // 카드에서 바로 그 사업을 물고 후기 쓰기로 — 게시판 작성 폼이 지원사업을 미리 골라 둔다
-  const writeHref = data.id
-    ? `/community?write=1&program_id=${encodeURIComponent(data.id)}&name=${encodeURIComponent(f.사업명)}`
-    : null;
-
   return (
     <Card elevation="low" className={`card-hover program-card group relative flex h-full min-w-0 flex-col p-5${summary ? " has-summary" : ""}`}>
       {detailHref && (
@@ -138,12 +132,9 @@ export default function ProgramCard({ data }: ProgramCardProps) {
 
       <div className="mt-4 flex items-center justify-end gap-2 border-t border-[var(--border)] pt-3">
         <span className="flex min-w-0 items-center gap-2">
-          {/* 후기 쓰기 — 그 사업을 물고 게시판 작성 폼으로 (링크 안 링크가 되지 않게 형제로 두고 위로 띄운다) */}
-          {writeHref && (
-            <Button href={writeHref} label={`${f.사업명} 후기 쓰기`} variant="secondary" size="sm" className="relative z-20 shrink-0">
-              후기 쓰기
-            </Button>
-          )}
+          {/* 후기 쓰기는 상세의 후기 칸으로 옮겼다 (2026-12-04) — 목록 카드마다 버튼이 붙어
+              카드가 빽빽했고, 지원 내용을 보지도 않은 사람이 먼저 후기 쓰기로 가게 됐다.
+              카드에는 후기 수 배지만 남기고, 카드 전체가 상세로 가는 링크다. */}
           <span className="flex items-center gap-0.5 text-[13px] font-bold text-[var(--text-subtle)] transition-colors group-hover:text-[var(--accent-dark)]">
             <Text color="inherit" weight="bold">{detailHref ? "자세히 보기" : "상세 정보 준비 중"}</Text>
             <svg className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" strokeWidth={2.4} viewBox="0 0 24 24" aria-hidden="true">

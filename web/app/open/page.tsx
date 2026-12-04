@@ -39,9 +39,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title: TITLE,
     description: DESCRIPTION,
-    keywords: ["지금 신청 가능한 지원금", "정부지원사업 모음", "마감임박 지원사업", "2026 지원금 총정리"],
     alternates: { canonical: `${SITE_URL}/open` },
-    openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/open`, siteName: SITE_NAME },
+    openGraph: { images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }], title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/open`, siteName: SITE_NAME },
   };
 }
 
