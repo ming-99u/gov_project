@@ -168,9 +168,15 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <TextInput label="지원사업 검색" isLabelHidden type="search" size="lg" startIcon="search" width="100%" value={search} onChange={setSearch} placeholder="사업명·지역·분야 검색" enterKeyHint="search" />
           <Button type="submit" variant="primary" size="lg" label="검색" className="shrink-0" />
         </form>
+        {/* 검색은 카테고리 탭과 AND 로 묶인다 — 그 사실을 말해 주지 않으면 "검색이 고장 났다"고 느낀다.
+            결과가 적을 때(예: '출산' 탭 + '청년') 무엇 때문에 적은지 여기서 바로 알리고, 한 번에 풀 길을 준다 (2026-12-04) */}
         {query && !loading && !error && (
           <p className="search-result-hint" aria-live="polite">
+            {category !== "전체" && <span className="search-scope">‘{categoryLabel(category)}’ 카테고리 안</span>}
             ‘{query}’ 검색 결과 <strong>{records.length}{next ? "+" : ""}건</strong>
+            {category !== "전체" && (
+              <Button variant="ghost" size="sm" label="전체에서 다시 검색" className="shrink-0" onClick={() => update({cat: "", q: query})} />
+            )}
             {records.length > 0
               ? <Button variant="ghost" size="sm" label="결과 보기 ↓" className="shrink-0" onClick={() => scrollToElementTop(resultsRef.current)} />
               : <Button variant="ghost" size="sm" label="검색어 지우기" className="shrink-0" onClick={() => update({q: ""})} />}
@@ -192,11 +198,15 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       </aside>
     </section>
 
-    <section className="quick-categories" aria-label="생활 상황별 지원">
-      {CATEGORY_PAGES.map((c,i) => { const n = stats ? (stats.byCategory[c.category] ?? 0) : null; return <Link key={c.slug} href={`/category/${c.slug}`} className={n === 0 ? "is-empty" : undefined} aria-label={n !== null ? `${c.label} 지원사업 ${n}건` : `${c.label} 지원사업`}>
-        <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span>
-      </Link>; })}
-    </section>
+    {/* 휴대폰에서는 6칸 그리드가 390px 에 안 들어가 마지막 칩('생활·복지')이 잘렸다 —
+        가로로 밀어 보는 띠로 바꾸고, 오른쪽 끝에 옅은 페이드로 "더 있다"를 알린다 (2026-12-04) */}
+    <div className="quick-categories-wrap">
+      <section className="quick-categories" aria-label="생활 상황별 지원">
+        {CATEGORY_PAGES.map((c,i) => { const n = stats ? (stats.byCategory[c.category] ?? 0) : null; return <Link key={c.slug} href={`/category/${c.slug}`} className={n === 0 ? "is-empty" : undefined} aria-label={n !== null ? `${c.label} 지원사업 ${n}건` : `${c.label} 지원사업`}>
+          <span className={`category-tile tile-${i}`}><CategoryIcon name={c.category} className="h-6 w-6" /></span><span>{c.label}{n !== null && <small className="category-count">{n}</small>}</span>
+        </Link>; })}
+      </section>
+    </div>
 
     <section className="explore-section" id="explore">
       <div className="section-heading"><div><Heading level={2}>어떤 지원을 찾으세요?</Heading></div></div>
@@ -212,11 +222,12 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
           <Link href="/me" className="save-region-link">내 지역·조건 설정 <span>→</span></Link>
         </aside>
         <div className="results-panel">
-          <TabList value={category} onChange={v => update({cat: v === "전체" ? "" : v})} hasDivider>{ALL_CATEGORIES.map(c => <Tab key={c.name} value={c.name} label={categoryLabel(c.name)} />)}</TabList>
-          <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{region && !query && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><Selector label="정렬 방식" isLabelHidden variant="ghost" size="sm" presentation="adaptive" options={[{value: "deadline", label: "마감임박순"}, {value: "latest", label: "최신순"}, {value: "views", label: "인기순(조회순)"}]} value={sort} onChange={v => v && update({sort: v})} /></div>
+          {/* 탭이 폭을 넘으면 가로 스크롤 + 양 끝 페이드(overflow="scroll") — 예전에는 마지막 탭이 잘린 채 멈춰 있었다 */}
+          <TabList value={category} onChange={v => update({cat: v === "전체" ? "" : v})} hasDivider overflow="scroll">{ALL_CATEGORIES.map(c => <Tab key={c.name} value={c.name} label={categoryLabel(c.name)} />)}</TabList>
+          <div ref={resultsRef} className="results-toolbar" style={{scrollMarginTop: 80}}><div><strong>{region ? `${region} ${district}` : "전국"}</strong><span>{query ? `‘${query}’ 검색 결과` : `지원사업${!region && stats ? ` ${categoryTotal}건` : ""}`}</span>{query && category !== "전체" && <small className="filter-chip">‘{categoryLabel(category)}’ 카테고리 안에서 검색 중 · <button type="button" onClick={() => update({cat: "", q: query})}>전체에서 다시 검색</button></small>}{region && !query && <small>{regionCounts && !district ? `지역 전용 ${regionCounts[region] ?? 0}건 먼저, 전국 공통 ${nationwideCount}건 포함` : "지역 전용 먼저, 전국 공통 포함"}</small>}</div><Selector label="정렬 방식" isLabelHidden variant="ghost" size="sm" presentation="adaptive" options={[{value: "deadline", label: "마감임박순"}, {value: "latest", label: "최신순"}, {value: "views", label: "인기순(조회순)"}]} value={sort} onChange={v => v && update({sort: v})} /></div>
           <div aria-live="polite" aria-busy={loading}>
             {loading ? <div className="program-grid">{/* 한 쪽과 같은 수만큼 자리만 잡아 둔다 — 4개만 그리면 목록이 줄어
-                페이지를 넘기거나 뒤로 올 때 화면이 위로 튄다 */}{Array.from({length: HOME_PAGE_SIZE},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <Banner status="error" title="잠시 연결이 어려워요" description={error} endContent={<Button label="다시 불러오기" variant="secondary" className="shrink-0" onClick={() => setRetry(v => v+1)} />} /> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{LIST_AD_AFTER.has(i) && i + 1 < records.length && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed"/></div>}</Fragment>)}</div> : <Card padding={8}><EmptyState headingLevel={3} title="조건에 맞는 지원이 아직 없어요" description={query ? `‘${query}’ 관련 글은 아직 없어요. 정부24 에서 바로 찾아볼 수 있어요.` : "검색어를 바꾸거나 지역과 분야를 넓혀보세요."} actions={<div className="flex flex-wrap justify-center gap-2">{query && <Button label={`정부24 에서 ‘${query.slice(0, 12)}’ 찾기 ↗`} variant="primary" href={`https://www.gov.kr/search?srhQuery=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" />}{calcHint && <Button label={`${calcHint[0]} 계산기로 금액 보기`} href={`/calculator/${calcHint[1]}`} />} <Button label="전체 지원 보기" variant="secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})} /></div>} /></Card>}
+                페이지를 넘기거나 뒤로 올 때 화면이 위로 튄다 */}{Array.from({length: HOME_PAGE_SIZE},(_,i) => <div className="program-skeleton" key={i}><i/><i/><i/><i/></div>)}</div> : error ? <Banner status="error" title="잠시 연결이 어려워요" description={error} endContent={<Button label="다시 불러오기" variant="secondary" className="shrink-0" onClick={() => setRetry(v => v+1)} />} /> : records.length ? <div className="program-grid">{records.map((r, i) => <Fragment key={r.id}><ProgramCard data={r}/>{LIST_AD_AFTER.has(i) && i + 1 < records.length && records.length > 4 && <div className="col-span-full"><AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed"/></div>}</Fragment>)}</div> : <Card padding={8}><EmptyState headingLevel={3} title="조건에 맞는 지원이 아직 없어요" description={query ? (category !== "전체" ? `‘${categoryLabel(category)}’ 카테고리 안에 ‘${query}’ 글이 없어요. 전체 카테고리에서 다시 찾아보세요.` : `‘${query}’ 관련 글은 아직 없어요. 정부24 에서 바로 찾아볼 수 있어요.`) : "검색어를 바꾸거나 지역과 분야를 넓혀보세요."} actions={<div className="flex flex-wrap justify-center gap-2">{query && category !== "전체" && <Button label="전체 카테고리에서 다시 검색" variant="primary" onClick={() => update({cat: "", q: query})} />}{query && <Button label={`정부24 에서 ‘${query.slice(0, 12)}’ 찾기 ↗`} variant={category === "전체" ? "primary" : "secondary"} href={`https://www.gov.kr/search?srhQuery=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer" />}{calcHint && <Button label={`${calcHint[0]} 계산기로 금액 보기`} href={`/calculator/${calcHint[1]}`} />} <Button label="전체 지원 보기" variant="secondary" onClick={() => update({region: "", sigungu: "", all: "1", cat: "", q: ""})} /></div>} /></Card>}
           </div>
           {!loading && !error && (offset !== "0" || next) && <div className="results-pagination"><Button label="← 이전" className="shrink-0" isDisabled={offset === "0"} onClick={() => update({offset: String(Math.max(0, Number(offset)-HOME_PAGE_SIZE))}, {scroll: true})} /><span>{Math.floor(Number(offset || 0)/HOME_PAGE_SIZE)+1} 페이지</span><Button label="다음 →" className="shrink-0" isDisabled={!next} onClick={() => update({offset: next || ""}, {scroll: true})} /></div>}
           {/* 결과가 확정되고 한 페이지가 찼을 때만 인피드 광고. 0건 화면이어도 히어로·계산기·지역 패널이 콘텐츠라

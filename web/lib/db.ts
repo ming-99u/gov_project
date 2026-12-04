@@ -12,6 +12,7 @@ import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtMatches, isSidoWide, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd, isPastEnd, kstToday, openEndFilter } from "./deadline";
 import { rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
+import { OPEN_HUB_LIMIT } from "./open-hub";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 // 어떤 상태를 보여 주는지는 lib/program-status.ts 가 정한다. 마감 정리가 내린 글(status='expired')은
@@ -979,7 +980,7 @@ export async function listRecentPrograms(limit = 30): Promise<(ProgramRecord & {
  * 지금 신청 가능한 모음(/open) 재료 — 아직 신청 가능한 공개 글을 마감임박 순으로 읽는다.
  * 배포 때 한 번 읽어 정적 HTML 로 만든다(revalidate=false). 홈·지역 허브와 같은 기준(상태+종료일).
  */
-export async function listOpenHubPrograms(limit = 600): Promise<ProgramRow[]> {
+export async function listOpenHubPrograms(limit = OPEN_HUB_LIMIT): Promise<ProgramRow[]> {
   const { data, error } = await publicDb()
     .from("programs")
     .select(HUB_COLUMNS)

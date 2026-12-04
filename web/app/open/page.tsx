@@ -19,7 +19,7 @@ import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
 import { isThinListing } from "@/lib/ad-policy";
 import { listOpenHubPrograms } from "@/lib/db";
-import { buildOpenHub, type OpenHubItem } from "@/lib/open-hub";
+import { buildOpenHub, OPEN_HUB_LIMIT, type OpenHubItem } from "@/lib/open-hub";
 import { CATEGORY_PAGES, SITE_NAME, SITE_URL } from "@/lib/site";
 import { categoryLabel } from "@/lib/constants";
 import { kstToday } from "@/lib/deadline";
@@ -32,7 +32,7 @@ const DESCRIPTION =
   "마감이 지나지 않아 지금 바로 신청할 수 있는 정부·지자체 지원사업을 한곳에 모았어요. 마감임박·지역별·분야별·대상별로 나눠 보여 주니 조건에 맞는 지원을 빠르게 찾아보세요.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const rows = await listOpenHubPrograms(600).catch(() => []);
+  const rows = await listOpenHubPrograms(OPEN_HUB_LIMIT).catch(() => []);
   const hub = buildOpenHub(rows);
   const thin = isThinListing(hub.total);
   return {
@@ -77,7 +77,7 @@ function ItemList({ items, empty }: { items: OpenHubItem[]; empty: string }) {
 }
 
 export default async function OpenPage() {
-  const rows = await listOpenHubPrograms(600).catch(() => []);
+  const rows = await listOpenHubPrograms(OPEN_HUB_LIMIT).catch(() => []);
   const hub = buildOpenHub(rows);
   const thin = isThinListing(hub.total);
   const month = Number(kstToday().slice(5, 7));

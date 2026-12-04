@@ -524,6 +524,36 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 </p>
               )}
 
+              {/* 원문·신청으로 가는 길을 첫 화면에서 — 예전에는 '정부 사이트 원문 보기'가 3,400px,
+                  '공고 원문 보기'가 6,400px 아래에만 있어 '신청은 어디서 하지'를 찾아 한참 내려가야 했다.
+                  아래 본문 끝의 같은 버튼은 그대로 둔다 (읽고 나서 누르는 사람도 있다 · 2026-12-04) */}
+              {primaryHref && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <TrackedLink
+                    event="official_click"
+                    params={{ slug: post.슬러그, place: "header" }}
+                    href={primaryHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    button="primary"
+                  >
+                    {cta.label}
+                  </TrackedLink>
+                  {post.신청URL && post.공식URL && (
+                    <TrackedLink
+                      event="official_click"
+                      params={{ slug: post.슬러그, place: "header-source" }}
+                      href={post.공식URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center text-[13px] text-[var(--text-subtle)] underline underline-offset-2 hover:text-[var(--text)]"
+                    >
+                      공고 원문 보기 ↗
+                    </TrackedLink>
+                  )}
+                </div>
+              )}
+
               {/* 공유 + 휴대폰 신청·찜 (넓은 화면은 오른쪽 카드가 맡는다) */}
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
