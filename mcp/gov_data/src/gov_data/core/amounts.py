@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 # "1억 2,000만원" · "1억2천만원" · "20만 원" · "2,000,000원" · "3억원" · "20만원"
 _WON = re.compile(
@@ -54,7 +55,7 @@ def plain(html: str | None) -> str:
     return re.sub(r"<[^>]+>", " ", html or "")
 
 
-def title_amount_conflicts(title: str | None, body_parts: list[str | None]) -> list[int]:
+def title_amount_conflicts(title: str | None, body_parts: Sequence[str | None]) -> list[int]:
     """제목 금액 중 본문에 없는 것. 본문에 금액이 아예 없으면 빈 목록(비교할 수 없으므로 통과)."""
     title_amounts = amounts_in(title)
     if not title_amounts:
