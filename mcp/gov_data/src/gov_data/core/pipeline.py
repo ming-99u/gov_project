@@ -1255,12 +1255,31 @@ def check_refined_rules(it: dict) -> list[str]:
     return errs
 
 
+
+# 카드·API 가 그대로 읽는 평문 칸 — 2차 가공이 목록(JSON 배열)으로 보내면 화면에 ["…","…"] 가 그대로 보인다.
+# 2026-12-05 실제 사례: 피클 대기열 가공이 target·amount 를 배열로 보내 30건의 목록 카드에 JSON 이 찍혔다.
+# 저장 전에 여기서 문자열로 바꿔 두면 어느 경로(MCP·Actions·클로드)로 들어와도 같은 사고가 나지 않는다.
+_TEXT_LIST_FIELDS = ("summary", "target", "amount", "apply_method", "deadline", "title", "refine_notes")
+_TEXT_BULLET_FIELDS = ("target", "amount")
+
+
+def coerce_text_fields(item: dict) -> dict:
+    """목록으로 온 평문 칸을 문자열로 바꾼다. target·amount 는 `- ` bullet 줄로, 나머지는 한 줄로 잇는다."""
+    out = dict(item)
+    for k in _TEXT_LIST_FIELDS:
+        v = out.get(k)
+        if isinstance(v, (list, tuple)):
+            parts = [str(x).strip() for x in v if str(x).strip()]
+            out[k] = ("\n".join("- " + x for x in parts) if k in _TEXT_BULLET_FIELDS else " ".join(parts))
+    return out
+
 def validate_refined_item(it: dict, rules_version: str | None = None) -> tuple[dict | None, str | None]:
     """2차 가공 한 건을 규격대로 거른다 — (저장할 refined, 오류). DB 에는 쓰지 않는다.
 
     staging_save_refined(MCP)와 GitHub Actions 반영 단계가 같은 검사를 쓰도록 여기 모았다.
     rules_version 을 넘기면 한 번 읽은 값을 재사용한다 (건마다 DB 를 다시 읽지 않게).
     """
+    it = coerce_text_fields(it)
     src, sid = it.get("source"), it.get("source_id")
     if not src or not sid:
         return None, "source, source_id 필수"
