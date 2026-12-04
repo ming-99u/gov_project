@@ -680,6 +680,17 @@ def _close_published(source: str, source_id: str, end: date | None) -> bool:
     return True
 
 
+def _is_closed(p: NormalizedProgram) -> bool:
+    """이미 신청이 끝난 글인가 — 신규 공고를 대기열에 넣지 않을 때 쓰는 기준(2026-12-04).
+
+    종료일(application_end)이 KST 오늘보다 앞서면 마감이다. **마감일 당일은 아직 접수 중**이고,
+    상시모집(always)·기간 미상(None)은 마감으로 보지 않는다(되돌릴 수 없는 잘못된 내림을 피한다).
+    """
+    if p.recruit_status == "always":
+        return False
+    return bool(p.application_end and p.application_end < n.today())
+
+
 def _expire_pending(source: str, limit: int = 1000) -> int:
     """가공 대기(normalized·pending_detail) 중 **신청이 이미 끝난** 건을 대기에서 내린다(status='closed').
 
@@ -888,6 +899,8 @@ def collect(
             existing = {} if dry_run else store.staging_existing(ad.name, [ad.item_id(i) for i, _ in items])
             rows = []
             changed_published: list[tuple[str, dict]] = []  # (source_id, 이전 normalized) — 변경 이력용
+            # 마감된 신규 공고를 수집에서 거를지 — recruit=all 처럼 마감까지 보는 모드에서는 그대로 둔다
+            skip_closed = "closed" not in allowed
             for item, d in items:
                 sid = ad.item_id(item)
                 h = n.content_hash(ad.content_key(item))  # 조회수 같은 변동 값은 빼고 비교
@@ -901,6 +914,14 @@ def collect(
                     # 수집 때 상세를 부르지 않는 출처(정부24)인데 예전에 상세로 보강해 둔 건 — 보관한 상세를 다시 합쳐 같은 모양으로 비교한다
                     raw_detail = old["raw_detail"]
                     p = ad.merge_detail(p, raw_detail)
+                # 목록 단계에서 종료일을 아는 공고는 바로 거른다 — 이미 마감된 신규 공고는 대기열에 넣지 않는다.
+                # 가공·공개되지 않을 글이 대기열 자리와 상세조회 한도를 쓰기 때문(2026-12-04).
+                # 이미 공개된 글은 종료일만 채워 마감 정리(cleanup_expired)가 내리게 한다.
+                if skip_closed and _is_closed(p):
+                    res["skip_closed"] += 1
+                    if not dry_run and old and old.get("stage") == "published":
+                        res["closed_published"] += _close_published(ad.name, sid, p.application_end)
+                    continue
                 # 목록 단계에서 모집상태가 확정된 출처는 바로 거른다
                 if not p.needs_detail and p.recruit_status not in allowed:
                     res["filtered_recruit"] += 1
@@ -927,6 +948,12 @@ def collect(
                             rows.append(_staging_row(p, item, h, "filtered", d, raw_detail))
                             if old and old.get("stage") == "published" and p.recruit_status == "closed":
                                 res["closed_published"] += _close_published(ad.name, sid, p.application_end)
+                        continue
+                    # 상세를 읽어 보니 이미 끝난 모집 — 종료일을 몰라 목록에서 못 걸렀을 뿐이라 여기서 버린다
+                    if skip_closed and _is_closed(p):
+                        res["skip_closed"] += 1
+                        if not dry_run and old and old.get("stage") == "published":
+                            res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                         continue
                 if old and old.get("stage") == "published" and old.get("normalized"):
                     if _same_content(old["normalized"], p.to_json()):

@@ -322,11 +322,14 @@
   7배 넘게 여유가 있다.
 - **마감된 건은 대기열에 싣지 않는다.** 증분 수집은 원문이 안 바뀐 건을 다시 보지 않아, 한 번 대기로 들어간 건이
   마감 뒤에도 `recruit_status=open` 으로 남는다(2026-11-24 K-Startup 12건: 11-09~11-20 마감).
-  세 곳에서 같은 기준(신청 종료일 < 오늘)으로 막는다 — ① 수집 의 `_expire_pending` 이 대기(`normalized`·`pending_detail`)를
-  `filtered`/`closed` 로 내리고(공개 글과 달리 지우지 않는다), ② `export-pending` 이 그래도 남은 건을 빼고
-  `expired_skipped` 로 센다, ③ 반영 중에 마감된 건은 `_insert_status` 가 `status='expired'` 로 넣는다.
-  '상시'(always)와 종료일을 못 읽은 건은 건드리지 않는다. 양쪽 파이프라인 모두 같은 함수를 쓰므로
-  클로드 데스크톱(collect)에서도 같이 돈다.
+  네 곳에서 같은 기준(신청 종료일 < 오늘)으로 막는다 — ⓪ 수집이 **마감된 신규 공고를 대기열에 아예 안 넣고**
+  `skip_closed` 로 센다(2026-12-04 — 가공·공개되지 않을 글이 대기열 자리와 상세조회 한도를 쓰지 않게).
+  이미 공개된 글이 마감됐으면 종료일만 채워 마감 정리가 내리게 한다. ① 수집의 `_expire_pending` 이
+  대기(`normalized`·`pending_detail`)를 `filtered`/`closed` 로 내리고(공개 글과 달리 지우지 않는다),
+  ② `export-pending` 이 그래도 남은 건을 빼고 `expired_skipped` 로 센다, ③ 반영 중에 마감된 건은
+  `_insert_status` 가 `status='expired'` 로 넣는다.
+  '상시'(always)와 종료일을 못 읽은 건은 건드리지 않는다. `recruit=all`(마감까지 보는 점검 모드)에서는
+  예전처럼 마감된 건도 대기열에 남는다. 양쪽 파이프라인 모두 같은 함수를 쓰므로 클로드 데스크톱(collect)에서도 같이 돈다.
 - `pending_normalized` 는 **count=exact** 로 센다 — 예전엔 1,000건에서 잘려 백로그가 늘어난 것을 볼 수 없었다
   (2026-11-24 에 1,000 으로 보였지만 실제는 2,600건이 넘었다).
 - **순서** — `export-pending` 은 `collected_at` 오름차순(FIFO)이 아니라 **최근 등록·수정 공고 먼저 + 수요
