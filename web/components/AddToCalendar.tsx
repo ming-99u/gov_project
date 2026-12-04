@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * '내 캘린더에 마감일 저장' — 구글 캘린더에 바로 넣거나 .ics 파일로 내려받는다.
+ * '내 캘린더에 마감일 저장' — 구글 캘린더에 바로 넣거나 애플 캘린더용 .ics 파일로 내려받는다.
  *
  * 서버에서 아무것도 만들지 않는다(정적 캐시 유지). 마감일이 없거나 형식이 이상하면 스스로 그리지 않는다.
  * 알림(3일 전·1일 전)은 .ics 에만 들어간다 — 구글 캘린더 주소에는 알림 파라미터가 없어서,
@@ -73,7 +73,7 @@ export default function AddToCalendar({
               rel="noopener noreferrer"
               onClick={() => track("calendar_save", { method: "google" })}
             />
-            <Button label="아이폰·아웃룩 (.ics)" size="lg" onClick={download} />
+            <Button label="애플 캘린더" size="lg" onClick={download} />
           </div>
           <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--text-subtle)]">
             {ev.date.slice(5, 7)}월 {ev.date.slice(8, 10)}일 마감으로 하루 종일 일정이 잡혀요. .ics 파일은 3일 전·1일 전에 알림까지 울려요.
