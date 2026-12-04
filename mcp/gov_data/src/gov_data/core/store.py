@@ -362,17 +362,18 @@ def programs_without_guide(limit: int, category: str | None = None) -> list[dict
     return _check(_c().get("/programs", params=params)).json()
 
 
-def programs_with_guide(limit: int, category: str | None = None) -> list[dict]:
+def programs_with_guide(limit: int, category: str | None = None, order: str | None = None) -> list[dict]:
     """해설(guide)이 있는 공개 글 — 상세 위젯 칸이 빈 글을 골라 보강 대상으로 삼는다.
 
     해설 본문(guide)까지 읽어 코드에서 빈 칸을 판정한다 (guide_detail_next). 022 이전 DB 처럼
     상세 블록 컬럼이 없어도 돌아가도록 컬럼이 아니라 guide(jsonb)를 본다.
+    order 를 넘기면 그 순서로 읽는다 — 후기 게시판 백필(community_summary_seed)은 새 글부터 본다.
     """
     params = {
         "select": "id,name,slug,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,guide",
         "guide": "not.is.null",
         "status": "in.(published,draft)",
-        "order": "views.desc.nullslast,collected_at.desc",
+        "order": order or "views.desc.nullslast,collected_at.desc",
         "limit": str(limit),
     }
     if category:
