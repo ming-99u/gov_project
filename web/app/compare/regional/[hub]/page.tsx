@@ -30,9 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ hub: stri
   return {
     title: h.title,
     description: h.description,
-    keywords: [h.title, ...h.keywords, `${h.keywords[0]} 지역별`, `${h.keywords[0]} 금액`],
     alternates: { canonical: url },
-    openGraph: { title: h.title, description: h.description, type: "article", url, siteName: SITE_NAME, locale: "ko_KR" },
+    openGraph: { images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }], title: h.title, description: h.description, type: "article", url, siteName: SITE_NAME, locale: "ko_KR" },
   };
 }
 

@@ -61,6 +61,12 @@ export interface CalcGuide {
   faq: { q: string; a: string }[];
   /** 관련 지원사업을 가져올 분야(DB category) */
   relatedCategories: string[];
+  /**
+   * 계산기와 직접 이어지는 제도 이름 — 분야(category)보다 먼저 찾는다.
+   * 실업급여 → 국민취업지원제도·조기재취업수당·내일배움카드처럼, 같은 분야가 없어도 이름으로 이어지는 사업이 있다.
+   * (lib/calc-next-steps.ts 가 이름·요약에서 이 낱말을 찾아 '지금 접수 중'인 것만 보여 준다)
+   */
+  relatedKeywords?: string[];
   links: { href: string; label: string }[];
   official: { href: string; label: string };
   /** 표가 필요한 계산기 (복지 자격 진단의 가구원 수별 중위소득표) */
@@ -128,7 +134,9 @@ const unemployment: CalcGuide = {
     { q: "65세가 넘어도 받을 수 있나요?", a: "65세 전부터 같은 곳에서 계속 일하다 그만뒀다면 받을 수 있어요. 65세 이후 새로 고용된 경우는 실업급여(구직급여) 적용 대상이 아니에요." },
     { q: "계산기 결과와 실제 금액이 다를 수 있나요?", a: "네. 이 계산기는 월급을 3개월 같은 금액으로 보고 약 91일로 나눠 계산해요. 실제로는 퇴직 전 3개월의 정확한 임금과 날짜 수, 상여금·연차수당 포함 여부로 하루 금액이 조금 달라질 수 있어요." },
   ],
-  relatedCategories: [], // 실업급여와 맞는 분류(취업·일자리)가 아직 없다 — 억지로 청년·생활복지를 붙이지 않는다
+  // 실업급여와 맞는 분류(취업·일자리)가 아직 없다 — 억지로 청년·생활복지를 붙이지 않고, 이름으로 이어지는 제도를 먼저 찾는다
+  relatedCategories: [],
+  relatedKeywords: ["국민취업지원제도", "조기재취업수당", "내일배움카드", "구직활동지원", "취업지원"],
   links: [
     { href: "/calculator/severance", label: "퇴직금 계산기" },
     { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
@@ -199,6 +207,7 @@ const parentalLeave: CalcGuide = {
     { q: "계산기 결과와 실제 금액이 다를 수 있나요?", a: "휴직을 달 중간에 시작하거나 끝내면 그달은 일할 계산해요. 회사에서 휴직 중 따로 받는 돈이 있거나 통상임금 산정이 다르면 실제 금액이 달라질 수 있어요." },
   ],
   relatedCategories: ["육아", "출산"],
+  relatedKeywords: ["부모급여", "육아휴직", "아동수당", "첫만남이용권", "아이돌봄"],
   links: [
     { href: "/category/childcare", label: "육아 지원사업" },
     { href: "/category/birth", label: "출산 지원사업" },
@@ -258,6 +267,7 @@ const healthInsurance: CalcGuide = {
     { q: "실수령 월급은 이것만 빼면 되나요?", a: "여기에 근로소득세와 지방소득세가 더 빠져요. 소득세는 부양가족 수와 공제에 따라 달라 이 계산기에는 넣지 않았어요." },
   ],
   relatedCategories: [], // 건강보험료 — 맞는 분류 없음
+  relatedKeywords: ["건강보험료", "두루누리", "지역가입자", "임의계속가입"],
   links: [
     { href: "/calculator/welfare", label: "복지 자격 진단 (건보료로 소득 추정)" },
     { href: "/calculator/unemployment", label: "실업급여 계산기" },
@@ -319,6 +329,7 @@ const severance: CalcGuide = {
     { q: "계산기 결과와 실제 금액이 다를 수 있나요?", a: "이 계산기는 3개월을 91일로 보고 월급을 같은 금액으로 계산해요. 실제 날짜 수, 연차수당, 중간정산 여부, 비과세 퇴직소득에 따라 금액이 달라질 수 있어요. 정확한 세금은 홈택스 퇴직소득세 모의계산으로 확인해 주세요." },
   ],
   relatedCategories: [], // 퇴직금 — 맞는 분류 없음
+  relatedKeywords: ["퇴직연금", "IRP", "노란우산", "퇴직"],
   links: [
     { href: "/calculator/unemployment", label: "실업급여 계산기" },
     { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
@@ -365,6 +376,7 @@ const apartment: CalcGuide = {
     { q: "공공분양에도 가점이 쓰이나요?", a: "공공분양 일반공급은 가점제가 아니라 납입 횟수·납입 인정 금액 같은 순차제 기준을 써요. 이 계산기는 민영주택 가점제 기준이에요." },
   ],
   relatedCategories: ["주거", "청년"],
+  relatedKeywords: ["청약", "특별공급", "주택청약"],
   links: [
     { href: "/category/housing", label: "주거 지원사업" },
     { href: "/category/youth", label: "청년 지원사업" },
@@ -428,6 +440,7 @@ const welfare: CalcGuide = {
     { q: "결과가 '해당'이면 바로 받을 수 있나요?", a: "아니에요. 이 진단은 소득 비율로 가능성을 보여 주는 참고용이에요. 실제 지원은 각 사업의 공식 사이트나 주민센터에서 신청하고 심사를 받아야 정해져요." },
   ],
   relatedCategories: ["기타복지", "주거"],
+  relatedKeywords: ["긴급복지", "생계급여", "차상위", "의료비"],
   links: [
     { href: "/me", label: "내 조건 저장하고 맞춤 지원 받기" },
     { href: "/category/welfare", label: "생활·복지 지원" },
@@ -494,6 +507,7 @@ const earnedIncome: CalcGuide = {
     { q: "계산 결과와 실제 지급액이 다를 수 있나요?", a: "네. 실제 결정액은 시행령 별표의 산정표(10만 원 단위)로 정해서 이 계산보다 조금 높게 나올 수 있고, 금융재산 조사 결과나 가구원 구성 확인에 따라 달라질 수 있어요. 이 계산은 신청 전에 규모를 가늠하는 참고용이에요." },
   ],
   relatedCategories: ["기타복지", "청년"],
+  relatedKeywords: ["근로장려금", "자녀장려금", "소득지원"],
   links: [
     { href: "/calculator/welfare", label: "복지 자격 진단" },
     { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
@@ -561,6 +575,7 @@ const basicPension: CalcGuide = {
     { q: "계산 결과와 실제 금액이 다른 이유는요?", a: "이 계산기는 입력한 소득과 재산으로 소득인정액을 간단히 추정해요. 실제로는 공적자료로 확인한 재산가액, 인정되는 부채, 고급 자동차·회원권, 국민연금 A급여까지 반영해서 정해져요. 그래서 결과는 참고용으로만 봐 주세요." },
   ],
   relatedCategories: ["기타복지"],
+  relatedKeywords: ["기초연금", "노령연금", "저소득"],
   links: [
     { href: "/calculator/welfare", label: "복지 자격 진단" },
     { href: "/guide/after-quitting", label: "퇴사·구직 직후 지원 패키지" },
@@ -632,6 +647,7 @@ const jeonseLoan: CalcGuide = {
     { q: "전세보증금 반환보증도 따로 드나요?", a: "네, 전세자금대출과 별개예요. HUG·HF 전세보증금반환보증은 집주인이 보증금을 돌려주지 못할 때를 대비하는 상품으로, 보증료를 내고 가입해요. 대출을 받으면 보증 가입이 조건인 경우가 많아요." },
   ],
   relatedCategories: ["주거", "청년"],
+  relatedKeywords: ["버팀목", "전세자금대출", "신생아 특례", "청년 전세", "전세"],
   links: [
     { href: "/calculator/apartment", label: "청약 가점 계산기" },
     { href: "/compare/jeonse-loan", label: "버팀목 vs 신생아 특례 비교" },

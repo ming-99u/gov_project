@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: `${SITE_URL}/glossary` },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/glossary`, siteName: SITE_NAME },
+  openGraph: { images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }], title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/glossary`, siteName: SITE_NAME },
 };
 
 export default function GlossaryPage() {

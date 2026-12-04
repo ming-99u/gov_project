@@ -10,7 +10,7 @@
  * 서버 컴포넌트(계산기 page.tsx)에서만 쓴다. 계산기 클라이언트 컴포넌트에는 결과 값만 prop 으로 넘긴다.
  */
 import { calcGuide } from "./calc-guides";
-import { listOpenPrograms, listOpenProgramsByCategories, type ProgramRow } from "./db";
+import { listOpenPrograms, listOpenProgramsByCategories, listOpenProgramsByKeywords, type ProgramRow } from "./db";
 import { deadlineDisplay } from "./deadline";
 import { resolveDetailBlocks, type CalcNextStep } from "./detail-blocks";
 import { parseGuide } from "./program-guide";
@@ -64,13 +64,27 @@ export async function loadOpenProgramCards(args: {
 
 export async function loadCalcNextSteps(slug: string, limit = 3): Promise<CalcNextStep[]> {
   let categories: string[] = [];
+  let keywords: string[] = [];
   try {
-    categories = calcGuide(slug).relatedCategories;
+    const guide = calcGuide(slug);
+    categories = guide.relatedCategories;
+    keywords = guide.relatedKeywords ?? [];
   } catch {
     return []; // 해설이 없는 계산기 — 연결할 분야를 모르면 섹션을 내지 않는다
   }
   if (!categories.length) categories = FALLBACK_CATEGORIES[slug] ?? [];
-  return loadOpenProgramCards({ categories, limit });
+
+  // 1순위: 계산기와 이름으로 직접 이어지는 제도 (실업급여 → 국민취업지원제도·조기재취업수당·내일배움카드).
+  // 예전에는 분야(기타복지)로만 골라 실업급여를 계산한 사람에게 장애인연금 같은 다른 글이 먼저 나왔다.
+  const picked: ProgramRow[] = keywords.length
+    ? await listOpenProgramsByKeywords(keywords, limit).catch(() => [])
+    : [];
+  const pickedSlugs = picked.map((r) => r.slug).filter((s): s is string => Boolean(s));
+  const remaining = limit - picked.length;
+  const rest = remaining > 0
+    ? await loadOpenProgramCards({ categories, limit: remaining, excludeSlugs: pickedSlugs })
+    : [];
+  return [...picked.map(toCard), ...rest].slice(0, limit);
 }
 
 /** DB 행 → 카드 (마감·금액 한 줄·준비서류 3개) */

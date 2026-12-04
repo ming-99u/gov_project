@@ -17,6 +17,7 @@ import AdGate from "@/components/AdGate";
 import { LIST_AD_AFTER } from "@/lib/ad-policy";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
+import { MoaCrossLink } from "@/components/MoaSeries";
 import { isThinListing } from "@/lib/ad-policy";
 import { hubDescription, hubTitle } from "@/lib/seo";
 import { listProgramsByCategory } from "@/lib/db";
@@ -51,7 +52,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ...(thin ? { robots: { index: false, follow: true } } : {}),
     title,
     description,
-    keywords: page.keywords,
     openGraph: {
       title,
       description,
@@ -168,6 +168,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               )}
             </Fragment>
           ))}
+        </div>
+      )}
+
+      {/* 분야가 다른 사이트와 이어지는 자리 — 주거는 공공임대, 창업은 소상공인 정책자금 */}
+      {(page.slug === "housing" || page.slug === "startup") && (
+        <div className="mt-10">
+          <MoaCrossLink kind={page.slug === "housing" ? "housing" : "startup"} />
         </div>
       )}
 

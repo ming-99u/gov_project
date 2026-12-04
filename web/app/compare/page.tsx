@@ -13,9 +13,9 @@ export const metadata: Metadata = {
   title: "제도 비교 — 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도, 지역별 사망위로금",
   description:
     "버팀목 vs 신생아 특례대출, 실업급여 vs 국민취업지원제도, 육아휴직급여 vs 부모급여 — 헷갈리는 제도의 조건·금액·중복 수혜를 표로 비교했어요. 지역별 사망위로금·장학금·출산축하금도 모았습니다.",
-  keywords: ["제도 비교", "버팀목 vs 신생아 특례", "실업급여 국민취업지원제도", "육아휴직급여 부모급여", "중복 수혜", "지역별 사망위로금", "지역별 장학금"],
   alternates: { canonical: `${SITE_URL}/compare` },
   openGraph: {
+    images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }],
     title: "제도 비교",
     description: "헷갈리는 제도를 조건·금액·중복 수혜로 비교했어요.",
     url: `${SITE_URL}/compare`,

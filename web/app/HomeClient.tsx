@@ -22,6 +22,7 @@ import AdGate from "@/components/AdGate";
 import { LIST_AD_AFTER } from "@/lib/ad-policy";
 import { CATEGORY_PAGES } from "@/lib/site";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
+import { nextYearInfo } from "@/lib/next-year";
 import { scrollToElementTop } from "@/lib/scroll";
 import type { ProgramStats } from "@/lib/stats";
 
@@ -243,6 +244,7 @@ export default function HomeClient({ initial }: { initial?: HomeInitial }) {
       <div className="pathway-links">
         <Link href="/guide"><span className="pathway-symbol">☑</span><div><Heading level={3}>상황별 지원 가이드</Heading><p>신혼·퇴사·전세·청년·육아 — 준비서류와 신청 순서를 체크리스트로 정리했어요.</p></div><span>↗</span></Link>
         <Link href="/compare"><span className="pathway-symbol">⇄</span><div><Heading level={3}>제도 비교</Heading><p>버팀목 vs 신생아 특례처럼 헷갈리는 제도를 조건·금액·중복 수혜로 비교했어요.</p></div><span>↗</span></Link>
+        <Link href="/next-year"><span className="pathway-symbol">📅</span><div><Heading level={3}>{nextYearInfo().year}년 달라지는 점</Heading><p>기준 중위소득·기초연금·최저임금 — 확정된 것과 발표 예정인 것을 구분해 정리했어요.</p></div><span>↗</span></Link>
       </div>
     </section>
     <section className="home-calculators"><div className="section-heading"><div><Heading level={2}>신청 전, 미리 계산해 보세요</Heading></div><Link href="/calculator">계산기 전체 보기 →</Link></div><div className="calculator-links">{CALCS.map(c => <Link href={`/calculator/${c.href}`} key={c.href}><span className="calc-symbol">{c.icon}</span><div><Heading level={3}>{c.title}</Heading><p>{c.desc}</p></div><span>↗</span></Link>)}</div></section>

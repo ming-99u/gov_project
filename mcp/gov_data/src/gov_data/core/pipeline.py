@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from urllib.parse import quote
 
 from .. import attachments as attach
-from . import config, http, median, priority, reviews, store
+from . import amounts, config, http, median, priority, reviews, store
 from . import normalize as n
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
@@ -1241,6 +1241,17 @@ def check_refined_rules(it: dict) -> list[str]:
         errs.append("content_html 에 스크립트·이벤트 속성 금지")
     if "<a " not in html:
         errs.append("content_html 에 원문 링크(<a href=…>정부 사이트 원문 보기</a>)가 없음")
+    # 제목의 금액이 본문 어디에도 없으면 거절 — 목록 카드와 상세 첫 문장이 다른 숫자를 말하게 된다.
+    # 금액 표기는 만원·억원·원이 섞여 쓰여 amounts 가 원 단위로 바꿔 비교한다 (2026-12-04 추가).
+    conflicts = amounts.title_amount_conflicts(
+        str(it.get("title") or ""),
+        [str(it.get(k) or "") for k in ("amount", "summary", "target")] + [amounts.plain(str(html))],
+    )
+    if conflicts:
+        errs.append(
+            f"제목 금액({amounts.describe(conflicts)})이 본문에 없음 "
+            "— 제목에서 그 금액을 빼거나, 본문과 같은 금액으로 고쳐 다시 넣는다"
+        )
     return errs
 
 

@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: TITLE,
     description: DESCRIPTION,
     alternates: { canonical: `${SITE_URL}/latest` },
-    openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/latest`, siteName: SITE_NAME },
+    openGraph: { images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }], title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/latest`, siteName: SITE_NAME },
   };
 }
 
@@ -63,9 +63,21 @@ export default async function LatestPage() {
       </header>
 
       <section className="mb-10" aria-labelledby="closing">
-        <Heading level={2} id="closing" className="mb-3">
+        <Heading level={2} id="closing" className="mb-1">
           마감 임박 <span className="text-[var(--danger)]">{closingTotal}</span>
+          {closingTotal > closing.length && (
+            <Text color="secondary" weight="normal" className="ml-2">
+              7일 안에 마감하는 {closingTotal}건 중 마감이 가까운 {closing.length}건
+            </Text>
+          )}
         </Heading>
+        {closingTotal > closing.length && (
+          <Text as="p" display="block" color="secondary" className="mb-3 text-[13.5px]">
+            나머지 {closingTotal - closing.length}건은{" "}
+            <Link href="/?sort=deadline" className="underline underline-offset-2 text-[var(--accent-dark)]">마감임박순 전체 목록</Link>
+            에서 볼 수 있어요.
+          </Text>
+        )}
         {closing.length ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {closing.map((p) => (
@@ -84,8 +96,19 @@ export default async function LatestPage() {
       <section className="mb-10" aria-labelledby="fresh">
         <Heading level={2} id="fresh" className="mb-1">
           이번 주 새 소식 <span className="text-[var(--accent)]">{freshTotal}</span>
-          {freshTotal > fresh.length && <Text color="secondary" weight="normal" className="ml-2">최근 {fresh.length}건을 보여 드려요</Text>}
+          {freshTotal > fresh.length && (
+            <Text color="secondary" weight="normal" className="ml-2">
+              최근 7일 {freshTotal}건 중 최신 {fresh.length}건
+            </Text>
+          )}
         </Heading>
+        {freshTotal > fresh.length && (
+          <Text as="p" display="block" color="secondary" className="mb-2 text-[13.5px]">
+            나머지 {freshTotal - fresh.length}건은{" "}
+            <Link href="/?sort=latest" className="underline underline-offset-2 text-[var(--accent-dark)]">최신순 전체 목록</Link>
+            에서 볼 수 있어요.
+          </Text>
+        )}
         <Text as="p" display="block" color="secondary" className="mb-3">
           <strong className="text-[var(--accent)]">새 공고</strong>는 최근 7일 안에 공고·접수가 시작된 지원,{" "}
           <strong>새로 정리</strong>는 공고는 전부터 있었지만 이번 주에 쉬운 말로 정리해 올린 지원이에요.

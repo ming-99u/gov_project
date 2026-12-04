@@ -38,9 +38,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: g.title,
     description: g.description,
-    keywords: g.keywords,
     alternates: { canonical: url },
     openGraph: {
+      images: [{ url: `${SITE_URL}/og-default.png`, width: 1200, height: 630 }],
       title: g.title,
       description: g.description,
       type: "article",
