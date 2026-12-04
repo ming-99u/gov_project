@@ -2,7 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // 운영 Worker — gov.mmiinngg.com, 운영 DB. main 에 push 하면 배포 (.github/workflows/cloudflare-deploy.yml)
   "name": "gov-project",
-  "main": ".open-next/worker.js",
+  // main 은 OpenNext 산출물을 감싼 엣지 캐시 워커다 (edge-cache.mjs) — 공개 화면 HTML 을 CDN 에서 바로 내보낸다.
+  // 실제 Next Worker 는 그 파일이 import 한다(.open-next/worker.js).
+  "main": "edge-cache.mjs",
+  // 배포 버전 id — 엣지 캐시 키에 넣어, 새 배포가 나가면 묵은 화면이 나오지 않게 한다
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "compatibility_date": "2026-11-01",
   // handle_cross_request_promise_resolution 은 compatibility_date 2024-10-14 부터 기본으로 켜져 있다.
   // (요청이 끝난 뒤 다른 요청의 프로미스를 기다리면 오류) — 이 오류로 500 이 나던 원인과 대응은 docs/isr-cache.md
