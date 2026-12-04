@@ -8,6 +8,7 @@
  *  ④ 오류 신고 길을 한 상자로 고정한다 (E-E-A-T: 누가·언제·무엇을 근거로 썼는지).
  */
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 export default function TrustBox({
   source,
@@ -21,8 +22,8 @@ export default function TrustBox({
   source?: string;
   /** 담당 기관 (예: 보건복지부 아동복지과) */
   agency?: string;
-  /** 문의처 — 있으면 함께 */
-  contact?: string;
+  /** 문의처 — 있으면 함께. 여러 지점이면 접히는 ContactLines 를 그대로 넣는다 */
+  contact?: ReactNode;
   /** 원문 정보 확인일 (YYYY-MM-DD...) */
   checkedAt?: string;
   /** 공고 원문 주소 — 있으면 '원문 보기' 링크 */
