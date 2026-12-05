@@ -11,7 +11,7 @@
  *
  * 이 파일은 서버에서만 쓴다(service_role 키). 클라이언트 컴포넌트는 값을 prop 으로 받는다.
  */
-import { DEFAULT_CALC_RULES, mergeCalcRules, type CalcRuleSlug, type CalcRules } from "./calc-rules";
+import { DEFAULT_CALC_RULES, mergeCalcRules, verifiedDate, type CalcRuleSlug, type CalcRules } from "./calc-rules";
 import { listCuratedRows } from "./curated";
 
 /** DB 에 있는 계산기 규칙을 모두 읽어 기본값에 덮어쓴다 (없으면 기본값 그대로) */
@@ -29,4 +29,23 @@ export async function loadCalcRules(): Promise<CalcRules> {
 export async function loadCalcRule<S extends CalcRuleSlug>(slug: S): Promise<CalcRules[S]> {
   const all = await loadCalcRules();
   return all[slug];
+}
+
+/**
+ * 계산기별 **마지막 확인일** — DB `curated_pages`(kind='calc_rule')의 `verified_at`.
+ *
+ * 왜: 수치는 DB 로 바꾸면서 확인일만 코드 상수(`RULES_CHECKED_AT = 2026-11-05`)로 남아 있어,
+ * 매일 재확인해도 화면·`llms.txt`·사이트맵이 11-05 로 굳어 보였다(2026-12-06 지적).
+ * 규칙을 다시 확인해 `verified_at` 을 올리면 다음 배포부터 그 날짜가 그대로 나간다.
+ * DB 에 못 붙거나 그 slug 의 행이 없으면 빈 맵/빠진 칸 — 부르는 쪽이 `pickVerifiedAt()` 으로 코드 값에 넘긴다.
+ */
+export async function loadCalcVerifiedDates(): Promise<Record<string, string>> {
+  const rows = await listCuratedRows("calc_rule");
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    if (!row.slug || !(row.slug in DEFAULT_CALC_RULES)) continue;
+    const at = verifiedDate(row.verified_at);
+    if (at) out[row.slug] = at;
+  }
+  return out;
 }

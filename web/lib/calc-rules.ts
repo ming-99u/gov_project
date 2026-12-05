@@ -3,7 +3,7 @@
  *
  * 화면(app/calculator/*)·해설 사례(lib/calc-guides.ts)·테스트가 모두 이 함수를 쓴다.
  * 새 연도로 바꿀 때: 아래 수치를 고시대로 고치고, PREV 에 직전 연도 값을 옮기고,
- * lib/seo.ts 의 CALC_BASE_YEAR 를 올린다. (확인일 RULES_CHECKED_AT 도 함께)
+ * lib/seo.ts 의 CALC_BASE_YEAR 를 올린다. (확인일은 DB `curated_pages`(kind='calc_rule')의 `verified_at` 이 화면에 나간다 — 코드 상수는 fallback)
  *
  * 출처 (2026-11-05 확인)
  *  - 최저임금 10,320원: 고용노동부 고시 제2025-47호 (2026.1.1~12.31)
@@ -20,6 +20,12 @@
  */
 
 export const RULES_YEAR = 2026;
+/**
+ * 코드에 박아 둔 기본 확인일 — **DB(`curated_pages` kind='calc_rule' 의 `verified_at`)가 있으면 그 날짜가 화면에 나간다.**
+ * (2026-12-06 이전에는 이 값이 화면·`llms.txt`·사이트맵에 그대로 나가서, 오늘 재확인해도 2026-11-05 로 굳어 보였다)
+ * DB 확인일은 `loadCalcVerifiedDates()`(lib/calc-config.ts) 가 읽고, 화면은 `pickVerifiedAt()` 으로 고른다.
+ * 이 값은 **DB 가 비었거나 빌드처럼 DB 에 못 붙는 때의 fallback** 이다.
+ */
 export const RULES_CHECKED_AT = "2026-11-05";
 /** 2026-11-18 추가한 계산기(근로장려금·기초연금·전세대출)의 법정 기준 확인일 */
 export const GROWTH_CHECKED_AT = "2026-11-18";
@@ -780,6 +786,33 @@ export const CALC_RULE_META: Record<CalcRuleSlug, { title: string; short: string
     sourceUrls: ["https://www.moel.go.kr", "https://www.nts.go.kr"],
   },
 };
+
+/**
+ * DB 에 적힌 확인일(`curated_pages.verified_at`) 문자열 → YYYY-MM-DD. 비었거나 모양이 틀리면 null.
+ * (2026-12-06 — 화면·llms.txt·사이트맵의 '최종 확인일'이 실제 확인일을 따라가게 하려고 만든 순수 함수)
+ */
+export function verifiedDate(value: unknown): string | null {
+  const s = typeof value === "string" ? value.trim() : "";
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+  return m ? m[1] : null;
+}
+
+/**
+ * 계산기 하나에 보여 줄 확인일 — ① DB(calc_rule.verified_at) ② 가이드가 적은 확인일 ③ 코드 기본값.
+ * DB 가 비어 있거나 빌드처럼 DB 에 못 붙는 환경에서는 예전처럼 코드 값이 나간다.
+ */
+export function pickVerifiedAt(dbAt: unknown, slug: string, guideAt?: string): string {
+  return verifiedDate(dbAt) ?? guideAt ?? CALC_RULE_META[slug as CalcRuleSlug]?.verifiedAt ?? RULES_CHECKED_AT;
+}
+
+/** 여러 확인일 중 가장 최근 날짜 — 하나도 못 읽으면 코드 기본 확인일 */
+export function latestVerifiedAt(values: Iterable<unknown>): string {
+  const dates = [...values]
+    .map(verifiedDate)
+    .filter((d): d is string => !!d)
+    .sort();
+  return dates.length ? dates[dates.length - 1] : RULES_CHECKED_AT;
+}
 
 /**
  * DB payload(부분 덮어쓰기)를 기본값에 병합한다.

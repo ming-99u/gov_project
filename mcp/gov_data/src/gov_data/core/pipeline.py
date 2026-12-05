@@ -8,7 +8,7 @@ import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 from .. import attachments as attach
@@ -51,25 +51,46 @@ DETAIL_LIMITS = {"pitfalls": 3, "year_changes": 5, "self_check_items": 6, "check
 DETAIL_OVERFETCH = 5
 
 
-# 원문에 '전년 대비 바뀐 값'의 근거가 있는지 보는 표지 — 작년 이전 연도 표기나 전년·작년·종전 같은 말.
+# 원문에 '전년 대비 바뀐 값'의 근거가 있는지 보는 표지 — 작년 이전 연도 표기나 작년·종전 같은 말.
 # 없으면 year_changes 를 요청하지 않는다. 원문에 전년 값이 없는 상시 제도는 채울 수 없는데도 매일 같은 건이
 # `detail_missing` 으로 다시 올라와 자리를 차지했다(2026-12-01~05 국민내일배움카드·근로/자녀장려금·국민취업지원제도).
+#
+# 2026-12-06 보강 — '전년도'·'기존' 만으로는 근거가 되지 않는다. 복지 원문은 **신청 기준이 되는 해**를
+#   '전년도 총소득', '기존 가입자'처럼 거의 모든 문장에 쓴다. 그 말만 보고 근거 있다고 넘기면
+#   근로·자녀장려금처럼 전년 값이 없는 글이 5일 넘게 `detail_missing` 으로 다시 올라왔다.
 _YEAR_TOKEN = re.compile(r"(20\d{2})\s*년")
-_YEAR_CHANGE_WORDS = re.compile(r"전년|전년도|작년|지난해|종전|기존|변경\s*전|개정\s*전|조정\s*전|인상\s*전")
+# '전년'(=전년도)은 이 문맥에서 '작년과 비교했다'는 말이 아니다 — 전년도·기준연도로 쓰인다.
+_YEAR_CHANGE_WORDS = re.compile(r"(?:전년(?!\s*도))|작년|지난\s*해|종전|변경\s*전|개정\s*전|조정\s*전|인상\s*전")
+# 연도 표기와 함께 있어야 '바뀐 값'으로 보는 말 — "2025년 10,030원 → 2026년 10,320원" 같은 문장.
+_CHANGE_VERBS = re.compile(r"인상|인하|상향|하향|확대|축소|강화|완화|신설|폐지|변경|조정|개정|올랐|내렸|늘었|줄었")
 
 
 def has_year_change_evidence(text: str, today: date | None = None) -> bool:
     """이 원문으로 year_changes(전년 대비 바뀐 기준)를 쓸 수 있는가.
 
-    근거로 보는 것: ① '전년·작년·지난해·종전·변경 전' 같은 말 ② 올해보다 이전 연도 표기(예: 2025년).
+    근거로 보는 것: ① '작년·지난해·전년 대비·종전·변경 전' 같은 **비교**하는 말
+                  ② 올해보다 이전 연도 표기(예: 2025년)가 **바꾸는 말**(인상·변경·올랐…)과 함께 나올 때
     올해 연도만 나오는 상시 제도는 바뀐 전 값을 알 수 없으므로 근거 없음으로 본다 — 지어내면 안 된다.
     """
     if not text:
         return False
     if _YEAR_CHANGE_WORDS.search(text):
         return True
-    year_now = (today or date.today()).year
-    return any(int(y) < year_now for y in _YEAR_TOKEN.findall(text))
+    year_now = (today or n.today()).year
+    marks = [(m.start(), int(m.group(1))) for m in _YEAR_TOKEN.finditer(text)]
+    past = [pos for pos, year in marks if year < year_now]
+    if not past:
+        return False
+    now_marks = [pos for pos, year in marks if year >= year_now]
+    for pos in past:
+        start, end = max(0, pos - 80), pos + 120
+        # "2025년에는 8만 원이었는데 2026년부터 10만 원" — 작년과 올해가 한 문장에 나오면 비교한 글이다
+        if any(start <= q <= end for q in now_marks):
+            return True
+        # 그 연도 표기 앞뒤에 바뀐 값을 말하는 동사가 있어야 한다
+        if _CHANGE_VERBS.search(text[start:end]):
+            return True
+    return False
 
 
 def _detail_gaps_with_evidence(item: dict, missing: list[str]) -> list[str]:
@@ -843,6 +864,32 @@ def _sample(p: NormalizedProgram) -> dict:
     }
 
 
+def _kst_date(value) -> date | None:
+    """저장된 시각(UTC ISO 등)을 **KST 날짜**로 — sync_state.last_success 는 UTC 로 적힌다.
+
+    UTC 날짜를 그대로 쓰면 07:30 KST(= 22:30 UTC 전날) 실행에서 '오늘 수집했다'를 놓지고
+    가드가 통하지 않는다.
+    """
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return n.ymd(value)  # 시각 없이 날짜만 적힌 예전 값
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=n.KST)
+    return dt.astimezone(n.KST).date()
+
+
+def already_collected_today(state: dict, source: str, today: date | None = None) -> bool:
+    """이 출처를 **오늘(KST)** 이미 정상 수집했는가 — sync_state.last_success 로 본다.
+
+    실패한 출처는 last_success 가 올라가지 않으므로(collect 가 last_error 만 적는다) 이 가드에 걸리지 않고
+    다시 수집된다. 기간 지정(since) 모드·dry_run 은 부르는 쪽에서 걸러 낸다.
+    """
+    return _kst_date((state.get(source) or {}).get("last_success")) == (today or n.today())
+
+
 def collect(
     source: str = "all",
     since: str | None = None,
@@ -851,7 +898,14 @@ def collect(
     dry_run: bool = False,
     max_details: int = 300,
     max_pages: int = 100,
+    force: bool = False,
 ) -> dict:
+    """① 수집 + ② 1차 가공 → staging.
+
+    force=False(기본)면 오늘(KST) 이미 정상 수집한 출처는 건너뛴다 — 06:14 수동 실행 뒤 07:30 크론이
+    또 돌아 복지로 중앙부처 API 하루 한도(100회)를 두 번 쓰던 일을 막는다(2026-12-06).
+    정말로 한 번 더 받아야 하면 force=True(CLI `--force`) 로 부른다.
+    """
     if recruit not in RECRUIT_MODES:
         raise ValueError(f"recruit 은 {list(RECRUIT_MODES)} 중 하나")
     allowed = RECRUIT_MODES[recruit]
@@ -862,11 +916,28 @@ def collect(
         "mode": "증분" if incremental else "기간지정",
         "recruit": recruit,
         "dry_run": dry_run,
+        "force": force,
         "sources": [],
     }
     _usage_load()
+    skipped: list[dict] = []  # 오늘 이미 수집해 건너뛴 출처 — 보고 상단에 모아 보인다
 
     for ad in adapters(source):
+        if not force and incremental and already_collected_today(state, ad.name):
+            st = state.get(ad.name) or {}
+            skipped.append({"source": ad.name, "label": ad.label, "last_success": st.get("last_success")})
+            report["sources"].append(
+                {
+                    "source": ad.name,
+                    "label": ad.label,
+                    "ok": True,
+                    "skipped": "already_collected_today",
+                    "last_success": st.get("last_success"),
+                    "counts": {},
+                    "api_calls": 0,
+                }
+            )
+            continue
         # 상세조회 예산은 출처마다 — 그 출처의 오늘 남은 호출 수에서 목록 조회 몫을 남기고 쓴다
         left = http.remaining(ad.name)
         detail_budget = max_details if left is None else max(0, min(max_details, left - DETAIL_RESERVE))
@@ -1049,6 +1120,8 @@ def collect(
         entry["samples"] = samples
         report["sources"].append(entry)
     _usage_save()
+    if skipped:
+        report["skipped_sources"] = skipped
     return report
 
 

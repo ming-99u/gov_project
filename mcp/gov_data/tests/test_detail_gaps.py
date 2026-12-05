@@ -33,6 +33,25 @@ def test_year_change_evidence_needs_prior_year_or_previous_value():
     assert pipeline.has_year_change_evidence("", today) is False
 
 
+def test_year_change_evidence_ignores_reference_year_words():
+    """'전년도·기존' 은 비교가 아니라 **신청 기준 연도**를 말하는 말이다 (2026-12-06).
+
+    근로·자녀장려금 원문의 "전년도 부부합산 총소득" 때문에 근거 있다고 넘겨, 전년 값이 없는 글이
+    5일 넘게 detail_missing 으로 다시 올라왔다.
+    """
+    today = date(2026, 12, 6)
+    reference = (
+        "전년도 부부합산 연간 총소득이 기준 미만인 가구. 전년도 6월 1일 기준 재산 합계 2억 4,000만 원 미만."
+        " 기존 가입자는 그대로 이용할 수 있습니다."
+    )
+    assert pipeline.has_year_change_evidence(reference, today) is False
+    assert pipeline.has_year_change_evidence("2025년 귀속분 근로장려금 최대 330만 원", today) is False
+    # 작년·종전처럼 **비교하는 말**이 있으면 그대로 근거다
+    assert pipeline.has_year_change_evidence("지난해보다 5만 원 올랐어요", today) is True
+    assert pipeline.has_year_change_evidence("종전 기준은 월 20만 원", today) is True
+    assert pipeline.has_year_change_evidence("2025년 10,030원에서 2026년 10,320원으로 올랐어요", today) is True
+
+
 def test_detail_gaps_skip_year_changes_without_evidence(monkeypatch):
     """국민내일배움카드처럼 상시 제도 — 원문에 전년 값이 없어 4일째 같은 요청이 올라오던 건."""
     _install(

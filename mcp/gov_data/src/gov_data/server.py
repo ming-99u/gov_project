@@ -65,6 +65,7 @@ def collect(
     recruit: str = "open",
     dry_run: bool = False,
     max_details: int = 300,
+    force: bool = False,
 ) -> dict:
     """① 수집 + ② 1차 가공 → staging 저장.
 
@@ -80,8 +81,11 @@ def collect(
     dry_run: True 면 저장하지 않고 건수·샘플만 (대량 적재 전 미리보기 권장)
     max_details: 이번 실행에서 상세조회 API 호출 상한 (공공데이터포털 개발계정 일일 한도 보호).
       남은 건은 pending_detail 로 남고 다음 collect 때 이어서 처리된다.
+    force: True 면 오늘(KST) 이미 정상 수집한 출처도 다시 받는다. 기본(False)은 그 출처를 건너뛴다 —
+      같은 날 수동 실행과 예약 실행이 갈며 일일 호출 한도를 두 번 쓰던 일을 막는다(2026-12-06).
+      건너뛴 출처는 결과의 skipped_sources 에 나온다.
     """
-    return pipeline.collect(source, since, until, recruit, dry_run, max_details)
+    return pipeline.collect(source, since, until, recruit, dry_run, max_details, force=force)
 
 
 @tool

@@ -569,9 +569,21 @@ def content_hash(obj) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()[:32]
 
 
+# slug 에서 **낱말 사이 구분자**로 보는 문자 — 지우면 앞뒤 낱말이 붙어 버린다(2026-12-06).
+#   `함안 출산지원금 100만·둘째 300만` → `함안-출산지원금-100만-둘째-300만-…`
+#   (예전에는 `·` 가 그냥 지워져 `100만둘째-300만-…` 이 됐다 — 주소만 봐도 무슨 말인지 알 수 없었다)
+_SLUG_SEPARATORS = re.compile(r"[·ㆍ・⋅‧∙/\\,，、;；:：&+~〜\-–—]")
+
+
 def slug(name: str, source: str, source_id: str) -> str:
-    stem = re.sub(r"[^가-힣a-zA-Z0-9\s-]", "", name or "")
-    stem = re.sub(r"[\s-]+", "-", stem.strip()).lower()[:48] or "program"
+    """글 주소의 앞부분 — 한글·영문·숫자를 남기고 나머지는 하이픈으로 잇는다.
+
+    **이미 발행된 글의 slug 는 바뀌지 않는다** — publish 는 새로 넣을 때만 slug 를 만들고,
+    갱신할 때는 건드리지 않는다(pipeline._publish_rows). 그래서 이 규칙을 고쳐도 옛 주소는 그대로다.
+    """
+    stem = _SLUG_SEPARATORS.sub("-", name or "")
+    stem = re.sub(r"[^가-힣a-zA-Z0-9\s-]", "", stem)
+    stem = re.sub(r"[\s-]+", "-", stem.strip()).lower()[:48].strip("-") or "program"
     return f"{stem}-{hashlib.sha1(f'{source}:{source_id}'.encode()).hexdigest()[:8]}"
 
 

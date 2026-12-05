@@ -15,7 +15,8 @@ import AdGate from "./AdGate";
 import ProgramCard from "./ProgramCard";
 import { calcGuide } from "@/lib/calc-guides";
 import { listProgramsByCategory } from "@/lib/db";
-import { RULES_CHECKED_AT } from "@/lib/calc-rules";
+import { loadCalcVerifiedDates } from "@/lib/calc-config";
+import { pickVerifiedAt } from "@/lib/calc-rules";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 async function relatedPrograms(categories: string[]) {
@@ -27,6 +28,8 @@ async function relatedPrograms(categories: string[]) {
 export default async function CalcGuide({ slug }: { slug: string }) {
   const g = calcGuide(slug);
   const programs = await relatedPrograms(g.relatedCategories);
+  // 법정 수치의 확인일은 DB(calc_rule.verified_at) — 오늘 다시 확인했으면 오늘 날짜가 나간다(2026-12-06)
+  const verifiedAt = pickVerifiedAt((await loadCalcVerifiedDates())[slug], slug, g.checkedAt);
   const url = `${SITE_URL}/calculator/${slug}`;
 
   const jsonLd = {
@@ -42,7 +45,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         inLanguage: "ko-KR",
         offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
         publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-        dateModified: g.checkedAt ?? RULES_CHECKED_AT,
+        dateModified: verifiedAt,
       },
       {
         "@type": "FAQPage",
@@ -204,7 +207,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
               {g.official.label}
             </a>
           </p>
-          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {g.checkedAt ?? RULES_CHECKED_AT} · 계산 결과는 참고용이에요.</p>
+          <p className="mt-1 text-[13px] text-[var(--text-subtle)]">법정 기준 최종 확인일 {verifiedAt} · 계산 결과는 참고용이에요.</p>
         </Card></section>
       </article>
     </div>

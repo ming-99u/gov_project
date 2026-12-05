@@ -105,4 +105,23 @@ assert.equal(all.unemployment.dailyUpper, 69_000);
 assert.equal(all["health-insurance"].health, 0.08);
 assert.equal(all["basic-pension"].baseAmount, r.BASIC_PENSION.baseAmount);
 
+// ── 확인일: DB(calc_rule.verified_at) → 화면·llms.txt·사이트맵 (2026-12-06) ──
+// 왜: 오늘 재확인해도 확인일이 코드 상수(2026-11-05)로 굳어 나가던 문제
+assert.equal(r.verifiedDate("2026-12-06"), "2026-12-06");
+assert.equal(r.verifiedDate("2026-12-06T06:12:00+00:00"), "2026-12-06"); // DB timestamptz
+assert.equal(r.verifiedDate(""), null);
+assert.equal(r.verifiedDate(null), null);
+assert.equal(r.verifiedDate("어제"), null);
+
+// DB 값이 있으면 코드 값보다 먼저다
+assert.equal(r.pickVerifiedAt("2026-12-06", "unemployment"), "2026-12-06");
+// DB 에 없으면 가이드 확인일 → 코드 기본값 순서
+assert.equal(r.pickVerifiedAt(null, "unemployment"), r.RULES_CHECKED_AT);
+assert.equal(r.pickVerifiedAt(undefined, "earned-income"), r.GROWTH_CHECKED_AT);
+assert.equal(r.pickVerifiedAt("형식이상", "basic-pension", "2026-12-01"), "2026-12-01");
+// 모르는 slug 도 죽지 않는다
+assert.equal(r.pickVerifiedAt(null, "apartment"), r.RULES_CHECKED_AT);
+assert.equal(r.latestVerifiedAt(["2026-11-05", "2026-12-06T00:00:00Z", null]), "2026-12-06");
+assert.equal(r.latestVerifiedAt([]), r.RULES_CHECKED_AT);
+
 console.log("Calculator DB override checks passed");
