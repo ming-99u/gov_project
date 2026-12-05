@@ -249,3 +249,51 @@ def test_validate_cli_items():
     r = validate_items([good, bad])
     assert r["ok"] == ["1"] and r["clean"]["1"]["guide"] == {"checklist": ["만 18세 이상인가요?"]}
     assert r["errors"][0]["source_id"] == "2" and "summary" in r["errors"][0]["error"]
+
+
+def test_dump_guard_rejects_attachment_text_as_body():
+    """첨부 글자를 그대로 옮긴 본문은 거절한다 — 한 문단 800자·목차 점선·쪽 번호·파일명 머리 (2026-12-05)."""
+    from gov_data.core.pipeline import dump_problems
+
+    ok = "<h3>이만큼 받아요</h3><p>월 100만 원을 매달 받아요.</p>"
+    assert dump_problems(ok) == []
+
+    long = "<p>" + "아주 긴 문장입니다. " * 200 + "</p>"
+    assert any("한 문단" in problem for problem in dump_problems(long))
+
+    marks = "<p>Ⅰ. 적용 대상 ············· 1</p><p>- 12 -</p><p>[공고문.hwp]</p>"
+    problems = dump_problems(marks)
+    assert any("목차 점선" in p for p in problems)
+    assert any("쪽 번호" in p for p in problems)
+    assert any("파일명" in p for p in problems)
+
+
+def test_refined_rules_reject_dump_body():
+    from gov_data.core.pipeline import check_refined_rules
+
+    item = {
+        "summary": "월 100만 원을 매달 받아요.",
+        "target": "- 0~1세",
+        "amount": "월 100만 원",
+        "apply_method": "1. 복지로",
+        "deadline": "상시",
+        "content_html": (
+            "<h3>본문</h3><p>[공고문.hwp]</p>"
+            '<p class="source-link"><a href="https://x.go.kr">원문</a></p>'
+        ),
+    }
+    errs = check_refined_rules(item)
+    assert any("파일명" in e for e in errs), errs
+
+
+def test_coerce_text_fields_decodes_json_array_string():
+    """목록이 문자열(`["…"]`)로 감싸 와도 화면에 대괄호·따옴표가 나가지 않게 저장 전에 편다 (2026-12-05)."""
+    from gov_data.core.pipeline import coerce_text_fields
+
+    out = coerce_text_fields({"target": '["인천 2자녀 가정", "막내 만 18세 이하"]', "amount": "연회비 1만 원"})
+    assert out["target"] == "- 인천 2자녀 가정\n- 막내 만 18세 이하"
+    assert out["amount"] == "연회비 1만 원"
+
+    # JSON 이 아닌 대괄호 글은 건드리지 않는다
+    plain = coerce_text_fields({"target": "[인천] 2자녀 가정"})
+    assert plain["target"] == "[인천] 2자녀 가정"

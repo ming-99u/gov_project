@@ -1241,6 +1241,39 @@ def _without_notices(rows: list[dict]) -> list[dict]:
     return [r for r in rows if not n.is_facility_notice(r.get("normalized") or {})]
 
 
+# ── 첨부 원문 덤프 가드 (2026-12-05) ─────────────────────────
+# content_html 을 LLM 으로 다시 쓰지 않고 첨부 글자를 그대로 넣으면, 한 문단 8,000자·목차 점선·
+# 쪽 번호·파일명 머리가 그대로 공개된다(교원모아에서 실제 29건 중 7건). 복지모아는 2차 가공이
+# 본문을 새로 쓰므로 지금은 0건이지만, 어느 경로로 들어와도 같은 규칙으로 막는다.
+DUMP_PARAGRAPH_CHARS = 800
+_DUMP_DOTS = re.compile(r"(?:[·ㆍ‧•]\s*){3,}")
+_DUMP_PAGE = re.compile(r"(?m)^\s*-\s*\d{1,4}\s*-\s*$")
+_DUMP_FILE = re.compile(r"\[[^\]\n]{0,120}\.(?:hwp|hwpx|hml|pdf|docx?|xlsx?|pptx?)\]", re.I)
+_PARAGRAPH = re.compile(r"<p[^>]*>(.*?)</p>", re.S | re.I)
+_TAGS_RE = re.compile(r"<[^>]+>")
+
+
+def dump_problems(html: str) -> list[str]:
+    """본문(HTML)이 첨부 원문 덤프인가 — 문제 문구 목록(없으면 빈 목록)."""
+    raw = str(html or "")
+    if not raw.strip():
+        return []
+    problems: list[str] = []
+    plain = _TAGS_RE.sub("\n", raw)
+    paragraphs = [part.strip() for part in plain.split("\n") if part.strip()]
+    longest = max((len(re.sub(r"\s+", " ", part)) for part in paragraphs), default=0)
+    if longest >= DUMP_PARAGRAPH_CHARS:
+        problems.append(f"본문 한 문단이 {longest}자 (최대 {DUMP_PARAGRAPH_CHARS}자) — 첨부 원문 덤프")
+    if _DUMP_DOTS.search(plain):
+        problems.append("본문에 목차 점선(····)이 남아 있음")
+    if _DUMP_PAGE.search(plain):
+        problems.append("본문에 쪽 번호(- 12 -)가 남아 있음")
+    header = _DUMP_FILE.search(plain)
+    if header:
+        problems.append(f"본문에 첨부 파일명({header.group(0)[:40]})이 남아 있음")
+    return problems
+
+
 _ALLOWED_TAGS = {"section", "h3", "p", "ul", "ol", "li", "strong", "a", "br"}
 _PLAIN_FIELDS = ("summary", "target", "amount", "apply_method", "deadline", "title")
 
@@ -1277,6 +1310,8 @@ def check_refined_rules(it: dict) -> list[str]:
         errs.append("content_html 에 스크립트·이벤트 속성 금지")
     if "<a " not in html:
         errs.append("content_html 에 원문 링크(<a href=…>정부 사이트 원문 보기</a>)가 없음")
+    # 첨부 글자를 그대로 옮긴 본문은 공개하지 않는다 — 새로 쓴 본문만 통과 (2026-12-05)
+    errs.extend(dump_problems(html))
     # 제목의 금액이 본문 어디에도 없으면 거절 — 목록 카드와 상세 첫 문장이 다른 숫자를 말하게 된다.
     # 금액 표기는 만원·억원·원이 섞여 쓰여 amounts 가 원 단위로 바꿔 비교한다 (2026-12-04 추가).
     conflicts = amounts.title_amount_conflicts(
@@ -1298,11 +1333,36 @@ _TEXT_LIST_FIELDS = ("summary", "target", "amount", "apply_method", "deadline", 
 _TEXT_BULLET_FIELDS = ("target", "amount")
 
 
+def _decode_json_list(value: str) -> list[str] | None:
+    """`["…","…"]` 문자열 → 목록. JSON 이 아니면 None.
+
+    가공 결과가 목록을 **문자열로 한 번 더 감싸** 보내면 화면 카드에 대괄호·따옴표가 그대로 보인다
+    (2026-12-05 도담도담·아이모아카드 관련 카드). 어느 경로로 들어와도 저장 전에 펴 둔다.
+    """
+    text = value.strip()
+    if len(text) < 4 or not (text.startswith("[") and text.endswith("]")):
+        return None
+    try:
+        parsed = json.loads(text)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(parsed, list):
+        return None
+    return [str(x).strip() for x in parsed if str(x).strip()]
+
+
 def coerce_text_fields(item: dict) -> dict:
-    """목록으로 온 평문 칸을 문자열로 바꾼다. target·amount 는 `- ` bullet 줄로, 나머지는 한 줄로 잇는다."""
+    """목록으로 온 평문 칸을 문자열로 바꾼다. target·amount 는 `- ` bullet 줄로, 나머지는 한 줄로 잇는다.
+
+    목록이 문자열(`["…"]`)로 한 번 더 감싸 온 경우도 같은 모양으로 편다.
+    """
     out = dict(item)
     for k in _TEXT_LIST_FIELDS:
         v = out.get(k)
+        if isinstance(v, str):
+            decoded = _decode_json_list(v)
+            if decoded is not None:
+                v = decoded
         if isinstance(v, (list, tuple)):
             parts = [str(x).strip() for x in v if str(x).strip()]
             out[k] = "\n".join("- " + x for x in parts) if k in _TEXT_BULLET_FIELDS else " ".join(parts)

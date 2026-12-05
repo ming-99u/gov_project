@@ -84,3 +84,17 @@ const full = parseGuide({
 });
 assert.equal(full.quick.amount, '월 20만 원');
 assert.equal(full.forms.length, 1);
+
+// ── 목록이 문자열로 감싸 온 값(`["…","…"]`) (2026-12-05) ──────────
+const guideLib = load('../lib/program-guide.ts');
+assert.equal(
+  guideLib.decodeListString('["연회비 1만 원", "주차장 50% 할인"]'),
+  '연회비 1만 원 · 주차장 50% 할인',
+);
+assert.equal(guideLib.decodeListString('[인천] 2자녀 가정'), null, 'JSON 이 아니면 건드리지 않는다');
+assert.equal(guideLib.decodeListString('["", ""]'), null);
+const decoded = guideLib.parseGuide({
+  quick: { who: '["인천 2자녀 가정", "막내 만 18세 이하"]', amount: '연회비 1만 원', when: '상시' },
+});
+assert.equal(decoded.quick.who, '인천 2자녀 가정 · 막내 만 18세 이하', '카드에 대괄호·따옴표가 보이지 않는다');
+console.log('guide list-string checks passed');

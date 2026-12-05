@@ -159,9 +159,28 @@ export function recentReviews(reviews: ProgramReview[], now: Date = new Date()):
   });
 }
 
+/**
+ * 목록이 문자열로 한 번 더 감싸 온 값(`["…","…"]`) → 읽을 수 있는 글.
+ *
+ * 2026-12-05 상세의 관련 지원 카드에 지원 내용이 `["…","…"]` 로 그대로 보인 사례가 있었다.
+ * DB 에 그런 값이 남아 있어도 화면에 대괄호·따옴표가 나가지 않게 여기서 편다.
+ */
+export function decodeListString(value: string): string | null {
+  const text = (value || "").trim();
+  if (text.length < 4 || !text.startsWith("[") || !text.endsWith("]")) return null;
+  try {
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) return null;
+    const parts = parsed.map((item) => String(item ?? "").trim()).filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+  } catch {
+    return null;
+  }
+}
+
 const str = (v: unknown, max: number): string | undefined => {
   if (typeof v !== "string") return undefined;
-  const t = plainText(v);
+  const t = plainText(decodeListString(v) ?? v);
   return t ? t.slice(0, max) : undefined;
 };
 
