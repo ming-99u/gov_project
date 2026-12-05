@@ -19,7 +19,7 @@ import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
-import { agencyLabel, contactText, sourceLabel } from "@/lib/program-contact";
+import { agencyLabel, sourceLabel } from "@/lib/program-contact";
 import { programDescription, programTitle } from "@/lib/seo";
 import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
@@ -45,6 +45,7 @@ import YearChangesBlock from "@/components/YearChangesBlock";
 import FloatingNav from "@/components/FloatingNav";
 import { MoaCrossLink } from "@/components/MoaSeries";
 import TrustBox from "@/components/TrustBox";
+import ContactLines from "@/components/ContactLines";
 
 // 배포 때 만든 HTML 을 그대로 쓴다. 2026-11-25 에는 300초 → 30분으로 늘려 재생성 부하를 줄였지만
 // (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 그것으로는 아래 문제가 남았다.
@@ -418,15 +419,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     g?.reviews?.length && { id: "reviews", label: "신청 후기" },
   ].filter(Boolean) as { id: string; label: string }[];
 
-  const facts: { label: string; value: string; strong?: boolean }[] = [
+  const facts: { label: string; value?: string; node?: React.ReactNode; strong?: boolean }[] = [
     // 2차 가공 본문에는 '이만큼 받아요' 섹션이 같은 내용을 담고 있어 카드로 한 번 더 보여주지 않는다
     !post.가공본문 && post.지원금액 && { label: "지원 내용", value: plainText(post.지원금액), strong: true },
     { label: "신청 기간", value: dl.text }, // D-day 는 바로 위 배지에 있다
     region && { label: "지역", value: region },
     // 문의처가 부서 이름까지 담고 있으면 담당 칸은 같은 말의 반복이다
     post.담당 && !post.문의 && { label: "담당", value: post.담당 },
-    post.문의 && { label: "문의", value: contactText(post.문의) }, // 휴대폰에서는 오른쪽 카드가 숨겨져 여기서만 보인다
-  ].filter(Boolean) as { label: string; value: string; strong?: boolean }[];
+    // 문의처가 여러 지점이면 한 곳만 보이고 나머지는 접힌다 (ContactLines)
+    post.문의 && { label: "문의", node: <ContactLines raw={post.문의} /> },
+  ].filter(Boolean) as { label: string; value?: string; node?: React.ReactNode; strong?: boolean }[];
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
@@ -512,7 +514,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   <div key={f.label} className="flex gap-4 py-2.5">
                     <dt className="w-16 shrink-0 text-[14px] text-[var(--text-subtle)] pt-px">{f.label}</dt>
                     <dd className={`min-w-0 text-sm leading-relaxed ${f.strong ? "font-semibold" : "text-[var(--text)]"}`} style={f.strong ? { color } : undefined}>
-                      <span className="line-clamp-3">{f.value}</span>
+                      {f.node ?? <span className="line-clamp-3">{f.value}</span>}
                     </dd>
                   </div>
                 ))}
@@ -823,7 +825,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             <TrustBox
               source={post.출처}
               agency={post.담당}
-              contact={post.문의 ? contactText(post.문의) : undefined}
+              contact={post.문의 ? <ContactLines raw={post.문의} /> : undefined}
               checkedAt={post.확인일}
               officialUrl={post.공식URL}
             />

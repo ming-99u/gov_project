@@ -96,7 +96,7 @@ class FakeStaging:
     def programs_review_due(self, limit, category=None):
         return []
 
-    def programs_with_guide(self, limit, category=None):
+    def programs_with_guide(self, limit, category=None, order=None):
         return [
             {"id": pid, "name": "해설 있는 글", "source": "gov24", "source_id": "1", "guide": row.get("guide")}
             for pid, row in list(self.programs.items())

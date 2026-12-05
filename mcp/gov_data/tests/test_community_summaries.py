@@ -280,8 +280,13 @@ def test_sync_skips_without_migration(monkeypatch):
 
 
 # ── 백필 ────────────────────────────────────────────────────
-def _programs(monkeypatch, rows):
-    monkeypatch.setattr(pipeline.store, "programs_with_guide", lambda limit, category=None: rows)
+def _programs(monkeypatch, rows, recent=None):
+    """programs_with_guide 가짜 — order 를 넘겨 부르면 '최근 발행 글' 목록으로 답한다."""
+
+    def fake(limit, category=None, order=None):
+        return (recent if order and recent is not None else rows)
+
+    monkeypatch.setattr(pipeline.store, "programs_with_guide", fake)
 
 
 def test_seed_splits_legacy_posts_and_fills_missing(monkeypatch):
@@ -345,6 +350,40 @@ def test_seed_reports_missing_migration(monkeypatch):
     monkeypatch.setattr(pipeline.store, "community_summary_all", boom)
     out = pipeline.community_summary_seed(limit=5)
     assert out["count"] == 0 and "032_community_web_reviews.sql" in out["error"]
+
+
+def test_seed_reads_newest_posts_first(monkeypatch):
+    """새로 발행된 글은 조회수가 0 이라 조회 우선 목록 뒤로 밀렸다 — 이제 최신 글부터 본다(2026-12-05)."""
+    fake = FakeCommunity()
+    _install(monkeypatch, fake)
+    popular = [{"id": "old", "name": "조회 많은 글", "guide": GUIDE}]
+    recent = [{"id": "fresh", "name": "오늘 발행", "guide": GUIDE}]
+    _programs(monkeypatch, popular, recent=recent)
+    out = pipeline.community_summary_seed(limit=1)
+    assert out["count"] == 1 and out["items"][0]["program_id"] == "fresh"
+    assert {r["program_id"] for r in fake.rows} == {"fresh"}
+
+
+def test_seed_falls_back_to_popular_posts(monkeypatch):
+    """최근 글에서 더 쓸 것이 없으면 남는 자리만큼 조회 많은 글의 빈 후기를 채운다(기존 백필 유지)."""
+    fake = FakeCommunity()
+    _install(monkeypatch, fake)
+    _programs(
+        monkeypatch,
+        [{"id": "old", "name": "옛 글", "guide": GUIDE}],
+        recent=[{"id": "quiet", "name": "후기 없는 새 글", "guide": {"quick": {"who": "청년"}}}],
+    )
+    out = pipeline.community_summary_seed(limit=5)
+    assert out["count"] == 1 and out["items"][0]["program_id"] == "old"
+
+
+def test_seed_checks_a_post_once_when_it_appears_in_both_lists(monkeypatch):
+    fake = FakeCommunity()
+    _install(monkeypatch, fake)
+    row = {"id": "p1", "name": "사업", "guide": GUIDE}
+    _programs(monkeypatch, [row], recent=[row])
+    out = pipeline.community_summary_seed(limit=5)
+    assert out["checked"] == 1 and out["created"] == 2
 
 
 # ── 재수집 순번 ─────────────────────────────────────────────

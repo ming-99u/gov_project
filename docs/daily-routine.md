@@ -293,6 +293,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - 하루 2건. 가이드·비교의 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.
 - 내용이 그대로면 `verified_at` 만 오늘로 올린다 — 안 올리면 내일 또 같은 페이지가 올라온다.
 - 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql`(계산기 수치까지 쓰려면 `021_calc_rule.sql` 도) 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json` — 가이드 5·비교 3·계산기 수치 8건, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
+- **대기열 조회 타임아웃(57014) 방지(2026-12-05)**: `pipeline/sql/migrations/035_staging_queue_index.sql` — `program_staging(stage, item_date, collected_at)` 와 원문 변경 레인 부분 인덱스를 만든다. 1만 건대에서 `export-pending` 이 간헐적으로 타임아웃 나던 것을 막는다. SQL Editor 에 한 번 붙여 넣으면 되고, 여러 번 실행해도 안전하다.
 - **계산기 수치 7개만 한 번에 채우기(2026-12-02)**: `pipeline/sql/migrations/034_calc_rule_seed.sql` 한 파일을 SQL Editor 에 붙여 넣으면 unemployment·parental-leave·health-insurance·earned-income·basic-pension·jeonse-loan·severance 가 들어간다. welfare 는 DB 에서 직접 고친 값을 지키려고 넣지 않는다(이미 2026년 고시 값으로 있음). 여러 번 실행해도 결과가 같다.
 - 정적 데이터와 시드가 어긋나면 `web/tests/curated-seed.test.cjs` 가 CI 에서 잡는다.
 

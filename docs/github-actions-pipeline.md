@@ -132,6 +132,7 @@
       "refined": { "summary": "…", "target": "…", "amount": "…", "apply_method": "…", "deadline": "…" },
       "original": { "url": "…", "contact": "…" },
       "missing_details": ["pitfalls", "year_changes"],  // detail_missing 일 때 비어 있는 상세 위젯 칸
+                                        //   year_changes 는 원문에 전년 값의 근거가 있을 때만 실린다(2026-12-05)
       "site_reviews": [                    // 사이트 회원이 남긴 후기(MCP community_reviews_next 와 같은 모양) — 있으면 어느 이유로 나온 글이든 실린다
         { "title": "신청 후기", "body": "온라인 신청 후 3주 만에 입금", "outcome": "승인", "duration": "3주", "docs": "등본", "date": "2026-11-20" }
       ],

@@ -47,6 +47,42 @@ GUIDE_LIST_LIMITS = {"checklist": (8, 150), "documents": (10, 120), "mistakes": 
 # 저장할 때 컬럼으로도 나눠 넣는다(_program_row·guide_save). 컬럼이 없는 DB(022 이전)에서도 guide 에는 남는다.
 DETAIL_KEYS = ("pitfalls", "year_changes", "self_check_items", "checklist_docs")
 DETAIL_LIMITS = {"pitfalls": 3, "year_changes": 5, "self_check_items": 6, "checklist_docs": 12}
+# year_changes 근거가 없어 빠지는 건을 메우려고 몇 건 더 잡을지 (guide_detail_next)
+DETAIL_OVERFETCH = 5
+
+
+# 원문에 '전년 대비 바뀐 값'의 근거가 있는지 보는 표지 — 작년 이전 연도 표기나 전년·작년·종전 같은 말.
+# 없으면 year_changes 를 요청하지 않는다. 원문에 전년 값이 없는 상시 제도는 채울 수 없는데도 매일 같은 건이
+# `detail_missing` 으로 다시 올라와 자리를 차지했다(2026-12-01~05 국민내일배움카드·근로/자녀장려금·국민취업지원제도).
+_YEAR_TOKEN = re.compile(r"(20\d{2})\s*년")
+_YEAR_CHANGE_WORDS = re.compile(r"전년|전년도|작년|지난해|종전|기존|변경\s*전|개정\s*전|조정\s*전|인상\s*전")
+
+
+def has_year_change_evidence(text: str, today: date | None = None) -> bool:
+    """이 원문으로 year_changes(전년 대비 바뀐 기준)를 쓸 수 있는가.
+
+    근거로 보는 것: ① '전년·작년·지난해·종전·변경 전' 같은 말 ② 올해보다 이전 연도 표기(예: 2025년).
+    올해 연도만 나오는 상시 제도는 바뀐 전 값을 알 수 없으므로 근거 없음으로 본다 — 지어내면 안 된다.
+    """
+    if not text:
+        return False
+    if _YEAR_CHANGE_WORDS.search(text):
+        return True
+    year_now = (today or date.today()).year
+    return any(int(y) < year_now for y in _YEAR_TOKEN.findall(text))
+
+
+def _detail_gaps_with_evidence(item: dict, missing: list[str]) -> list[str]:
+    """빈 칸 중 **원문에 근거가 있는 것만** 남긴다 — 지금은 year_changes 만 해당한다."""
+    if "year_changes" not in missing:
+        return missing
+    parts = [str(v) for v in (item.get("original") or {}).values() if isinstance(v, str)]
+    if item.get("attachment_text"):
+        parts.append(str(item["attachment_text"]))
+    parts.append(str(item.get("name") or ""))
+    if has_year_change_evidence("\n".join(parts)):
+        return missing
+    return [k for k in missing if k != "year_changes"]
 
 
 def _detail_text(v, limit: int, where: str, errs: list[str]) -> str | None:
@@ -1769,17 +1805,22 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸 이름)를 더한다 — 보강 대기열이다.
     해설 본문(guide)까지 읽어 코드에서 빈 칸을 판정하므로 022 이전 DB(컬럼 없음)에서도 그대로 돈다.
     원문에 근거가 있는 칸만 채우게, 원문 조각(original)도 함께 준다 (지어낸 값은 표를 거짓말로 만든다).
+
+    **year_changes 는 원문에 전년 값의 근거가 있을 때만 요청한다** — 상시 제도는 원문에 전년 값이 없어
+    채울 수 없는데도 매일 같은 건이 `detail_missing` 으로 다시 올라왔다(2026-12-01~05 국민내일배움카드·
+    근로/자녀장려금·국민취업지원제도 4일 연속).
     """
     n_items = min(max(limit, 1), 20)
     _reset_attachment_budget()
     # 빈 칸이 없는 글이 앞을 차지할 수 있으니 넉넉히 읽고 걸러 낸다 (해설 본문까지 읽으므로 200건으로 제한)
     rows = store.programs_with_guide(min(max(n_items * 10, 40), 200), category)
     picked: list[tuple[dict, list[str]]] = []
+    # year_changes 근거가 없어 빠지는 건이 있으므로 몇 건 더 잡아 두고, 실제로는 n_items 까지만 내보낸다
     for r in rows:
         missing = [k for k in DETAIL_KEYS if not (r.get("guide") or {}).get(k)]
         if missing:
             picked.append((r, missing))
-        if len(picked) >= n_items:
+        if len(picked) >= n_items + DETAIL_OVERFETCH:
             break
     by_src: dict[str, list[str]] = {}
     for r, _ in picked:
@@ -1792,26 +1833,29 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     items = []
     for r, missing in picked:
         norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
-        items.append(
-            _with_attachments(
-                norm,
-                {
-                    "id": r["id"],
-                    "name": r["name"],
-                    "category": r.get("category"),
-                    "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
-                    "guide": r.get("guide"),
-                    "region": r.get("region"),
-                    "district": r.get("district"),
-                    "missing_details": missing,
-                    "original": {
-                        k: v
-                        for k, v in norm.items()
-                        if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
-                    },
+        item = _with_attachments(
+            norm,
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "category": r.get("category"),
+                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+                "guide": r.get("guide"),
+                "region": r.get("region"),
+                "district": r.get("district"),
+                "missing_details": missing,
+                "original": {
+                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
                 },
-            )
+            },
         )
+        gaps = _detail_gaps_with_evidence(item, missing)
+        if not gaps:
+            continue
+        item["missing_details"] = gaps
+        items.append(item)
+        if len(items) >= n_items:
+            break
     return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
 
 
@@ -2033,8 +2077,13 @@ def community_summary_seed(limit: int = 20, dry_run: bool = False) -> dict:
     글이 없는 후기는 만들고, **옛 기준(사업별 1건·합쳐 쓴 글)으로 들어간 글도 후기별 글로 다시 쓴다.**
     apply-refined 가 반영을 마친 뒤 조금씩 돌려, 이미 공개된 글도 시간이 지나면 채워지게 한다.
     limit 은 손댈 사업 수다.
+
+    순서: **새로 발행·갱신된 글부터**(collected_at 최신순) 보고, 남는 자리에만 조회 많은 글의 빈 후기를 채운다.
+    예전에는 조회수 우선 한 줄로만 읽어, 조회 0 인 새 글(오늘 발행분)이 상한(150건) 밖으로 밀려
+    상세에는 후기가 보이는데 게시판에는 안 올라갔다(2026-12-05 도담도담·아이모아카드 4건).
     """
     n_items = min(max(limit, 1), 50)
+    fetch = min(max(n_items * 5, 40), 200)
     try:
         rows = store.community_summary_all()
     except Exception as e:  # noqa: BLE001
@@ -2050,10 +2099,18 @@ def community_summary_seed(limit: int = 20, dry_run: bool = False) -> dict:
             owners.setdefault(row["source_key"], set()).add(pid)
     picked: list[tuple[dict, dict]] = []
     checked = kept = 0
-    for r in store.programs_with_guide(min(max(n_items * 5, 40), 200)):
+    seen: set[str] = set()
+
+    def _program_rows():
+        """① 새 글(최근 수집) 먼저 ② 남는 자리는 조회 많은 글 — 두 번 읽되, 상한을 채우면 ②는 안 읽는다."""
+        yield from store.programs_with_guide(fetch, order="collected_at.desc")
+        yield from store.programs_with_guide(fetch)
+
+    for r in _program_rows():
         pid = str(r.get("id") or "")
-        if not pid:
+        if not pid or pid in seen:
             continue
+        seen.add(pid)
         desired = community_review_posts(r.get("guide"), r.get("name") or "")
         existing = by_program.get(pid, [])
         if not desired and not existing:

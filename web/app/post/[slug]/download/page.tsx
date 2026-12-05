@@ -30,6 +30,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdGate from "@/components/AdGate";
+import ContactLines from "@/components/ContactLines";
 import DocChecklist from "@/components/DocChecklist";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
@@ -43,7 +44,7 @@ import {
   FormNameHeading,
   OtherFormsCard,
 } from "@/components/FormDownloadParts";
-import { agencyLabel, contactText, sourceLabel } from "@/lib/program-contact";
+import { agencyLabel, sourceLabel } from "@/lib/program-contact";
 import { parseGuide } from "@/lib/program-guide";
 import { categoryPageByCategory, plainText } from "@/lib/site";
 
@@ -115,7 +116,6 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
   const catPage = categoryPageByCategory(program.category ?? "");
   const source = sourceLabel(program.source);
   const agency = agencyLabel(program.provider_name, program.managing_agency);
-  const contact = program.contact ? contactText(program.contact) : undefined;
   const checkedAt = (program.collected_at ?? program.source_updated_at ?? "").slice(0, 10);
   const expired = isExpired(program.status);
   // 함정·서류는 상세 페이지와 같은 규칙으로 채운다 — guide 가 비어 있어도 원문(체크리스트·요약)에서 뽑은 값이 있으면 쓴다
@@ -131,11 +131,11 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
   }).catch(() => []);
 
   // 첫 줄(서식 파일·파일 형식)은 서식 번호에 따라 달라진다 — 브라우저가 고르는 FormFactsRows 가 그린다
-  const facts: { label: string; value: string }[] = [
+  const facts: { label: string; value?: string; node?: React.ReactNode }[] = [
     { label: "지원사업", value: program.name },
     ...(source ? [{ label: "출처", value: source }] : []),
     ...(agency && agency !== source ? [{ label: "담당", value: agency }] : []),
-    ...(contact ? [{ label: "문의", value: contact }] : []),
+    ...(program.contact ? [{ label: "문의", node: <ContactLines raw={program.contact} /> }] : []),
     ...(checkedAt ? [{ label: "확인일", value: checkedAt }] : []),
   ];
 
@@ -205,7 +205,9 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
                 {facts.map((f) => (
                   <div key={f.label} className="flex gap-4 py-2.5">
                     <dt className="w-16 shrink-0 pt-px text-[14px] text-[var(--text-subtle)]">{f.label}</dt>
-                    <dd className="min-w-0 break-all text-sm leading-relaxed text-[var(--text)]">{f.value}</dd>
+                    <dd className="min-w-0 break-all text-sm leading-relaxed text-[var(--text)]">
+                      {f.node ?? f.value}
+                    </dd>
                   </div>
                 ))}
               </dl>

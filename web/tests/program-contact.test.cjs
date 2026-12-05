@@ -1,0 +1,112 @@
+// 문의처 — 지점이 여러 곳이면 한 곳만 보이고 나머지는 접힌다 (2026-12-05)
+// (node tests/program-contact.test.cjs)
+//
+// 지키려는 것
+//  1) 정부24 '전화문의' 원문("부서/번호||부서/번호")이 지점별 목록으로 갈라진다 — 이름과 번호를 섞지 않는다
+//  2) 지점 20곳이어도 먼저 보이는 것은 한 곳뿐이고, 나머지는 접힌 목록으로 넘어간다 (모바일 문의 칸이 화면을 다 먹던 문제)
+//  3) 대표·콜센터 번호가 뒤에 있으면 그것을 앞으로 올린다
+//  4) 원문 오타(하이픈 두 번 "032--564-0252")는 표시할 때 고친다
+//  5) 한두 곳뿐이면 접지 않는다 — 예전처럼 한 줄
+const assert = require('node:assert/strict');
+const ts = require('typescript');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function load(rel) {
+  const cache = new Map();
+  const resolveTs = (file) => {
+    const abs = path.resolve(file);
+    for (const c of [abs, `${abs}.ts`, path.join(abs, 'index.ts')]) {
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    }
+    throw new Error(`없는 파일: ${file}`);
+  };
+  const loadTs = (file) => {
+    const target = resolveTs(file);
+    if (cache.has(target)) return cache.get(target);
+    const code = ts.transpileModule(fs.readFileSync(target, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    }).outputText;
+    const mod = { exports: {} };
+    cache.set(target, mod.exports);
+    const localRequire = (id) =>
+      id.startsWith('.') ? loadTs(path.resolve(path.dirname(target), id)) : require(id);
+    new Function('exports', 'require', 'module', code)(mod.exports, localRequire, mod);
+    cache.set(target, mod.exports);
+    return mod.exports;
+  };
+  return loadTs(path.join(__dirname, rel));
+}
+
+const { contactItems, contactView, contactText } = load('../lib/program-contact.ts');
+
+const DODAM =
+  '도담도담 장난감월드 예술회관역점/032-422-7833||도담도담 장난감월드 경인교대입구역점/032-552-7833||' +
+  '도담도담 장난감월드 동구청점/032-772-0252||도담도담 장난감월드 검단점/032--564-0252';
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+
+test('부서/번호 원문을 지점별로 가른다', () => {
+  const items = contactItems('기획요금과/042-715-6083||동부사업소/042-715-6661');
+  assert.deepEqual(items, [
+    { name: '기획요금과', phone: '042-715-6083' },
+    { name: '동부사업소', phone: '042-715-6661' },
+  ]);
+  // 번호가 없는 "주민센터/-" 는 이름만
+  assert.deepEqual(contactItems('주민센터/-'), [{ name: '주민센터' }]);
+  // 예전 한 줄 표기는 그대로 유지된다 (다른 화면·문서가 이 함수를 쓴다)
+  assert.equal(contactText('기획요금과/042-715-6083||동부사업소/042-715-6661'), '기획요금과 042-715-6083, 동부사업소 042-715-6661');
+});
+
+test('지점 20곳이면 한 곳만 앞에 서고 나머지는 접힌다', () => {
+  const items = contactItems(DODAM);
+  assert.equal(items.length, 4);
+  const view = contactView(DODAM);
+  assert.equal(view.total, 4);
+  assert.equal(view.lead.name, '도담도담 장난감월드 예술회관역점');
+  assert.equal(view.lead.phone, '032-422-7833');
+  assert.equal(view.rest.length, 3);
+  assert.equal(view.representative, false); // 지점명이 대표번호는 아니다
+  assert.ok(!view.rest.some((c) => c.name === view.lead.name));
+});
+
+test('대표·콜센터 번호가 뒤에 있으면 앞으로 올린다', () => {
+  const view = contactView('서울시청 복지과/02-2133-1111||복지로 콜센터/1600-1234');
+  assert.equal(view.lead.name, '복지로 콜센터');
+  assert.equal(view.representative, true);
+  assert.deepEqual(view.rest.map((c) => c.name), ['서울시청 복지과']);
+});
+
+test('원문 오타 하이픈 두 번은 표시할 때 고친다', () => {
+  const items = contactItems(DODAM);
+  assert.equal(items[3].phone, '032-564-0252');
+});
+
+test('쉼표로 이어진 원문도 지점별로 가른다', () => {
+  const items = contactItems('강남구청/02-2100-1111, 서초구청/02-2100-2222');
+  assert.equal(items.length, 2);
+  assert.equal(items[1].name, '서초구청');
+});
+
+test('한두 곳이면 접지 않는다', () => {
+  const one = contactView('기획요금과/042-715-6083');
+  assert.equal(one.rest.length, 0);
+  const two = contactView('기획요금과/042-715-6083||동부사업소/042-715-6661');
+  assert.equal(two.total, 2);
+  assert.equal(two.rest.length, 1); // 화면은 total<=2 이면 한 줄로 보여 준다
+  assert.deepEqual(contactView(''), { rest: [], total: 0, representative: false });
+});
+
+let failed = 0;
+for (const [name, fn] of tests) {
+  try {
+    fn();
+    console.log(`ok - ${name}`);
+  } catch (e) {
+    failed += 1;
+    console.error(`not ok - ${name}`);
+    console.error(e && e.message ? e.message : e);
+  }
+}
+if (failed) process.exit(1);
