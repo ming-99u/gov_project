@@ -7,7 +7,8 @@ import { REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { GLOSSARY } from "@/lib/glossary";
 import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
-import { RULES_CHECKED_AT, RULES_YEAR } from "@/lib/calc-rules";
+import { loadCalcVerifiedDates } from "@/lib/calc-config";
+import { RULES_YEAR, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
 
 // 계산기별 주소 파라미터 예시 — lib/calc-params.ts 와 짝을 이룬다 (바꿔면 둘 다 고친다).
 // AI 에이전트가 답변에 넣을 수 있는 링크의 기준이 된다.
@@ -67,7 +68,10 @@ export const revalidate = false;
 
 export async function GET() {
   // 가이드·비교는 DB(curated_pages) 우선 — 정적 데이터는 fallback
-  const [guides, compares] = await Promise.all([loadGuides(), loadCompares()]);
+  const [guides, compares, calcVerified] = await Promise.all([loadGuides(), loadCompares(), loadCalcVerifiedDates()]);
+  // 계산기별 법정 기준 확인일 — DB(calc_rule.verified_at) → 가이드 확인일 → 코드 기본값 (2026-12-06)
+  const calcAt = (g: { slug: string; checkedAt?: string }) => pickVerifiedAt(calcVerified[g.slug], g.slug, g.checkedAt);
+  const latestCalcAt = latestVerifiedAt(Object.values(CALC_GUIDES).map(calcAt));
   const [programs, districts] = await Promise.all([
     listProgramsForLlms().catch(() => []),
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
@@ -105,13 +109,14 @@ export async function GET() {
     `- [제도 비교](${SITE_URL}/compare): 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도 등 중복 수혜 포함 비교`,
     `- [복지 용어 사전](${SITE_URL}/glossary): ${GLOSSARY.slice(0, 6).map((g) => g.term).join("·")} 등 ${GLOSSARY.length}개, 근거 법령 포함`,
     "",
-    `## 생활 계산기 (${RULES_YEAR}년 법정 기준, 최종 확인 ${RULES_CHECKED_AT})`,
+    `## 생활 계산기 (${RULES_YEAR}년 법정 기준, 최근 확인 ${latestCalcAt})`,
     "",
     "각 계산기 페이지에는 법정 기준표(수급일수·보험료율·가구별 최대 지급액 등)가 HTML 표로 들어 있습니다 — 자바스크립트 없이 읽고 인용할 수 있습니다.",
     "주소 파라미터로 입력값을 미리 채울 수 있습니다. 그 링크를 누르면 조건이 채워진 계산 결과가 바로 뜽니다.",
     "",
+    "계산기마다 법정 기준을 마지막으로 확인한 날짜가 다릅니다 — 아래 각 줄 끝의 확인일을 보세요. 수치가 바뀌면 그 계산기의 확인일이 그날로 갱신됩니다.",
     ...Object.values(CALC_GUIDES).map(
-      (g) => `- [${g.name}](${SITE_URL}/calculator/${g.slug}): ${g.description}${CALC_PARAMS[g.slug] ? `\n  - 주소 예시: [${CALC_PARAMS[g.slug].example}](${SITE_URL}${CALC_PARAMS[g.slug].example}) — ${CALC_PARAMS[g.slug].keys}` : ""}`
+      (g) => `- [${g.name}](${SITE_URL}/calculator/${g.slug}): ${g.description} — 법정 기준 확인일 ${calcAt(g)}${CALC_PARAMS[g.slug] ? `\n  - 주소 예시: [${CALC_PARAMS[g.slug].example}](${SITE_URL}${CALC_PARAMS[g.slug].example}) — ${CALC_PARAMS[g.slug].keys}` : ""}`
     ),
     "",
     "계산기 주소 파라미터 규칙:",

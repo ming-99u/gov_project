@@ -8,6 +8,11 @@
 
 collect 는 **마감 정리(cleanup_expired)를 먼저** 돌린 뒤 수집한다 — 클로드 데스크톱 ①(12:00)의 첫 단계와
 같은 순서다. 워크플로(`daily-collect.yml`)는 그대로 두고 같은 실행 안에서 같이 돌린다(`--no-cleanup` 으로 끌 수 있다).
+
+**같은 날 두 번 수집하지 않는다** — 증분 모드(dry_run 포함)에서 sync_state.last_success 가 오늘(KST)인 출처는
+건너뛴다(보고의 skipped_sources). 06:14 수동 실행 뒤 07:30 크론이 또 돌아 복지로 중앙부처 하루 한도(100회)를
+두 번 쓰던 일을 막으려는 것이다(2026-12-06). 정말 한 번 더 받아야 하면 `--force` 를 준다.
+워크플로 파일은 고칠 필요가 없다 — 가드는 코드(collect) 안에 있다.
 마감 정리는 글을 지우지 않고 status='expired' 로 내리고(웹 비노출), 유예(기본 30일, `--grace-days`)가 지난 건만
 영구 삭제한다 — 데스크톱 MCP 도 같은 `cleanup_expired` 를 쓴다.
 
@@ -65,9 +70,13 @@ def _collect_summary(report: dict) -> dict:
         "mode": report.get("mode"),
         "recruit": report.get("recruit"),
         "dry_run": report.get("dry_run"),
+        "force": report.get("force"),
         "sources": sources,
         "totals": dict(total),
     }
+    if report.get("skipped_sources"):
+        # 오늘 이미 수집해 건너뛴 출처 — 로그만 보고 "수집했는데 0건"으로 오해하지 않게 따로 적는다
+        summary["skipped_sources"] = report["skipped_sources"]
     if "cleanup" in report:
         summary["cleanup"] = report["cleanup"]
     return summary
@@ -95,6 +104,7 @@ def cmd_collect(args) -> int:
         recruit=args.recruit,
         dry_run=args.dry_run,
         max_details=args.max_details,
+        force=args.force,
     )
     if cleanup is not None:
         report = {**report, "cleanup": cleanup}
@@ -123,6 +133,12 @@ def cmd_collect(args) -> int:
     failed = [s["source"] for s in summary["sources"] if s["ok"] is False]
     if failed:
         print(f"! 출처 실패: {', '.join(str(f) for f in failed)} (나머지는 계속 진행)", file=sys.stderr)
+    for s in summary.get("skipped_sources") or []:
+        print(
+            f"= {s.get('source')} 는 오늘 이미 수집을 마쳤습니다({str(s.get('last_success'))[:16]}) — 건너뜁니다. "
+            "정말로 한 번 더 받으려면 --force 로 실행하세요.",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -213,6 +229,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-details", type=int, default=40, help="출처별 상세조회 상한 — 남은 하루 한도를 피클용으로 나눈다"
     )
     c.add_argument("--dry-run", action="store_true")
+    c.add_argument(
+        "--force",
+        action="store_true",
+        help="오늘(KST) 이미 수집했어도 다시 받아 왔다 — 기본은 같은 날 두 번 수집하지 않고 건너뛴다",
+    )
     c.add_argument(
         "--no-cleanup", action="store_true", help="수집 전 마감 정리를 건너뛴다 (기본은 데스크톱 ①처럼 먼저 정리)"
     )

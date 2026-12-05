@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { countProgramsByDistrict, countVisibleProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
 import { isThinListing } from "@/lib/ad-policy";
-import { RULES_CHECKED_AT } from "@/lib/calc-rules";
+import { RULES_CHECKED_AT, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
+import { loadCalcVerifiedDates } from "@/lib/calc-config";
+import { CALC_GUIDES } from "@/lib/calc-guides";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
 import { REGIONAL_HUBS } from "@/lib/compare-hubs";
@@ -26,7 +28,7 @@ export async function GET() {
   // 분류 건수는 분류 페이지(generateMetadata 의 noindex 판단)와 똑같은 함수·캐시로 센다.
   // 예전엔 통계 RPC(1시간 캐시)로 세서 페이지의 noindex 와 어긋났고, 통계 실패 시 전부 넣었다 → 이제 실패하면 뺀다.
   // 가이드·비교는 DB(curated_pages) 우선 — 새 페이지가 생기면 사이트맵에도 자동으로 들어간다
-  const [guides, compares] = await Promise.all([loadGuides(), loadCompares()]);
+  const [guides, compares, calcVerified] = await Promise.all([loadGuides(), loadCompares(), loadCalcVerifiedDates()]);
   // 분야별 건수는 행을 받지 않고 head count 로 센다 — 예전에는 분야마다 목록(최대 5건+후기 수)을 받아 길이만 봤다.
   const [programs, posts, districts] = await Promise.all([
     listSitemapPrograms().catch(() => []),
@@ -43,6 +45,10 @@ export async function GET() {
     )
   ) as Record<string, number>;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 목록 페이지는 매일 바뀐다 (KST)
+  // 계산기 허브의 수정일 — 계산기 중 가장 최근에 법정 기준을 확인한 날
+  const calcLatest = latestVerifiedAt(
+    Object.values(CALC_GUIDES).map((g) => pickVerifiedAt(calcVerified[g.slug], g.slug, g.checkedAt))
+  );
 
   // 시·군·구 허브 — 페이지(hubIsThin)와 같은 기준: 전용 0건이거나 전용+시도 전체 < MIN_LISTING_ITEMS 면 noindex 라 넣지 않는다
   const sigunguHubs: Entry[] = SIDO_LIST.flatMap((sido) => {
@@ -59,7 +65,7 @@ export async function GET() {
 
   const staticPages: Entry[] = [
     { url: SITE_URL, priority: "1.0", changefreq: "daily", lastmod: today },
-    { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly", lastmod: RULES_CHECKED_AT },
+    { url: `${SITE_URL}/calculator`, priority: "0.6", changefreq: "monthly", lastmod: calcLatest },
     { url: `${SITE_URL}/latest`, priority: "0.7", changefreq: "daily", lastmod: today },
     // 연말에 다음 해 기준으로 자동 전환되는 허브 (lib/next-year.ts)
     { url: `${SITE_URL}/next-year`, priority: "0.8", changefreq: "weekly", lastmod: today },
@@ -75,8 +81,13 @@ export async function GET() {
     ...REGIONAL_HUBS.map((h) => ({ url: `${SITE_URL}/compare/regional/${h.slug}`, priority: "0.7", changefreq: "weekly", lastmod: today })),
     ...guides.map((g) => ({ url: `${SITE_URL}/guide/${g.slug}`, priority: "0.8", changefreq: "monthly", lastmod: g.updatedAt || today })),
     ...compares.map((c) => ({ url: `${SITE_URL}/compare/${c.slug}`, priority: "0.8", changefreq: "monthly", lastmod: c.updatedAt || today })),
-    // 계산기 각각 — "실업급여 계산기 2026" 같은 검색어의 입구. 수정일은 법정 기준 확인일
-    ...CALCULATOR_SLUGS.map((slug) => ({ url: `${SITE_URL}/calculator/${slug}`, priority: "0.8", changefreq: "monthly", lastmod: RULES_CHECKED_AT })),
+    // 계산기 각각 — "실업급여 계산기 2026" 같은 검색어의 입구. 수정일은 그 계산기의 법정 기준 확인일(DB verified_at)
+    ...CALCULATOR_SLUGS.map((slug) => ({
+      url: `${SITE_URL}/calculator/${slug}`,
+      priority: "0.8",
+      changefreq: "monthly",
+      lastmod: pickVerifiedAt(calcVerified[slug], slug, CALC_GUIDES[slug]?.checkedAt),
+    })),
     // 소개·문의·약관·개인정보처리방침 — 운영 주체를 확인할 수 있게
     ...TRUST_PAGES.map((p) => ({ url: `${SITE_URL}${p.href}`, priority: "0.3", changefreq: "yearly" })),
     // 분야·시도 페이지는 건수가 MIN_LISTING_ITEMS 미만이면 noindex 라 사이트맵에도 넣지 않는다 (페이지와 같은 기준)

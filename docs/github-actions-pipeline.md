@@ -339,6 +339,12 @@
   예전처럼 빼고 건수를 `expired_skipped` 로 센다. MCP `staging_next` 도 같은 함수를 쓴다.
 - 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 07:30 실행이 다 쓰지 않고
   12:00 클로드 데스크톱 작업 몫을 남긴다. 하루 호출 수는 DB(`sync_state`)에 함께 적혀 두 작업이 같은 한도를 나눠 쓴다.
+- **같은 날 두 번 수집하지 않는다** (2026-12-06). `collect` 는 증분 모드에서 `sync_state.last_success` 가
+  **오늘(KST)** 인 출처를 건너뛰고 `skipped_sources` 로 보고한다. 06:14 수동 실행 뒤 07:30 크론이 한 번 더 돌아
+  복지로 중앙부처 하루 한도(100회)를 두 번 쓰던 일을 막으려는 것이다. `last_success` 는 UTC 로 적히므로
+  날짜 비교는 KST 로 바꿔서 한다(07:30 KST = 22:30 UTC 전날). 실패만 한 출처는 `last_success` 가 없어
+  그대로 다시 수집된다. 정말 한 번 더 받아야 하면 `--force`(MCP `collect(force=True)`) 로 지나간다.
+  워크플로 파일은 고치지 않았다 — 가드는 코드(`pipeline.collect`) 안에 있다.
 - 수집이 일부 실패해도 **이미 쌓인 대기열은 내보낸다.** 실패는 마지막 단계에서 빨간 X 로 드러난다.
 
 ### `.github/workflows/apply-refined.yml` — ③ 반영
