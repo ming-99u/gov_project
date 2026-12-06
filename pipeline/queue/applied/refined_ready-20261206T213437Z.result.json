@@ -1,0 +1,571 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-06T21:34:33+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 30,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 6,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 2,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 37,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {
+  "inserted": 30
+ },
+ "published_paths": [
+  "/post/%EC%97%AC%EC%88%98-%EB%B3%B4%ED%9B%88%EB%AA%85%EC%98%88%EC%88%98%EB%8B%B9-%EC%9B%94-15%EB%A7%8C%EC%9B%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-50%EB%A7%8C%EC%9B%90-a81c9015",
+  "/post/%EC%97%B0%EC%A0%9C%EA%B5%AC-%EB%8B%A4%EC%9E%90%EB%85%80-%EB%AC%B4%EC%A3%BC%ED%83%9D-%EC%A0%84%EC%84%B8%EB%8C%80%EC%B6%9C-%EC%9D%B4%EC%9E%90-%EC%B5%9C%EB%8C%80-100%EB%A7%8C%EC%9B%90-0d5d8e99",
+  "/post/%EC%97%B0%EC%A0%9C%EA%B5%AC-%EC%A4%91-%EA%B3%A0-%EC%8B%A0%EC%9E%85%EC%83%9D-%EA%B5%90%EB%B3%B5%EA%B5%AC%EC%9E%85%EB%B9%84-30%EB%A7%8C%EC%9B%90-f69fb41b",
+  "/post/%EC%97%B0%EC%A0%9C%EA%B5%AC-%EC%B0%B8%EC%A0%84%EC%9C%A0%EA%B3%B5%EC%9E%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-20%EB%A7%8C%EC%9B%90-62700811",
+  "/post/%EC%A0%9C%EC%A3%BC-%EC%86%8C%EA%B7%9C%EB%AA%A8-%EC%96%B4%EA%B0%80-%EC%A7%81%EB%B6%88%EA%B8%88-120%EB%A7%8C%EC%9B%90-79fd6e76",
+  "/post/%EC%A0%84%EB%82%A8-%EB%B6%81%ED%95%9C%EC%9D%B4%ED%83%88%EC%A3%BC%EB%AF%BC-%EC%83%9D%ED%99%9C%EC%9A%A9%ED%92%88-%EC%B6%9C%EC%82%B0%EC%9A%A9%ED%92%88-%EA%B0%80%EC%A1%B1%EB%82%98%EB%93%A4%EC%9D%B4-%EC%A7%80%EC%9B%90-9f07840b",
+  "/post/%EC%B6%A9%EB%B6%81-%EC%9C%84%EA%B8%B0%EA%B0%80%EC%A0%95-%EC%95%84%EB%8F%99-%EB%B6%80%EA%B0%80%EA%B8%89%EC%97%AC-%EC%9B%94-7%EB%A7%8C%EC%9B%90-0e32f223",
+  "/post/%EA%B0%95%EC%9B%90-1%EC%9D%B8-%EC%9E%90%EC%98%81%EC%97%85%EC%9E%90-%EA%B5%AD%EB%AF%BC%EC%97%B0%EA%B8%88-%EA%B3%A0%EC%9A%A9-%EC%82%B0%EC%9E%AC%EB%B3%B4%ED%97%98%EB%A3%8C-%EC%A7%80%EC%9B%90-a66a6b8f",
+  "/post/%EA%B0%95%EC%9B%90-%EC%86%8C%EC%83%81%EA%B3%B5%EC%9D%B8-%EA%B2%BD%EC%98%81%EC%95%88%EC%A0%95%EC%9E%90%EA%B8%88-%EC%9D%B4%EC%9E%90-2-2%EB%85%84-%EC%A7%80%EC%9B%90-7c91ef19",
+  "/post/%EA%B0%95%EC%9B%90-%EC%B2%AD%EB%85%84%EB%86%8D%EC%97%85%EC%9D%B8-%EC%B7%A8%EC%97%85%EC%A7%80%EC%9B%90-200%EB%A7%8C%EC%9B%90-%EC%B0%BD%EC%97%85%EA%B8%B0%EB%B0%98-%EC%B5%9C%EB%8C%80-1%EC%96%B5%EC%9B%90-5b5dcd01",
+  "/post/%EA%B0%95%EC%9B%90-%EC%B6%95%EC%82%B0%EB%86%8D%EA%B0%80-%EC%88%98%EC%9D%98%EC%82%AC-%EC%A7%84%EB%A3%8C%EB%B9%84-%EC%A0%88%EB%B0%98-%EC%A7%80%EC%9B%90-470ea99f",
+  "/post/%EA%B0%95%EC%9B%90-%EC%82%B0%ED%9B%84%EB%8F%84%EC%9A%B0%EB%AF%B8-%EB%B3%B8%EC%9D%B8%EB%B6%80%EB%8B%B4%EA%B8%88-90-%EC%A7%80%EC%9B%90-21b05807",
+  "/post/%EA%B0%95%EC%9B%90-%EB%8F%84%EB%82%B4-%EB%8C%80%ED%95%99%EC%83%9D-%EC%A3%BC%EA%B1%B0%EB%B9%84-%ED%95%99%EA%B8%B0%EB%8B%B9-100%EB%A7%8C%EC%9B%90-99718582",
+  "/post/%EA%B0%95%EC%9B%90-%EC%B6%9C%EC%82%B0-%EC%82%B0%EB%AA%A8-%EC%82%B0%ED%9B%84-%EC%9D%98%EB%A3%8C%EB%B9%84-%EC%95%BD%EC%A0%9C%EB%B9%84-%EC%B5%9C%EB%8C%80-30%EB%A7%8C%EC%9B%90-e4396a74",
+  "/post/%EA%B0%95%EC%9B%90-%EB%8F%84%EB%82%B4-%EB%8C%80%ED%95%99%EC%83%9D-%EB%93%B1%EB%A1%9D%EA%B8%88-%ED%95%99%EA%B8%B0%EB%8B%B9-%EC%B5%9C%EB%8C%80-150%EB%A7%8C%EC%9B%90-7bc348b4",
+  "/post/%EA%B2%BD%EA%B8%B0-%EC%B7%A8%EC%95%BD%EA%B3%84%EC%B8%B5-%EC%A3%BC%ED%83%9D%ED%99%94%EC%9E%AC%EB%B3%B4%ED%97%98-%ED%99%94%EC%9E%AC%EA%B0%80%EA%B5%AC-%EC%B5%9C%EB%8C%80-3-000%EB%A7%8C%EC%9B%90-b9944208",
+  "/post/%EA%B8%88%EC%A0%95%EA%B5%AC-%EC%B6%9C%EC%82%B0%EC%B6%95%ED%95%98%EA%B8%88-50%EB%A7%8C%EC%9B%90-4a0139e8",
+  "/post/%ED%86%B5%EC%98%81-%ED%95%9C%EB%B6%80%EB%AA%A8%EB%B3%B5%EC%A7%80%EC%8B%9C%EC%84%A4-%ED%87%B4%EC%86%8C%EC%9E%90-%EC%9E%90%EB%A6%BD%EC%A0%95%EC%B0%A9%EA%B8%88-500%EB%A7%8C%EC%9B%90-b2b944f3",
+  "/post/%EC%95%84%EC%82%B0-%EC%A0%80%EC%86%8C%EB%93%9D-%EC%96%B4%EB%A5%B4%EC%8B%A0-%ED%8B%80%EB%8B%88-%EC%A7%80%EB%8C%80%EC%B9%98-%EC%A7%80%EC%9B%90-ec53e7f0",
+  "/post/%EA%B3%84%EC%96%91%EA%B5%AC-%ED%95%9C%EB%B6%80%EB%AA%A8%EA%B0%80%EC%A1%B1-%EC%95%84%EB%8F%99%EC%96%91%EC%9C%A1%EB%B9%84-%EA%B5%90%ED%86%B5%EB%B9%84-%ED%95%99%EC%9A%A9%ED%92%88%EB%B9%84-%EC%A7%80%EC%9B%90-937ec4e1",
+  "/post/%EC%B6%A9%EB%B6%81-%EC%A4%91%EC%A6%9D%EC%9E%A5%EC%95%A0%EC%9D%B8-%ED%99%9C%EB%8F%99%EC%A7%80%EC%9B%90-%EC%9B%94-%EC%B5%9C%EB%8C%80-188%EC%8B%9C%EA%B0%84-%EC%B6%94%EA%B0%80-e6b9d20f",
+  "/post/%EA%B3%A0%EB%A0%B9%EA%B5%B0-%ED%99%94%EC%9E%A5%EC%9E%A5%EB%A0%A4%EA%B8%88-%ED%99%94%EC%9E%A5%EB%B9%84%EC%9A%A9-45-%EC%B5%9C%EB%8C%80-50%EB%A7%8C%EC%9B%90-86010c2c",
+  "/post/%EB%8C%80%EC%A0%84-1%EC%9D%B8-%EC%86%8C%EC%83%81%EA%B3%B5%EC%9D%B8-%EA%B3%A0%EC%9A%A9-%EC%82%B0%EC%9E%AC%EB%B3%B4%ED%97%98%EB%A3%8C-20-50-%EC%A7%80%EC%9B%90-5e315758",
+  "/post/%EC%84%9C%EC%9A%B8-%EC%A0%80%EC%86%8C%EB%93%9D-%EA%B0%80%EA%B5%AC-%ED%9D%AC%EB%A7%9D%EC%9D%98-%EC%A7%91%EC%88%98%EB%A6%AC%EB%8F%84%EB%B0%B0-%EC%9E%A5%ED%8C%90-%EB%B3%B4%EC%9D%BC%EB%9F%AC-6f71f3cf",
+  "/post/%EC%84%9C%EC%9A%B8-%EC%9E%A5%EC%95%A0%EC%9D%B8-%EA%B8%B4%EA%B8%89%EB%8F%8C%EB%B4%84-%EC%97%B0-%EC%B5%9C%EB%8C%80-74%EC%8B%9C%EA%B0%84-2ece5180",
+  "/post/%EC%88%98%EC%9B%90-%EC%B2%AD%EB%85%84-%EC%8B%A0%ED%98%BC%EB%B6%80%EB%B6%80-%EC%A0%84%EC%9B%94%EC%84%B8%EB%B3%B4%EC%A6%9D%EA%B8%88-%EB%8C%80%EC%B6%9C%EC%9D%B4%EC%9E%90-%EC%A7%80%EC%9B%90-dad98bc8",
+  "/post/%EA%B4%80%EC%95%85-%EB%B0%9C%EB%8B%AC%EC%9E%A5%EC%95%A0%EC%9D%B8-%EC%83%9D%ED%99%9C%EC%95%88%EC%8B%AC%EB%B3%B4%ED%97%98-%EB%B0%B0%EC%83%81%EC%B1%85%EC%9E%84-2-000%EB%A7%8C%EC%9B%90-a944e16c",
+  "/post/%EC%84%9C%EC%9A%B8-3-5%EC%84%B8-%EB%AF%BC%EA%B0%84-%EA%B0%80%EC%A0%95%EC%96%B4%EB%A6%B0%EC%9D%B4%EC%A7%91-%EB%B3%B4%EC%9C%A1%EB%A3%8C-%EC%B0%A8%EC%95%A1-%EC%A7%80%EC%9B%90-9b94b6f7",
+  "/post/%EC%84%B1%EB%82%A8-%EC%B9%98%EB%A7%A4-%EA%B0%90%EB%B3%84%EA%B2%80%EC%82%AC-%EB%B3%B8%EC%9D%B8%EB%B6%80%EB%8B%B4%EA%B8%88-%EC%B5%9C%EB%8C%80-33%EB%A7%8C%EC%9B%90-06c8591c",
+  "/post/%EC%B6%A9%EB%B6%81-%EC%95%BC%EA%B0%84-%ED%9C%B4%EC%9D%BC-%EC%8B%9C%EA%B0%84%EC%A0%9C%EB%B3%B4%EC%9C%A1-%EC%9D%B4%EC%9A%A9%EB%A3%8C-%EC%A7%80%EC%9B%90-827c48ab"
+ ],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "337000000121",
+   "name": "무주택 다자녀가구 전세자금 대출이자 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "337000000120",
+   "name": "중·고등학교 신입생 교복구입비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000685",
+   "name": "산후 건강관리 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "337000000118",
+   "name": "참전유공자 사망위로금 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "481000000122",
+   "name": "국가보훈대상자 수당 및 사망위로금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000703",
+   "name": "산모·신생아 건강관리 본인부담금 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000724",
+   "name": "소상공인 경영안정자금 이차보전 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000730",
+   "name": "생계형 1인자영업자 사회보험료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000669",
+   "name": "도내 대학생 장학금 지원(등록금)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "643000000104",
+   "name": "위기가정 아동보호 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000719",
+   "name": "청년농업인 육성지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000693",
+   "name": "도내 대학생 장학금 지원(주거비)"
+  },
+  {
+   "source": "gov24",
+   "source_id": "642000000705",
+   "name": "가축진료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "646000000159",
+   "name": "북한이탈주민 사회정착 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000852",
+   "name": "경기도 취약계층 주택화재 안심보험 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "650000001165",
+   "name": "소규모어가 직불금 지급"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002461",
+   "name": "출산축하금"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003084",
+   "name": "한부모가족복지시설 퇴소자 자립정착금"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001413",
+   "name": "저소득층 노인 구강보건사업 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003379",
+   "name": "한부모가족 맞춤형 서비스 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004467",
+   "name": "장애인활동지원 추가지원사업"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003012",
+   "name": "화장장려금 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00000877",
+   "name": "1인 소상공인 고용보험료 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001299",
+   "name": "희망의 집수리사업"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005407",
+   "name": "장애인가족지원센터 긴급돌봄서비스"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005418",
+   "name": "청년ㆍ신혼 희망터치(Touch) 보증금 이자지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00006784",
+   "name": "발달장애인 생활안심보험 가입 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002815",
+   "name": "보육료 차액지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005069",
+   "name": "치매 감별검사 본인부담금 지원"
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005632",
+   "name": "야간·휴일 시간제보육 어린이집 운영"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "1bdf15c9-0bef-4610-bfee-7e90b3ad3ba7",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "a8d9e40e-9e90-4cd8-82b0-7c5c199141b5",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "ca38622a-a5cc-4d89-9d96-0652f3953a37",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "87556fe2-85df-46bd-b1ff-50e3c3bc2f98",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "165c9343-40ef-4afc-8ca9-a4e1a4c3475c",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "10a0ca23-a527-4a29-9d77-7a648204237e",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [
+   {
+    "kind": "calc_rule",
+    "slug": "severance",
+    "title": null,
+    "fields": [
+     "payload",
+     "verified_at"
+    ]
+   },
+   {
+    "kind": "calc_rule",
+    "slug": "unemployment",
+    "title": null,
+    "fields": [
+     "payload",
+     "verified_at"
+    ]
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "645000000147",
+    "name": null,
+    "reason": "신청 기간 종료(2026. 3~5월 접수) · 전북 농민 공익수당"
+   },
+   {
+    "source": "gov24",
+    "source_id": "337000000480",
+    "name": null,
+    "reason": "수요 미달(블로그 229건 · 정부24 1,186회) · 연제구 자녀 출생축하금"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000712",
+    "name": null,
+    "reason": "신청 기간 종료(2025년 3~6월 모집) · 강원 청년 취업준비 쿠폰"
+   },
+   {
+    "source": "gov24",
+    "source_id": "498000000108",
+    "name": null,
+    "reason": "개인이 신청하는 사업이 아님(노인맞춤돌봄 대상자에게 제공되는 안부 서비스) · 원문 각 칸 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000678",
+    "name": null,
+    "reason": "수요 미달(블로그 28건 · 정부24 3,586회) · 강원형 수선유지 주거급여"
+   },
+   {
+    "source": "gov24",
+    "source_id": "646000000236",
+    "name": null,
+    "reason": "원문 부실(지원 금액·기준 없이 시설·장비 목록만, 신청 절차 없음) · 전남 가축 폭염 예방시설"
+   },
+   {
+    "source": "gov24",
+    "source_id": "645000000144",
+    "name": null,
+    "reason": "수요 미달(블로그 157건) · 기본형 공익직불제 신청으로 대체된 사업"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000725",
+    "name": null,
+    "reason": "신청 기간 종료(전년도 11월초~12월초 접수) · 강원 유기질비료"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000723",
+    "name": null,
+    "reason": "수요 미달(블로그 8건 · 정부24 1,436회) · 강원 청년후계농 영농정착지원"
+   },
+   {
+    "source": "gov24",
+    "source_id": "645000000109",
+    "name": null,
+    "reason": "수요 미달(블로그 50건) · 기본형 공익직불제로 대체된 논농업 지원"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000674",
+    "name": null,
+    "reason": "수요 미달(블로그 499건 · 정부24 1,301회) · 가금질병 예방백신"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000718",
+    "name": null,
+    "reason": "수요 미달(블로그 91건) · 꿀벌 사육농가 면역증강제"
+   },
+   {
+    "source": "gov24",
+    "source_id": "645000000155",
+    "name": null,
+    "reason": "원문 부실(대상·지원 내용이 각 한 줄, 신청 절차 없음) · 지역특화품목 비닐하우스"
+   },
+   {
+    "source": "gov24",
+    "source_id": "645000000143",
+    "name": null,
+    "reason": "원문 부실(지원 내용이 사업 목적 한 문단뿐, 금액·절차 없음) · 김 활성처리제"
+   },
+   {
+    "source": "gov24",
+    "source_id": "642000000665",
+    "name": null,
+    "reason": "수요 미달(블로그 24건) · 구제역백신 접종 시술비"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000846",
+    "name": null,
+    "reason": "상인회·법인 신청 사업(개인 대상 아님) · 일반명사로 블로그 수요 부풀림(72,324건) · 전통시장 시설현대화"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000847",
+    "name": null,
+    "reason": "상인회·법인 신청 사업(개인 대상 아님) · 일반명사로 블로그 수요 부풀림(95,604건) · 전통시장 안전시설"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000848",
+    "name": null,
+    "reason": "비영리 경제단체 신청 사업(기업·개인 대상 아님) · 블로그 80,168건은 일반명사 부풀림"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000826",
+    "name": null,
+    "reason": "상인회·법인 신청 사업(개인 대상 아님) · 전통시장 화재안전요원 배치"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000824",
+    "name": null,
+    "reason": "상인회 신청 사업(개인 대상 아님) · 일반명사로 블로그 수요 부풀림(35,541건) · 전략적 마케팅"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000825",
+    "name": null,
+    "reason": "상인회 신청 사업(개인 대상 아님) · 경기도 상인동아리"
+   },
+   {
+    "source": "gov24",
+    "source_id": "654000000019",
+    "name": null,
+    "reason": "신청 기간 종료(2026. 1월 모집) · 청년창업농 영농기반 임차지원"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00003096",
+    "name": null,
+    "reason": "수요 미달(블로그 154건) · 예천군 농촌빈집정비"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00002639",
+    "name": null,
+    "reason": "지자체 행정처리 절차(개인이 신청하는 지원 아님) · 부산 중구 무연고 사망자 장제"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179925",
+    "name": null,
+    "reason": "민간 대행사 홍보성 공고(단축 주소로 신청) · 어제 발행한 벤처확인 무료진단과 같은 유형"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00002165",
+    "name": null,
+    "reason": "원문 부실(지원 금액·기준이 없고 대상 설명만) · 고창군 차상위 건강보험료"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00000621",
+    "name": null,
+    "reason": "원문 부실(신청 방법 없음·지원 내용이 포괄적) · 영월군 읍면복지특화사업"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179906",
+    "name": null,
+    "reason": "수요 미달(블로그 23건) · 신청 마감 2026-12-08"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179914",
+    "name": null,
+    "reason": "수요 미달(블로그 17건) · 신청 마감 2026-12-07(오늘)"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00004324",
+    "name": null,
+    "reason": "수요 미달(블로그 287건) · 창녕군 여성결혼이민자 친정나들이"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00005420",
+    "name": null,
+    "reason": "수요 미달(블로그 430건) · 수원 셰어하우스 CON"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00005719",
+    "name": null,
+    "reason": "원문 부실(지원 금액·기준 없이 신청 절차만) · 칠곡군 산후조리비"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179897",
+    "name": null,
+    "reason": "수요 미달(블로그 364건) · 신청 마감 2026-12-07(오늘)"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179905",
+    "name": null,
+    "reason": "수요 미달(블로그 425건) · 공간정보 창업지원센터 입주기업 모집"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179878",
+    "name": null,
+    "reason": "수요 미달(블로그 33건) · 서울창업센터 관악 입주기업 모집"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00000927",
+    "name": null,
+    "reason": "원문 부실(지원 금액 없이 대상 설명만) · 부산 강서구 국민건강보험료"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00001578",
+    "name": null,
+    "reason": "수요 미달(블로그 328건) · 울산 타이머콕 보급사업"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 30,
+  "ok": 1,
+  "failed": 0,
+  "status": [
+   {
+    "batch": 30,
+    "status": 200
+   }
+  ],
+  "sample": [
+   "https://gov.mmiinngg.com/post/%EC%97%AC%EC%88%98-%EB%B3%B4%ED%9B%88%EB%AA%85%EC%98%88%EC%88%98%EB%8B%B9-%EC%9B%94-15%EB%A7%8C%EC%9B%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-50%EB%A7%8C%EC%9B%90-a81c9015",
+   "https://gov.mmiinngg.com/post/%EC%97%B0%EC%A0%9C%EA%B5%AC-%EB%8B%A4%EC%9E%90%EB%85%80-%EB%AC%B4%EC%A3%BC%ED%83%9D-%EC%A0%84%EC%84%B8%EB%8C%80%EC%B6%9C-%EC%9D%B4%EC%9E%90-%EC%B5%9C%EB%8C%80-100%EB%A7%8C%EC%9B%90-0d5d8e99",
+   "https://gov.mmiinngg.com/post/%EC%97%B0%EC%A0%9C%EA%B5%AC-%EC%A4%91-%EA%B3%A0-%EC%8B%A0%EC%9E%85%EC%83%9D-%EA%B5%90%EB%B3%B5%EA%B5%AC%EC%9E%85%EB%B9%84-30%EB%A7%8C%EC%9B%90-f69fb41b"
+  ]
+ },
+ "community_summary_seed": {
+  "count": 2,
+  "created": 2,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 30,
+  "checked": 32,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "853ea63d-75cd-47fb-b235-82ecca7f7fd6",
+    "name": "금정구 출산축하금 50만원",
+    "titles": [
+     "출생신고하면서 한 번에 신청, 다음 달 10일 입금 확인했어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "0a77c96e-a741-424d-adfa-7f478682a1a6",
+    "name": "강원 산후도우미 본인부담금 90% 지원",
+    "titles": [
+     "산후도우미 끝난 날 보건소 가서 34만4천원 신청했어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   }
+  ]
+ }
+}
