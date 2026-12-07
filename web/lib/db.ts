@@ -317,10 +317,16 @@ export async function listPrograms(
 
   // 이중 방어 — 응답 단에서 한 번 더: status 만으로는 못 거른 지난 공고(수집·마감 정리가 하루 늦은 경우)를 뺀다.
   // 종료일을 못 읽는 상시·기간미상은 남긴다.
+  //
+  // hasNext 는 **거르기 전** 행 수로 정한다. 거른 뒤에 세면, 다음 장 여부를 보려고 1건 더 받아 온
+  // 그 1건이 지난 공고였을 때 결과가 딱 pageSize 가 되어 '다음 없음'이 되고 목록이 조기 종료된다
+  // (2026-12-07: /category/welfare 가 90건에서 끝났는데 실제로는 더 있었다). offset 은 DB 행 위치라
+  // 거르기 전 기준으로 세야 다음 장 시작 위치와 어긋나지 않는다.
+  const rawCount = rows.length;
   rows = rows.filter((r) => !isPastEnd(r.application_end, r.deadline));
 
-  const hasNext = rows.length > pageSize;
-  const page = hasNext ? rows.slice(0, pageSize) : rows;
+  const hasNext = rawCount > pageSize;
+  const page = rows.slice(0, pageSize);
 
   return {
     records: await withReviewCounts(page.map(toProgramRecord)),
