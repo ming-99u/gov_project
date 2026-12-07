@@ -1,7 +1,7 @@
 -- 024: 보안 — 운영자 플래그(DB) + 개인정보 테이블 RLS + 가입 동의 기록 보강
 --
 -- 왜 필요한가
---  ① 운영자 판별이 코드(admin@gmail.com 하드코딩)와 환경변수에만 기대고 있었다. 그 주소가 DB 에 아직
+--  ① 운영자 판별이 코드(운영자 이메일 하드코딩)와 환경변수에만 기대고 있었다. 그 주소가 DB 에 아직
 --     없으면 누구든 그 주소로 먼저 가입해 운영자가 될 수 있었다(권한 탈취). DB 플래그를 정식 경로로 둔다.
 --  ② members·user_profiles·alert_settings·push_subscriptions·notification_log·curated_pages 는
 --     RLS 가 꺼져 있었다. 지금은 서버가 service_role 키로만 접근하지만, anon 키가 노출되거나
