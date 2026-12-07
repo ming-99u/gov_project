@@ -359,7 +359,7 @@ npm run dev            # http://localhost:3001
 | `/admin/rules` | 2차 가공 규칙 편집·버전 이력 ([7장](#7-2차-가공-규칙-수정)) |
 
 **운영자 판별은 두 곳만 봅니다** — ① DB `members.is_admin = true`(권장, `024_security_rls_and_admin.sql` 실행 뒤 Supabase 표에서 켬) ② 서버 환경변수 `ADMIN_EMAILS`(쉼표 구분 — **이미 본인 계정으로 가입해 둔 주소만** 넣습니다. 아직 가입 안 된 주소를 넣으면 그 주소를 먼저 선점한 사람이 운영자가 됩니다).
-판별은 `web/lib/admin-email.ts`·`web/lib/admin.ts`, 접근 제어는 서버의 `currentAdmin()` 이 하고, **코드에 기본 운영자 계정은 두지 않습니다.** 예전 `admin@gmail.com` 하드코딩은 없앴습니다 — 그 주소가 DB 에 없으면 누구든 먼저 가입해 운영자가 될 수 있었습니다. `is_admin`·`ADMIN_EMAILS` 가 모두 비어 있으면 아무도 `/admin` 에 들어가지 못합니다(닫힌 쪽으로 실패).
+판별은 `web/lib/admin-email.ts`·`web/lib/admin.ts`, 접근 제어는 서버의 `currentAdmin()` 이 하고, **코드에 기본 운영자 계정은 두지 않습니다.** 예전 운영자 이메일 하드코딩은 없앴습니다 — 그 주소가 DB 에 없으면 누구든 먼저 가입해 운영자가 될 수 있었습니다. `is_admin`·`ADMIN_EMAILS` 가 모두 비어 있으면 아무도 `/admin` 에 들어가지 못합니다(닫힌 쪽으로 실패).
 켜는 법: `UPDATE members SET is_admin = true WHERE email = '운영자 이메일';` 또는 `ADMIN_EMAILS` 에 주소를 넣고 재배포. 상단 `운영자` 배지는 로그인할 때 한 번 판정하므로, 바꾼 뒤에는 다시 로그인해야 보입니다.
 비밀번호를 바꾸려면 `bcrypt.hash(새비밀번호, 12)` 값을 `members.password_hash` 에 넣습니다 (`node -e "console.log(require('bcryptjs').hashSync(process.argv[1],12))" '새비밀번호'` 를 `web/` 에서).
 
