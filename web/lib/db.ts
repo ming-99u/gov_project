@@ -323,15 +323,16 @@ export async function listPrograms(
   // 이중 방어 — 응답 단에서 한 번 더: status 만으로는 못 거른 지난 공고(수집·마감 정리가 하루 늦은 경우)를 뺀다.
   // 종료일을 못 읽는 상시·기간미상은 남긴다.
   //
-  // hasNext 는 **거르기 전** 행 수로 정한다. 거른 뒤에 세면, 다음 장 여부를 보려고 1건 더 받아 온
-  // 그 1건이 지난 공고였을 때 결과가 딱 pageSize 가 되어 '다음 없음'이 되고 목록이 조기 종료된다
-  // (2026-12-07: /category/welfare 가 90건에서 끝났는데 실제로는 더 있었다). offset 은 DB 행 위치라
-  // 거르기 전 기준으로 세야 다음 장 시작 위치와 어긋나지 않는다.
+  // 창은 **먼저 자르고 거른다**: 이 장에 속한 행은 from .. from+pageSize-1 이고, 다음 장 여부를
+  // 보려고 1건 더 받아 온 그 행(from+pageSize)은 다음 장의 첫 행이다. 거르기부터 하면 이 장 안에서
+  // 한 건이 걸러진 만큼 1건 더 받아 온 행이 이 장에 섮이고, 다음 장에 그 행이 또 나와 같은 카드가
+  // 두 번 보인다(2026-12-07: /category/welfare 영월군 글 1건).
+  // hasNext 는 **거르기 전** 받아 온 행 수로 정한다 — 거른 뒤에 세면 지난 공고가 한 건 섮인 것만으로
+  // '다음 없음'이 되어 목록이 조기 종료된다(같은 날 /category/welfare 가 90건에서 끝났다).
+  // offset 은 DB 행 위치라 창 크기(pageSize)만큼 움직인다.
   const rawCount = rows.length;
-  rows = rows.filter((r) => !isPastEnd(r.application_end, r.deadline));
-
   const hasNext = rawCount > pageSize;
-  const page = rows.slice(0, pageSize);
+  const page = rows.slice(0, pageSize).filter((r) => !isPastEnd(r.application_end, r.deadline));
 
   return {
     records: await withReviewCounts(page.map(toProgramRecord)),
