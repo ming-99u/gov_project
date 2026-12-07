@@ -9,8 +9,12 @@
  *
  * 서버가 그린 카드와 같은 그리드 클래스를 쓰므로 이어 붙은 것처럼 보인다. 화면에는 한 번에 한 묶음만
  * 늘어나고, 다 보면 '모두 봤어요' 로 끝난다.
+ *
+ * 2026-12-07: 서버 첫 장과 이 장의 조회 창이 어긋나 같은 카드가 여러 번 붙고, 중간에 조기 종료되던 문제를
+ * 고쳤다(첫 장을 /api/programs 와 같은 조회로 통일 + lib/db.ts 의 hasNext 계산). 그래도 한 번 더: 이미
+ * 화면에 있는 id 는 붙이지 않고(excludeIds + 이어 받은 카드), 중복만 담긴 장은 건너뛴다.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import ProgramCard from "./ProgramCard";
@@ -20,37 +24,52 @@ export default function CategoryMore({
   category,
   startOffset,
   pageSize = 30,
+  excludeIds = [],
 }: {
   /** 분야 이름(programs.category) — /api/programs 의 cat 파라미터와 같은 값 */
   category: string;
   /** 서버가 이미 그린 건수 — 다음 요청의 offset */
   startOffset: number;
   pageSize?: number;
+  /** 서버가 이미 그린 카드 id — 이어 받을 때 같은 카드를 다시 붙이지 않는다 */
+  excludeIds?: string[];
 }) {
   const [records, setRecords] = useState<ProgramRecord[]>([]);
   const [next, setNext] = useState<string | null>(startOffset > 0 ? String(startOffset) : null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [finished, setFinished] = useState(false);
+  // 화면에 이미 있는 카드 id — 중복 방지의 마지막 방어선
+  const seen = useRef<Set<string>>(new Set(excludeIds));
 
   async function load() {
     if (!next || loading) return;
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({
-        cat: category,
-        sort: "deadline",
-        pageSize: String(pageSize),
-        offset: next,
-      });
-      const res = await fetch(`/api/programs?${params.toString()}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "목록을 불러오지 못했어요.");
-      const more: ProgramRecord[] = data.records || [];
-      setRecords((prev) => [...prev, ...more]);
-      setNext(data.offset ?? null);
-      if (!data.offset) setFinished(true);
+      const added: ProgramRecord[] = [];
+      let offset: string | null = next;
+      // 중복만 담긴 장이 와도 목록이 거기서 멈추지 않게 몇 장까지는 건너뛰며 이어 받는다
+      for (let pull = 0; offset !== null && pull < 3; pull += 1) {
+        const query = `cat=${encodeURIComponent(category)}&sort=deadline&pageSize=${pageSize}&offset=${encodeURIComponent(offset)}`;
+        const res = await fetch(`/api/programs?${query}`);
+        const data = (await res.json().catch(() => ({}))) as {
+          records?: ProgramRecord[];
+          offset?: string | null;
+          error?: string;
+        };
+        if (!res.ok) throw new Error(data.error || "목록을 불러오지 못했어요.");
+        for (const rec of data.records ?? []) {
+          if (seen.current.has(rec.id)) continue;
+          seen.current.add(rec.id);
+          added.push(rec);
+        }
+        offset = data.offset ?? null;
+        if (added.length > 0) break;
+      }
+      if (added.length > 0) setRecords((prev) => [...prev, ...added]);
+      setNext(offset);
+      if (!offset) setFinished(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {

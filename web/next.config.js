@@ -51,6 +51,46 @@ const PERSONAL_APIS = [
   "/api/match",
 ];
 
+/**
+ * 옛 전체 시·도명 주소 → 정규화된 약칭 주소.
+ *
+ * /region/제주 같은 약칭이 정식 주소인데(lib/regions.ts 의 SIDO_LIST), 예전 화면·검색 결과·DB 표기에서
+ * /region/제주도 · /region/서울특별시 로 들어오면 페이지가 404 였다. 시도 이름만 보고 301 로 옮긴다.
+ * 쿼리(?cat= 등)는 Next 가 그대로 붙여 준다.
+ */
+const SIDO_LEGACY_PATHS = {
+  서울특별시: "서울",
+  부산광역시: "부산",
+  대구광역시: "대구",
+  인천광역시: "인천",
+  광주광역시: "광주",
+  대전광역시: "대전",
+  울산광역시: "울산",
+  세종특별자치시: "세종",
+  경기도: "경기",
+  강원도: "강원",
+  강원특별자치도: "강원",
+  충청북도: "충북",
+  충청남도: "충남",
+  전라북도: "전북",
+  전북특별자치도: "전북",
+  전라남도: "전남",
+  경상북도: "경북",
+  경상남도: "경남",
+  제주도: "제주",
+  제주특별자치도: "제주",
+};
+
+/** 옛 표기 주소 → 약칭 주소 (301 영구 이동)
+ * source 는 반드시 **URL 인코딩한 모양**으로 적는다 — Next 는 들어온 경로의 인코딩된 값과 맞춘다.
+ * (/region/제주도 로 적으면 인코딩된 요청 %EC%A0%9C%EC%A3%BC%EB%8F%84 와 맞지 않아 404 가 그대로 난다)
+ */
+const regionRedirects = Object.entries(SIDO_LEGACY_PATHS).map(([from, to]) => ({
+  source: `/region/${encodeURIComponent(from)}`,
+  destination: `/region/${encodeURIComponent(to)}`,
+  statusCode: 301,
+}));
+
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // 서버가 Next.js 라는 사실을 헤더로 알리지 않는다 (버전별 취약점 스캔의 실마리)
@@ -71,9 +111,9 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/sitemap.xml", destination: "/api/sitemap" }];
   },
-  // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로
+  // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로 · 옛 시·도 전체명 지역 주소는 약칭으로
   async redirects() {
-    return [{ source: "/og", destination: "/og-default.png", permanent: true }];
+    return [{ source: "/og", destination: "/og-default.png", permanent: true }, ...regionRedirects];
   },
   async headers() {
     return [

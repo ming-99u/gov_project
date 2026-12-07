@@ -21,7 +21,7 @@ import AlertCta from "@/components/AlertCta";
 import { MoaCrossLink } from "@/components/MoaSeries";
 import { isThinListing } from "@/lib/ad-policy";
 import { hubDescription, hubTitle } from "@/lib/seo";
-import { listProgramsByCategory } from "@/lib/db";
+import { countVisibleProgramsByCategory, listPrograms, listProgramsByCategory, type ProgramRecord } from "@/lib/db";
 import { CATEGORY_PAGES, categoryPageBySlug, SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
 import { normalizeSido } from "@/lib/regions";
 
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const url = `${SITE_URL}/category/${page.slug}`;
   // 사업이 MIN_LISTING_ITEMS 건 미만인 분야는 얇은 페이지라 검색 색인에서 뺀다 (채워지면 자동으로 다시 색인)
   // 조회 실패 때는 색인을 그대로 둔다. 본문과 같은 조회라 캐시를 같이 쓴다.
-  const count = await listProgramsByCategory(page.category, 100).then((r) => r.length).catch(() => null);
+  const count = await countVisibleProgramsByCategory(page.category).catch(() => null);
   const thin = count !== null && isThinListing(count);
   const title = hubTitle(page.label, count);
   const description = hubDescription({ name: `${page.label} 분야`, count, intro: page.intro });
@@ -75,13 +75,23 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const page = categoryPageBySlug(slug);
   if (!page) notFound();
 
-  const programs = await listProgramsByCategory(page.category, 100);
+  // 첫 장도 '더 보기'와 **같은 조회**로 그린다(SQL 날짜 필터·같은 정렬·같은 offset 기준).
+  // 예전에는 첫 장만 listProgramsByCategory(날짜 필터 없이 100건 → JS 로 거르기)로 그려서,
+  // '더 보기'가 부르는 /api/programs 의 창과 어긋나 앞 장과 다음 장에 같은 카드가 겹쳤다(2026-12-07).
+  const [first, total, regionPrograms] = await Promise.all([
+    listPrograms({ cat: page.category, sort: "deadline", pageSize: FIRST_PAGE, offset: "0" }),
+    countVisibleProgramsByCategory(page.category).catch(() => null),
+    listProgramsByCategory(page.category, 100).catch(() => [] as ProgramRecord[]),
+  ]);
+  const programs = first.records;
+  // 헤더 총 건수 — 목록과 같은 공개 조건으로 센다. 세기가 실패하면 예전처럼 목록 길이로 물러난다.
+  const totalCount = total ?? regionPrograms.length;
   const url = `${SITE_URL}/category/${page.slug}`;
 
-  // 이 분야 사업이 있는 지역 (전국 공통은 따로 센다)
+  // 이 분야 사업이 있는 지역 (전국 공통은 따로 센다) — 앞 100건 기준
   const regionCount: Record<string, number> = {};
   let nationwide = 0;
-  for (const p of programs) {
+  for (const p of regionPrograms) {
     const sido = p.fields.시도 ? normalizeSido(p.fields.시도) : null;
     if (sido && SIDO_LIST.includes(sido)) regionCount[sido] = (regionCount[sido] ?? 0) + 1;
     else nationwide += 1;
@@ -96,7 +106,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       url,
       mainEntity: {
         "@type": "ItemList",
-        numberOfItems: programs.length,
+        numberOfItems: totalCount,
         itemListElement: programs
           .filter((p) => p.fields.슬러그)
           .slice(0, 50)
@@ -122,7 +132,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
     <div className="mx-auto max-w-5xl px-4 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {/* 건수가 적은 분야는 광고를 거둔다 (lib/ad-policy.ts) */}
-      {isThinListing(programs.length) && <NoAds />}
+      {isThinListing(totalCount) && <NoAds />}
 
       <div className="mb-4">
         <Breadcrumbs label="경로" separator="›" variant="supporting">
@@ -138,7 +148,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </Heading>
         <Text as="p" display="block" color="secondary" className="mt-2 max-w-2xl text-[15px] leading-[1.75]">{page.intro}</Text>
         <Text as="p" display="block" color="secondary" className="mt-3">
-          지금 볼 수 있는 {page.label} 지원은 <strong className="text-[var(--text)]">{programs.length}건</strong>이에요
+          지금 볼 수 있는 {page.label} 지원은 <strong className="text-[var(--text)]">{totalCount}건</strong>이에요
           {nationwide > 0 && <> (전국 공통 {nationwide}건 포함)</>}.
         </Text>
       </header>
@@ -157,7 +167,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         ))}
       </nav>
 
-      {programs.length === 0 ? (
+      {totalCount === 0 ? (
         <EmptyState
           headingLevel={2}
           title={`아직 모아둔 ${page.label} 지원이 없어요. 곧 채워 넣을게요.`}
@@ -178,8 +188,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         </div>
       )}
 
-      {programs.length > FIRST_PAGE && (
-        <CategoryMore category={page.category} startOffset={FIRST_PAGE} />
+      {totalCount > FIRST_PAGE && (
+        <CategoryMore category={page.category} startOffset={FIRST_PAGE} excludeIds={programs.map((p) => p.id)} />
       )}
 
       {/* 분야가 다른 사이트와 이어지는 자리 — 주거는 공공임대, 창업은 소상공인 정책자금 */}
