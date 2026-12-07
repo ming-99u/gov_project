@@ -69,15 +69,21 @@ export function untilSuffix(text: string): string {
 /**
  * 화면 표시용: D-3, 오늘 마감, 마감됨 — 그리고 먼 마감은 날짜로.
  *
- * D-1170 처럼 세 자리를넘는 D-day 는 읽는 사람에게 아무 의미가 없다(2026-12-04).
- * 4개월(120일)보다 먼 마감은 "2030년 2월까지"처럼 끝나는 달로 적는다.
+ * D-1170 처럼 세 자리를 넘는 D-day 는 읽는 사람에게 아무 의미가 없다(2026-12-04).
+ * 4개월(120일)보다 먼 마감은 "2030년 2월까지" 처럼 끝나는 달로 적는다.
+ * 2026-12-07 점검: /open 목록에는 이 함수를 거치지 않고 D-n 을 직접 만드는 곳이 있어
+ * "D-389"(김포시 백일해 ~2027.12.31)·"D-7329"(경기 광주시 2046년까지)가 그대로 나왔다.
+ * 이제 화면에서 마감을 적는 곳은 모두 이 함수를 쓴다(lib/open-hub.ts 포함).
  * end 를 모르는 자리(찜 목록의 날짜만 있는 경우)는 예전처럼 D-N 을 쓴다.
  */
 export function dDayLabel(days: number | null, end?: string | null): string {
   if (days === null) return "상시";
   if (days < 0) return "마감됨";
   if (days === 0) return "오늘 마감";
-  if (end && days > 120) return `${end.slice(0, 4)}년 ${+end.slice(5, 7)}월까지`;
+  if (end && /^\d{4}-\d{2}-\d{2}/.test(end) && days > 120) {
+    // 1년을 넘게 남은 공고는 연도까지 적는다 — "2027년 12월까지", "2046년 12월까지"
+    return `${end.slice(0, 4)}년 ${+end.slice(5, 7)}월까지`;
+  }
   return `D-${days}`;
 }
 
@@ -100,8 +106,10 @@ export function deadlineDisplay(
   const days = daysUntil(end, now);
   const dates = Array.from((deadlineText ?? "").matchAll(DATE_RE)).map((m) => `${+m[2]}월 ${+m[3]}일`);
   // 올해가 아닌 해에 끝나면 연도를 붙인다 — "2월 17일 ~ 2월 16일" 처럼 보이지 않게
+  // (러너·서버가 UTC 여도 한국 날짜로 센다 — 연말·연초에 하루가 다르게 보이던 곳)
   const endYear = +end.slice(0, 4);
-  const endLabel = `${endYear !== now.getFullYear() ? `${endYear}년 ` : ""}${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
+  const kstYear = +kstToday(now).slice(0, 4);
+  const endLabel = `${endYear !== kstYear ? `${endYear}년 ` : ""}${+end.slice(5, 7)}월 ${+end.slice(8, 10)}일`;
   const text = dates.length >= 2 ? `${dates[0]} ~ ${endLabel}` : `${endLabel}까지`;
   return { text, days, dday: dDayLabel(days, end), closed: days < 0 };
 }

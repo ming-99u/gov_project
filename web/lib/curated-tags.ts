@@ -52,6 +52,8 @@ export const COMPARE_MATCH_KEYWORDS: Record<string, string[]> = {
   "jeonse-loan": ["전세", "보증금", "버팀목", "디딤돌", "전월세", "월세", "임대"],
   "unemployment-vs-national": ["실업", "구직", "고용", "취업", "퇴직", "생계"],
   "parental-vs-child-allowance": ["육아휴직", "아동수당", "부모급여", "양육", "보육", "출산"],
+  "didimdol-vs-jeonse-loan": ["디딤돌", "주택구입", "내집마련", "전세", "버팀목", "보증금"],
+  "basic-pension-vs-national": ["기초연금", "국민연금", "노령연금", "연금", "어르신"],
 };
 
 /** 상황별 가이드가 걸리는 낱말 */

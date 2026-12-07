@@ -48,7 +48,7 @@ const CATEGORY_SLUG: Record<string, string> = Object.fromEntries(
   CATEGORY_PAGES.map((page) => [page.category, page.slug])
 );
 
-function ItemList({ items, empty }: { items: OpenHubItem[]; empty: string }) {
+function ItemList({ items, empty, leadBadge }: { items: OpenHubItem[]; empty: string; leadBadge?: boolean }) {
   if (!items.length) return <Text as="p" color="secondary" className="mt-2">{empty}</Text>;
   return (
     <ul className="mt-3 divide-y divide-[var(--border)]">
@@ -61,13 +61,18 @@ function ItemList({ items, empty }: { items: OpenHubItem[]; empty: string }) {
             >
               {item.name}
             </Link>
-            <Badge
-              variant={item.days !== null && item.days <= 7 ? "error" : "neutral"}
-              label={item.dday}
-            />
+            {leadBadge ? (
+              <Badge variant="info" label="새 공고" />
+            ) : (
+              <Badge
+                variant={item.days !== null && item.days <= 7 ? "error" : "neutral"}
+                label={item.dday}
+              />
+            )}
           </div>
           <p className="mt-1 text-[12.5px] text-[var(--text-subtle)]">
             {[item.region, item.district, item.category ? categoryLabel(item.category) : null].filter(Boolean).join(" · ")}
+            {leadBadge && item.dday !== "상시" && <> · {item.dday}</>}
           </p>
         </li>
       ))}
@@ -109,6 +114,28 @@ export default async function OpenPage() {
           </Link>
         </div>
       </header>
+
+      {/* 이번 주 새로 올라온 지원 — 마감임박순 목록만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보였다(2026-12-07). */}
+      {hub.freshTotal > 0 && (
+        <section className="mb-10" aria-labelledby="open-fresh">
+          <div className="flex items-end justify-between gap-3">
+            <Heading level={2} id="open-fresh">이번 주 새로 올라온 지원</Heading>
+            <Text as="span" size="sm" color="secondary">
+              {hub.freshToday > 0 ? `오늘 ${hub.freshToday}건 · ` : ""}최근 7일 {hub.freshTotal}건
+            </Text>
+          </div>
+          <Card elevation="low" padding={5} className="mt-3">
+            <ItemList items={hub.fresh.slice(0, 12)} empty="이번 주에 새로 올라온 지원이 아직 없어요." leadBadge />
+            {hub.freshTotal > 12 && (
+              <p className="mt-3 text-sm">
+                <Link href="/latest" className="text-[var(--accent-dark)] underline underline-offset-2">
+                  이번 주 새 소식 {hub.freshTotal - 12}건 더 보기 →
+                </Link>
+              </p>
+            )}
+          </Card>
+        </section>
+      )}
 
       <section className="mb-10" aria-labelledby="open-closing">
         <div className="flex items-end justify-between gap-3">

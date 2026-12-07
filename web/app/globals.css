@@ -293,11 +293,19 @@ button, [role="button"] { cursor: pointer; }
   overflow: hidden;
 }
 
-/* 광고가 채워지지 않으면 자리를 접는다 — 빈칸이 남으면 사이트가 깨져 보인다 */
-ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+/* 광고가 채워지지 않으면 자리를 접는다 — 빈칸이 남으면 사이트가 깨져 보인다
+   (2026-12-07: 애드센스가 미채움을 unfilled 대신 unfill-optimized 로 표시하는 경우가 있어 둘 다 접는다.
+    이때 ins 에 높이(휴대폰 368px·PC 250px)가 남아 FAQ 와 후기 사이에 흰 띠가 생겼다) */
+ins.adsbygoogle[data-ad-status="unfilled"],
+ins.adsbygoogle[data-ad-status="unfill-optimized"] { display: none !important; }
 .ad-slot:has(ins[data-ad-status="unfilled"]),
+.ad-slot:has(ins[data-ad-status="unfill-optimized"]),
 .ad-banner-wrap:has(ins[data-ad-status="unfilled"]),
-.left-rail-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+.ad-banner-wrap:has(ins[data-ad-status="unfill-optimized"]),
+.left-rail-ad:has(ins[data-ad-status="unfilled"]),
+.left-rail-ad:has(ins[data-ad-status="unfill-optimized"]) { display: none; }
+/* 스크립트가 막혀 상태가 안 붙은 채 남는 자리 — 예약 높이만 풀고 요소는 남긴다(뒤늦게 채워지면 보인다) */
+.ad-slot--idle .adsbygoogle { min-height: 0; }
 
 /* 휴대폰 반응형 광고는 보통 250~300px 로 채워진다 — 읽는 중 밀리지 않게 미리 비워 둔다 (데스크톱은 90~100px 가로형) */
 @media (max-width: 767px) { .ad-banner-wrap { min-height: 280px; } }

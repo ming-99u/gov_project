@@ -26,6 +26,21 @@ assert.equal(parsePitfalls(['a', 'b', 'c', 'd', 'e'], 5).length, 5, 'guide.mista
 assert.equal(parsePitfalls('<b>x</b>').length, 0, '배열이 아니면 버린다');
 assert.equal(parsePitfalls([{ title: '<b>탈락</b> 사유' }])[0].title, '탈락 사유', '태그는 걷어낸다');
 assert.equal(parsePitfalls([{ title: '가'.repeat(200) }])[0].title.endsWith('…'), true, '길면 자른다');
+// 2026-12-07 — "외국인 등록장애인도 신청할 수 있어요" 같은 긍정 안내가 함정 3번으로 섭겼다.
+// 조건을 어겼을 때의 결과(탈락·제외…)를 말하지 않는 안내 문장은 함정이 아니다.
+assert.deepEqual(parsePitfalls([{ title: '외국인 등록장애인도 신청할 수 있어요' }]), [], '긍정 안내는 함정이 아니다');
+assert.deepEqual(parsePitfalls([{ title: '누구나 신청 가능해요' }]), []);
+assert.equal(parsePitfalls([{ title: '주소지가 다르면 탈락해요' }]).length, 1, '결과를 말하면 함정');
+assert.equal(parsePitfalls([{ title: '기간을 놓치면 신청할 수 없어요' }]).length, 1, '신청할 수 없 + 결과는 함정');
+assert.equal(
+  parsePitfalls([
+    { title: '중복 지원', detail: '두 사업을 같이 받을 수 없어요.' },
+    { title: '외국인 등록장애인도 신청할 수 있어요' },
+    { title: '소득 기준 초과하면 제외' },
+  ]).length,
+  2,
+  '안내 문장만 걷어내고 함정은 남긴다',
+);
 
 // ── 전년 대비 바뀐 기준 ────────────────────────────────────
 assert.deepEqual(
