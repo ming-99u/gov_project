@@ -253,11 +253,16 @@ export async function listPrograms(
     return q;
   };
   // 정렬 — 기본은 마감임박순. 마감 없는(상시) 건은 뒤로 보낸다.
+  // 맨 끝 `id` 는 **동점 타이브레이커**다. 마감일·작성시각이 같은 글(수집 배치가 같은 초에 넣은 글)이 많아
+  // 두 키만으로 정렬하면 동점 행의 순서가 조회마다 달라진다 — 서버가 그린 앞 장과 '더 보기'의 창이
+  // 어긋나 같은 카드가 두 번 나오고 다른 카드가 빠졌다(2026-12-07, /category/welfare 4건).
+  // id 는 기본키라 순서가 흔들리지 않는다.
   const ordered = <Q extends { order: (c: string, o: { ascending: boolean; nullsFirst?: boolean }) => Q }>(q: Q, key: ProgramSort): Q => {
-    if (key === "name") return q.order("name", { ascending: true });
-    if (key === "latest") return q.order("created_at", { ascending: false });
-    if (key === "views") return q.order("views", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
-    return q.order("application_end", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false });
+    const tied = (x: Q): Q => x.order("id", { ascending: true });
+    if (key === "name") return tied(q.order("name", { ascending: true }));
+    if (key === "latest") return tied(q.order("created_at", { ascending: false }));
+    if (key === "views") return tied(q.order("views", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }));
+    return tied(q.order("application_end", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }));
   };
 
   // 한 번의 조회 — 정렬 키를 바꿔 다시 부를 수 있게 함수로 둔다(views 컬럼 없는 DB 대비)
