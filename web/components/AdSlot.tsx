@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adsSuppressed } from "@/lib/ad-suppress";
 import { track } from "@/lib/track";
 
@@ -52,15 +52,27 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
   const insRef = useRef<HTMLModElement>(null);
   const adClientId = process.env.NEXT_PUBLIC_ADSENSE_ID;
   const slotId = SLOT_IDS[slot];
+  /** 광고가 채워지지 않았을 때 자리를 접는다 — 빈 흰 띠가 남으면 사이트가 깨져 보인다 */
+  const [collapsed, setCollapsed] = useState(false);
+  /** 애드센스가 아무 상태도 붙이지 않은 채(스크립트 차단·미로드) 자리만 잡고 있을 때 */
+  const [idle, setIdle] = useState(false);
 
   // 애드센스가 data-ad-status 를 붙이면 지면별 채움률 이벤트를 보낸다 (클릭은 iframe 밖에서 볼 수 없다)
+  // 미채움(unfilled / unfill-optimized)이면 컨테이너를 숨긴다 — 휴대폰 368px·PC 250px 짜리 흰 공백이
+  // FAQ 와 후기 사이에 남아 페이지가 덜 채워진 것처럼 보였다(2026-12-07 점검).
   useEffect(() => {
     const el = insRef.current;
     if (!el || !adClientId || !slotId) return;
     const report = () => {
       const status = el.getAttribute("data-ad-status");
-      if (status === "filled" || status === "unfilled") {
+      if (status === "filled") {
         track("ad_status", { slot, status });
+        setIdle(false);
+        return true;
+      }
+      if (status === "unfilled" || status === "unfill-optimized") {
+        track("ad_status", { slot, status });
+        setCollapsed(true);
         return true;
       }
       return false;
@@ -68,7 +80,12 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
     if (report()) return;
     const mo = new MutationObserver(() => { if (report()) mo.disconnect(); });
     mo.observe(el, { attributes: true, attributeFilter: ["data-ad-status"] });
-    return () => mo.disconnect();
+    // 스크립트가 막혔거나 늦게 와서 상태가 끝내 안 붙는 경우 — 예약해 둔 90px(모바일 280px)를 풀어
+    // 빈 자리를 없앤다. 요소는 그대로 두므로 뒤늦게 채워지면 다시 보인다.
+    const timer = window.setTimeout(() => {
+      if (!el.getAttribute("data-ad-status") && !el.querySelector("iframe")) setIdle(true);
+    }, 5000);
+    return () => { mo.disconnect(); window.clearTimeout(timer); };
   }, [adClientId, slot, slotId]);
 
   useEffect(() => {
@@ -97,7 +114,10 @@ export default function AdSlot({ slot, className, size }: AdSlotProps) {
     : { display: "block", width: "100%" };
 
   return (
-    <div className={`ad-slot overflow-hidden ${className || ""}`}>
+    <div
+      className={`ad-slot overflow-hidden ${idle ? "ad-slot--idle " : ""}${className || ""}`}
+      style={collapsed ? { display: "none" } : undefined}
+    >
       <ins
         ref={insRef}
         className="adsbygoogle"

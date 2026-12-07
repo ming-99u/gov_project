@@ -11,7 +11,8 @@
  *   - 분야별   : 분야 페이지 링크와 건수
  *   - 대상별   : 제목·대상 문구에서 흔한 대상 낱말(청년·어르신·소상공인…)로 묶는다
  */
-import { daysUntil, deadlineEnd } from "./deadline";
+import { dDayLabel, daysUntil, deadlineEnd, kstToday } from "./deadline";
+import { normalizeSido, SIDO_LIST } from "./regions";
 
 /**
  * `/open`·홈 통계가 한 번에 읽는 최대 건수.
@@ -52,6 +53,11 @@ export interface OpenHub {
   targets: CountItem[];
   /** 상시·기간미상 건수 */
   always: number;
+  /** 최근 7일 안에 새로 올라온(공고·접수 시작) 지원 — 오래 남는 공고도 첫 화면에서 보이게 */
+  fresh: OpenHubItem[];
+  freshTotal: number;
+  /** 오늘 새로 올라온 건수 */
+  freshToday: number;
 }
 
 /** 대상 묶음 — 제목·지원대상 문구에 이 낱말이 있으면 그 묶음으로 센다 (한 글은 한 묶음에만) */
@@ -64,7 +70,7 @@ export const TARGET_BUCKETS: { name: string; words: string[] }[] = [
   { name: "소상공인·자영업", words: ["소상공인", "자영업", "소기업", "중소기업", "창업"] },
   { name: "농어업인", words: ["농업", "농가", "어업", "어가", "귀농"] },
   { name: "구직·재직", words: ["구직", "실업", "근로자", "재직", "일자리", "취업"] },
-  { name: "주거", words: ["주거", "전세", "월세", "임대", "주택"] },
+  { name: "주거·전세", words: ["주거", "전세", "월세", "임대", "주택"] },
 ];
 
 export interface OpenHubRow {
@@ -75,14 +81,35 @@ export interface OpenHubRow {
   district?: string | null;
   deadline?: string | null;
   application_end?: string | null;
+  application_start?: string | null;
+  registered_at?: string | null;
+  created_at?: string | null;
   summary?: string | null;
   target?: string | null;
 }
 
-function ddayLabel(days: number | null): string {
-  if (days === null) return "상시";
-  if (days === 0) return "오늘 마감";
-  return `D-${days}`;
+/** 마감 표시도 다른 화면과 같은 함수를 쓴다 — 예전에는 여기만 D-N 을 그대로 써서
+ *  /open 에 D-389·D-1167·D-7329 같은 숫자가 그대로 나왔다(2026-12-07). 4개월보다 먼 마감은
+ *  "2027년 12월까지"처럼 끝나는 달로 적는다(lib/deadline.ts). */
+function ddayLabel(days: number | null, end?: string | null): string {
+  return dDayLabel(days, end);
+}
+
+/**
+ * 지역 묶음 키 — DB 표기("제주도"·"서울특별시")를 URL 키("제주"·"서울")로 모은다.
+ * 정규화되지 않는 값(오타·"수도권" 같은 표기)은 null — /region/<그 값> 은 404 이므로 링크를 만들지 않는다.
+ * 예전에는 "제주 4"와 "제주도 4"가 나란히 뜨고 "제주도" 링크가 404 였다.
+ */
+export function regionKeyOf(raw?: string | null): string | null {
+  const text = (raw ?? "").trim();
+  if (!text || text === "전국") return "전국";
+  return normalizeSido(text);
+}
+
+/** 최근 N일 안에 올라온 글인가 — 사이트 등록일(created_at) 또는 공고·접수 시작일(application_start)·출처 등록일 */
+function isFresh(row: OpenHubRow, cutoffMs: number): boolean {
+  const recent = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoffMs;
+  return recent(row.created_at) || recent(row.application_start) || recent(row.registered_at);
 }
 
 /** 제목·대상·요약에서 대상 묶음 하나를 고른다 (앞에 있는 묶음이 이긴다) */
@@ -100,8 +127,12 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   const regionCount = new Map<string, number>();
   const categoryCount = new Map<string, number>();
   const targetCount = new Map<string, number>();
+  const freshItems: { item: OpenHubItem; at: number }[] = [];
+  const cutoff = now.getTime() - 7 * 864e5;
+  const today = kstToday(now);
   let todayCount = 0;
   let always = 0;
+  let freshToday = 0;
 
   for (const row of rows) {
     const slug = row.slug;
@@ -112,33 +143,54 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     if (days === null) always += 1;
     if (days === 0) todayCount += 1;
 
-    items.push({
+    const item: OpenHubItem = {
       slug,
       name: row.name,
       category: row.category ?? null,
       region: row.region ?? null,
       district: row.district ?? null,
       days,
-      dday: ddayLabel(days),
+      dday: ddayLabel(days, end),
       summary: row.summary ?? null,
-    });
+    };
+    items.push(item);
 
-    const region = (row.region ?? "").trim() || "전국";
-    regionCount.set(region, (regionCount.get(region) ?? 0) + 1);
+    // 지역은 URL 키로 모은다 — 같은 지역이 "제주"·"제주도" 두 칁으로 나뉘지 않게
+    const region = regionKeyOf(row.region);
+    if (region) regionCount.set(region, (regionCount.get(region) ?? 0) + 1);
     if (row.category) categoryCount.set(row.category, (categoryCount.get(row.category) ?? 0) + 1);
     const bucket = targetBucketOf(row);
     if (bucket) targetCount.set(bucket, (targetCount.get(bucket) ?? 0) + 1);
+
+    // 새로 올라온 글 — 마감임박순 목록만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보인다
+    if (days !== null && isFresh(row, cutoff)) {
+      const at = Date.parse((row.created_at ?? row.application_start ?? row.registered_at ?? "").slice(0, 10)) || 0;
+      freshItems.push({ item, at });
+      if (row.created_at && kstToday(new Date(row.created_at)) === today) freshToday += 1;
+    }
   }
 
   const closingSoon = items.filter((item) => item.days !== null && item.days <= 7);
   const all = [...items].sort(
     (a, b) => (a.days ?? Number.POSITIVE_INFINITY) - (b.days ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name)
   );
+  // 새 소식은 마감 가까운 것부터 — 오래 열려 있는 공고보다 이번 주에 시작한 것
+  const fresh = [...freshItems]
+    .sort((a, b) => b.at - a.at || (a.item.days ?? Number.POSITIVE_INFINITY) - (b.item.days ?? Number.POSITIVE_INFINITY))
+    .map((f) => f.item);
 
   const sorted = (map: Map<string, number>): CountItem[] =>
     [...map.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  // 지역 칁은 많은 순이 아니라 지도 순서(전국 다음 서울·경기…)로 — 축이 눈에 익게
+  const regions = [...regionCount.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => {
+      const rank = (n: string) => (n === "전국" ? -1 : SIDO_LIST.indexOf(n));
+      return rank(a.name) - rank(b.name);
+    });
 
   return {
     total: items.length,
@@ -146,7 +198,10 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     all,
     todayCount,
     always,
-    regions: sorted(regionCount),
+    fresh,
+    freshTotal: fresh.length,
+    freshToday,
+    regions,
     categories: sorted(categoryCount),
     targets: TARGET_BUCKETS.map((b) => ({ name: b.name, count: targetCount.get(b.name) ?? 0 })).filter(
       (t) => t.count > 0

@@ -274,6 +274,8 @@ function jsonLd(post: PostData, source: string) {
   const pageUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const area = [post.시도, post.시군구].filter((v) => v && v !== "전국").join(" ") || "대한민국";
   const catPage = categoryPageByCategory(post.카테고리);
+  // 신청 마감 — AI 에이전트·검색이 본문을 읽지 않고도 "지금 신청할 수 있나"를 알게 한다(2026-12-07)
+  const end = deadlineEnd(post.신청마감일, post.마감일);
   const graph: Record<string, unknown>[] = [
     {
       "@type": source === "post" ? "Article" : "GovernmentService",
@@ -290,6 +292,7 @@ function jsonLd(post: PostData, source: string) {
       }),
       ...(post.발행일 && { datePublished: post.발행일 }),
       ...(post.확인일 && { dateModified: post.확인일 }),
+      ...(end && { validThrough: `${end}T23:59:59+09:00` }),
     },
     {
       "@type": "BreadcrumbList",

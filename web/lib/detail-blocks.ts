@@ -83,6 +83,24 @@ const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 // ── 함정 ────────────────────────────────────────────────────
 
 /**
+ * 함정이 아니라 '안내'인 문장을 걷어낸다 (2026-12-07).
+ *
+ * 2차 가공이 뽑은 함정 칸에 "외국인 등록장애인도 신청할 수 있어요" 같은 긍정 안내 문장이
+ * 3번째로 섭기는 일이 있었다. 함정 섹션의 취지(놓치면 덜어지는 조건)와 맞지 않고, 읽는 사람에게는
+ * "그래서 뭐가 문제인데?" 로 남는다. 조건을 어겼을 때의 결과(탈락·제외·반환…)를 말하면 함정,
+ * 듣기 좋은 말만 하면 함정이 아니다.
+ */
+const HARM_MARKERS = /(탈락|제외|불이익|반환|환수|못 받|받을 수 없|신청할 수 없|신청 불가|거절|미달|누락|놓치|주의|안 되|아니면|초과하면|넘으면|지나면|어기면|위반|제한|확인하세요)/;
+const PERMISSIVE_TITLE = /(도\s*신청할 수 있|역시\s*신청할 수 있|누구나\s*신청|신청\s*가능(해요|합니다)?$|신청할 수 있어요$|이용할 수 있어요$|지원(해요|합니다|됩니다|받을 수 있어요)$|대상(이에요|입니다)$|포함(돼요|됩니다)$|가능(해요|합니다)$)/;
+
+/** 안내 문장이라 함정 칸에서 빼야 하는가 */
+export function isInformationalOnly(title: string, detail: string): boolean {
+  const text = `${title} ${detail}`;
+  if (HARM_MARKERS.test(text)) return false;
+  return PERMISSIVE_TITLE.test(title.trim()) || /^(참고|안내|알림)\b/.test(title.trim());
+}
+
+/**
  * 함정 목록. DB(pitfalls)는 규격상 3개까지지만, guide.mistakes 를 대신 보여 줄 때는 이미 실린 5개를
  * 잘라 버리지 않는다 (있던 내용을 숨기는 셈이 된다) — limit 으로 받는다.
  */
@@ -99,7 +117,10 @@ export function parsePitfalls(raw: unknown, limit = LIMITS.pitfalls): Pitfall[] 
     if (title) return { title, detail };
     return detail ? { title: detail.slice(0, 80), detail: "" } : null;
   });
-  return out.filter((p): p is Pitfall => !!p).slice(0, limit);
+  return out
+    .filter((p): p is Pitfall => !!p)
+    .filter((p) => !isInformationalOnly(p.title, p.detail))
+    .slice(0, limit);
 }
 
 // ── 전년 대비 바뀐 기준 ──────────────────────────────────────

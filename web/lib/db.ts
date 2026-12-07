@@ -519,7 +519,9 @@ export async function listDetailRelated(args: {
   const limit = args.limit ?? 4;
   // "같은 지역에서 받을 수 있는 다른 지원"은 마감임박 순 목록 그대로,
   // "이런 지원사업도 있어요"는 네 사이트 공통 점수식(lib/recommend.ts)으로 고른다.
-  const [same, related] = await Promise.all([
+  // 2026-12-07: 두 목록에 같은 글이 겹쳐 같은 카드가 위아래로 두 번 나왔다(점검에서 확인).
+  // 추천 쪽은 후보를 넉넉히 받아 두고, 같은 지역 목록에 이미 있는 글은 빼고 채운다.
+  const [same, recommended] = await Promise.all([
     args.region ? listSameRegionPrograms(args.region, args.district, args.slug, limit) : Promise.resolve([]),
     recommendPrograms(
       {
@@ -529,9 +531,11 @@ export async function listDetailRelated(args: {
         keywords: args.keywords ?? [],
         excludeSlugs: [args.slug],
       },
-      limit
+      limit * 2
     ),
   ]);
+  const alreadyShown = new Set(same.map((r) => r.id));
+  const related = recommended.filter((r) => !alreadyShown.has(r.id)).slice(0, limit);
   return { same, related };
 }
 
@@ -661,7 +665,9 @@ export async function countVisibleProgramsByCategory(category: string): Promise<
     .from("programs")
     .select("id", { count: "exact", head: true })
     .eq("category", category)
-    .in("status", VISIBLE_STATUS);
+    .in("status", VISIBLE_STATUS)
+    // 상태(expired)와 날짜를 둘 다 본다 — 마감 정리가 하루 늦어도 지난 공고가 건수에 남지 않게
+    .or(openEndFilter());
   if (error) throw new Error(`분야별 programs 건수 조회 실패: ${error.message}`);
   return count ?? 0;
 }
@@ -743,6 +749,8 @@ export async function countProgramsByCategoryInRegion(
     .select("category")
     .in("region", sidoAliases(sido))
     .in("status", VISIBLE_STATUS)
+    // 상태(expired)와 날짜를 둘 다 본다 — 지역 탭의 분야 건수가 마감된 글을 세지 않게
+    .or(openEndFilter())
     .limit(1000);
   if (error) return {};
   return ((data ?? []) as { category: string | null }[]).reduce<Record<string, number>>(
@@ -783,21 +791,23 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
 
 /** llms.txt 용 — 공개 지원사업 요약 목록 (최근 수집 순) */
 export async function listProgramsForLlms(limit = 300): Promise<
-  { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null }[]
+  { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null }[]
 > {
   const { data, error } = await publicDb()
     .from("programs")
-    .select("name,slug,category,region,district,summary,deadline,application_end")
+    .select("name,slug,category,region,district,summary,amount,deadline,application_end")
     .in("status", VISIBLE_STATUS)
     .not("slug", "is", null)
     .or(openEndFilter())
     .order("collected_at", { ascending: false, nullsFirst: false })
     .limit(limit);
   if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
-  type LlmsRow = { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; deadline: string | null; application_end: string | null };
+  type LlmsRow = { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null };
   return ((data ?? []) as LlmsRow[])
     .filter((r) => !isPastEnd(r.application_end, r.deadline))
-    .map(({ name, slug, category, region, district, summary }) => ({ name, slug, category, region, district, summary }));
+    .map(({ name, slug, category, region, district, summary, amount, deadline, application_end }) => ({
+      name, slug, category, region, district, summary, amount, deadline, application_end,
+    }));
 }
 
 /**
@@ -812,6 +822,11 @@ export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: st
     .in("status", VISIBLE_STATUS)
     .not("slug", "is", null)
     .or(openEndFilter())
+    // 최신 글부터 — 상세 페이지가 배포 때 앞에서부터 400건만 미리 그리므로(post/[slug] 의
+    // generateStaticParams), 어떤 400건이 빠지느냐가 중요하다. 순서가 없으면 오래된 글과 섞여
+    // 새 글이 빠지고, 그 글은 첫 요청에서 서버 렌더를 하다 500·503(Workers CPU 10ms) 위험을 다시 진다.
+    .order("created_at", { ascending: false, nullsFirst: false })
+    .order("slug", { ascending: true })
     .limit(5000);
   if (error) throw new Error(`사이트맵 programs 조회 실패: ${error.message}`);
   type SitemapRow = { slug: string; collected_at: string | null; source_updated_at: string | null; created_at: string | null; deadline: string | null; application_end: string | null };

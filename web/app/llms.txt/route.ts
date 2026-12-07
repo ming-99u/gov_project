@@ -1,5 +1,6 @@
 import { countProgramsByDistrict, listProgramsForLlms } from "@/lib/db";
 import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plainText } from "@/lib/site";
+import { daysUntil, deadlineEnd } from "@/lib/deadline";
 import { CALC_GUIDES } from "@/lib/calc-guides";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
@@ -152,14 +153,31 @@ export async function GET() {
     "",
     "## 지원사업",
     "",
+    "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시). 마감일이 지난 글과 마감이 지난 공고는 이 목록에 넣지 않습니다.",
+    "",
     ...programs.map((p) => {
       const where = [p.region, p.district].filter((v) => v && v !== "전국").join(" ") || "전국";
       const desc = plainText(p.summary) || `${p.category ?? ""} 지원사업`;
       const name = p.name.replace(/\[/g, "(").replace(/\]/g, ")");
+      // 마감·지원 한도를 줄에 병기한다 — AI 에이전트가 본문을 열지 않고도 "지금 신청 가능한지"와
+      // "얼마까지 주는지"를 답변에 넣을 수 있게(비즈모아 llms.txt 와 같은 형식, 2026-12-07).
+      // 한도 칸은 문장인 경우가 많아 문장이 끝나는 곳에서 자른다 — 40자에서 뚝 자르면
+      // "…횡성군 20만원으로 나" 처럼 읽히지 않는다.
+      const end = deadlineEnd(p.application_end, p.deadline);
+      const when = end ? `${end} 마감` : "상시·기한 확인";
+      const rawAmount = plainText(p.amount ?? "").trim();
+      const stop = rawAmount.search(/[.。!?]\s/);
+      const firstSentence = stop > 0 ? rawAmount.slice(0, stop) : rawAmount;
+      const amount = !firstSentence
+        ? "공고 확인"
+        : firstSentence.length > 40
+          ? `${firstSentence.slice(0, 39).trim()}…`
+          : firstSentence;
+      const status = end && daysUntil(end) <= 7 ? " · 마감임박" : "";
       // 분야에 맞는 계산기로 한 번 더 이어 준다 — 에이전트가 “계산해 보기” 링크까지 함께 인용하게
       const tool = CATEGORY_TOOL[p.category ?? ""];
       const toolLine = tool ? ` · 함께: [${tool.label}](${SITE_URL}${tool.href})` : "";
-      return `- [${name}](${SITE_URL}/post/${encodeURIComponent(p.slug)}): ${where} · ${desc}${toolLine}`;
+      return `- [${name}](${SITE_URL}/post/${encodeURIComponent(p.slug)}): ${when} · 지원 ${amount} · ${where} · ${desc}${status}${toolLine}`;
     }),
     "",
     `사이트맵: ${SITE_URL}/sitemap.xml`,

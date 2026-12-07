@@ -12,6 +12,7 @@ import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import ProgramCard from "@/components/ProgramCard";
+import CategoryMore from "@/components/CategoryMore";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
 import { LIST_AD_AFTER } from "@/lib/ad-policy";
@@ -36,6 +37,12 @@ export const revalidate = false;
 export function generateStaticParams() {
   return CATEGORY_PAGES.map((c) => ({ slug: c.slug }));
 }
+
+/**
+ * 배포 때 그리는 카드 수 — 나머지는 방문자가 '더 보기'를 누를 때 받는다(CategoryMore).
+ * 2026-12-07: /category/welfare 가 913KB·카드 99개·모바일 높이 29,409px 이었다. 30건이면 200KB 안쪽이다.
+ */
+const FIRST_PAGE = 30;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -158,7 +165,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {programs.map((rec, i) => (
+          {programs.slice(0, FIRST_PAGE).map((rec, i) => (
             <Fragment key={rec.id}>
               <ProgramCard data={rec} />
               {LIST_AD_AFTER.has(i) && i + 1 < programs.length && (
@@ -169,6 +176,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
             </Fragment>
           ))}
         </div>
+      )}
+
+      {programs.length > FIRST_PAGE && (
+        <CategoryMore category={page.category} startOffset={FIRST_PAGE} />
       )}
 
       {/* 분야가 다른 사이트와 이어지는 자리 — 주거는 공공임대, 창업은 소상공인 정책자금 */}

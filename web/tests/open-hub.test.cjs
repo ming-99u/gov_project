@@ -41,15 +41,65 @@ test("buildOpenHub — 마감된 글은 빠지고 묶음·건수가 맞는다", 
   assert.deepEqual(hub.closingSoon.map((i) => i.slug), ["a", "b"]); // D-7 이내
   assert.equal(hub.todayCount, 0);
   assert.equal(hub.always, 1);
+  // 지역 칁은 많은 순이 아니라 지도 순서(전국 → 서울·경기…) — 같은 지역이 두 칁으로 나뉘지 않게 모은다
   assert.deepEqual(hub.regions, [
-    { name: "서울", count: 2 },
     { name: "전국", count: 1 },
+    { name: "서울", count: 2 },
   ]);
   assert.deepEqual(hub.categories, [{ name: "주거", count: 2 }, { name: "기타복지", count: 1 }]);
   assert.ok(hub.targets.some((t) => t.name === "청년" && t.count === 1));
   assert.ok(hub.targets.some((t) => t.name === "어르신" && t.count === 1));
   assert.equal(hub.all[hub.all.length - 1].slug, "c"); // 상시는 뒤
   assert.equal(hub.all[0].dday, "D-2");
+});
+
+// 2026-12-07 점검 — /open 에 "제주 4"·"제주도 4"가 나란히 뜨고 /region/제주도 링크가 404 였다
+test("buildOpenHub — 지역 표기가 달라도 URL 키 하나로 모은다", () => {
+  const rows = [
+    { slug: "j1", name: "제주 청년", region: "제주", application_end: "2027-03-01" },
+    { slug: "j2", name: "제주 어르신", region: "제주도", application_end: "2027-04-01" },
+    { slug: "j3", name: "제주 양육", region: "제주특별자치도", application_end: "2027-05-01" },
+    { slug: "s1", name: "서울 청년", region: "서울특별시", application_end: "2027-06-01" },
+    { slug: "x1", name: "이상한 표기", region: "수도권", application_end: "2027-07-01" },
+  ];
+  const hub = openHub.buildOpenHub(rows, NOW);
+  assert.deepEqual(hub.regions, [
+    { name: "서울", count: 1 },
+    { name: "제주", count: 3 },
+  ]); // 정규화되지 않는 "수도권" 은 404 링크가 되므로 세지 않는다
+  assert.equal(openHub.regionKeyOf("제주도"), "제주");
+  assert.equal(openHub.regionKeyOf("전국"), "전국");
+  assert.equal(openHub.regionKeyOf(""), "전국");
+  assert.equal(openHub.regionKeyOf("수도권"), null);
+});
+
+// 2026-12-07 — 마감임박순 30건만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보였다
+test("buildOpenHub — 이번 주 새로 올라온 지원을 따로 모은다", () => {
+  const rows = [
+    { slug: "new-today", name: "오늘 올라온 지원", region: "서울", application_end: "2027-12-31", created_at: "2026-12-03T01:00:00Z" },
+    { slug: "new-week", name: "이번 주 지원", region: "부산", application_end: "2028-01-31", application_start: "2026-12-01" },
+    { slug: "old", name: "오래된 지원", region: "대구", application_end: "2027-06-30", created_at: "2026-10-01T01:00:00Z" },
+    { slug: "closed-new", name: "마감된 새 글", region: "광주", application_end: "2026-12-01", created_at: "2026-12-03T01:00:00Z" },
+  ];
+  const hub = openHub.buildOpenHub(rows, NOW);
+  assert.deepEqual(hub.fresh.map((i) => i.slug), ["new-today", "new-week"]); // 마감된 글은 새 소식에도 넣지 않는다
+  assert.equal(hub.freshTotal, 2);
+  assert.equal(hub.freshToday, 1); // KST 12/03 에 올라온 글
+});
+
+// 2026-12-07 — /open 에 D-389·D-7329 가 그대로 나왔다. 4개월보다 먼 마감은 끝나는 달로
+test("buildOpenHub — 먼 마감은 D-n 대신 연·월로 적는다", () => {
+  const hub = openHub.buildOpenHub(
+    [
+      { slug: "long", name: "김포시 백일해", region: "경기", application_end: "2027-12-31" },
+      { slug: "very-long", name: "광주시 쌍둥이 교통비", region: "경기", application_end: "2046-12-31" },
+      { slug: "soon", name: "이번 주 마감", region: "서울", application_end: "2026-12-05" },
+    ],
+    NOW,
+  );
+  assert.equal(hub.all.find((i) => i.slug === "long").dday, "2027년 12월까지");
+  assert.equal(hub.all.find((i) => i.slug === "very-long").dday, "2046년 12월까지");
+  assert.equal(hub.all.find((i) => i.slug === "soon").dday, "D-2");
 });
 
 test("targetBucketOf — 제목·대상에서 대상 묶음 하나", () => {
