@@ -1,7 +1,8 @@
 """키가 필요한 작업만 GitHub Actions 안에서 돌리는 CLI.
 
     uv run gov-data-pipeline collect --source all --max-details 40 --report collect.json
-    uv run gov-data-pipeline export-pending --limit 80 --out .queue/pending_refine.json
+    uv run gov-data-pipeline source-refill --limit 10
+    uv run gov-data-pipeline export-pending --limit 80 --budget-chars 300000 --out .queue/pending_refine.json
     uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --report apply.json
     uv run gov-data-pipeline cleanup --apply
     uv run gov-data-pipeline status
@@ -24,6 +25,12 @@ export-pending 은 한 파일에 세 가지를 담는다 — 새 수집·원문 
 워크플로는 그대로 둔다 — 같은 서브커맨드 안에서 함께 돈다.
 워크플로: `.github/workflows/daily-collect.yml`(수집·내보내기) · `apply-refined.yml`(반영).
 설계·시크릿 목록: `docs/github-actions-pipeline.md`.
+
+source-refill 은 원문 전문 리필이다(2026-12-08) — 전문 저장본(program_sources)이 없는 공개 글의 첨부를
+`--limit` 건·`--budget` 초만큼만 내려받아 저장하고 멈춘다(상태는 DB 에 남아 다음 실행이 이어서 한다).
+`--requeue N` 을 주면 전문이 채워진 글 N건을 재가공 대기로 되돌려(requeue_published(reason="full_source"))
+같은 실행의 export-pending 이 대기열 맨 앞에 싣는다. export-pending 은 건수(`--limit`)와 원문 글자 수
+(`--budget-chars`)로 묶음을 끊는다.
 
 출력은 JSON 한 덩이이고, 키 값은 어떤 경로로도 찍지 않는다(건수·이름만).
 """
@@ -164,6 +171,7 @@ def cmd_export_pending(args) -> int:
         curated=args.curated,
         curated_days=args.curated_days,
         evidence_workers=args.evidence_workers,
+        budget_chars=args.budget_chars,
     )
     path = exchange.write_json(args.out, payload)
     summary = exchange.pending_summary_markdown(payload)
@@ -175,6 +183,30 @@ def cmd_export_pending(args) -> int:
         printed["curated_error"] = payload["curated_error"]
     print(json.dumps(printed, ensure_ascii=False, indent=1))
     return 0
+
+
+def cmd_source_refill(args) -> int:
+    """원문 전문 리필 — ① 채우기, (--requeue 를 주면) ② AI 다시 쓰기 대상으로 올리기. 한 번에 예산만큼만."""
+    result = pipeline.source_refill(args.limit, args.budget, args.dry_run)
+    if args.requeue > 0 and not result.get("error"):
+        result["requeue"] = pipeline.requeue_published(args.requeue, args.dry_run, "full_source")
+    printed = {k: v for k, v in result.items() if k != "items"}
+    if isinstance(printed.get("requeue"), dict):
+        printed["requeue"] = {k: v for k, v in printed["requeue"].items() if k != "items"}
+    print(json.dumps(printed, ensure_ascii=False, indent=1))
+    if args.summary:
+        requeue = result.get("requeue") or {}
+        line = (
+            f"- 원문 전문 리필: {result['error']} — 건너뜀\n"
+            if result.get("error")
+            else f"- 원문 전문 리필: 채움 {result.get('filled', 0)}건 · 못 읽은 파일이 있는 글 {len(result.get('failed') or [])}건"
+            f" · 남은 글 {result.get('remaining', 0)}건 · AI 다시 쓰기 대기 {result.get('refill_pending', 0)}건"
+            + (f" · 이번에 재가공 대기로 올림 {requeue.get('requeued', 0)}건" if requeue else "")
+            + "\n"
+        )
+        with open(args.summary, "a", encoding="utf-8") as f:
+            f.write("### 원문 전문 리필\n\n" + line)
+    return 0  # 표가 없거나(036 전) 일부가 실패해도 수집·대기열은 계속한다
 
 
 def cmd_apply_refined(args) -> int:
@@ -273,10 +305,29 @@ def build_parser() -> argparse.ArgumentParser:
         default=exchange.EVIDENCE_WORKERS,
         help=f"증거(후기·검색 수요)를 동시에 받는 건수 (기본 {exchange.EVIDENCE_WORKERS}, 1이면 순차)",
     )
+    e.add_argument(
+        "--budget-chars",
+        type=int,
+        default=pipeline.BUDGET_CHARS,
+        help=f"한 파일에 싣는 원문 전문 글자 수 예산 — 넘으면 거기서 끊는다, 최소 1건 (기본 {pipeline.BUDGET_CHARS:,})",
+    )
     e.add_argument("--no-rules", action="store_true", help="규칙 본문을 빼고 버전만")
     e.add_argument("--out", default=".queue/pending_refine.json")
     e.add_argument("--summary", default=None, help="$GITHUB_STEP_SUMMARY 같은 마크다운 요약 파일")
     e.set_defaults(func=cmd_export_pending)
+
+    f = sub.add_parser("source-refill", help="원문 전문 리필 — 공개 글의 첨부 전문을 조금씩 채운다 (예산만큼만)")
+    f.add_argument("--limit", type=int, default=10, help="이번에 채울 최대 건수 (기본 10)")
+    f.add_argument("--budget", type=float, default=240.0, help="내려받기에 쓸 시간(초) — 넘으면 멈춘다 (기본 240)")
+    f.add_argument(
+        "--requeue",
+        type=int,
+        default=0,
+        help="전문이 채워진 공개 글을 이만큼 재가공 대기로 되돌린다 — AI 가 전문을 끝까지 읽고 다시 쓴다 (기본 0 = 안 함)",
+    )
+    f.add_argument("--dry-run", action="store_true", help="저장·내려받기 없이 대상만")
+    f.add_argument("--summary", default=None, help="$GITHUB_STEP_SUMMARY 같은 마크다운 요약 파일")
+    f.set_defaults(func=cmd_source_refill)
 
     a = sub.add_parser("apply-refined", help="③ 2차 가공 결과 반영 (건마다 다시 확인)")
     a.add_argument("--in", dest="infile", default=".queue/refined_ready.json")

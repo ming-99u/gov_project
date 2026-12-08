@@ -323,6 +323,88 @@ def staging_counts() -> list[dict]:
         offset += 1000
 
 
+# ── 원문 전문 저장본 (migration 036 — program_sources) ─────────────
+# 첨부에서 뽑은 본문(과 8,000자를 넘는 원문 칸)을 자르지 않고, 조각으로 나눠 둔 표. MCP·피클 대기열(Actions)·
+# 클라우드 SQL 이 같은 행을 읽는다. 036 을 아직 적용하지 않은 DB 에는 이 표가 없다 — 그때는 "저장본 없음"으로
+# 다뤄(읽기는 빈 값, 쓰기는 건너뜀) 수집·가공이 예전처럼 돈다. 결과에 남겨 사람이 마이그레이션을 알게 한다.
+SOURCES_MIGRATION_HINT = "036_program_sources.sql 필요"
+_SOURCE_META = "source_id,basis,chars,meta,receipts,refill"  # 본문(parts)을 뺀 칸
+_sources_missing = False
+
+
+def sources_missing() -> bool:
+    """이번 프로세스에서 program_sources 표가 없다고 판명됐는지 (036 마이그레이션 전)."""
+    return _sources_missing
+
+
+def _sources(method: str, **kwargs) -> httpx.Response | None:
+    """program_sources 요청 — 표가 없으면 None (그 뒤로는 묻지 않는다)."""
+    global _sources_missing
+    if _sources_missing:
+        return None
+    try:
+        return _check(_c().request(method, "/program_sources", **kwargs))
+    except StoreError as exc:
+        text = str(exc).lower()
+        if "program_sources" in text and ("pgrst205" in text or "does not exist" in text or "could not find" in text):
+            _sources_missing = True
+            return None
+        raise
+
+
+def sources_meta(source: str, ids: list[str]) -> dict[str, dict]:
+    """저장본의 표시 칸(본문 제외) — source_id → {basis, chars, meta, receipts, refill}."""
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        r = _sources(
+            "GET", params={"select": _SOURCE_META, "source": f"eq.{source}", "source_id": _in(ids[i : i + 150])}
+        )
+        if r is None:
+            return {}
+        out.update({row["source_id"]: row for row in r.json()})
+    return out
+
+
+def source_get(source: str, source_id: str, select: str = "*") -> dict | None:
+    r = _sources(
+        "GET", params={"select": select, "source": f"eq.{source}", "source_id": f"eq.{source_id}", "limit": "1"}
+    )
+    rows = r.json() if r is not None else []
+    return rows[0] if rows else None
+
+
+def source_upsert(row: dict) -> None:
+    """저장본 한 건 — 본문이 클 수 있어(최대 60만 자) 한 요청에 한 행만 보낸다."""
+    _sources(
+        "POST",
+        params={"on_conflict": "source,source_id"},
+        headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        json={**row, "updated_at": now_iso()},
+    )
+
+
+def source_refill_done(source: str, source_id: str) -> None:
+    """AI 가 이 전문을 끝까지 읽고 다시 썼다 — 리필 대상에서 뺀다 (표시가 켜진 행만 고친다)."""
+    _sources(
+        "PATCH",
+        params={"source": f"eq.{source}", "source_id": f"eq.{source_id}", "refill": "is.true"},
+        headers={"Prefer": "return=minimal"},
+        json={"refill": False},
+    )
+
+
+def programs_published_keys() -> list[dict]:
+    """공개 글의 출처 키 — 조회수 높은 순. 원문 리필이 대상을 고를 때 쓴다 (수백 건 규모라 한 번에 읽는다)."""
+    params = {
+        "select": "id,name,source,source_id",
+        "status": "in.(published,draft)",
+        "source_id": "not.is.null",
+        "order": "views.desc.nullslast,collected_at.desc",
+        "limit": "5000",
+    }
+    return _check(_c().get("/programs", params=params)).json()
+
+
 # ── programs ────────────────────────────────────
 def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
     """이미 공개된 글 — 있음/없음과 함께 지금 본문도 가져온다.

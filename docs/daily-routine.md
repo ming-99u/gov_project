@@ -126,6 +126,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 | E | 규칙을 바꾼 뒤 옛 규칙으로 쓴 글 | 규칙 바꿀 때 | ③ 리필의 재가공 | `requeue_published` |
 | F | 해가 바뀜 (기준 중위소득 등) | 매년 1월 | ③ 리필의 재가공으로 전 글 | 위와 같음 |
 | G | 같은 사업이 두 번·얇은 글 | 주 1회 | 월요일 보고 | `audit_status` |
+| H | 첨부를 앞부분만 읽고 쓴 글 (2026-12-09 전) | 한 번(나눠서) | ③ 리필의 원문 전문 리필 | `source_refill` → `requeue_published(reason="full_source")` |
 
 ## 매일 순서
 
@@ -188,6 +189,10 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 
 - **채우기** — 기준일에 신청할 수 있는 것(상시 + 마감 전)을 목표 건수까지 올린다.
 - **재가공** — 이미 올린 글을 다시 쓴다. 가공 규칙을 크게 바꿨을 때, 해가 바뀌었을 때(매년 1월). `requeue_published` 가 지금 규칙이 아닌 버전으로 쓴 글을 대기열로 되돌린다.
+- **원문 전문 리필 (2026-12-09)** — 첨부(공고문·시행지침)를 끝까지 읽고 공개 글을 다시 쓴다. 두 단계이고 둘 다 나눠 돈다.
+  - **① 원문 채우기**: Actions 수집이 매일 10건씩 `program_sources` 에 전문을 저장한다(`source-refill`). 급하면 `source_refill(limit=10)` 을 `remaining` 이 0 이 될 때까지. 출처 API 를 부르지 않으므로 하루 한도와 무관하다.
+  - **② AI 다시 쓰기**: `requeue_published(limit=5, dry_run=False, reason="full_source")` — 전문이 채워진 글만, 조회수 높은 순으로, 전문 글자 합이 `budget_chars`(30만) 를 넘으면 거기서 끊어 되돌린다. `staging_next` 가 `update_of.reason="full_source"` 로 주면 `source_parts` 를 끝까지 읽고 다시 쓴다(후기·팁은 이어 쓴다). 저장이 확인표(`receipts`)를 통과하면 그 글의 리필 표시가 내려간다.
+  - 진행 상태: `requeue_published(reason="full_source")`(미리보기)의 `remaining`(아직 다시 쓰지 않은 글)·`source_pending`(전문을 아직 못 채운 글). **세션당 5건 이하.**
 
 ## 채우기 — 먼저 알아둘 크기 (2026-11-10)
 
@@ -297,6 +302,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - 하루 2건. 가이드·비교의 본문(payload)은 통째로 바뀌므로 페이지 하나를 통째로 보낸다. 일부만 고치려면 `curated_get` 으로 받은 payload 에 고칠 칸만 합친다.
 - 내용이 그대로면 `verified_at` 만 오늘로 올린다 — 안 올리면 내일 또 같은 페이지가 올라온다.
 - 처음 한 번: `pipeline/sql/migrations/020_curated_pages.sql`(계산기 수치까지 쓰려면 `021_calc_rule.sql` 도) 을 Supabase SQL Editor 에서 실행 → `curated_seed(dry_run=True)` 로 건수 확인 → `curated_seed(dry_run=False)` (시드 원본 `pipeline/sql/seed/curated_pages.json` — 가이드 5·비교 3·계산기 수치 8건, 정적 데이터를 고쳤으면 `node tools/export_curated_seed.mjs`).
+- **원문 전문 저장(2026-12-09)**: `pipeline/sql/migrations/036_program_sources.sql` — 첨부 본문을 자르지 않고 담는 `program_sources` 표. SQL Editor 에 한 번 붙여 넣으면 되고 여러 번 실행해도 안전하다. 적용 전에는 저장·리필이 돌지 않을 뿐 가공은 그대로 된다(호출마다 첨부를 다시 받는다).
 - **대기열 조회 타임아웃(57014) 방지(2026-12-05)**: `pipeline/sql/migrations/035_staging_queue_index.sql` — `program_staging(stage, item_date, collected_at)` 와 원문 변경 레인 부분 인덱스를 만든다. 1만 건대에서 `export-pending` 이 간헐적으로 타임아웃 나던 것을 막는다. SQL Editor 에 한 번 붙여 넣으면 되고, 여러 번 실행해도 안전하다.
 - **계산기 수치 7개만 한 번에 채우기(2026-12-02)**: `pipeline/sql/migrations/034_calc_rule_seed.sql` 한 파일을 SQL Editor 에 붙여 넣으면 unemployment·parental-leave·health-insurance·earned-income·basic-pension·jeonse-loan·severance 가 들어간다. welfare 는 DB 에서 직접 고친 값을 지키려고 넣지 않는다(이미 2026년 고시 값으로 있음). 여러 번 실행해도 결과가 같다.
 - 정적 데이터와 시드가 어긋나면 `web/tests/curated-seed.test.cjs` 가 CI 에서 잡는다.
@@ -325,8 +331,10 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 |---|---|
 | `verify_next(limit)` | 원문 확인일이 오래된 공개 글부터. 복지로 글은 원문을 다시 받아 비교 — 같으면 확인일만 오늘로, 다르면 갱신 대기로, 모집 종료면 종료일을 채움. 모든 글의 원문 링크 응답 확인 |
 | `audit_status()` | 점검 현황 — 원문 확인 30일 넘긴 글, 후기 안 찾아본 글·오래된 글, 죽은 링크, 옛 규칙 글, 이름 겹치는 글, 본문 400자 미만 글 |
-| `requeue_published(limit)` | 옛 규칙 글을 재가공 대기로 (기본은 미리보기) |
-| `staging_next` | 갱신 건에 `update_of.reason`(source / rules). 순서는 최근 등록·수정 + 수요(조회수) 우선 |
+| `requeue_published(limit, dry_run, reason)` | 옛 규칙 글(`rules`) 또는 원문 전문이 채워진 글(`full_source`)을 재가공 대기로 (기본은 미리보기) |
+| `source_refill(limit)` | 원문 전문 저장본이 없는 공개 글의 첨부를 받아 저장 — 한 번에 limit 건, `remaining` 으로 이어 돈다 |
+| `refine_source(id, part)` | 원문 전문의 조각 하나 — 대기열 응답에 `{n}` 만 온 조각을 받는다 |
+| `staging_next` | 갱신 건에 `update_of.reason`(source / rules / full_source). 원문 전문은 `source_parts` 로, 묶음은 글자 예산에서도 끊긴다. 순서는 최근 등록·수정 + 수요(조회수) 우선 |
 | `staging_skip(items, reason)` / `staging_unskip(source, source_id)` | 2차 가공에서 뺀 건을 영구 스킵(`stage='skipped'`) — 다음 대기열에 다시 나오지 않는다. 잘못 뺐으면 되돌린다 |
 | `curated_stale(days)` | 확인일이 오래된 가이드·비교 페이지 + 연결 사업이 사라졌거나 모두 마감된 페이지 (본문 없이). 계산기 수치(calc_rule)는 확인일만 본다 |
 | `curated_get(kind, slug)` | 페이지 하나의 지금 본문(payload 포함) — 고칠 칸만 합칠 때 |

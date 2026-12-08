@@ -20,7 +20,7 @@
 필요한 키(`.env`): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `GOV_API_KEY`, `YOUTH_POLICY_API_KEY` (온통청년 청년정책 API),
 `NAVER_SEARCH_CLIENT_ID` / `NAVER_SEARCH_CLIENT_SECRET` (후기 후보 `reviews_search` — 네이버클라우드 **NAVER API HUB** Application 의 Client ID/Secret. 네이버 로그인 키와 별개)
 
-DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`
+DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.sql`. 원문 전문 저장은 `036_program_sources.sql`(없어도 동작 — 저장만 안 된다)
 
 ## 도구
 
@@ -32,6 +32,9 @@ DB 선행: `pipeline/sql/migrations/005_program_sources.sql`, `006_staging_sync.
 | `staging_next` / `staging_save_refined` | 2차 가공 입출력 (`staging_next` 결과에 규칙 `rules` 포함). 순서는 최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저 — Actions `export-pending` 과 같다 |
 | `staging_skip` / `staging_unskip` | 2차 가공에서 뺀 건을 영구 스킵(`stage='skipped'`) · 되돌리기. 스킵한 건은 다음 `staging_next`·`export-pending` 에 나오지 않는다 (원문이 바뀌면 다시 올라온다) |
 | `guide_next` / `guide_detail_next` / `guide_save` | 공개 글 해설 채우기 — 없는 글 · 상세 위젯 칸이 빈 글 · 후기 재확인 |
+| `refine_source(id, part)` | 원문 전문의 조각 하나 `{id, n, of, receipt, text}` — 대기열 응답에 `{n}` 만 온 조각을 받는다 |
+| `source_refill(limit, budget, dry_run)` | 리필 ① 원문 채우기 — 전문 저장본이 없는 공개 글의 첨부를 받아 저장(조회수 순). 한 번에 limit 건·budget 초, `remaining` 으로 이어 돈다 |
+| `requeue_published(limit, dry_run, reason, budget_chars)` | 공개 글을 재가공 대기로 — `rules`(옛 규칙 글) · `full_source`(리필 ② — 전문이 채워진 글, 글자 예산에서 끊는다) |
 | `publish` | staging(refined) → programs |
 | `cleanup_expired(dry_run, grace_days)` | 마감 정리 — 종료일 지난 글을 지우지 않고 내리고(`status='expired'`, 웹 비노출) 유예(기본 30일) 지난 건만 `blog_posts` 와 함께 삭제 (기본 미리보기). Actions `collect` 도 같은 함수를 먼저 돌린다 |
 | `refine_spec` | 2차 가공 규격(상세 위젯 칸 포함) + 규칙 본문 |
@@ -47,6 +50,22 @@ staging 단계: `pending_detail` → `normalized` → `refined` → `published`
 사유를 `reason` 에 남긴다. 잘못 스킵했으면 `staging_unskip(source, source_id, dry_run=False)` 로 되돌린다.
 025 마이그레이션 전 DB 에서도 `stage` 만 바뀌어 동작한다(사유 컬럼은 없음).
 
+### 원문 전문 (source_parts · receipts)
+
+첨부(공고문·시행지침) 본문과 `original` 에서 8,000자로 잘린 칸은 **자르지 않고** `program_sources` 에 저장한다(`core/source.py`).
+폭주 방지 상한만 있다 — 파일 12개 · 파일당 30만 자 · 합계 60만 자(넘으면 `meta[].truncated`).
+
+- 저장할 때 15,000자(`PART_CHARS`) 조각으로 나누고 조각마다 확인표 `receipt = sha256(id, n, text)[:10]` 를 붙여 둔다.
+  MCP·Actions 대기열·클라우드 SQL 세 경로가 **같은 조각·같은 확인표**를 읽는다.
+- 대기열 항목(`staging_next`·`guide_next`·`guide_detail_next`·`export-pending`)에는 `source_info`{id, chars, parts, files, truncated} 와
+  `source_parts`[{n, receipt, text}] 가 실린다(기존 `source` 칸은 출처 이름이라 크기 정보는 `source_info`).
+  MCP 응답은 본문을 합계 20,000자(`INLINE_CHARS`)까지만 싣고 나머지는 `{n}` — `refine_source` 로 받는다. 대기열 파일은 전부 싣는다.
+- 묶음은 건수와 전문 글자 수(`budget_chars`, 기본 30만) 중 먼저 닿는 쪽에서 끊긴다. 긴 건 하나는 예산을 넘어도 한 건으로 나간다.
+- 저장(`staging_save_refined`·`guide_save`·`apply-refined`)은 항목의 `receipts` 가 저장본의 조각 전부와 순서까지 같아야 통과한다
+  (`source.receipts_problem` — 세 경로 공통). `guide_save` 는 원문에서 쓰는 칸을 고칠 때만 본다(후기·팁·서식만 고치면 통과).
+- 첨부 다운로드는 호출당 20개·45초(내보내기는 200개·300초)까지. 다 못 받은 건은 저장하지 않고 다음 호출로 미룬다(`source_deferred`).
+  못 읽는 파일(스캔본·내려받기 실패)은 `ok=false` 로 기록하고 다시 시도하지 않는다 — 다시 받게 하려면 그 행을 지운다.
+
 신청이 이미 끝난 건(종료일 < 오늘)은 가공 단계에 오지 않는다 — 수집의 `_expire_pending` 이 `normalized`·
 `pending_detail` 에서 `filtered`/`closed` 로 내리고, `export-pending` 이 한 번 더 거르며(`expired_skipped`),
 반영 중에 마감된 건은 `status='expired'` 로 들어간다. '상시'(always)와 종료일이 없는 건은 그대로 둔다.
@@ -57,7 +76,8 @@ staging 단계: `pending_detail` → `normalized` → `refined` → `published`
 
 ```bash
 uv run gov-data-pipeline collect --source all --max-details 40 --report /tmp/collect.json
-uv run gov-data-pipeline export-pending --limit 80 --guides 3 --out .queue/pending_refine.json
+uv run gov-data-pipeline source-refill --limit 10 --dry-run          # 원문 전문이 없는 공개 글 수만 본다
+uv run gov-data-pipeline export-pending --limit 80 --guides 3 --budget-chars 300000 --out .queue/pending_refine.json
 uv run gov-data-pipeline apply-refined --in .queue/refined_ready.json --dry-run
 uv run gov-data-pipeline status
 ```

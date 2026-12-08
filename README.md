@@ -212,8 +212,11 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 | `list_sources()` | 출처별 활성 여부·필요한 키·마지막 성공 시점·최근 오류 |
 | `collect(source, since, until, recruit, dry_run, max_details)` | ① 수집 + ② 1차 가공 → staging. `since` 비우면 증분 모드 |
 | `staging_status()` | staging 출처별·단계별 건수 |
-| `staging_next(limit, source, recruit, include_rules)` | 2차 가공 대기 건 + **`rules`(규칙 본문, 호출마다 파일에서 새로 읽음)** |
-| `staging_save_refined(items)` | 2차 가공 결과 저장 (필수 필드·카테고리 검증) |
+| `staging_next(limit, source, recruit, include_rules, budget_chars)` | 2차 가공 대기 건 + **`rules`(규칙 본문, 호출마다 파일에서 새로 읽음)**. 첨부·긴 칸의 **원문 전문**은 `source_parts`(15,000자 조각)로 — 묶음은 건수와 전문 글자 수(`budget_chars`, 기본 30만) 중 먼저 닿는 쪽에서 끊긴다 |
+| `refine_source(id, part)` | 원문 전문의 조각 하나 — 대기열 응답에 본문 없이 `{n}` 만 온 조각(응답당 본문 20,000자까지만 실린다)을 받는다 |
+| `staging_save_refined(items)` | 2차 가공 결과 저장 (필수 필드·카테고리 검증 + **`receipts` — 원문 조각을 다 읽었는지** 검사) |
+| `source_refill(limit, budget, dry_run)` | 리필 ① — 전문 저장본이 없는 공개 글의 첨부를 받아 `program_sources` 에 저장. 한 번에 limit 건·budget 초만, `remaining` 으로 이어 돈다 |
+| `requeue_published(limit, dry_run, reason, budget_chars)` | 공개 글을 재가공 대기로 — `reason="rules"`(옛 규칙 글) · `"full_source"`(리필 ② — 전문이 채워진 글을 끝까지 읽고 다시 쓰기) |
 | `staging_pick(per_source, source, dry_run)` | 품질 시험용 — 출처마다 N건 골라 상세로 보강 후 가공 대상으로 (정부24 조회수 순 등) |
 | `staging_requeue(source, recruit, limit, dry_run)` | filtered 로 걸러진 건을 가공 대기로 되돌림 (예: 상시 제도) |
 | `staging_inspect(source, source_id)` | 한 건의 raw·raw_detail 키와 값 — 상세 API 필드 확인 |
@@ -286,6 +289,7 @@ MCP·웹·클라우드 세션이 모두 호출마다 DB 에서 새로 읽으므�
 Claude Code(웹·휴대폰 앱)에서 이 저장소와 Supabase 커넥터가 붙은 세션을 열고 "출처별 5건씩 리필해줘"라고 하면
 `gov-refine-cloud` 스킬이 DB 규칙을 읽어 staging 원문을 가공하고 검증(`gov-data-validate`)한 뒤 `programs` 까지 저장합니다.
 **수집(collect)은 안 됩니다** — 공공 API 키가 PC 에만 있어서, 원문이 없으면 PC 의 gov-daily 로 먼저 받아야 합니다.
+첨부 원문 전문은 `program_sources` 저장본을 SQL 로 조각씩 읽고(PC·Actions 와 같은 저장본), 저장 UPDATE 에 확인표(`receipts`) 조건이 붙습니다 — 다 읽지 않으면 0행.
 
 검증만 따로 돌리기 (DB·네트워크 불필요):
 ```bash
@@ -299,9 +303,9 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 
 | 단계 | 어디서 | 무엇을 |
 |---|---|---|
-| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `export-pending`(기본 80건, 증거는 4건씩 동시 수집) → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸. 마감일이 지난 건은 수집이 대기에서 내리고 내보내기에서도 뺀다 |
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `source-refill`(공개 글 원문 전문 채우기, 하루 10건) → `export-pending`(기본 80건 또는 원문 전문 30만 자, 증거는 4건씩 동시 수집) → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸. 마감일이 지난 건은 수집이 대기에서 내리고 내보내기에서도 뺀다 |
 | ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
-| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
+| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 원문 전문(`source_parts`)이 있는 건은 `receipts` 가 조각 전부여야 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
 
 필요한 시크릿(레포 → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
 `GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, 그리고 후기 후보까지 쓰려면 `NAVER_SEARCH_CLIENT_ID`·`NAVER_SEARCH_CLIENT_SECRET`.
@@ -411,6 +415,8 @@ pipeline/sql/seed/            시드 데이터 — curated_pages.json (가이드
 5. 수치 갱신은 `curated_save([{kind: "calc_rule", slug: "unemployment", payload: {바뀐 칸}, verified_at: "오늘"}])` — 웹이 기본값 위에 덮어쓰고 5분 뒤 반영됩니다.
 
 **022_detail_blocks.sql** — 상세 페이지 인터랙티브 칸 네 개를 `programs` 에 추가합니다 (`pitfalls`·`year_changes`·`self_check_items`·`checklist_docs`, 모두 JSONB 배열 + 배열만 허용하는 CHECK). Supabase SQL Editor 에서 **이 파일 하나만 실행**하면 되고(두 번 실행해도 안전), 적용 전에도 웹·MCP 는 그대로 동작합니다 — 웹은 컬럼 → `guide`(jsonb) → 원문 순으로 읽고(`web/lib/detail-blocks.ts`), MCP 는 컬럼이 없다는 오류를 만나면 컬럼만 빼고 저장한 뒤 결과에 `detail_columns_skipped: true` 를 남깁니다. 값은 `guide` 안에도 남으므로, 마이그레이션을 나중에 적용해도 화면은 이미 그대로이고 새 글부터 컬럼에도 채워집니다.
+
+**036_program_sources.sql** — 원문 전문 저장본 표 `program_sources`(`source`·`source_id` 키, `parts` = 15,000자 조각 `[{n, receipt, text}]`, `receipts`, `meta` 파일별 상태, `chars`, `basis`, `refill`). 첨부(공고문·시행지침) 본문을 **자르지 않고** 한 번 저장해 두고 MCP(`staging_next`·`guide_next`)·Actions 대기열(`export-pending`)·클라우드 SQL 이 같은 조각을 읽습니다. SQL Editor 에서 이 파일 하나만 실행하면 되고(두 번 실행해도 안전), 적용 전에는 저장만 안 될 뿐 가공은 그대로 돕니다 — 호출마다 첨부를 다시 받고, `source_refill`·`refine_source` 는 `036_program_sources.sql 필요` 를 돌려줍니다. RLS 를 켜고 정책을 두지 않아 서비스 키만 읽고 씁니다(웹은 이 표를 읽지 않습니다).
 
 Supabase 대시보드의 SQL Editor 에 붙여 실행합니다. 새 마이그레이션은 다음 번호로 파일을 추가합니다.
 

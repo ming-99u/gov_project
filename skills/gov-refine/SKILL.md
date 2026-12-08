@@ -19,6 +19,16 @@ PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-c
    이미 공개된 사업의 해설 채우기 요청("해설 채워줘", "guide 백필")은 `guide_next(limit=10)` → 규칙 6항대로 작성 → `guide_save(items=[{id, guide}])`.
 3. `remaining_including_these` 가 0 이 될 때까지, 또는 사용자가 정한 건수만큼 반복한다.
 
+**원문 전문은 끝까지 읽는다** (`source_parts`): 첨부(공고문·시행지침)가 있거나 `original` 의 칸이 8,000자로 잘린(`truncated`) 건은
+전문이 item 의 `source_parts` 에 15,000자 조각으로 온다 — 규칙 6-2 의 `attachment_text` 가 이것이다. `source_info` 가 크기(`chars`·`parts`)와 파일별 상태(`files`).
+- 조각을 **1번부터 끝까지 전부** 읽는다. 조각마다 자격·제외·금액·일정·서류·절차·주의를 메모하고, 다 읽은 뒤 합쳐서 쓴다. 뒤 조각(별표·붙임·정정)이 앞과 다르면 뒤를 따른다.
+- 응답에는 조각 본문이 합계 20,000자까지만 실린다. `text` 없이 `{n}` 만 온 조각은 `refine_source(id=source_info.id, part=n)` 으로 받는다.
+- 저장할 때 읽은 조각의 `receipt` 를 **순서대로** 그 item 의 `receipts` 에 넣는다 (`staging_save_refined`·`guide_save` 같다). 하나라도 빠지면 "원문을 끝까지 읽지 않음" 으로 거절된다.
+  `guide_save` 는 원문에서 쓰는 칸(steps·documents·faq·eligibility_detail 등)을 고칠 때만 본다 — 후기·팁만 고치는 `guide_patch` 는 `receipts` 없이 저장된다.
+- 한 번에 받는 묶음은 건수(`limit`)와 **전문 글자 수**(`budget_chars`, 기본 30만 자) 중 먼저 닿는 쪽에서 끊긴다 — 긴 공고는 한 건만 올 수 있다. 결과의 `source_chars` 가 이번 묶음의 글자 수.
+- `source_deferred` 는 첨부를 이번 호출에서 다 내려받지 못해 다음으로 미룬 건수다 — 다시 부르면 이어진다. `source_info.files` 의 `ok=false` 파일은 읽지 못한 것이니 그 내용을 지어내지 않는다.
+- 원문을 통째로 옮기지 않는다. 해설 칸·길이 한도는 그대로다 — 더 정확해질 뿐 더 길어지는 게 아니다.
+
 **출처마다 몇 건만 골라 가공** ("출처별 5건씩 리필해줘", "품질 시험용으로 몇 개만"):
 `staging_pick(per_source=5)` 로 고르면(정부24 조회수 순 등) 상세조회로 원문이 보강된 items 와 rules 가 함께 온다.
 먼저 `dry_run=True` 로 후보를 보여 주고, 진행하면 각 건을 규칙대로 정리해 `staging_save_refined` 로 저장한다.
