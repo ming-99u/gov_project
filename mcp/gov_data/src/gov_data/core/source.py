@@ -14,6 +14,7 @@ PART_CHARS = 15_000  # 조각 하나의 글자 수
 MAX_FILES = 12
 MAX_TEXT_CHARS = 300_000  # 파일 하나
 MAX_ATTACHMENT_CHARS = 600_000  # 한 글의 합계
+REFILL_TRIES = 3  # 리필 ① 이 못 읽은 파일을 받아 보는 횟수 — 이만큼 실패하면 못 읽는 파일로 굳힌다
 
 
 def split(text: str) -> list[str]:
@@ -56,9 +57,33 @@ def info(parts: list[dict], meta: list[dict]) -> dict:
     }
 
 
+def _unread(meta: list[dict]) -> list[dict]:
+    """본문을 얻지 못한 파일 — 같은 문서를 다른 형식(hwp·pdf)으로 읽었으면 못 읽은 것으로 치지 않는다."""
+    read = {str(m.get("name")).rsplit(".", 1)[0] for m in meta if m.get("ok")}
+    return [m for m in meta if not m.get("ok") and str(m.get("name")).rsplit(".", 1)[0] not in read]
+
+
+def count_tries(meta: list[dict], before: list[dict]) -> None:
+    """리필 ① 이 방금 받은 결과(meta)의 못 읽은 파일에 시도 횟수를 잇는다 — 저장본(before)의 같은 url(없으면 같은 name)에서 +1.
+
+    REFILL_TRIES 번째 실패에서 굳힌다(full=true, ok=false). 그 전에는 full=false 로 남아 다음 리필이 다시 받는다.
+    """
+    for m in _unread(meta):
+        old = next((b for b in before if b.get("url") and b.get("url") == m.get("url")), None)
+        old = old or next((b for b in before if b.get("name") == m.get("name")), {})
+        m["tries"] = (old.get("tries") or 0) + 1
+        m["full"] = m["tries"] >= REFILL_TRIES
+
+
 def is_full(row: dict | None) -> bool:
-    """전문 저장본이 있는가 — 저장본이 있고 그 파일이 모두 새 방식(full)으로 읽혔다. 첨부가 없는 글도 빈 저장본이 있어야 한다."""
-    return row is not None and all(m.get("full") for m in row.get("meta") or [])
+    """전문이 다 채워졌는가 — 저장본이 있고, 못 읽은 파일은 REFILL_TRIES 번 시도해 굳은 것뿐이다.
+
+    첨부가 없는 글도 빈 저장본이 있어야 한다. 대기열 호출이 그 자리에서 받다 실패한 파일(tries 없음)도 아직 덜 채워진 것이다.
+    """
+    if row is None:
+        return False
+    meta = row.get("meta") or []
+    return all(m.get("full") for m in meta) and all((m.get("tries") or 0) >= REFILL_TRIES for m in _unread(meta))
 
 
 def receipts_problem(want: list[str], got: object) -> str | None:

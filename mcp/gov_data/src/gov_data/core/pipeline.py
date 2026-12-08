@@ -1200,7 +1200,7 @@ def _reset_attachment_budget(files: int = ATTACH_CALL_FILES, seconds: float = AT
 def _fetch_source(forms: list[dict], *, timeout: float = ATTACH_TIMEOUT) -> dict | None:
     """서식 링크에서 본문을 **자르지 않고** 꺼낸다 — {"text", "meta"}. 호출 예산이 모자라 다 못 읽었으면 None.
 
-    내려받기·파싱 실패는 meta 의 warning 으로만 남긴다(ok=false — 다시 받아도 못 읽는 파일을 끝없이 재시도하지 않는다).
+    내려받기·파싱 실패는 meta 의 warning 으로만 남긴다(ok=false — 대기열은 그대로 나가고, 리필 ① 이 REFILL_TRIES 번까지 다시 받는다).
     이름이 같고 확장자만 다른 파일(같은 문서의 hwp·pdf)은 하나만 읽는다 — 앞의 것을 못 읽었으면 다음 것을 읽는다.
     이 호출에서 처음 내려받는 글은 예산을 넘겨도 끝까지 읽는다 — 한 글이 예산보다 커도 호출마다 한 건은 나아간다.
     같은 프로세스 안에서 같은 주소를 여러 번 받지 않도록 기억한다(끊긴 글을 다음 호출이 이어서 읽는다).
@@ -1218,7 +1218,7 @@ def _fetch_source(forms: list[dict], *, timeout: float = ATTACH_TIMEOUT) -> dict
         if stem in read:
             continue
         # full: 옛 한도(파일 2개·12,000자·합계 20,000자)가 아니라 새 방식으로 처리한 파일이라는 표시
-        entry: dict = {"name": label, "chars": 0, "ok": False, "full": True}
+        entry: dict = {"name": label, "url": url, "chars": 0, "ok": False, "full": True}
         result = _ATTACHMENT_CACHE.get(url)
         if result is None:
             if not first and (_ATTACH_BUDGET["files"] <= 0 or time.monotonic() > _ATTACH_BUDGET["until"]):
@@ -1273,12 +1273,15 @@ def _sources_known(pairs: list[tuple[str, str]]) -> dict[tuple[str, str], dict]:
     return {(src, sid): row for src, ids in by_src.items() for sid, row in store.sources_meta(src, ids).items()}
 
 
-def _load_source(src: str, sid: str, norm: dict, known: dict | None, published: bool = False) -> dict | None:
+def _load_source(
+    src: str, sid: str, norm: dict, known: dict | None, published: bool = False, retry: list[dict] | None = None
+) -> dict | None:
     """그 글의 전문 저장본 {"parts", "meta"} — 없거나 원문(서식 목록·긴 칸)이 달라졌으면 그때 읽어 저장한다.
 
     호출 예산이 모자라 첨부를 다 못 읽었으면 None — 저장하지 않고, 다음 호출이 이어서 한다.
     published: 이미 공개된 글. 읽을 것이 없어도 빈 저장본을 남기고(원문 리필이 다시 보지 않게),
     새로 채운 전문에 본문이 있으면 리필 표시(refill)를 켠다 — AI 가 아직 끝까지 읽지 못한 글이다.
+    retry: 리필 ① 이 넘기는 지금 저장본의 meta — 못 읽은 파일의 시도 횟수를 잇고, 다시 받을 파일이 남은 글은 리필 표시를 켜지 않는다.
     """
     forms, long, basis = _source_plan(norm)
     if known and known.get("basis") == basis:
@@ -1292,6 +1295,8 @@ def _load_source(src: str, sid: str, norm: dict, known: dict | None, published: 
     got = _fetch_source(forms) if forms else {"text": "", "meta": []}
     if got is None:
         return None
+    if retry is not None:
+        full.count_tries(got["meta"], retry)
     blocks = [f"[원문 {k}]\n{v}" for k, v in long] + ([got["text"]] if got["text"] else [])
     parts = full.parts(f"{src}:{sid}", "\n\n".join(blocks))
     chars = sum(len(p["text"]) for p in parts)
@@ -1304,7 +1309,7 @@ def _load_source(src: str, sid: str, norm: dict, known: dict | None, published: 
             "receipts": [p["receipt"] for p in parts],
             "chars": chars,
             "basis": basis,
-            "refill": published and chars > 0,
+            "refill": published and chars > 0 and (retry is None or full.is_full({"meta": got["meta"]})),
         }
     )
     return {"parts": parts, "meta": got["meta"]}
@@ -1447,37 +1452,43 @@ def source_refill(limit: int = 10, budget: float = 240.0, dry_run: bool = False)
     한 번 실행은 limit 건·budget 초만큼만 하고 멈춘다. 상태는 DB(program_sources)에 남아 다음 실행이 이어서 한다 —
     결과의 remaining 이 0 이 될 때까지 돌리면 된다. 출처 API 는 부르지 않는다(staging 에 저장된 서식 주소만 받는다 —
     하루 호출 한도와 무관). 본문이 채워진 글은 refill 표시가 켜져 리필 ②(requeue_published(reason="full_source"))의 대상이 된다.
+    못 읽은 파일이 있는 글은 REFILL_TRIES 번까지 다시 받는다 — 그동안은 덜 채워진 글로 남고(결과의 retry) 리필 ② 에 오르지 않는다.
     """
     pairs = _published_sources()
     if store.sources_missing():
         return {"error": store.SOURCES_MIGRATION_HINT}
-    todo = [r for r, row in pairs if not full.is_full(row)]
+    todo = [(r, row) for r, row in pairs if not full.is_full(row)]
+    todo.sort(key=lambda pair: pair[1] is not None)  # 한 번 실패한 글은 아직 시도 안 한 글 뒤 (그 안에서는 조회수 순)
     picked = todo[: max(1, min(limit, 100))]
     by_src: dict[str, list[str]] = {}
-    for r in picked:
+    for r, _ in picked:
         by_src.setdefault(r["source"], []).append(r["source_id"])
     norms = {
         (src, sid): norm for src, ids in by_src.items() for sid, norm in store.staging_normalized(src, ids).items()
     }
     _reset_attachment_budget(files=len(picked) * full.MAX_FILES, seconds=budget)
     done: list[dict] = []
-    for r in picked:
+    for r, before in picked:
         if dry_run:
             done.append({"name": r["name"]})
             continue
-        row = _load_source(r["source"], r["source_id"], norms.get((r["source"], r["source_id"])) or {}, None, True)
+        norm = norms.get((r["source"], r["source_id"])) or {}
+        row = _load_source(r["source"], r["source_id"], norm, None, True, (before or {}).get("meta") or [])
         if row is None:  # 시간 예산을 다 썼다 — 여기서 멈추고 다음 실행이 이어서 한다
             break
         summary = full.info(row["parts"], row["meta"])
         failed = [f["name"] for f in summary["files"] if not f.get("ok")]
-        done.append({"name": r["name"], "chars": summary["chars"], **({"failed": failed} if failed else {})})
+        retry = {} if full.is_full(row) else {"retry": True}
+        done.append({"name": r["name"], "chars": summary["chars"], **({"failed": failed} if failed else {}), **retry})
+    filled = 0 if dry_run else sum(1 for d in done if not d.get("retry"))
     return {
         "dry_run": dry_run,
-        "filled": 0 if dry_run else len(done),
+        "filled": filled,
         "failed": [d["name"] for d in done if d.get("failed")],
-        "remaining": len(todo) - (0 if dry_run else len(done)),
+        "retry": [d["name"] for d in done if d.get("retry")],  # 못 읽은 파일이 있어 다음 실행이 다시 받는 글
+        "remaining": len(todo) - filled,
         # 전문은 채워졌지만 AI 가 아직 끝까지 읽고 다시 쓰지 않은 공개 글 — 리필 ② 대상 (이번에 채운 글은 다음 실행부터 센다)
-        "refill_pending": sum(1 for _, row in pairs if row and row.get("refill")),
+        "refill_pending": sum(1 for _, row in pairs if full.is_full(row) and (row or {}).get("refill")),
         "items": done,
     }
 
@@ -3089,7 +3100,10 @@ def requeue_published(
         pairs = _published_sources()
         if store.sources_missing():
             return {"error": store.SOURCES_MIGRATION_HINT}
-        rows = [{**r, "chars": row.get("chars") or 0} for r, row in pairs if row and row.get("refill")]
+        # 다시 받을 파일이 남은 글(is_full 아님)은 일부만 읽힌 전문이라 아직 올리지 않는다
+        rows = [
+            {**r, "chars": row.get("chars") or 0} for r, row in pairs if row and row.get("refill") and full.is_full(row)
+        ]
         progress["source_pending"] = sum(1 for _, row in pairs if not full.is_full(row))
     budget = _SourceBudget(budget_chars)
     picked = []

@@ -64,7 +64,9 @@ staging 단계: `pending_detail` → `normalized` → `refined` → `published`
 - 저장(`staging_save_refined`·`guide_save`·`apply-refined`)은 항목의 `receipts` 가 저장본의 조각 전부와 순서까지 같아야 통과한다
   (`source.receipts_problem` — 세 경로 공통). `guide_save` 는 원문에서 쓰는 칸을 고칠 때만 본다(후기·팁·서식만 고치면 통과).
 - 첨부 다운로드는 호출당 20개·45초(내보내기는 200개·300초)까지. 다 못 받은 건은 저장하지 않고 다음 호출로 미룬다(`source_deferred`).
-  못 읽는 파일(스캔본·내려받기 실패)은 `ok=false` 로 기록하고 다시 시도하지 않는다 — 다시 받게 하려면 그 행을 지운다.
+  대기열 호출은 못 읽은 파일을 `ok=false` 로 남기고 그대로 나간다(새 글 가공을 막지 않는다).
+- 못 읽은 파일(스캔본·내려받기 실패)이 있는 글은 리필 ①(`source_refill`)이 **3번까지 다시 받는다**(`REFILL_TRIES`, 아직 시도 안 한 글 뒤 차례로) — 그동안은 덜 채워진 글로 남아 리필 ② 에 오르지 않고, 3번째에도 못 읽으면 `ok=false` 로 굳혀 읽힌 부분만으로 ② 대상이 된다.
+  굳은 뒤에 다시 받게 하려면 그 행을 지운다.
 
 신청이 이미 끝난 건(종료일 < 오늘)은 가공 단계에 오지 않는다 — 수집의 `_expire_pending` 이 `normalized`·
 `pending_detail` 에서 `filtered`/`closed` 로 내리고, `export-pending` 이 한 번 더 거르며(`expired_skipped`),

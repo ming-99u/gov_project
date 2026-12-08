@@ -210,7 +210,7 @@ def test_same_document_in_two_formats_is_read_once(monkeypatch):
         ("신청서.hwp", False),
         ("신청서.pdf", True),
     ]
-    # 못 읽은 파일도 처리한 것으로 남는다 — 다시 받아도 못 읽는 파일을 끝없이 재시도하지 않는다
+    # 같은 문서를 다른 형식으로 읽었으니 못 읽은 hwp 는 다시 받을 파일이 아니다
     assert source.is_full(db.rows[("bokjiro_local", "1")])
 
 
@@ -428,12 +428,62 @@ def test_source_refill_runs_in_slices_and_resumes(monkeypatch):
     assert (first["filled"], first["remaining"]) == (2, 3)
     assert sorted(db.rows) == [("bokjiro_local", "1"), ("bokjiro_local", "2")]  # 조회수 높은 글부터
     second = pipeline.source_refill(limit=2)  # 다음 실행이 이어서 한다 — 채운 글은 다시 받지 않는다
-    assert (second["filled"], second["remaining"], second["failed"]) == (2, 1, ["사업 4"])
+    assert (second["filled"], second["remaining"], second["retry"]) == (1, 2, ["사업 4"])  # 못 읽은 4번은 남는다
     assert second["refill_pending"] == 2  # 앞 실행에서 본문이 채워진 공개 글 — AI 다시 쓰기 대상
     third = pipeline.source_refill(limit=2)
-    assert (third["filled"], third["remaining"]) == (1, 0)
-    assert pipeline.source_refill(limit=2)["filled"] == 0 and len(db.fetched) == 5  # 못 읽은 글도 다시 시도하지 않는다
+    assert [d["name"] for d in third["items"]] == ["사업 5", "사업 4"]  # 한 번 실패한 글은 아직 시도 안 한 글 뒤
+    assert (third["filled"], third["remaining"]) == (1, 1)
+    fourth = pipeline.source_refill(limit=2)  # 3번째 실패 — 못 읽는 파일로 굳는다
+    assert (fourth["filled"], fourth["remaining"], fourth["failed"], fourth["retry"]) == (1, 0, ["사업 4"], [])
+    assert pipeline.source_refill(limit=2)["filled"] == 0 and len(db.fetched) == 7  # 굳은 뒤에는 다시 받지 않는다
     assert [db.rows[("bokjiro_local", str(i))]["refill"] for i in range(1, 6)] == [True, True, True, False, True]
+
+
+def test_refill_retries_unread_files_three_times_before_settling(monkeypatch):
+    """못 읽은 파일이 있는 글 — 1·2번째 실패는 대상에 남고 리필 ② 에 안 오른다. 3번째에 굳고, 읽힌 부분만으로 ② 에 오른다."""
+    f9 = "https://www.bokjiro.go.kr/f9"
+    db = Sources(monkeypatch, {"https://www.bokjiro.go.kr/f1": _text(1_000), f9: None})
+    staging = _published(monkeypatch, db, 1)
+    key = ("bokjiro_local", "1")
+    staging[key]["normalized"] = _norm("1", [_form(1), _form(9, "신청서.hwp")])
+
+    for tries in (1, 2):
+        out = pipeline.source_refill()
+        assert (out["filled"], out["remaining"], out["retry"]) == (0, 1, ["사업 1"])
+        assert db.rows[key]["chars"] > 0 and db.rows[key]["refill"] is False  # 일부만 읽힌 전문이다
+        assert [(m["ok"], m["full"], m.get("tries")) for m in db.rows[key]["meta"]] == [
+            (True, True, None),
+            (False, False, tries),
+        ]
+        preview = pipeline.requeue_published(reason="full_source")
+        assert (preview["requeued"], preview["source_pending"]) == (0, 1)
+
+    out = pipeline.source_refill()
+    assert (out["filled"], out["remaining"], out["retry"], out["failed"]) == (1, 0, [], ["사업 1"])
+    unread = db.rows[key]["meta"][1]
+    assert (unread["ok"], unread["full"], unread["tries"]) == (False, True, source.REFILL_TRIES)
+    assert db.rows[key]["refill"] is True
+    assert pipeline.requeue_published(reason="full_source")["requeued"] == 1
+    assert pipeline.source_refill()["filled"] == 0 and db.fetched.count(f9) == 3
+
+
+def test_refill_retry_covers_queue_stored_failures_and_stops_on_success(monkeypatch):
+    f1 = "https://www.bokjiro.go.kr/f1"
+    db = Sources(monkeypatch, {f1: None, "https://www.bokjiro.go.kr/f2": "본문"})
+    staging = _published(monkeypatch, db, 2)
+    key = ("bokjiro_local", "1")
+    # 대기열 호출(guide_next 등)이 그 자리에서 받다 실패한 저장본 — 시도 횟수 없이 저장돼 있다
+    pipeline._with_source("bokjiro_local", "1", staging[key]["normalized"], {}, None, True)
+    assert "tries" not in db.rows[key]["meta"][0]
+
+    first = pipeline.source_refill(limit=1)  # 아직 시도 안 한 2번이 먼저
+    assert ([d["name"] for d in first["items"]], first["remaining"]) == (["사업 2"], 1)
+    second = pipeline.source_refill(limit=1)
+    assert second["retry"] == ["사업 1"] and db.rows[key]["meta"][0]["tries"] == 1
+    db.files[f1] = _text(500)  # 이번에는 받아진다 — 바로 대상에서 빠지고 리필 ② 에 오른다
+    third = pipeline.source_refill(limit=1)
+    assert (third["filled"], third["remaining"], third["retry"]) == (1, 0, [])
+    assert db.rows[key]["refill"] is True and "tries" not in db.rows[key]["meta"][0]
 
 
 def test_source_refill_stops_when_time_budget_is_spent(monkeypatch):

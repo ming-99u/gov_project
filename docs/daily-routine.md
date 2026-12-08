@@ -190,7 +190,7 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 - **채우기** — 기준일에 신청할 수 있는 것(상시 + 마감 전)을 목표 건수까지 올린다.
 - **재가공** — 이미 올린 글을 다시 쓴다. 가공 규칙을 크게 바꿨을 때, 해가 바뀌었을 때(매년 1월). `requeue_published` 가 지금 규칙이 아닌 버전으로 쓴 글을 대기열로 되돌린다.
 - **원문 전문 리필 (2026-12-09)** — 첨부(공고문·시행지침)를 끝까지 읽고 공개 글을 다시 쓴다. 두 단계이고 둘 다 나눠 돈다.
-  - **① 원문 채우기**: Actions 수집이 매일 10건씩 `program_sources` 에 전문을 저장한다(`source-refill`). 급하면 `source_refill(limit=10)` 을 `remaining` 이 0 이 될 때까지. 출처 API 를 부르지 않으므로 하루 한도와 무관하다.
+  - **① 원문 채우기**: Actions 수집이 매일 10건씩 `program_sources` 에 전문을 저장한다(`source-refill`). 급하면 `source_refill(limit=10)` 을 `remaining` 이 0 이 될 때까지. 출처 API 를 부르지 않으므로 하루 한도와 무관하다. 못 읽은 파일이 있는 글은 3번까지 다시 받고, 그동안은 ② 에 오르지 않는다.
   - **② AI 다시 쓰기**: `requeue_published(limit=5, dry_run=False, reason="full_source")` — 전문이 채워진 글만, 조회수 높은 순으로, 전문 글자 합이 `budget_chars`(30만) 를 넘으면 거기서 끊어 되돌린다. `staging_next` 가 `update_of.reason="full_source"` 로 주면 `source_parts` 를 끝까지 읽고 다시 쓴다(후기·팁은 이어 쓴다). 저장이 확인표(`receipts`)를 통과하면 그 글의 리필 표시가 내려간다.
   - 진행 상태: `requeue_published(reason="full_source")`(미리보기)의 `remaining`(아직 다시 쓰지 않은 글)·`source_pending`(전문을 아직 못 채운 글). **세션당 5건 이하.**
 

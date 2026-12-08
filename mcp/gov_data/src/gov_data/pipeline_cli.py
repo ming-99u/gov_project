@@ -200,6 +200,7 @@ def cmd_source_refill(args) -> int:
             f"- 원문 전문 리필: {result['error']} — 건너뜀\n"
             if result.get("error")
             else f"- 원문 전문 리필: 채움 {result.get('filled', 0)}건 · 못 읽은 파일이 있는 글 {len(result.get('failed') or [])}건"
+            f" · 다시 받을 글 {len(result.get('retry') or [])}건"
             f" · 남은 글 {result.get('remaining', 0)}건 · AI 다시 쓰기 대기 {result.get('refill_pending', 0)}건"
             + (f" · 이번에 재가공 대기로 올림 {requeue.get('requeued', 0)}건" if requeue else "")
             + "\n"

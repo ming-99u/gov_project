@@ -274,7 +274,8 @@ def source_refill(limit: int = 10, budget: float = 240.0, dry_run: bool = False)
     한 번 실행은 limit 건(최대 100)·budget 초만큼만 하고 멈춘다. 결과의 remaining(남은 글)이 0 이 될 때까지 나눠 돌린다 —
     매일 Actions ① 수집이 10건씩 돌리므로 급하지 않으면 부를 필요가 없다. 출처 API 는 부르지 않는다(하루 한도와 무관).
     본문이 채워진 글은 리필 ②(requeue_published(reason="full_source"))의 대상이 된다 — refill_pending 이 그 수.
-    못 읽은 파일(스캔본·용량 초과·내려받기 실패)은 failed 에 이름만 남고 다시 시도하지 않는다."""
+    못 읽은 파일(스캔본·용량 초과·내려받기 실패)이 있는 글은 3번까지 다시 받는다 — 그동안 retry 에 남고 리필 ② 에 오르지 않는다.
+    3번째에도 못 읽으면 못 읽는 파일로 굳히고(failed) 읽힌 부분만으로 리필 ② 대상이 된다."""
     return pipeline.source_refill(limit, budget, dry_run)
 
 

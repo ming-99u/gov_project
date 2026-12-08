@@ -58,7 +58,7 @@ gov-data MCP 도구로 진행한다. 2차 가공 규칙은 **gov-refine** 스킬
 **재가공**(규칙을 크게 바꿨을 때·매년 1월): `requeue_published(limit=10, dry_run=False)` → `staging_next` 의 `update_of.reason="rules"` 건을 지금 규칙으로 다시 쓰되 `guide.reviews`·`tips`·`reviews_checked` 는 이어 쓴다.
 
 **원문 전문 리필**("전문 리필해줘" — 첨부를 끝까지 읽고 공개 글을 다시 쓴다. 두 단계, 둘 다 나눠 돈다):
-1. **① 원문 채우기** — 매일 Actions 수집이 10건씩 채운다. 급하면 `source_refill(limit=10)` 을 `remaining` 이 0 이 될 때까지 되풀이(한 번에 limit 건·240초에서 멈춘다. 출처 API 는 부르지 않는다).
+1. **① 원문 채우기** — 매일 Actions 수집이 10건씩 채운다. 급하면 `source_refill(limit=10)` 을 `remaining` 이 0 이 될 때까지 되풀이(한 번에 limit 건·240초에서 멈춘다. 출처 API 는 부르지 않는다. 못 읽은 파일이 있는 글은 `retry` 에 남아 3번까지 다시 받는다 — 그래서 `remaining` 이 바로 0 이 되지 않을 수 있다. `filled` 가 0 이고 `retry` 만 남으면 그 세션은 거기서 멈춘다).
 2. **② 다시 쓰기** — `requeue_published(limit=5, dry_run=False, reason="full_source")` → `staging_next` 의 `update_of.reason="full_source"` 건을 `source_parts` 끝까지 읽고 다시 쓴다(후기·팁은 이어 쓴다) → `staging_save_refined`(`receipts` 포함) → `publish()`.
    **세션당 5건 이하.** 진행 상태는 `requeue_published(reason="full_source")`(미리보기)의 `remaining`(아직 다시 쓰지 않은 글)·`source_pending`(전문을 아직 못 채운 글).
 
