@@ -533,35 +533,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 </p>
               )}
 
-              {/* 원문·신청으로 가는 길을 첫 화면에서 — 예전에는 '정부 사이트 원문 보기'가 3,400px,
-                  '공고 원문 보기'가 6,400px 아래에만 있어 '신청은 어디서 하지'를 찾아 한참 내려가야 했다.
-                  아래 본문 끝의 같은 버튼은 그대로 둔다 (읽고 나서 누르는 사람도 있다 · 2026-12-04) */}
-              {primaryHref && (
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <TrackedLink
-                    event="official_click"
-                    params={{ slug: post.슬러그, place: "header" }}
-                    href={primaryHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    button="primary"
-                  >
-                    {cta.label}
-                  </TrackedLink>
-                  {post.신청URL && post.공식URL && (
-                    <TrackedLink
-                      event="official_click"
-                      params={{ slug: post.슬러그, place: "header-source" }}
-                      href={post.공식URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-9 items-center text-[13px] text-[var(--text-subtle)] underline underline-offset-2 hover:text-[var(--text)]"
-                    >
-                      공고 원문 보기 ↗
-                    </TrackedLink>
-                  )}
-                </div>
-              )}
+              {/* 원문·신청으로 가는 외부 버튼은 제목 카드에서 걷었다(2026-12-08).
+                  예전에는 첫 화면 카드 안에 '신청 페이지로 가기 / 공고 원문 보기'가 있어서
+                  대상·금액·신청 방법을 읽기 전에 정부 사이트로 빠져나갔다.
+                  밖으로 나가는 버튼은 본문 끝 '신청 안내' 카드(id="apply-cta") 한 곳에만 둔다.
+                  첫 화면에는 아래 '신청 방법 보기 ↓'로 본문 안에서 이동하는 길만 남긴다. */}
 
               {/* 공유 + 휴대폰 신청·찜 (넓은 화면은 오른쪽 카드가 맡는다) */}
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -613,12 +589,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               <Banner
                 status="info"
                 title="정부 원문 그대로 보여 드려요"
-                description="쉬운 말 정리와 해설은 준비 중이에요."
-                endContent={post.공식URL ? (
-                  <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[var(--accent-dark)]">
-                    원문 보기 ↗
-                  </a>
-                ) : undefined}
+                description="쉬운 말 정리와 해설은 준비 중이에요. 공고 원문은 글 맨 끝 ‘신청 안내’에서 확인할 수 있어요."
               />
             )}
 
@@ -777,31 +748,6 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               </div>
             </Card></section>
 
-            {primaryHref && (
-              <Card id="apply-cta" elevation="low" padding={6} className="text-center" style={{ borderTop: `3px solid ${color}` }}>
-                <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
-                {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
-                <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
-                  href={primaryHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  button="primary"
-                >
-                  {cta.label}
-                </TrackedLink>
-                {post.신청URL && post.공식URL && (
-                  <p className="mt-3 text-xs text-[var(--text-subtle)]">
-                    <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="py-3 underline underline-offset-2 hover:text-[var(--text)]">공고 원문 보기 ↗</a>
-                  </p>
-                )}
-                {post.id && (
-                  <div className="mx-auto mt-3 max-w-[280px]">
-                    <BookmarkButton programId={post.id} name={post.제목} size="lg" />
-                  </div>
-                )}
-              </Card>
-            )}
-
             {/* 같은 지역·같은 분야 카드 — 브라우저가 /api/post/related 로 받아 그린다 (DetailRelated.tsx).
                 서버 HTML 에서 빼서 ISR 재생성 CPU 를 낮췄다. 검색에 실리는 본문이 아니라 탐색용 목록이다. */}
             <DetailPrograms
@@ -836,6 +782,34 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
+
+            {/* 원문·신청 — 글의 맨 끝. 대상·금액·신청 방법·해설·체크리스트·계산기·비슷한 지원·신뢰 박스를
+                다 본 뒤에 나가는 자리다(2026-12-08). 첫 화면 카드에 있던 같은 버튼은 여기로 모았다.
+                링크는 없애지 않는다 — 실제 신청은 공고 원문·신청 페이지에서 하기 때문이다. */}
+            {primaryHref && (
+              <Card id="apply-cta" elevation="low" padding={6} className="text-center" style={{ borderTop: `3px solid ${color}` }}>
+                <p className="text-sm text-[var(--text-muted)] mb-3">{cta.lead}</p>
+                {dday && <p className={`text-xs font-bold mb-3 ${dl.closed ? "text-stone-500" : "text-[var(--danger)]"}`}>{dl.text} · {dl.dday}</p>}
+                <TrackedLink event="official_click" params={{ slug: post.슬러그, place: "body" }}
+                  href={primaryHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  button="primary"
+                >
+                  {cta.label}
+                </TrackedLink>
+                {post.신청URL && post.공식URL && (
+                  <p className="mt-3 text-xs text-[var(--text-subtle)]">
+                    <a href={post.공식URL} target="_blank" rel="noopener noreferrer" className="py-3 underline underline-offset-2 hover:text-[var(--text)]">공고 원문 보기 ↗</a>
+                  </p>
+                )}
+                {post.id && (
+                  <div className="mx-auto mt-3 max-w-[280px]">
+                    <BookmarkButton programId={post.id} name={post.제목} size="lg" />
+                  </div>
+                )}
+              </Card>
+            )}
             {/* 휴대폰 하단 고정 신청 바는 2026-11-30에 걷었다 — 화면 아래를 계속 덮고 있어
                 본문보다 외부 이동을 재촉하는 것처럼 보였다는 지적. 신청·원문 링크는 본문의
                 '신청 방법' 버튼과 아랫칸 카드에 그대로 있다. */}
