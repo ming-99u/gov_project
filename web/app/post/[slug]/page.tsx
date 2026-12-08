@@ -321,7 +321,9 @@ function jsonLd(post: PostData, source: string) {
 /** 분야별로 같이 보면 좋은 계산기 */
 const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
   육아: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
-  출산: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
+  // 출산은 육아휴직 급여보다 "임신·출산 진료비는 건강보험이 어떻게 되는지"·"내가 받을 수 있는 지원이 있는지"를
+  // 먼저 찾는다 — 육아 분야에 있는 육아휴직 급여를 여기에도 두면 두 분야 추천이 똑같아 보였다(2026-12-08).
+  출산: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
   청년: [{ href: "/calculator/unemployment", label: "실업급여 계산기" }, { href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
   주거: [{ href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
   창업: [{ href: "/calculator/health-insurance", label: "4대 보험료 계산기" }, { href: "/calculator/severance", label: "퇴직금 계산기" }],
