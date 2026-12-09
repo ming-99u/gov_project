@@ -1,0 +1,487 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-09T21:29:34+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 31,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 0,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 32,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {
+  "updated": 1,
+  "changes_recorded": 1,
+  "inserted": 30
+ },
+ "published_paths": [
+  "/post/%EC%A0%9C%EC%A3%BC-%EA%B8%B0%ED%83%80%EA%B3%BC%EC%88%98-%EB%86%8D%EA%B0%80-%EC%83%9D%EC%82%B0%EC%8B%9C%EC%84%A4-%ED%98%84%EB%8C%80%ED%99%94-%EC%A7%80%EC%9B%90-04b08b2e",
+  "/post/%EB%B6%80%EC%82%B0%ED%98%95-%EC%82%B0%ED%9B%84%EC%A1%B0%EB%A6%AC%EB%B9%84-%EC%B6%9C%EC%83%9D%EC%95%84-1%EC%9D%B8%EB%8B%B9-%EC%B5%9C%EB%8C%80-100%EB%A7%8C%EC%9B%90-00aa72c5",
+  "/post/%EC%98%81%EC%96%91%EA%B5%B0-%EC%9E%A5%ED%95%99%EA%B8%88-%EB%8C%80%ED%95%99%EC%83%9D-%EA%B3%A0%EB%93%B1%ED%95%99%EC%83%9D-%EC%84%A0%EB%B0%9C-47af7cd5",
+  "/post/%ED%8F%AC%ED%95%AD%EC%8B%9C-%EA%B5%AD%EA%B0%80%EC%9C%A0%EA%B3%B5%EC%9E%90-%EB%B3%B4%ED%9B%88%EB%AA%85%EC%98%88%EC%88%98%EB%8B%B9-%EC%9B%94-10%EB%A7%8C%EC%9B%90-9d7edc7e",
+  "/post/%EA%B3%A0%ED%9D%A5%EA%B5%B0-%EC%A0%84%EC%9E%85%EC%84%B8%EB%8C%80-%EC%A7%80%EC%9B%90%EA%B8%88-1%EC%9D%B8%EB%8B%B9-10%EB%A7%8C%EC%9B%90-ba8e506d",
+  "/post/%ED%99%8D%EC%84%B1%EA%B5%B0-%EC%95%84%EC%9D%B4%EB%8F%8C%EB%B4%84%EC%84%9C%EB%B9%84%EC%8A%A4-%EC%A7%80%EC%9B%90-110c4c8a",
+  "/post/%EC%98%81%EC%9B%94%EA%B5%B0-%EC%82%B0%ED%9B%84%EA%B1%B4%EA%B0%95%EA%B4%80%EB%A6%AC%EB%B9%84-100%EB%A7%8C%EC%9B%90-ee37bfe0",
+  "/post/%EC%98%81%EC%9B%94%EA%B5%B0-%EC%B6%9C%EC%82%B0-%EC%9E%85%EC%96%91%EC%9E%A5%EB%A0%A4%EA%B8%88-%EC%B2%AB%EC%A7%B8-100%EB%A7%8C%EC%9B%90-%EC%85%8B%EC%A7%B8-1-000%EB%A7%8C%EC%9B%90-37a6113c",
+  "/post/%EC%9D%80%ED%8F%89%EA%B5%AC-%EC%9E%A5%EB%82%9C%EA%B0%90%EB%82%98%EB%9D%BC-%EC%9E%A5%EB%82%9C%EA%B0%90-%EB%8C%80%EC%97%AC-%EC%97%B0%ED%9A%8C%EB%B9%84-1%EB%A7%8C%EC%9B%90-3fd249ce",
+  "/post/%ED%8F%89%EC%B0%BD%EA%B5%B0-%EC%A4%91-%EA%B3%A0%EB%93%B1%ED%95%99%EC%83%9D-%EB%8C%80%ED%95%99%EC%83%9D-%EC%9E%A5%ED%95%99%EA%B8%88-71a8e0cf",
+  "/post/%ED%99%8D%EC%84%B1%EA%B5%B0-%ED%95%99%EC%83%9D%EC%A0%84%EC%9E%85%EC%B6%95%ED%95%98%EA%B8%88-%EC%A0%84%EC%9E%85-20%EB%A7%8C%EC%9B%90-6%EA%B0%9C%EC%9B%94%EB%A7%88%EB%8B%A4-20%EB%A7%8C%EC%9B%90-e8cfc90c",
+  "/post/%ED%99%8D%EC%84%B1%EA%B5%B0-%EC%9E%AC%EB%82%9C%EC%B7%A8%EC%95%BD%EA%B0%80%EA%B5%AC-%ED%99%94%EC%9E%AC%EB%B3%B4%ED%97%98-%EA%B0%80%EC%9E%85%EB%B9%84-%EC%A7%80%EC%9B%90-967ca67a",
+  "/post/%EB%8F%99%EC%9E%91%EA%B5%AC-%EB%A7%88%EC%9D%84%EC%84%B8%EB%AC%B4%EC%82%AC-%EB%AC%B4%EB%A3%8C-%EC%84%B8%EB%AC%B4%EC%83%81%EB%8B%B4-18940424",
+  "/post/%EB%AC%B4%EC%A3%BC%EA%B5%B0-%EA%B7%80%EB%86%8D-%EA%B7%80%ED%96%A5%EC%9D%B8-%EC%98%81%EB%86%8D-%EC%9E%90%EC%9E%AC%EB%B9%84-%EB%B3%B4%EC%A1%B0-540%EB%A7%8C%EC%9B%90-1a7717a1",
+  "/post/%EA%B4%B4%EC%82%B0%EA%B5%B0-%EA%B2%B0%ED%98%BC%EC%98%88%EC%8B%9D%EC%9E%A5-%EC%9D%B4%EC%9A%A9-%EC%9E%A5%EB%A0%A4%EA%B8%88-100%EB%A7%8C%EC%9B%90-ea86cc64",
+  "/post/%EC%86%8D%EC%B4%88%EC%8B%9C-%EC%8B%A0%EC%9E%A5%EC%9E%A5%EC%95%A0%EC%9D%B8-%ED%88%AC%EC%84%9D%EB%B9%84-%EB%B3%B8%EC%9D%B8%EB%B6%80%EB%8B%B4%EA%B8%88-50-%EC%A7%80%EC%9B%90-bb9bf74e",
+  "/post/%EC%A0%84%EB%82%A8-%ED%99%98%EA%B2%BD%EC%B9%9C%ED%99%94-%EB%85%B9%EC%83%89%EC%B6%95%EC%82%B0%EB%86%8D%EC%9E%A5-%EC%8B%9C%EC%84%A4%EB%B9%84-%EC%B5%9C%EB%8C%80-1-000%EB%A7%8C%EC%9B%90-3e359339",
+  "/post/%EC%A0%84%EB%82%A8-%EC%9C%A0%EA%B8%B0-%EB%AC%B4%ED%95%AD%EC%83%9D%EC%A0%9C-%EC%B6%95%EC%82%B0%EB%AC%BC-%EC%9D%B8%EC%A6%9D%EB%B9%84-%EC%B6%9C%ED%95%98%EC%9E%A5%EB%A0%A4%EA%B8%88-9f9d5167",
+  "/post/%EC%A0%84%EB%82%A8-%EB%B6%81%ED%95%9C%EC%9D%B4%ED%83%88%EC%A3%BC%EB%AF%BC-%EC%B7%A8%EC%97%85%EC%83%9D%ED%99%9C-%EA%B7%BC%EC%86%8D%EC%9E%A5%EB%A0%A4%EA%B8%88-bc0862d5",
+  "/post/%EA%B2%BD%EA%B8%B0%EB%8F%84-%EA%B7%9C%EC%A0%9C%EC%83%8C%EB%93%9C%EB%B0%95%EC%8A%A4-%EC%BB%A8%EC%84%A4%ED%8C%85-%EB%AC%B4%EB%A3%8C-%EC%8A%B9%EC%9D%B8%EA%B8%B0%EC%97%85-%EC%82%AC%EC%97%85%ED%99%94-%EC%A7%80%EC%9B%90-6e43eee3",
+  "/post/%EC%B2%AD%EC%A3%BC%EC%8B%9C-%EB%B0%A9%ED%95%99%EC%A4%91-%EC%95%84%EB%8F%99%EA%B8%89%EC%8B%9D-1%EC%8B%9D-10-300%EC%9B%90-01974929",
+  "/post/%EC%B2%AD%EC%A3%BC-%EC%98%81%EC%9A%B4%EB%8F%99-%EC%A0%80%EC%86%8C%EB%93%9D%EC%B8%B5-%EB%A7%9E%EC%B6%A4%ED%98%95-%EB%B3%B5%EC%A7%80%EC%84%9C%EB%B9%84%EC%8A%A4-ad6b9d37",
+  "/post/%EA%B0%95%ED%99%94%EA%B5%B0-%EC%8A%AC%EB%A0%88%EC%9D%B4%ED%8A%B8-%EC%A7%80%EB%B6%95-%EC%B2%A0%EA%B1%B0-%EA%B0%9C%EB%9F%89-%EC%A7%80%EC%9B%90-927999a4",
+  "/post/%EC%B2%AD%EC%A3%BC%EC%8B%9C-%EC%9E%85%EC%96%91%EC%B6%95%ED%95%98%EA%B8%88-200%EB%A7%8C%EC%9B%90-c68c5ff4",
+  "/post/%EB%B6%80%EC%82%B0-%EC%88%98%EC%98%81%EA%B5%AC-%EB%AC%B4%EC%97%B0%EA%B3%A0-%EC%82%AC%EB%A7%9D%EC%9E%90-%EC%9E%A5%EB%A1%80%EB%B9%84-80%EB%A7%8C%EC%9B%90-8f5660fd",
+  "/post/%EB%B3%B4%EB%A0%B9%EC%8B%9C-%ED%83%88%EB%AA%A8%EC%B9%98%EB%A3%8C%EB%B9%84-%EC%97%B0-50%EB%A7%8C%EC%9B%90-55df3a15",
+  "/post/%EC%8B%9C%ED%9D%A5%EC%8B%9C-%EA%B5%AD%EA%B0%80%EB%B3%B4%ED%9B%88%EB%8C%80%EC%83%81%EC%9E%90-%EB%AA%85%EC%98%88%EC%88%98%EB%8B%B9-%EC%9C%84%EB%AC%B8%EA%B8%88-1f49f680",
+  "/post/%EC%A0%9C%EC%B2%9C%EC%8B%9C-%EC%B2%AD%EC%86%8C%EB%85%84-%EA%B5%90%EC%9C%A1%EB%B9%84-%EC%9B%94-13%EB%A7%8C%EC%9B%90-%EB%B0%94%EC%9A%B0%EC%B2%98-4fd3ff63",
+  "/post/%EC%B2%AD%EB%8F%84%EA%B5%B0-%EB%B3%B4%ED%9B%88%EB%AA%85%EC%98%88%EC%88%98%EB%8B%B9-%EC%9B%94-10-20%EB%A7%8C%EC%9B%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-30%EB%A7%8C%EC%9B%90-c76bda7b",
+  "/post/%EA%B9%80%EC%A0%9C%EC%8B%9C-%EC%B6%9C%EC%82%B0%EC%B6%95%ED%95%98%EC%9A%A9%ED%92%88-%EA%B9%80%EC%A0%9C%EC%82%AC%EB%9E%91%EC%B9%B4%EB%93%9C-25%EB%A7%8C%EC%9B%90-5fb20001",
+  "/post/%EC%A4%91%EC%86%8C%EA%B8%B0%EC%97%85-%EC%9E%A5%EA%B8%B0-%EC%A0%95%EB%B3%B4%ED%99%94-%EC%A0%84%EB%9E%B5-%EC%BB%A8%EC%84%A4%ED%8C%85-%EC%A7%80%EC%9B%90-0fb2f275"
+ ],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "626000000622",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "488000000106",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00043100001",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "446000000122",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "311000000132",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "427000000207",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "427000000242",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "319000000133",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "502000000213",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "460000000137",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "517000000114",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "460000000165",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "423000000482",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "474000000114",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "646000000158",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "646000000146",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "646000000130",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000798",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004239",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003431",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00001452",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004485",
+   "name": null
+  },
+  {
+   "source": "kstartup",
+   "source_id": "179890",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00002705",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "650000000222",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005072",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004050",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00005476",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00004549",
+   "name": null
+  },
+  {
+   "source": "bokjiro_local",
+   "source_id": "WLF00003587",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "460000000133",
+   "name": null
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "452000000306",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 5,801·블로그 343건, 상시 제도"
+   },
+   {
+    "source": "gov24",
+    "source_id": "335000000110",
+    "name": null,
+    "reason": "모집 마감 — 원문에 '26년 선착순 마감완료'"
+   },
+   {
+    "source": "gov24",
+    "source_id": "341000000108",
+    "name": null,
+    "reason": "원문 얇음 — 대상·지원 내용·신청 방법이 모두 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "311000000110",
+    "name": null,
+    "reason": "원문 얇음 — 대상·지원 내용·신청 방법이 모두 한 줄"
+   },
+   {
+    "source": "gov24",
+    "source_id": "336000000202",
+    "name": null,
+    "reason": "수요 미달 — 블로그 25건, 상시 제도"
+   },
+   {
+    "source": "gov24",
+    "source_id": "548000000127",
+    "name": null,
+    "reason": "수요 미달 — 블로그 19건, 상시 제도"
+   },
+   {
+    "source": "gov24",
+    "source_id": "502000000227",
+    "name": null,
+    "reason": "수요 미달 — 블로그 80건, 상시 제도"
+   },
+   {
+    "source": "gov24",
+    "source_id": "569000000402",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 825·블로그 53건, 상시 제도"
+   },
+   {
+    "source": "gov24",
+    "source_id": "502000000222",
+    "name": null,
+    "reason": "수요 미달 — 블로그 19건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "O00064700001",
+    "name": null,
+    "reason": "시설 이용료 감면 안내 — 관람료 감면율만 있고 신청 절차·지원금 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "374000000568",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 663·블로그 109건, 상시 제도"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00000914",
+    "name": null,
+    "reason": "원문 얇음 — 지원 내용 한 줄, 신청 방법 없음"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179974",
+    "name": null,
+    "reason": "지원사업 아닌 행사 안내 — 성과공유회 개최 공고"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179978",
+    "name": null,
+    "reason": "마감 임박(2026-12-18)·수요 미달 — 블로그 8건"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179975",
+    "name": null,
+    "reason": "마감 임박(2026-12-13)·수요 미달 — 블로그 4건"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00004366",
+    "name": null,
+    "reason": "수요 미달 — 블로그 311건, 상시 제도"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179965",
+    "name": null,
+    "reason": "마감 임박(2026-12-21)·수요 미달 — 블로그 91건"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00005694",
+    "name": null,
+    "reason": "원문 얇음 — 전입축하선물 내용·금액 없음"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261119005400214873",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 825·블로그 428건, 상시 제도"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261118005400214870",
+    "name": null,
+    "reason": "마감 임박(2026-12-15) — 청년네트워크 위원 모집"
+   },
+   {
+    "source": "bokjiro_local",
+    "source_id": "WLF00006061",
+    "name": null,
+    "reason": "수요 미달 — 블로그 80건, 상시 제도"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179827",
+    "name": null,
+    "reason": "모집 마감 — 2026-12-10 마감"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179814",
+    "name": null,
+    "reason": "모집 마감 — 2026-12-10 마감"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179815",
+    "name": null,
+    "reason": "마감 임박(2026-12-18)·수요 미달 — 블로그 4건"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179816",
+    "name": null,
+    "reason": "지원사업 아닌 행사 안내 — 포럼 개최"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179818",
+    "name": null,
+    "reason": "마감 임박(2026-12-18)·수요 미달 — 블로그 2건"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179834",
+    "name": null,
+    "reason": "모집 마감 — 2026-12-10 마감"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261113005400214850",
+    "name": null,
+    "reason": "마감 임박(2026-12-11)·수요 미달 — 블로그 0건"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261113005400214851",
+    "name": null,
+    "reason": "수요 미달 — 블로그 1건, 상시 제도"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261113005400214852",
+    "name": null,
+    "reason": "수요 미달 — 블로그 2건, 상시 제도"
+   },
+   {
+    "source": "youth",
+    "source_id": "20261113005400214853",
+    "name": null,
+    "reason": "수요 미달 — 블로그 4건, 상시 제도"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179824",
+    "name": null,
+    "reason": "마감 임박(2026-12-13)·수요 미달 — 블로그 6건"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 31,
+  "ok": 1,
+  "failed": 0,
+  "status": [
+   {
+    "batch": 31,
+    "status": 200
+   }
+  ],
+  "sample": [
+   "https://gov.mmiinngg.com/post/%EC%A0%9C%EC%A3%BC-%EA%B8%B0%ED%83%80%EA%B3%BC%EC%88%98-%EB%86%8D%EA%B0%80-%EC%83%9D%EC%82%B0%EC%8B%9C%EC%84%A4-%ED%98%84%EB%8C%80%ED%99%94-%EC%A7%80%EC%9B%90-04b08b2e",
+   "https://gov.mmiinngg.com/post/%EB%B6%80%EC%82%B0%ED%98%95-%EC%82%B0%ED%9B%84%EC%A1%B0%EB%A6%AC%EB%B9%84-%EC%B6%9C%EC%83%9D%EC%95%84-1%EC%9D%B8%EB%8B%B9-%EC%B5%9C%EB%8C%80-100%EB%A7%8C%EC%9B%90-00aa72c5",
+   "https://gov.mmiinngg.com/post/%EC%98%81%EC%96%91%EA%B5%B0-%EC%9E%A5%ED%95%99%EA%B8%88-%EB%8C%80%ED%95%99%EC%83%9D-%EA%B3%A0%EB%93%B1%ED%95%99%EC%83%9D-%EC%84%A0%EB%B0%9C-47af7cd5"
+  ]
+ },
+ "community_summary_seed": {
+  "count": 2,
+  "created": 2,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 30,
+  "checked": 32,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "e17bde41-6687-4f7a-90cb-9bf00a2acd3b",
+    "name": "김제시 출산축하용품·김제사랑카드 25만원",
+    "titles": [
+     "31주차에 마더박스 받고 사랑카드 번호도 적었어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "b2451a10-54dc-456c-87d8-bc05a8fa1f24",
+    "name": "부산형 산후조리비 출생아 1인당 최대 100만원",
+    "titles": [
+     "조리원·산후도우미 끝나고 정부24에서 신청했어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   }
+  ]
+ }
+}
