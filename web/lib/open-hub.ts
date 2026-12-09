@@ -33,7 +33,16 @@ export interface OpenHubItem {
   /** 화면용 D-day 문구 */
   dday: string;
   summary: string | null;
+  /** 마감일 종류 — 기간(마감일 있음) / 상시 / 연례(매년·정기 접수) / 확인 필요 */
+  kind: DeadlineKind;
 }
+
+/**
+ * 마감일 종류 — `/open` 이 "지금 신청 가능"을 한 덩어리로 보여 주지 않게 나눈다.
+ * 2026-12-09 점검: 516건 중 491건이 상시로 묶여, 매년 3~4월에 접수하는 연례 사업까지 '상시'로 세어져
+ * 사용자가 실제 신청 시기를 놓칠 수 있었다.
+ */
+export type DeadlineKind = "period" | "always" | "annual" | "unknown";
 
 export interface CountItem {
   name: string;
@@ -46,13 +55,25 @@ export interface OpenHub {
   closingSoon: OpenHubItem[];
   /** 마감임박순 전체(상시는 뒤) */
   all: OpenHubItem[];
+  /** 마감일이 있는 공고만 (마감임박순) — /open 이 먼저 보여 준다 */
+  period: OpenHubItem[];
+  /** 상시·수시·연중 — 언제든 신청 */
+  alwaysItems: OpenHubItem[];
+  /** 매년·정기 접수 — 공고 시기가 따로 있다 */
+  annualItems: OpenHubItem[];
+  /** 마감일도 상시 표시도 없어 기간을 확인해야 하는 공고 */
+  unknownItems: OpenHubItem[];
   /** 오늘 마감·이번 달 마감 건수 */
   todayCount: number;
   regions: CountItem[];
   categories: CountItem[];
   targets: CountItem[];
-  /** 상시·기간미상 건수 */
+  /** 상시(수시·연중 포함) 건수 */
   always: number;
+  /** 매년·정기 접수 건수 */
+  annual: number;
+  /** 마감일도 상시 표시도 없어 기간을 확인해야 하는 건수 */
+  unknown: number;
   /** 최근 7일 안에 새로 올라온(공고·접수 시작) 지원 — 오래 남는 공고도 첫 화면에서 보이게 */
   fresh: OpenHubItem[];
   freshTotal: number;
@@ -121,6 +142,27 @@ export function targetBucketOf(row: OpenHubRow): string | null {
   return null;
 }
 
+/** 마감일 문구에서 "상시·수시·예산 소진" 같은 계속 접수 표시 */
+const ALWAYS_TEXT = /상시|수시|연중|언제든|예산\s*소진|상시\s*모집/;
+/** 마감일 문구에서 "매년·분기·상하반기" 같은 정기 접수 표시 */
+const ANNUAL_TEXT = /매년|매월|분기|상반기|하반기|상·하반기|연초|연말|학기|정기|연간|당해|신청\s*시기|별도\s*공고|공고\s*시|모집\s*기간/;
+/** "3월/9월"·"매년 1~2월" 처럼 월만 적은 정기 접수 표시 */
+const MONTH_ONLY = /\d{1,2}\s*월\s*[/·,~]\s*\d{1,2}\s*월/;
+
+/**
+ * 마감일 종류 — 마감일(종료일)이 있으면 기간, 없으면 문구로 상시·연례·확인 필요를 나눈다.
+ * "상시" 와 "매년 3~4월" 은 뜻이 다르다 — 전자는 언제든 신청, 후자는 정해진 시기에만 받는다.
+ * "상시(매월 1일부터 10일까지 신청)" 처럼 둘 다 있으면 상시로 본다(계속 열려 있다).
+ */
+export function deadlineKindOf(row: OpenHubRow, days: number | null): DeadlineKind {
+  if (days !== null) return "period";
+  const text = (row.deadline ?? "").trim();
+  if (!text) return "unknown";
+  if (ALWAYS_TEXT.test(text)) return "always";
+  if (ANNUAL_TEXT.test(text) || MONTH_ONLY.test(text)) return "annual";
+  return "unknown";
+}
+
 /** 여러 행 → 허브 묶음. 마감이 지난 글은 여기 들어오기 전에 이미 빠져 있어야 한다(이중 방어) */
 export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHub {
   const items: OpenHubItem[] = [];
@@ -132,6 +174,8 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   const today = kstToday(now);
   let todayCount = 0;
   let always = 0;
+  let annual = 0;
+  let unknown = 0;
   let freshToday = 0;
 
   for (const row of rows) {
@@ -140,7 +184,10 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     const end = deadlineEnd(row.application_end ?? null, row.deadline ?? null);
     const days = end ? daysUntil(end, now) : null;
     if (days !== null && days < 0) continue;
-    if (days === null) always += 1;
+    const kind = deadlineKindOf(row, days);
+    if (kind === "always") always += 1;
+    else if (kind === "annual") annual += 1;
+    else if (kind === "unknown") unknown += 1;
     if (days === 0) todayCount += 1;
 
     const item: OpenHubItem = {
@@ -152,6 +199,7 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
       days,
       dday: ddayLabel(days, end),
       summary: row.summary ?? null,
+      kind,
     };
     items.push(item);
 
@@ -171,6 +219,11 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   }
 
   const closingSoon = items.filter((item) => item.days !== null && item.days <= 7);
+  // 기간이 정해진 공고는 마감임박순 — /open 이 "상시 491건" 뒤에 묻히지 않게 따로 보여 준다
+  const period = items.filter((item) => item.kind === "period");
+  const alwaysItems = items.filter((item) => item.kind === "always");
+  const annualItems = items.filter((item) => item.kind === "annual");
+  const unknownItems = items.filter((item) => item.kind === "unknown");
   const all = [...items].sort(
     (a, b) => (a.days ?? Number.POSITIVE_INFINITY) - (b.days ?? Number.POSITIVE_INFINITY) || a.name.localeCompare(b.name)
   );
@@ -196,8 +249,14 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     total: items.length,
     closingSoon,
     all,
+    period,
+    alwaysItems,
+    annualItems,
+    unknownItems,
     todayCount,
     always,
+    annual,
+    unknown,
     fresh,
     freshTotal: fresh.length,
     freshToday,

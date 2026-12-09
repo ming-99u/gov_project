@@ -63,6 +63,11 @@ function ItemList({ items, empty, leadBadge }: { items: OpenHubItem[]; empty: st
             </Link>
             {leadBadge ? (
               <Badge variant="info" label="새 공고" />
+            ) : item.kind === "annual" && item.days === null ? (
+              // 매년·정기 접수 — '상시'로 보이면 마감이 없는 것으로 오해한다 (2026-12-09)
+              <Badge variant="neutral" label="정기 접수" />
+            ) : item.kind === "unknown" && item.days === null ? (
+              <Badge variant="neutral" label="기간 확인" />
             ) : (
               <Badge
                 variant={item.days !== null && item.days <= 7 ? "error" : "neutral"}
@@ -96,9 +101,11 @@ export default async function OpenPage() {
 
       <header className="mt-4 mb-8">
         <Heading level={1}>{month}월, 지금 신청할 수 있는 지원 {hub.total}건</Heading>
+        {/* 2026-12-09: "상시 491건" 하나로 묶어 세던 것을 기간·상시·연례·확인 필요로 나뉜다.
+            매년 3~4월에 접수하는 사업까지 상시로 세면 사용자가 신청 시기를 놓친다. */}
         <Text as="p" display="block" color="secondary" className="mt-2">
-          마감이 지나지 않은 지원사업만 모았어요. 오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.closingSoon.length}건 ·
-          상시 {hub.always}건. 매일 새로 수집해 반영합니다.
+          마감일이 있는 공고 {hub.period.length}건(오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.closingSoon.length}건) ·
+          상시 {hub.always}건 · 매년·정기 접수 {hub.annual}건 · 기간 확인 필요 {hub.unknown}건. 매일 새로 수집해 반영합니다.
         </Text>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/?sort=deadline" className="text-sm font-semibold text-[var(--accent-dark)] underline underline-offset-2">
@@ -214,21 +221,85 @@ export default async function OpenPage() {
         </section>
       )}
 
-      <section aria-labelledby="open-all">
+      <section aria-labelledby="open-period">
         <div className="flex items-end justify-between gap-3">
-          <Heading level={2} id="open-all">마감임박순 전체</Heading>
-          <Link href="/?sort=deadline" className="text-sm text-[var(--accent-dark)] underline underline-offset-2">전체 보기 →</Link>
+          <Heading level={2} id="open-period">
+            마감일이 있는 공고
+          </Heading>
+          <Text as="span" size="sm" color="secondary">{hub.period.length}건 · 마감임박순</Text>
         </div>
+        {/* 상시 제도 491건에 묻혀 기간제 공고가 안 보이던 자리 — 기간 있는 것만 따로 먼저 보여 준다(2026-12-09) */}
         <Card elevation="low" padding={5} className="mt-3">
-          <ItemList items={hub.all.slice(0, 30)} empty="아직 등록된 지원이 없어요." />
-          {hub.all.length > 30 && (
+          <ItemList items={hub.period.slice(0, 30)} empty="지금은 마감일이 정해진 공고가 없어요." />
+          {hub.period.length > 30 && (
             <p className="mt-3 text-sm">
               <Link href="/?sort=deadline" className="text-[var(--accent-dark)] underline underline-offset-2">
-                나머지 {hub.all.length - 30}건은 전체 목록에서 보기 →
+                나머지 {hub.period.length - 30}건은 전체 목록에서 보기 →
               </Link>
             </p>
           )}
         </Card>
+      </section>
+
+      {hub.annual > 0 && (
+        <section className="mb-10" aria-labelledby="open-annual">
+          <div className="flex items-end justify-between gap-3">
+            <Heading level={2} id="open-annual">
+              매년 정해진 시기에 접수
+            </Heading>
+            <Text as="span" size="sm" color="secondary">{hub.annual}건</Text>
+          </div>
+          <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
+            공고·접수 시기가 따로 나오는 사업이에요. 지금은 열려 있지 않을 수 있으니 원문에서 기간을 확인하세요.
+          </p>
+          <Card elevation="low" padding={5} className="mt-3">
+            <ItemList items={hub.annualItems.slice(0, 12)} empty="매년 정기 접수하는 사업이 아직 없어요." />
+          </Card>
+        </section>
+      )}
+
+      {hub.always > 0 && (
+        <section className="mb-10" aria-labelledby="open-always">
+          <div className="flex items-end justify-between gap-3">
+            <Heading level={2} id="open-always">
+              상시로 언제든 신청
+            </Heading>
+            <Text as="span" size="sm" color="secondary">{hub.always}건</Text>
+          </div>
+          <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
+            마감일 없이 계속 접수하는 제도예요. 조건만 맞으면 지금 바로 신청할 수 있어요.
+          </p>
+          <Card elevation="low" padding={5} className="mt-3">
+            <ItemList items={hub.alwaysItems.slice(0, 12)} empty="상시로 접수하는 사업이 아직 없어요." />
+            {hub.always > 12 && (
+              <p className="mt-3 text-sm">
+                <Link href="/?sort=deadline" className="text-[var(--accent-dark)] underline underline-offset-2">
+                  상시 제도 전체 보기 →
+                </Link>
+              </p>
+            )}
+          </Card>
+        </section>
+      )}
+
+      {hub.unknown > 0 && (
+        <section className="mb-10" aria-labelledby="open-unknown">
+          <div className="flex items-end justify-between gap-3">
+            <Heading level={2} id="open-unknown">
+              기간 확인이 필요한 공고
+            </Heading>
+            <Text as="span" size="sm" color="secondary">{hub.unknown}건</Text>
+          </div>
+          <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
+            공고마다 접수 기간이 달라 원문에서 확인해야 하는 사업이에요. 신청 전에 기간을 꼭 확인하세요.
+          </p>
+          <Card elevation="low" padding={5} className="mt-3">
+            <ItemList items={hub.unknownItems.slice(0, 12)} empty="기간 확인이 필요한 공고가 없어요." />
+          </Card>
+        </section>
+      )}
+
+      <section aria-labelledby="open-all">
         <p className="mt-4 text-[13px] text-[var(--text-subtle)]">
           목록에 없는 지원도 있어요. <Link href="/calculator" className="underline underline-offset-2">계산기</Link>로 예상 금액을 확인하거나{" "}
           <Link href="/community" className="underline underline-offset-2">회원 후기</Link>에서 실제 신청 경험을 볼 수 있어요.

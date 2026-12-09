@@ -108,3 +108,34 @@ test("targetBucketOf — 제목·대상에서 대상 묶음 하나", () => {
   assert.equal(openHub.targetBucketOf({ name: "정책자금 안내", target: "장애인" }), "장애인");
   assert.equal(openHub.targetBucketOf({ name: "아무 지원" }), null);
 });
+
+// 2026-12-09 — "상시 491건" 하나로 묶여 기간제 공고가 묻히고, 매년 접수 사업까지 상시로 세어졌다
+test("deadlineKindOf — 기간·상시·연례·확인 필요를 나눈다", () => {
+  assert.equal(openHub.deadlineKindOf({ deadline: "2026-12-11 ~ 2026-12-20" }, 17), "period");
+  assert.equal(openHub.deadlineKindOf({ deadline: "상시" }, null), "always");
+  assert.equal(openHub.deadlineKindOf({ deadline: "상시(매월 20일 지급)" }, null), "always"); // 계속 열려 있다
+  assert.equal(openHub.deadlineKindOf({ deadline: "매년 3~4월(공고접수)" }, null), "annual");
+  assert.equal(openHub.deadlineKindOf({ deadline: "상·하반기 모집(모집기간 별도 공고)" }, null), "annual");
+  assert.equal(openHub.deadlineKindOf({ deadline: "3월/9월" }, null), "annual");
+  assert.equal(openHub.deadlineKindOf({ deadline: "접수기관 별 상이" }, null), "unknown");
+  assert.equal(openHub.deadlineKindOf({ deadline: "" }, null), "unknown");
+});
+
+test("buildOpenHub — 기간 있는 공고를 따로 모으고 연례·확인 필요를 상시와 구분해 센다", () => {
+  const rows = [
+    { slug: "soon", name: "이번 주 마감", region: "서울", application_end: "2026-12-05" },
+    { slug: "later", name: "연말 마감", region: "서울", application_end: "2026-12-31" },
+    { slug: "always", name: "상시 제도", region: "전국", deadline: "상시" },
+    { slug: "annual", name: "매년 3~4월 접수", region: "경기", deadline: "매년 3~4월(공고접수)" },
+    { slug: "unknown", name: "접수기관 별 상이", region: "부산", deadline: "접수기관 별 상이" },
+  ];
+  const hub = openHub.buildOpenHub(rows, NOW);
+  assert.equal(hub.total, 5);
+  assert.deepEqual(hub.period.map((i) => i.slug), ["soon", "later"]); // 마감임박순
+  assert.deepEqual(hub.alwaysItems.map((i) => i.slug), ["always"]);
+  assert.deepEqual(hub.annualItems.map((i) => i.slug), ["annual"]);
+  assert.equal(hub.always, 1);
+  assert.equal(hub.annual, 1);
+  assert.equal(hub.unknown, 1);
+  assert.equal(hub.closingSoon.length, 1);
+});

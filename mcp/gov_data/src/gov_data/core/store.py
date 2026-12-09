@@ -347,6 +347,27 @@ def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
     return out
 
 
+def programs_region_scan(limit: int = 3000) -> list[dict]:
+    """지역 표기 보정용 — 공개 글의 id·이름·지역만 읽는다 (pipeline.repair_national_regions).
+
+    2026-12-09: 첫만남이용권이 '서울 동작구', 청년 주거급여 분리지급이 '충남' 으로 들어온 것처럼
+    법령상 전국 제도가 지자체 취급 때문에 지역이 붙은 글을 하루 한 번 바로잡는다.
+    한 번에 읽는 건수는 /open 목록과 같은 규모(현재 500여 건)라 GET 한 번이면 된다.
+    """
+    r = _check(
+        _c().get(
+            "/programs",
+            params={
+                "select": "id,name,region,district,source,source_id,slug",
+                "status": "in.(published,draft)",
+                "order": "created_at.desc",
+                "limit": str(limit),
+            },
+        )
+    )
+    return r.json() or []
+
+
 def programs_without_guide(limit: int, category: str | None = None) -> list[dict]:
     """해설(guide)이 없는 공개 사업 — 2차 가공된 것(summary 있음) 먼저, 최근 수집 순."""
     params = {

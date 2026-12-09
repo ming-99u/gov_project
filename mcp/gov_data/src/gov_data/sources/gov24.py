@@ -68,7 +68,11 @@ class Gov24(SourceAdapter):
         agency_type = item.get("소관기관유형", "")
         agency = item.get("소관기관명", "")
         name = n.clean(item.get("서비스명"))
-        if agency_type in ("시군구", "광역시도", "시도"):
+        if n.national_scheme(name):
+            # 법령상 전국 제도 — 지자체 창구가 올렸어도 지역 사업이 아니다 (2026-12-09).
+            # 동작구가 올린 첫만남이용권을 '서울 동작구' 로 두면 부산 사용자가 지역 필터에서 못 찾는다.
+            region, district = "전국", ""
+        elif agency_type in ("시군구", "광역시도", "시도"):
             parts = agency.split()
             region, district = n.region(parts[0] if parts else "", parts[1] if len(parts) > 1 else "")
         else:

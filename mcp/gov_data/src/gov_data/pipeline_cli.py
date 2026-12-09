@@ -155,6 +155,14 @@ def cmd_cleanup(args) -> int:
     return 0
 
 
+def cmd_repair_regions(args) -> int:
+    result = pipeline.repair_national_regions(dry_run=not args.apply)
+    if args.report:
+        exchange.write_json(args.report, result)
+    print(json.dumps(result, ensure_ascii=False, indent=1))
+    return 0
+
+
 def cmd_export_pending(args) -> int:
     payload = exchange.build_pending(
         limit=args.limit,
@@ -317,6 +325,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("status", help="staging 단계별 건수")
     s.set_defaults(func=cmd_status)
+
+    g = sub.add_parser("repair-regions", help="전국 제도의 지역 표기를 '전국' 으로 바로잡기 (기본 미리보기)")
+    g.add_argument("--apply", action="store_true", help="실제로 반영한다 (없으면 미리보기만)")
+    g.add_argument("--report", default=None)
+    g.set_defaults(func=cmd_repair_regions)
     return p
 
 
