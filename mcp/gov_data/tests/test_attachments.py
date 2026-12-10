@@ -154,6 +154,21 @@ def test_max_chars_cuts_and_warns():
     assert any("잘랐" in why for why in result.warnings)
 
 
+def test_control_chars_are_stripped(monkeypatch):
+    # PDF 안에 NUL이 섬여 나오면 program_sources 저장이 Supabase 22P05로 막혀 대기열 내보내기가 통째로 멈춘다
+    # (2026-12-10·12-11 수집 실패). 추출 단계에서 지운다 — 줄바꿈은 남긴다
+    monkeypatch.setattr(
+        attachments,
+        "extract_pdf",
+        lambda data: attachments.Extraction(text="월 20만 원\x00\n둘째 줄\x07", method="pdf"),
+    )
+    result = attachments.extract_text("공고.pdf", build_pdf())
+    assert "\x00" not in result.text
+    assert "\x07" not in result.text
+    assert "월 20만 원" in result.text
+    assert "\n" in result.text
+
+
 # ── 서식 목록(extra.forms) → guide.forms ──────────────────────
 def test_parse_forms_splits_name_and_url():
     forms = parse_forms(

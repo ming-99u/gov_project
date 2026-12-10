@@ -32,6 +32,9 @@ USER_AGENT = "biz-data/0.2 (+https://mmooaa.com)"
 MAX_TEXT_CHARS = 60_000
 DEFAULT_MAX_BYTES = 8_000_000
 _PRIVATE_USE = re.compile("[\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd]")
+# 제어문자(NUL 등) — PDF·HWP 안에 섞여 나온다. 남겨 두면 Supabase 가 22P05(NUL 은 text 로 못 바꿈)로
+# **대기열 전체 내보내기를 멈춘다**(2026-12-10·12-11 수집 실패). 줄바꿈·탭만 남기고 지운다.
+_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 @dataclass
@@ -93,6 +96,7 @@ def extract_text(filename: str, data: bytes, *, max_chars: int = MAX_TEXT_CHARS)
         return Extraction(warnings=[f"공고문이 아닌 문서 형식입니다(엑셀·워드·PPT): {filename}"])
     else:
         return Extraction(warnings=[f"지원하지 않는 형식입니다: {filename or '(이름 없음)'}"])
+    result.text = _CONTROL.sub("", result.text)
     if len(result.text) > max_chars:
         result.text = result.text[:max_chars].rstrip() + "…"
         result.warnings.append(f"텍스트가 길어 {max_chars:,}자에서 잘랐습니다.")
@@ -479,6 +483,7 @@ def _extract_hwp_fragments(data: bytes) -> Extraction:
 # ── 공통 정리 ────────────────────────────────────────────────
 def _clean_line(text: str) -> str:
     text = _PRIVATE_USE.sub("", text)
+    text = _CONTROL.sub("", text)
     text = text.replace("\u00a0", " ").replace("\u3000", " ")
     text = re.sub(r"[ \t]+", " ", text)
     return text.strip()
