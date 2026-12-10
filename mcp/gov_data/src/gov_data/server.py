@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
+from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
@@ -25,7 +26,10 @@ _FLOW = (
     "첨부 공고문 등 원문 전문은 대기열 항목의 source_parts 에 조각으로 온다 — 끝까지 읽고(본문 없이 번호만 온 조각은 "
     "refine_source) 각 조각의 receipt 를 저장 항목의 receipts 에 순서대로 넣는다. "
     "웹의 상황별 가이드(/guide)·제도 비교(/compare) 본문과 계산기 법정 수치(/calculator, kind='calc_rule')는 "
-    "curated_pages 에 있고, curated_list·curated_stale 로 점검하고 curated_save 로 고친다(처음 채울 때만 curated_seed)."
+    "curated_pages 에 있고, curated_list·curated_stale 로 점검하고 curated_save 로 고친다(처음 채울 때만 curated_seed). "
+    "**작업 절차는 how_to 가 준다(따로 올리는 스킬은 없다) — 시작하기 전에 먼저 읽는다**: "
+    "2차 가공·해설 채우기·후기 쓰기·출처별 리필·규칙 수정은 how_to('refine'), "
+    "매일 루틴(수집→가공→저장→보고)·기존 글 점검·리필·전문 리필·기간 지정 적재·가이드/계산기 점검은 how_to('daily'). "
 )
 _DB_NOTE = {
     "prod": (
@@ -39,6 +43,13 @@ _DB_NOTE = {
 }
 
 mcp = MCPServer("gov-data" if DB == "prod" else "gov-data-preview", instructions=_FLOW + _DB_NOTE[DB])
+
+
+_HOWTO = Path(__file__).parent / "howto"  # 작업 절차 — 예전 Desktop 스킬(gov-refine·gov-daily) 본문
+
+
+def _how_to(topic: str) -> str:
+    return (_HOWTO / f"{topic}.md").read_text(encoding="utf-8")
 
 
 def tool(fn):
@@ -92,6 +103,18 @@ def collect(
 
 
 @tool
+def how_to(topic: str = "refine") -> dict:
+    """작업 절차 안내 — 그 작업을 시작하기 전에 먼저 읽는다 (호출마다 파일에서 새로 읽는다. 따로 올리는 스킬은 없다).
+    topic="refine": 2차 가공·해설(guide) 채우기·신청 후기 쓰는 법·출처별 몇 건 리필·걸러진 건 되살리기·규칙 수정.
+    topic="daily": 매일 루틴 ① 새 수집 ② 기존 글 점검 ③ 리필·전문 리필 ④ 가이드·비교·계산기 수치 ⑤ 상세 위젯,
+    요청 해석(collect 인자), 기간 지정 대량 적재, 보고 형식, API 하루 한도."""
+    topics = sorted(p.stem for p in _HOWTO.glob("*.md"))
+    if topic not in topics:
+        return {"error": f"topic 은 {topics} 중 하나여야 한다", "topics": topics}
+    return {"topic": topic, "text": _how_to(topic)}
+
+
+@tool
 def staging_status() -> dict:
     """staging 테이블의 출처별·단계별 건수 (pending_detail / normalized / filtered / skipped / refined / published)."""
     return pipeline.staging_status()
@@ -113,13 +136,15 @@ def staging_next(
     공개 중인 글의 원문이 바뀐 건이 먼저 나온다 — item.update_of 에 바뀐 칸(changes)과 지금 사이트에 실린 가공본(previous_refined).
     바뀐 부분만 고치고 guide(후기·팁)는 이어 쓴다. 결과의 updates 가 그런 건의 수.
     순서: 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저 — Actions export-pending 과 같다.
-    결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
+    결과의 rules.text(2차 가공 규칙, 호출마다 새로 읽음)와 how_to(진행 절차 — how_to('refine') 와 같다)를 따라 정리한 뒤 staging_save_refined 로 저장.
     규칙상 가공하지 않을 건은 staging_skip 으로 영구 스킵한다(빼기만 하면 다음 호출에 또 나온다).
-    include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
+    include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문과 how_to 를 생략(rules.version 만 반환)해 토큰을 아낀다."""
     result = pipeline.staging_next(limit, source, recruit, budget_chars, pipeline.INLINE_CHARS)
     rules = r.load_rules()
     if not include_rules:
         rules = {k: v for k, v in rules.items() if k != "text"}
+    else:
+        result["how_to"] = _how_to("refine")
     result["rules"] = rules
     return result
 
@@ -148,6 +173,8 @@ def staging_pick(
     if not dry_run:
         rules = r.load_rules()
         result["rules"] = rules if include_rules else {k: v for k, v in rules.items() if k != "text"}
+        if include_rules:
+            result["how_to"] = _how_to("refine")
     return result
 
 

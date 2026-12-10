@@ -1,7 +1,7 @@
 # gov-data MCP
 
 복지모아 정부지원사업 **수집 → 1차 가공 → (Claude 2차 가공) → Supabase 저장** MCP 서버.
-설계: `docs/mcp-design.md` · API 키 현황: `docs/api-key-status.md` · 스킬: `skills/gov-daily`, `skills/gov-refine`
+설계: `docs/mcp-design.md` · API 키 현황: `docs/api-key-status.md` · 작업 절차: `src/gov_data/howto/`(도구 `how_to`)
 
 ## Claude Desktop 연결
 

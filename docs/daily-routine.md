@@ -2,7 +2,7 @@
 
 Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **같은 대기열(staging)을 쓰되 손대는 글이 겹치지 않게** 나눴다.
 넷째(가이드·비교 페이지, 계산기 법정 수치)는 대기열이 아니라 `curated_pages` 를 보므로 ② 안에서 따로 돈다.
-가공 규칙은 DB `refine_rules`(사본 `docs/refine-rules.md`), 단계표는 `skills/gov-daily/SKILL.md`.
+가공 규칙은 DB `refine_rules`(사본 `docs/refine-rules.md`), 단계표는 `mcp/gov_data/src/gov_data/howto/daily.md`(도구 `how_to("daily")`).
 
 | 작업 | 언제 | 손대는 글 | 하루 분량 |
 |---|---|---|---|
@@ -349,6 +349,6 @@ Claude Desktop 예약 작업이 gov-data MCP 로 돈다. 작업은 셋이고, **
 # 걸기 전에 한 번 할 일
 
 - Claude Desktop 재시작 — MCP 코드 변경(`update_of`, `guide_next(refresh)`, `guide.tips`, `staging_pick` 의 갱신 건 제외) 반영
-- `skills/gov-daily.zip` 을 Claude Desktop 스킬에 다시 올리기 (안 올려도 위 프롬프트만으로 돈다)
+- (2026-12-10) 스킬 업로드는 없어졌다 — 단계표는 `how_to("daily")` 가 준다. Desktop 에 올려 둔 옛 `gov-daily`·`gov-refine` 스킬은 지운다
 - ①·② 를 각각 한 번 직접 돌려 보고 보고 내용을 확인한 뒤 예약. ② 는 처음에 `verify_next(limit=3, dry_run=True)` 로 결과 모양부터 본다
 - **전체 기간 수집을 한 번**: `collect(source="gov24,bokjiro_national,kstartup,youth", since="2015-01-01", dry_run=True)` 로 건수를 보고 `dry_run` 을 빼고 실행 (정부24·K-Startup·온통청년의 '마지막 성공일' 이 비어 있다)

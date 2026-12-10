@@ -2,7 +2,7 @@
 
 흐름: reviews_search(사업명) → 검색어 3개로 블로그 글을 모아 → 글을 실제로 열어 본문을 받아 →
 협찬·오래된 글·공식 재게시를 걸러 후보로 돌려준다. **요약은 하지 않는다** — 규칙 9항은 "글을 열어 읽은 것만",
-"우리 말 1~2문장" 이라 읽고 쓰는 일은 Claude(gov-refine 스킬)가 한다. 이 모듈은 읽을 글을 가져다 놓는 역할.
+"우리 말 1~2문장" 이라 읽고 쓰는 일은 Claude(절차는 howto/refine.md)가 한다. 이 모듈은 읽을 글을 가져다 놓는 역할.
 
 키: NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — **NAVER API HUB**(네이버클라우드 콘솔 → Application Services →
 NAVER API HUB → Application 등록 → 인증 정보) 의 Client ID / Secret. 2026-07-31 부터 developers.naver.com 에서는 검색 API 를

@@ -4,7 +4,7 @@
 웹 서비스(복지모아)에 노출하며 회원에게 조건별 알림을 보내는 프로젝트입니다.
 
 - 데이터 저장소: **Supabase** (Postgres + pgvector) — 웹·수집 모두 같은 DB 사용
-- 데이터 수집: **Claude Desktop + gov-data MCP + 스킬(gov-daily, gov-refine)** ← 현재 주 방식
+- 데이터 수집: **Claude Desktop + gov-data MCP** ← 현재 주 방식 (작업 절차는 MCP 도구 `how_to` 가 내려준다 — 올릴 스킬 없음)
 - 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
 - **키 없는 자동화**: GitHub Actions 가 키를 쥐고 수집·반영을 맡고, 피클은 JSON 대기열로만 2차 가공에 참여 (§7-2, [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md))
 - 웹: Next.js (Vercel → **Cloudflare Workers 로 이전 중**, [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md))
@@ -16,9 +16,9 @@
 1. [저장소 구조](#1-저장소-구조)
 2. [데이터 수집 흐름](#2-데이터-수집-흐름)
 3. [수집 출처](#3-수집-출처)
-4. [Claude Desktop 설정 (MCP·스킬·예약 작업)](#4-claude-desktop-설정)
+4. [Claude Desktop 설정 (MCP·예약 작업)](#4-claude-desktop-설정)
 5. [gov-data MCP 도구](#5-gov-data-mcp-도구)
-6. [스킬 사용법 (gov-daily, gov-refine)](#6-스킬-사용법)
+6. [채팅으로 시키는 법 (매일 루틴·2차 가공)](#6-채팅으로-시키는-법)
 7. [2차 가공 규칙 수정](#7-2차-가공-규칙-수정)
 8. [웹 (web/)](#8-웹-web)
 9. [DB 마이그레이션 (pipeline/sql/)](#9-db-마이그레이션-pipelinesql)
@@ -35,11 +35,9 @@ gov_project/
 ├── mcp/gov_data/          gov-data MCP 서버 (Python · uv) — 수집·1차 가공·staging·저장
 │   └── src/gov_data/
 │       ├── server.py      MCP 도구 정의
+│       ├── howto/         작업 절차 — refine.md(2차 가공) · daily.md(매일 루틴). how_to 도구가 준다
 │       ├── core/          pipeline(흐름) · normalize(1차 가공) · store(Supabase) · rules(2차 가공 규칙 로딩)
 │       └── sources/       출처별 어댑터 (bokjiro_local, bokjiro_national, gov24, kstartup, youth)
-├── skills/                Claude Desktop 스킬
-│   ├── gov-daily/         수집→가공→저장 전체 진행 절차 (예약 작업용)   + gov-daily.zip
-│   └── gov-refine/        2차 가공 진행 절차 · 규칙 수정 절차           + gov-refine.zip
 ├── docs/
 │   ├── refine-rules.md    2차 가공 규칙 **참고 사본** (실제 규칙은 Supabase refine_rules → 7장)
 │   ├── mcp-design.md      MCP·스킬 설계
@@ -62,7 +60,7 @@ gov_project/
 
 ```
 [Claude Desktop 예약 작업 / 채팅 요청]
-        │  스킬 gov-daily 가 진행
+        │  how_to("daily") 절차대로 진행
         ▼
 ① 수집 + ② 1차 가공   ── gov-data MCP (코드)
    공공 API 호출 → 공통 스키마로 정규화(날짜·지역·카테고리·중복 제거)
@@ -172,34 +170,23 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 |---|---|
 | MCP 코드 (`mcp/gov_data/src`) | `git pull` → Desktop 재시작 (Cmd+Q) |
 | 2차 가공 규칙 | 할 일 없음 — DB(`refine_rules`)에서 호출마다 새로 읽음. `/admin/rules` 또는 `update_refine_rules` 로 수정 |
-| 스킬 (`skills/*/SKILL.md`) | zip 재생성 → 재업로드 ([4-2](#4-2-스킬-업로드)) |
+| 작업 절차 (`mcp/gov_data/src/gov_data/howto/*.md`) | `git pull` — 호출마다 새로 읽는다 |
 | 키 (`.env.enc`) | `git pull` → `make decrypt` → Desktop 재시작 |
 
-### 4-2. 스킬 업로드
+### 4-2. 작업 절차 — 올릴 스킬 없음 (2026-12-10)
 
-Claude Desktop → 설정 → 스킬(Capabilities) 에서 아래 zip 업로드:
+예전에는 `gov-daily`·`gov-refine` 스킬 zip 을 Desktop 에 올렸지만, 이제 **절차를 gov-data 도구가 내려줍니다**(교원·공공임대·비즈모아와 같은 방식).
 
-- `skills/gov-daily.zip`
-- `skills/gov-refine.zip`
-- `skills/gov-refine-cloud.zip` — 클라우드 Claude Code 용 (Desktop 에는 올리지 않아도 됨. 저장소 `.claude/skills/` 에 사본이 있어 Claude Code 세션이 자동으로 읽음)
-
-업로드한 스킬은 **사본**이라 `SKILL.md`를 고치면 zip을 다시 만들어 재업로드해야 합니다.
-(그래서 자주 바뀌는 2차 가공 규칙은 스킬이 아니라 DB 에 둡니다 → [7장](#7-2차-가공-규칙-수정))
-
-zip 다시 만들기:
-
-```bash
-cd skills
-zip -qr -X gov-refine.zip gov-refine -x '*.DS_Store'
-zip -qr -X gov-daily.zip  gov-daily  -x '*.DS_Store'
-zip -qr -X gov-refine-cloud.zip gov-refine-cloud -x '*.DS_Store'
-```
+- 본문: `mcp/gov_data/src/gov_data/howto/refine.md`(2차 가공) · `daily.md`(매일 루틴). 도구 `how_to("refine" | "daily")` 가 호출마다 파일에서 읽어 줍니다
+- `staging_next`·`staging_pick` 응답에는 `rules` 와 함께 `how_to`(2차 가공 절차)가 실려 옵니다
+- 고치면 `git pull` 만 하면 됩니다(재업로드·재시작 불필요). Desktop 에 예전에 올린 `gov-daily`·`gov-refine` 스킬은 **지웁니다** — 남아 있으면 옛 절차가 끼어듭니다
+- `gov-refine-cloud` 는 MCP 가 없는 클라우드 Claude Code 용이라 저장소 `.claude/skills/` 에 그대로 있습니다(세션이 자동으로 읽음, 올릴 것 없음)
 
 ### 4-3. 예약 작업 (매일 자동 수집)
 
 Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프트를 등록합니다.
 
-> gov-daily 매일 루틴 실행해줘
+> gov-data 의 how_to("daily") 를 읽고 매일 루틴 실행해줘
 
 사람 확인 없이 수집 → 2차 가공 → publish → 마감 정리 → 보고까지 진행합니다.
 
@@ -211,6 +198,7 @@ Claude Desktop 예약 작업에 매일 실행(예: 09:07)으로 아래 프롬프
 |---|---|
 | `list_sources()` | 출처별 활성 여부·필요한 키·마지막 성공 시점·최근 오류 |
 | `collect(source, since, until, recruit, dry_run, max_details)` | ① 수집 + ② 1차 가공 → staging. `since` 비우면 증분 모드 |
+| `how_to(topic)` | **작업 절차** — `"refine"`(2차 가공·해설·후기·규칙 수정) · `"daily"`(매일 루틴·리필·적재·보고 형식). 예전 스킬 본문 |
 | `staging_status()` | staging 출처별·단계별 건수 |
 | `staging_next(limit, source, recruit, include_rules, budget_chars)` | 2차 가공 대기 건 + **`rules`(규칙 본문, 호출마다 파일에서 새로 읽음)**. 첨부·긴 칸의 **원문 전문**은 `source_parts`(15,000자 조각)로 — 묶음은 건수와 전문 글자 수(`budget_chars`, 기본 30만) 중 먼저 닿는 쪽에서 끊긴다 |
 | `refine_source(id, part)` | 원문 전문의 조각 하나 — 대기열 응답에 본문 없이 `{n}` 만 온 조각(응답당 본문 20,000자까지만 실린다)을 받는다 |
@@ -242,9 +230,11 @@ uv run python -c "from gov_data.core import pipeline; print(pipeline.collect('ks
 
 ---
 
-## 6. 스킬 사용법
+## 6. 채팅으로 시키는 법
 
-### gov-daily — 수집·저장 전체 진행
+절차는 `how_to` 도구가 줍니다(4-2). 아래는 자주 쓰는 요청입니다.
+
+### 매일 루틴 — 수집·저장 전체 진행 (`how_to("daily")`)
 
 Claude Desktop 채팅에서 이렇게 요청합니다.
 
@@ -260,7 +250,7 @@ Claude Desktop 채팅에서 이렇게 요청합니다.
 
 "기존 글 점검" 루틴(②)은 `curated_stale` 로 **가이드·비교 페이지 2건**까지 같이 본다 — 확인일이 30일 넘었거나 걸어 둔 지원사업이 사라졌·모두 마감된 페이지를 지금 값으로 고쳐 `curated_save` 로 저장합니다(본문은 DB, 마감·모집 상태는 렌더할 때 programs 를 읽음). 절차는 `docs/daily-routine.md` ④. 같은 점검에서 **계산기 법정 수치**(`kind=calc_rule` — 최저임금·보험료율·지원금 상한·전세대출 금리)도 확인일 순으로 다시 보고, 바뀐 칸만 `curated_save` 로 고칩니다.
 
-### gov-refine — 2차 가공
+### 2차 가공 (`how_to("refine")`)
 
 - "2차 가공 20건만 해줘", "K-Startup 대기분 정리해서 저장해줘"
 - `staging_next` 결과의 `rules`를 따라 summary·target·amount·apply_method·deadline·category·content_html을 작성해 저장합니다.
@@ -288,7 +278,7 @@ MCP·웹·클라우드 세션이 모두 호출마다 DB 에서 새로 읽으므�
 
 Claude Code(웹·휴대폰 앱)에서 이 저장소와 Supabase 커넥터가 붙은 세션을 열고 "출처별 5건씩 리필해줘"라고 하면
 `gov-refine-cloud` 스킬이 DB 규칙을 읽어 staging 원문을 가공하고 검증(`gov-data-validate`)한 뒤 `programs` 까지 저장합니다.
-**수집(collect)은 안 됩니다** — 공공 API 키가 PC 에만 있어서, 원문이 없으면 PC 의 gov-daily 로 먼저 받아야 합니다.
+**수집(collect)은 안 됩니다** — 공공 API 키가 PC 에만 있어서, 원문이 없으면 PC 의 매일 루틴(collect)으로 먼저 받아야 합니다.
 첨부 원문 전문은 `program_sources` 저장본을 SQL 로 조각씩 읽고(PC·Actions 와 같은 저장본), 저장 UPDATE 에 확인표(`receipts`) 조건이 붙습니다 — 다 읽지 않으면 0행.
 
 검증만 따로 돌리기 (DB·네트워크 불필요):

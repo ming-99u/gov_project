@@ -1,13 +1,8 @@
----
-name: gov-refine
-description: 복지모아 2차 가공 규칙. gov-data MCP의 staging에 쌓인 정부지원사업(복지로·정부24·K-Startup·온통청년)을 정부 사이트 원문보다 읽기 쉬운 형식으로 정리해 staging_save_refined로 저장할 때 사용. "2차 가공", "정리해서 저장", "refine" 요청이나 gov-daily 루틴에서 호출. 이미 공개된 사업의 상세 해설(guide) 채우기("해설 채워줘", "guide 백필"), 출처별 몇 건만 골라 리필("출처별 5건씩")에도 사용. 규칙 수정 요청("가공 규칙 바꿔줘")에도 사용.
----
+# 2차 가공 절차 — how_to("refine")
 
-# gov-refine — 2차 가공
-
-규칙 본문은 이 스킬에 없다. **gov-data MCP가 주는 `rules.text`를 그대로 따른다.**
+"2차 가공"·"정리해서 저장"·"해설 채워줘"·"출처별 5건씩 리필"·"가공 규칙 바꿔줘" 요청에 따른다. 규칙 본문은 여기에 없다. **gov-data MCP가 주는 `rules.text`를 그대로 따른다.**
 (규칙은 Supabase `refine_rules` 현재 행이고 호출마다 새로 읽히므로, 수정하면 바로 반영된다. `docs/refine-rules.md` 는 참고 사본.)
-PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-cloud` 스킬을 쓴다.
+PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 저장소의 `gov-refine-cloud` 스킬(`.claude/skills/`)을 쓴다.
 
 ## 진행 방법
 
@@ -52,7 +47,7 @@ PC 의 MCP 없이 클라우드 Claude Code 에서 리필할 때는 `gov-refine-c
 
 협찬·2년 넘은 글·공식 재게시는 도구가 `excluded` 로 미리 빼 둔다. 금액·자격은 후기에서 가져오지 않는다. 키(.env `NAVER_SEARCH_CLIENT_ID/_SECRET`)가 없어 도구가
 실패하면 건너뛰고 refine_notes 에 "후기 검색 못함: 네이버 검색 API 키 없음" 으로 남긴다 (키는 네이버클라우드 NAVER API HUB 에서 받는다).
-4. `publish()` 는 사용자가 요청했거나 gov-daily 루틴일 때만 실행한다.
+4. `publish()` 는 사용자가 요청했거나 매일 루틴(`how_to("daily")`)일 때만 실행한다.
 
 `staging_next` 가 규칙 파일 오류(파일 없음 등)를 내면 가공하지 말고 오류 내용을 사용자에게 알린다.
 

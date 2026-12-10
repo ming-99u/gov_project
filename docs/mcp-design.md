@@ -6,7 +6,7 @@ Claude Desktop에서 **수집 → 1차 가공 → 2차 가공 → Supabase 저�
 ## 1. 전체 흐름
 
 ```
-[Desktop 예약 작업 09:07] → 스킬 gov-daily (전체 진행)
+[Desktop 예약 작업 09:07] → how_to("daily") 절차 (전체 진행)
    │
    ├─ ① 수집 + ② 1차 가공          ← MCP gov-data (코드, 결정적)
    │     출처 API 호출 → 원본 저장 → 공통 스키마로 정규화 → staging 저장
@@ -45,10 +45,10 @@ gov_project/
 │       ├─ gov24.py           정부24 공공서비스(혜택)
 │       ├─ kstartup.py        K-Startup 사업공고
 │       └─ youth.py           온통청년 청년정책 (목록만, 등록일 내림차순)
-├─ skills/
-│   ├─ gov-refine/SKILL.md    2차 가공 진행 절차 (규칙 본문은 DB refine_rules)
-│   ├─ gov-refine-cloud/SKILL.md  PC 없이 클라우드 Claude Code 에서 리필 (Supabase MCP + gov-data-validate)
-│   └─ gov-daily/SKILL.md     전체 진행 절차 (예약 작업이 실행)
+├─ mcp/gov_data/src/gov_data/howto/   작업 절차 — 도구 how_to 가 준다 (2026-12-10, 예전 skills/ 의 Desktop 스킬)
+│   ├─ refine.md              2차 가공 진행 절차 (규칙 본문은 DB refine_rules)
+│   └─ daily.md               전체 진행 절차 (예약 작업이 실행)
+├─ .claude/skills/gov-refine-cloud/SKILL.md  PC 없이 클라우드 Claude Code 에서 리필 (Supabase MCP + gov-data-validate)
 └─ pipeline/sql/migrations/006_staging_sync.sql
 ```
 
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS sync_state (
 
 ## 7. 스킬
 
-**gov-daily** (예약 작업이 실행)
+**매일 루틴 — `howto/daily.md`** (예약 작업이 실행. 2026-12-10 스킬에서 MCP 도구 `how_to` 로 옮김)
 1. `list_sources()` → 비활성·오류 출처 확인
 2. `collect()` → 출처별 증분 수집
 3. `staging_next(10)` → 결과의 `rules`대로 정리 → `staging_save_refined()` 반복 (대기 건이 없을 때까지, 하루 상한 N건)
@@ -168,7 +168,7 @@ CREATE TABLE IF NOT EXISTS sync_state (
 5. 요약 보고: 출처별 신규/갱신, 실패 출처, 확인 필요(refine_notes) 목록
 
 **2차 가공 규칙**: `docs/refine-rules.md` (4장 RefinedProgram 규칙 + 출처별 주의사항 + 좋은 예/나쁜 예). MCP가 호출마다 새로 읽으므로 수정 즉시 반영되고, 스킬 재업로드·재시작이 필요 없다. 경로는 env `GOV_REFINE_RULES_FILE`로 변경 가능. 필수 필드·카테고리 검증(`REFINED_REQUIRED`, `CATEGORIES`)은 코드에 있어 변경 시 코드 수정 + 재시작 필요.
-**gov-refine 스킬**: 진행 절차와 규칙 수정 절차만 담는다.
+**2차 가공 절차 — `howto/refine.md`**(`how_to("refine")`): 진행 절차와 규칙 수정 절차만 담는다.
 
 ## 8. 운영 정책
 

@@ -6,7 +6,7 @@
       원문 전문(program_sources)이 있는 건은 item 에 source_receipts(그 행의 receipts 칸 — SQL 로 읽은 그대로)와
       receipts(읽은 조각의 receipt 를 순서대로)를 함께 넣는다 — 조각을 다 읽지 않았으면 오류로 나온다.
 출력: {"ok": [...source_id], "errors": [{"source_id", "error"}], "clean": {source_id: {"refined": ..., "guide": ...}}}
-Claude Code 세션(클라우드)에서 Supabase 로 직접 저장하기 전에 쓴다 (skills/gov-refine-cloud/SKILL.md).
+Claude Code 세션(클라우드)에서 Supabase 로 직접 저장하기 전에 쓴다 (.claude/skills/gov-refine-cloud/SKILL.md).
 """
 
 from __future__ import annotations
