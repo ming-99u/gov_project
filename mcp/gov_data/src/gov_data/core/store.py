@@ -404,13 +404,35 @@ def source_get(source: str, source_id: str, select: str = "*") -> dict | None:
 
 
 def source_upsert(row: dict) -> None:
-    """저장본 한 건 — 본문이 클 수 있어(최대 60만 자) 한 요청에 한 행만 보낸다."""
+    """저장본 한 건 — 본문이 클 수 있어(최대 60만 자) 한 요청에 한 행만 보낸다.
+
+    제어문자(NUL)는 지우고 보낸다 — PostgREST 가 22P05("\\u0000 cannot be converted to text")로
+    한 건을 거절하면 대기열 내보내기 전체가 멈춘다(2026-12-10·12-11 수집 실패). 첨부 추출에서 이미
+    걸러지지만, 원문 긴 칸·meta 처럼 다른 길로 들어온 값까지 막는 마지막 그물이다.
+    """
+    payload = _no_control(row)
+    body: dict = payload if isinstance(payload, dict) else dict(row)
+    body["updated_at"] = now_iso()
     _sources(
         "POST",
         params={"on_conflict": "source,source_id"},
         headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
-        json={**row, "updated_at": now_iso()},
+        json=body,
     )
+
+
+_CONTROL_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _no_control(value: object) -> object:
+    """문자열(과 그 안의 목록·dict)에서 NUL 같은 제어문자를 지운다 — 줄바꿈·탭은 남긴다."""
+    if isinstance(value, str):
+        return _CONTROL_CHARS.sub("", value)
+    if isinstance(value, list):
+        return [_no_control(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _no_control(v) for k, v in value.items()}
+    return value
 
 
 def source_refill_done(source: str, source_id: str) -> None:
