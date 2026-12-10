@@ -61,19 +61,23 @@ function ItemList({ items, empty, leadBadge }: { items: OpenHubItem[]; empty: st
             >
               {item.name}
             </Link>
-            {leadBadge ? (
-              <Badge variant="info" label="새 공고" />
-            ) : item.kind === "annual" && item.days === null ? (
-              // 매년·정기 접수 — '상시'로 보이면 마감이 없는 것으로 오해한다 (2026-12-09)
-              <Badge variant="neutral" label="정기 접수" />
-            ) : item.kind === "unknown" && item.days === null ? (
-              <Badge variant="neutral" label="기간 확인" />
-            ) : (
-              <Badge
-                variant={item.days !== null && item.days <= 7 ? "error" : "neutral"}
-                label={item.dday}
-              />
-            )}
+            {/* 배지는 줄어들면 안 된다 — flex 가 같이 줄여 "새 공…"·"D…" 로 잘렸다(2026-12-10 점검).
+                제목만 줄고 배지는 한 줄로 온전히 보여야 마감을 읽을 수 있다. */}
+            <span className="shrink-0">
+              {leadBadge ? (
+                <Badge variant="info" label="새 공고" />
+              ) : item.kind === "annual" && item.days === null ? (
+                // 매년·정기 접수 — '상시'로 보이면 마감이 없는 것으로 오해한다 (2026-12-09)
+                <Badge variant="neutral" label="정기 접수" />
+              ) : item.kind === "unknown" && item.days === null ? (
+                <Badge variant="neutral" label="기간 확인" />
+              ) : (
+                <Badge
+                  variant={item.days !== null && item.days <= 7 ? "error" : "neutral"}
+                  label={item.dday}
+                />
+              )}
+            </span>
           </div>
           <p className="mt-1 text-[12.5px] text-[var(--text-subtle)]">
             {[item.region, item.district, item.category ? categoryLabel(item.category) : null].filter(Boolean).join(" · ")}

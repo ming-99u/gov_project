@@ -12,6 +12,7 @@
  *   - 대상별   : 제목·대상 문구에서 흔한 대상 낱말(청년·어르신·소상공인…)로 묶는다
  */
 import { dDayLabel, daysUntil, deadlineEnd, kstToday } from "./deadline";
+import { isMergedDuplicateSlug } from "./duplicates";
 import { normalizeSido, SIDO_LIST } from "./regions";
 
 /**
@@ -181,6 +182,8 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   for (const row of rows) {
     const slug = row.slug;
     if (!slug) continue;
+    // 대표 글에 합친 중복 글은 /open 에서도 내린다 (2026-12-10 점검)
+    if (isMergedDuplicateSlug(slug)) continue;
     const end = deadlineEnd(row.application_end ?? null, row.deadline ?? null);
     const days = end ? daysUntil(end, now) : null;
     if (days !== null && days < 0) continue;
@@ -197,7 +200,8 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
       region: row.region ?? null,
       district: row.district ?? null,
       days,
-      dday: ddayLabel(days, end),
+      // 마감일을 못 믿는 글(내년 말을 넘는 2038·2046년 등)은 "기간 확인"으로 — 카드·새 소식 줄이 같은 말을 하게
+      dday: days !== null ? ddayLabel(days, end) : kind === "always" ? "상시" : kind === "annual" ? "정기 접수" : "기간 확인",
       summary: row.summary ?? null,
       kind,
     };

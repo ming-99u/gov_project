@@ -6,16 +6,66 @@
 const DATE_RE = /(\d{4})[-.](\d{1,2})[-.](\d{1,2})/g;
 
 /**
+ * 마감일로 믿을 수 있는 마지막 날 — **내년 12월 31일**(lib/deadline.ts 의 `deadlineCap`).
+ *
+ * 2026-12-10 점검: `부산 청년 월세 20만원`(DB 종료일 2038-12-31)이 화면 3곳과 JSON-LD
+ * `validThrough` 에 "2038년 12월 31일까지"로 나가고, `경기 광주시 쌍둥이 임산부 교통비`는
+ * DB 종료일이 2046-12-31 이었다. 수집·파싱이 만들어 낸 값이라 그대로 믿으면 사용자가
+ * 없는 마감을 확인하러 원문으로 간다. 내년 말보다 먼 날짜는 마감으로 쓰지 않고
+ * '기간 확인'으로 보여 주며 구조화 데이터에서도 뺀다.
+ */
+export function deadlineCap(now: Date = new Date()): string {
+  return `${Number(kstToday(now).slice(0, 4)) + 1}-12-31`;
+}
+
+/** 마감일로 쓸 수 있는 값인가 — 형식이 맞고 내년 말을 넘지 않아야 한다 */
+export function isPlausibleDeadlineEnd(end?: string | null, now: Date = new Date()): boolean {
+  if (!end || !/^\d{4}-\d{2}-\d{2}/.test(end)) return false;
+  return end.slice(0, 10) <= deadlineCap(now);
+}
+
+/**
  * 마감 날짜(YYYY-MM-DD). application_end 가 있으면 그 값, 없으면 마감 문구의 마지막 날짜.
  *   "2026-11-02 ~ 2026-11-22" → "2026-11-22", "상시" → null
+ * 내년 말(`deadlineCap`)보다 먼 날짜는 null — 화면은 '기간 확인'으로 보여 준다.
  */
-export function deadlineEnd(applicationEnd?: string | null, deadlineText?: string | null): string | null {
-  if (applicationEnd && /^\d{4}-\d{2}-\d{2}/.test(applicationEnd)) return applicationEnd.slice(0, 10);
+export function deadlineEnd(applicationEnd?: string | null, deadlineText?: string | null, now: Date = new Date()): string | null {
+  // application_end 에 "2026-01-01 ~ 2030-02-16" 처럼 범위가 들어온 행이 있다 — 첫 날짜(시작일)가 아니라
+  // 마지막 날짜(종료일)를 쓴다. 시작일을 마감으로 읽으면 기간이 시작하자마자 "마감"이 된다.
+  if (applicationEnd) {
+    const ends = Array.from(applicationEnd.matchAll(DATE_RE));
+    if (ends.length) {
+      const last = ends[ends.length - 1];
+      const end = `${last[1]}-${last[2].padStart(2, "0")}-${last[3].padStart(2, "0")}`;
+      return isPlausibleDeadlineEnd(end, now) ? end : null;
+    }
+  }
   if (!deadlineText || deadlineText.includes("상시")) return null;
   const all = Array.from(deadlineText.matchAll(DATE_RE));
   const last = all[all.length - 1];
   if (!last) return null;
-  return `${last[1]}-${last[2].padStart(2, "0")}-${last[3].padStart(2, "0")}`;
+  const end = `${last[1]}-${last[2].padStart(2, "0")}-${last[3].padStart(2, "0")}`;
+  return isPlausibleDeadlineEnd(end, now) ? end : null;
+}
+
+/**
+ * 마감일 자리에 **믿을 수 없는 날짜**가 적혀 있는가 — 끝났는지 아닌지가 아니라
+ * "수집·파싱이 만든 2038·2046년"을 '기간 확인'으로 보여 주기 위한 판정이다.
+ */
+export function hasImplausibleDeadlineEnd(
+  applicationEnd?: string | null,
+  deadlineText?: string | null,
+  now: Date = new Date()
+): boolean {
+  const cap = deadlineCap(now);
+  const candidates: string[] = [];
+  if (applicationEnd && /^\d{4}-\d{2}-\d{2}/.test(applicationEnd)) {
+    for (const m of applicationEnd.matchAll(DATE_RE)) candidates.push(`${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+  }
+  if (deadlineText) {
+    for (const m of deadlineText.matchAll(DATE_RE)) candidates.push(`${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+  }
+  return candidates.some((end) => end > cap);
 }
 
 /** 오늘 날짜(한국 시간) — YYYY-MM-DD. 서버(UTC 러너 포함)와 브라우저가 같은 날을 보게 한다 */
@@ -97,9 +147,13 @@ export function deadlineDisplay(
   applicationEnd?: string | null,
   now: Date = new Date()
 ): { text: string; days: number | null; dday: string; closed: boolean } {
-  const end = deadlineEnd(applicationEnd, deadlineText);
+  const end = deadlineEnd(applicationEnd, deadlineText, now);
   if (!end) {
     const raw = (deadlineText ?? "").trim();
+    // 내년 말을 넘는 날짜(2038·2046년)는 마감일이 아니라 수집 오류다 — 원문 확인으로 돌린다(2026-12-10)
+    if (hasImplausibleDeadlineEnd(applicationEnd, deadlineText, now)) {
+      return { text: "기간 확인", days: null, dday: "기간 확인", closed: false };
+    }
     const text = !raw || raw.includes("상시") ? "상시 신청 가능" : raw;
     return { text, days: null, dday: "상시", closed: false };
   }

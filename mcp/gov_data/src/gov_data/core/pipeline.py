@@ -1900,6 +1900,76 @@ def guard_regressions(row: dict, old: dict) -> list[str]:
     return kept
 
 
+# ── 출처 교차 중복 가드 (2026-12-10) ───────────────────────
+# 부산형 산후조리비(정부24)와 부산 산후조리비(복지로)처럼 **같은 지자체·같은 제도**를 두 포털이
+# 각각 실어 두 글이 공개되면, 목록에 나란히 나와 서로를 추천하고 사용자는 어느 쪽이 최신인지 알 수 없다.
+# 반영(④) 단계에서 이미 공개된 글과 같은 제도면 **새 글을 만들지 않고** 스킾 사유와 함께 보류한다.
+# 수치 임계는 보수적으로 잡았다 — 이름이 거의 같은 것만 같은 제도로 보고, 애매하면 그냥 공개한다.
+DUP_MIN_CORE = 6  # 비교할 이름 핵심이 이보다 짧으면 판정하지 않는다 ("청년지원" 같은 일반어)
+DUP_CONTAIN_RATIO = 0.5  # 짧은 이름이 긴 이름의 이 비율 이상이어야 포함 관계를 같은 제도로 본다
+_NOISE_RE = re.compile(r"[^0-9A-Za-z가-힣]")
+_NAME_NOISE = ("지원사업", "지원금", "지원", "사업", "모집", "모집공고", "공고", "신청", "안내")
+
+
+def _dup_core(name: str, region: str | None) -> str:
+    """이름 비교용 핵심 — 띄어쓰기·기호·지역명·일반 접미어를 걷어 낸다.
+
+    "부산형 산후조리비 출생아 1인당 최대 100만원" → "형산후조리비출생아1인당최대100만원"
+    "부산 산후조리비 출생아 1인당 최대 100만원"  → "산후조리비출생아1인당최대100만원" (후자가 전자에 포함)
+    """
+    text = _NOISE_RE.sub("", name or "")
+    if region:
+        text = text.replace(_NOISE_RE.sub("", region), "")
+    for word in _NAME_NOISE:
+        text = text.replace(word, "")
+    return text
+
+
+def _same_program(a: str, b: str) -> bool:
+    """핵심 이름만 다른데 같은 제도인가 — 보수적으로 포함 관계만 본다.
+
+    포함되면서 길이 차가 크지 않을 때만 같은 제도로 본다.
+    "청년월세" ⊂ "청년월세20만원" 은 짧은 쪽 비율이 낮아 다른 제도로 남긴다.
+    """
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    if len(short) < DUP_MIN_CORE:
+        return False
+    return short in long and len(short) / len(long) >= DUP_CONTAIN_RATIO
+
+
+class _DuplicateIndex:
+    """이미 공개된 글에서 '같은 지역·거의 같은 이름'을 찾는 색인 — 발행 한 번에 만들고 버린다."""
+
+    def __init__(self) -> None:
+        self.rows: list[dict] = []
+
+    @classmethod
+    def from_rows(cls, rows: list[dict]) -> _DuplicateIndex:
+        index = cls()
+        for row in rows or []:
+            index.add(row)
+        return index
+
+    def add(self, row: dict) -> None:
+        if row.get("name") and row.get("slug"):
+            self.rows.append(row)
+
+    def find(self, name: str, region: str | None, source: str) -> dict | None:
+        core = _dup_core(name, region)
+        if len(core) < DUP_MIN_CORE:
+            return None
+        sido = (region or "전국").strip()
+        for row in self.rows:
+            if (row.get("source") or "") == source:
+                continue  # 같은 출처는 (source, source_id) upsert 가 이미 막는다
+            if (row.get("region") or "전국").strip() != sido:
+                continue
+            other = _dup_core(row.get("name") or "", row.get("region"))
+            if _same_program(core, other):
+                return row
+        return None
+
+
 def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     """이미 골라 온 staging(refined) 행을 programs 에 upsert. (source, source_id) 기준이라 두 번 해도 같다."""
     by_src: dict[str, list[dict]] = {}
@@ -1910,6 +1980,13 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     preview = []
     guarded: list[dict] = []  # 본문 후퇴 가드로 기존 값을 남긴 건 — 보고에 보인다
     published_slugs: list[str] = []  # IndexNow·사이트맵 알림용 — 이번에 공개·갱신한 글 주소
+    # 출처 교차 중복 가드 — 이미 공개된 글 전체를 한 번 읽어 둔다 (하루 공개 수십 건 × GET 1회)
+    try:
+        open_rows = store.programs_region_scan()
+    except Exception:  # noqa: BLE001 — 중복 가드가 공개를 막으면 안 된다 (조회 실패는 '모름'으로 둔다)
+        open_rows = []
+    dup_index = _DuplicateIndex.from_rows(open_rows)
+    duplicates: list[dict] = []
     for src, group in by_src.items():
         cls = reg.get(src)
         ad = cls() if cls else None  # 조회수를 원문에서 꺼낼 때만 쓴다 (없는 출처여도 공개는 진행)
@@ -1945,8 +2022,32 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                     published_slugs.append(old["slug"])
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
             else:
+                # 같은 제도를 출처만 달리해 이미 공개했으면 새 글을 만들지 않는다 (2026-12-10 점검:
+                # 부산형 산후조리비(정부24) · 부산 산후조리비(복지로)가 나란히 공개돼 서로를 추천했다).
+                dup = dup_index.find(row.get("name") or "", row.get("region"), src)
+                if dup:
+                    result["duplicate_held"] += 1
+                    if len(duplicates) < 20:
+                        duplicates.append(
+                            {
+                                "source": src,
+                                "source_id": g["source_id"],
+                                "name": row.get("name"),
+                                "duplicate_of": dup.get("slug"),
+                                "duplicate_of_source": dup.get("source"),
+                            }
+                        )
+                    if not dry_run:
+                        store.staging_hold_duplicate(
+                            src,
+                            g["source_id"],
+                            f"중복: {dup.get('name')} ({dup.get('source')}) — 대표 글 {dup.get('slug')}",
+                        )
+                    continue
                 slug = n.slug(row["name"], src, g["source_id"])
-                inserts.append({**row, "status": _insert_status(g["normalized"]), "slug": slug})
+                new_row = {**row, "status": _insert_status(g["normalized"]), "slug": slug}
+                inserts.append(new_row)
+                dup_index.add({**new_row, "source": src, "source_id": g["source_id"]})
                 published_slugs.append(slug)
         if inserts:
             store.programs_insert(inserts)
@@ -1961,6 +2062,8 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     out = {"dry_run": dry_run, "counts": dict(result), "preview": preview}
     if guarded:
         out["regression_guarded"] = guarded
+    if duplicates:
+        out["duplicates"] = duplicates
     # 이번에 공개·갱신한 글의 상대 주소 — apply-refined 가 IndexNow 로 알린다(indexnow.py).
     # 주소는 웹과 같은 인코딩(encodeURIComponent 와 같은 규칙)을 쓴다.
     out["paths"] = [f"/post/{quote(slug, safe='')}" for slug in dict.fromkeys(published_slugs) if slug]

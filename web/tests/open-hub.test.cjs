@@ -77,7 +77,7 @@ test("buildOpenHub — 지역 표기가 달라도 URL 키 하나로 모은다", 
 test("buildOpenHub — 이번 주 새로 올라온 지원을 따로 모은다", () => {
   const rows = [
     { slug: "new-today", name: "오늘 올라온 지원", region: "서울", application_end: "2027-12-31", created_at: "2026-12-03T01:00:00Z" },
-    { slug: "new-week", name: "이번 주 지원", region: "부산", application_end: "2028-01-31", application_start: "2026-12-01" },
+    { slug: "new-week", name: "이번 주 지원", region: "부산", application_end: "2027-12-31", application_start: "2026-12-01" },
     { slug: "old", name: "오래된 지원", region: "대구", application_end: "2027-06-30", created_at: "2026-10-01T01:00:00Z" },
     { slug: "closed-new", name: "마감된 새 글", region: "광주", application_end: "2026-12-01", created_at: "2026-12-03T01:00:00Z" },
   ];
@@ -88,7 +88,8 @@ test("buildOpenHub — 이번 주 새로 올라온 지원을 따로 모은다", 
 });
 
 // 2026-12-07 — /open 에 D-389·D-7329 가 그대로 나왔다. 4개월보다 먼 마감은 끝나는 달로
-test("buildOpenHub — 먼 마감은 D-n 대신 연·월로 적는다", () => {
+// 2026-12-10 — 내년 말(2027-12-31)을 넘는 마감(2046)은 마감으로 쓰지 않고 "기간 확인"으로
+test("buildOpenHub — 먼 마감은 D-n 대신 연·월로, 내년 말을 넘으면 기간 확인", () => {
   const hub = openHub.buildOpenHub(
     [
       { slug: "long", name: "김포시 백일해", region: "경기", application_end: "2027-12-31" },
@@ -98,7 +99,8 @@ test("buildOpenHub — 먼 마감은 D-n 대신 연·월로 적는다", () => {
     NOW,
   );
   assert.equal(hub.all.find((i) => i.slug === "long").dday, "2027년 12월까지");
-  assert.equal(hub.all.find((i) => i.slug === "very-long").dday, "2046년 12월까지");
+  assert.equal(hub.all.find((i) => i.slug === "very-long").dday, "기간 확인");
+  assert.equal(hub.all.find((i) => i.slug === "very-long").days, null);
   assert.equal(hub.all.find((i) => i.slug === "soon").dday, "D-2");
 });
 
