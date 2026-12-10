@@ -46,6 +46,7 @@ import FloatingNav from "@/components/FloatingNav";
 import { MoaCrossLink } from "@/components/MoaSeries";
 import TrustBox from "@/components/TrustBox";
 import ContactLines from "@/components/ContactLines";
+import { recommendCalculators } from "@/lib/calc-recommend";
 
 // 배포 때 만든 HTML 을 그대로 쓴다. 2026-11-25 에는 300초 → 30분으로 늘려 재생성 부하를 줄였지만
 // (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 그것으로는 아래 문제가 남았다.
@@ -318,18 +319,6 @@ function jsonLd(post: PostData, source: string) {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
-/** 분야별로 같이 보면 좋은 계산기 */
-const RELATED_TOOLS: Record<string, { href: string; label: string }[]> = {
-  육아: [{ href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
-  // 출산은 육아휴직 급여보다 "임신·출산 진료비는 건강보험이 어떻게 되는지"·"내가 받을 수 있는 지원이 있는지"를
-  // 먼저 찾는다 — 육아 분야에 있는 육아휴직 급여를 여기에도 두면 두 분야 추천이 똑같아 보였다(2026-12-08).
-  출산: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
-  청년: [{ href: "/calculator/unemployment", label: "실업급여 계산기" }, { href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
-  주거: [{ href: "/calculator/apartment", label: "청약 가점 계산기" }, { href: "/calculator/welfare", label: "복지 자격 진단" }],
-  창업: [{ href: "/calculator/health-insurance", label: "4대 보험료 계산기" }, { href: "/calculator/severance", label: "퇴직금 계산기" }],
-  기타복지: [{ href: "/calculator/welfare", label: "복지 자격 진단" }, { href: "/calculator/health-insurance", label: "건강보험료 계산기" }],
-};
-
 /** 분야별 상황 가이드 — 외부 신청처로 나가기 전에 준비서류·순서로 이어 준다 */
 const RELATED_GUIDE: Record<string, { href: string; label: string; note: string }> = {
   육아: { href: "/guide/childcare", label: "육아·돌봄 가구 패키지", note: "부모급여·보육료·육아휴직 순서" },
@@ -370,7 +359,15 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const sigunguHub = sidoKey && post.시군구 ? sigunguListFor(sidoKey).find((s) => post.시군구 === s || post.시군구?.startsWith(`${s} `) || s.startsWith(post.시군구!)) : null;
   const regionHref = !sidoForUrl || sidoKey === "전국" ? null : sigunguHub ? `/region/${encodeURIComponent(sidoForUrl)}/${encodeURIComponent(sigunguHub)}` : `/region/${encodeURIComponent(sidoForUrl)}`;
   const catPage = categoryPageByCategory(post.카테고리);
-  const tools = RELATED_TOOLS[post.카테고리] ?? RELATED_TOOLS.기타복지;
+  // 계산기는 분야 고정 매핑이 아니라 **글 내용으로** 고른다 (lib/calc-recommend.ts) —
+  // 분야만 보던 때는 청년통장에 실업급여·청약, 착한기업에 4대 보험료·퇴직금이 붙었다(2026-12-09).
+  const tools = recommendCalculators({
+    title: post.제목,
+    summary: post.요약,
+    target: post.지원대상,
+    amount: post.지원금액,
+    category: post.카테고리,
+  });
   const guideCard = RELATED_GUIDE[post.카테고리] ?? RELATED_GUIDE.기타복지;
   // 자가진단·서류 체크리스트·함정·전년 대비 기준 — DB 컬럼 → guide → 원문 순으로 채운다 (lib/detail-blocks.ts)
   const detail: DetailBlocks = resolveDetailBlocks(post.상세 ?? {}, post.해설);

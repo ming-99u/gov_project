@@ -675,7 +675,9 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
         if not dry_run:
             # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
             # (MCP guide_save 와 같은 처리). 022 이전 DB 면 store 가 컬럼만 빼고 저장한다.
-            store.programs_update(pid, {"guide": guide, **pipeline.detail_columns(guide)})
+            store.programs_update(
+                pid, {"guide": guide, **pipeline.detail_columns(guide), "collected_at": n.today().isoformat()}
+            )
             # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀) — MCP guide_save 와 같은 흐름
             label["community_summary"] = (
                 pipeline.sync_community_summary(pid, guide, row.get("name"), row.get("slug")).get("action") or "skipped"

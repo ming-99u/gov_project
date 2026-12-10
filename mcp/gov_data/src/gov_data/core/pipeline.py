@@ -1122,6 +1122,15 @@ def collect(
     _usage_save()
     if skipped:
         report["skipped_sources"] = skipped
+    if not dry_run:
+        # 지역 표기 보정 — 전국 제도가 지자체 창구 때문에 지역이 붙은 글을 매일 함께 바로잡는다.
+        # 수집이 실패해도 다른 할 일은 끝났으니 여기서 예외를 삼킨다(보고에만 남긴다).
+        try:
+            repair = repair_national_regions(dry_run=False)
+            if repair.get("fixed"):
+                report["region_repair"] = repair
+        except Exception as e:  # noqa: BLE001 — 보정 실패로 수집 전체를 실패로 만들지 않는다
+            report["region_repair"] = {"error": str(e)[:200]}
     return report
 
 
@@ -1978,6 +1987,38 @@ def publish_keys(keys: list[tuple[str, str]], dry_run: bool = False) -> dict:
     return {**_publish_rows(rows, dry_run), "requested": len(keys), "matched": len(rows)}
 
 
+def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
+    """법령상 전국 제도인데 지자체 창구 때문에 지역이 붙은 공개 글을 '전국' 으로 바로잡는다.
+
+    정부24 는 소관기관이 구청·도청이면 그 지역 사업으로 본다 — 첫만남이용권(동작구),
+    청년 주거급여 분리지급(충남) 같은 전국 제도가 그래서 지역 필터에서 빠지고 문의처가
+    엉뚱한 구청으로 보였다(2026-12-09 점검). 수집 때는 gov24 가 normalize.national_scheme 로
+    처음부터 '전국' 으로 넣고, **이미 공개된 글**은 이 함수가 하루 한 번 같은 규칙으로 고친다.
+
+    slug 는 건드리지 않는다 — 주소가 바뀌면 검색·AI 가 물고 있던 링크가 404 가 된다.
+    판정을 확신할 수 없는 글(지역명이 드러난 글·지자체 추가지원)은 그대로 둔다.
+    """
+    rows = store.programs_region_scan(limit)
+    fixed: list[dict] = []
+    for row in rows:
+        if (row.get("region") or "전국") == "전국":
+            continue
+        scheme = n.national_scheme(row.get("name") or "")
+        if not scheme:
+            continue
+        entry = {
+            "name": row.get("name"),
+            "scheme": scheme,
+            "was": f"{row.get('region') or ''} {row.get('district') or ''}".strip(),
+            "slug": row.get("slug"),
+        }
+        if not dry_run and row.get("id"):
+            # 확인일(collected_at)은 올리지 않는다 — 오늘 원문을 다시 본 게 아니라 표기만 고친 것이다
+            store.programs_update(str(row["id"]), {"region": "전국", "district": ""})
+        fixed.append(entry)
+    return {"dry_run": dry_run, "scanned": len(rows), "fixed": len(fixed), "items": fixed[:20]}
+
+
 def cleanup_expired(dry_run: bool = True, today_iso: str | None = None, grace_days: int | None = None) -> dict:
     """마감 정리 — 신청 종료일(application_end)이 지난 공개 사업을 **지우지 않고 내린다**(status='expired').
 
@@ -2628,7 +2669,7 @@ def guide_save(items: list[dict]) -> dict:
             if problem:
                 errors.append({"id": pid, "error": problem})
                 continue
-            store.programs_update(pid, {"guide": guide, **detail_columns(guide)})
+            store.programs_update(pid, {"guide": guide, **detail_columns(guide), "collected_at": n.today().isoformat()})
             ok += 1
             # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀)
             summaries.append({"id": pid, **sync_community_summary(pid, guide, prog.get("name"), prog.get("slug"))})
