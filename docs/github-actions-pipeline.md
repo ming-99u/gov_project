@@ -8,7 +8,7 @@
 
 | 대기열 칸 | 클로드 데스크톱 도구 | 하는 일 |
 |---|---|---|
-| `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 |
+| `items` | `staging_next` · `staging_save_refined` · `publish` | 새 수집 건과 원문이 바뀐 공개 글의 2차 가공 (`update_of.reason`: `source` · `rules` · `full_source`) |
 | `guides` | `guide_next` · `guide_detail_next` · `community_reviews_next` · `guide_save` | 해설이 없는 글(`missing_guide`)·상세 위젯 칸이 빈 글(`detail_missing`)·후기 재확인(`stale_reviews`)·**사이트 회원 후기가 새로 쌓인 글(`community_reviews`)** |
 
 > 해설을 저장하면(`apply-refined`·`guide_save`) 그 해설의 웹 후기(`guide.reviews`)가 **후기 게시판에 후기 1건 = 글 1건**으로 같이 올라간다
@@ -42,6 +42,7 @@
  │ ① daily-collect.yml  07:30 KST    │          │                              │
  │   마감 정리(cleanup_expired)        │          │                              │
  │   collect() 수집 + 1차 가공        │          │                              │
+ │   source-refill (원문 전문 10건)   │          │                              │
  │   export-pending                  │          │                              │
  │   ├ items  (새 수집·원문 바뀜)      │          │                              │
  │   ├ guides (해설 없음·보강·후기)    │          │                              │
@@ -89,13 +90,15 @@
 
 ```jsonc
 {
-  "schema": "gov-data/refine-queue@1",
+  "schema": "gov-data/refine-queue@2",     // @2 = 원문 전문(source_parts) 포함. 반영은 @1 파일도 읽는다
   "generated_at": "2026-11-20T22:30:11+00:00",
   "db": "prod",
   "counts": { "exported": 80, "updates": 2, "guides": 3, "curated": 2, "expired_skipped": 12,
+              "source_chars": 212400, "source_deferred": 1,   // 이번 파일에 실은 원문 전문 글자 수 · 첨부를 다 못 받아 미룬 건수
               "pending_normalized": 2612 },   // pending_normalized 는 count=exact — 1,000 으로 잘리지 않는다
   "order": "priority — 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저",
   "rules": { "version": "a1b2c3d4", "text": "…2차 가공 규칙 본문(DB 현재 행)…" },
+  "source_how": "원문 전문은 source_parts 에 조각으로 온다 — … 1번부터 끝까지 전부 읽는다 …",   // 읽기 지침 (source_parts 가 있을 때)
   "items": [
     {
       "source": "gov24",
@@ -110,8 +113,15 @@
       "views": 243000,
       "priority": { "score": 0.97, "posted_at": "2026-11-23", "age_days": 1, "views": 243000 },  // 왜 이 순서인지
       "original": { "name": "…", "benefit_raw": "…", "target_raw": "…", "truncated": ["select_criteria_raw"] },
+      "source_info": { "id": "gov24:15113968-…", "chars": 41200, "parts": 3, "truncated": false,
+                       "files": [{ "name": "2026 시행지침.pdf", "chars": 39800, "ok": true, "full": true }] },
+      "source_parts": [                    // 원문 전문 — 첨부 본문 + 8,000자로 잘린 칸의 전체. 15,000자 조각, 전부 실린다
+        { "n": 1, "receipt": "3fa9c1d20b", "text": "[2026 시행지침.pdf]\n…" },
+        { "n": 2, "receipt": "a07e55c2f1", "text": "…" },
+        { "n": 3, "receipt": "9c1b0e77aa", "text": "…" }
+      ],
       "update_of": {                       // 공개 글의 원문이 바뀐 건(없으면 새 건)
-        "reason": "source",                // source | rules
+        "reason": "source",                // source | rules | full_source(원문 전문 리필 — 끝까지 읽고 다시 쓴다)
         "changes": [{ "field": "amount", "before": "월 18만 원", "after": "월 20만 원" }],
         "previous_refined": { "title": "…", "guide": { } }   // 지금 사이트에 실린 글 — 이어 쓴다
       },
@@ -137,6 +147,7 @@
         { "title": "신청 후기", "body": "온라인 신청 후 3주 만에 입금", "outcome": "승인", "duration": "3주", "docs": "등본", "date": "2026-11-20" }
       ],
       "community_reviews": { "total": 3, "newest": "2026-11-20", "last_synced": "2026-11-02" },  // 마지막 반영일 뒤에 새 후기가 있으면 다시 올라온다
+      "source_info": { }, "source_parts": [ ],   // items 와 같은 모양 — 원문에서 쓰는 칸을 고치면 결과에 receipts 를 단다
       "evidence": { }
     }
   ],
@@ -177,6 +188,13 @@
   **최근 등록·수정 공고 먼저 + 수요(정부24 조회수) 높은 것 먼저**입니다(`core/priority.py`).
   예전처럼 `collected_at` 오름차순(FIFO)으로 뽑으면 몇 달 전 백로그가 하루 분량을 다 먹고 새 공고가 뒤로 밀립니다.
   MCP `staging_next` 도 같은 함수를 써서 같은 순서를 냅니다. 점수 근거는 항목의 `priority` 에 실립니다.
+- **원문 전문(`source_parts`)은 1번 조각부터 끝까지 전부 읽습니다.** 첨부(공고문·시행지침)를 자르지 않고 실은 것이고,
+  규칙 6-2 의 `attachment_text` 가 이것입니다. 조각마다 자격·제외·금액·일정·서류·절차·주의를 메모하고 다 읽은 뒤 합쳐서 씁니다.
+  결과 항목에는 읽은 조각의 `receipt` 를 **순서대로** `receipts` 에 답니다 — 하나라도 빠지면 반영이 그 건을 거절합니다
+  (`원문을 끝까지 읽지 않음`). MCP `staging_save_refined`·`guide_save` 와 같은 함수(`core/source.receipts_problem`)입니다.
+- **하루 분량은 건수(`--limit`)와 전문 글자 수(`--budget-chars`, 기본 30만 자) 중 먼저 닿는 쪽**에서 끊깁니다. 긴 공고 한 건은
+  예산을 넘어도 한 건으로 나갑니다. `counts.source_chars` 가 실은 글자 수, `counts.source_deferred` 는 첨부를 다 내려받지 못해
+  내일로 미룬 건수입니다(내보내기 한 번에 첨부 200개·300초까지).
 - 가공하지 않을 건(원문이 얇음·수요 미달·마감 임박)은 결과에서 빼면 됩니다. 그 건은 `normalized` 로 남아
   다음 실행이 다시 내보내고, 12:00 클로드 데스크톱 작업도 그대로 볼 수 있습니다.
 - **다시는 보고 싶지 않은 건은 `skipped[]` 에 담아 보냅니다**(아래 `refined_ready.json`). 빼기만 하면
@@ -196,6 +214,7 @@
       "source": "gov24",
       "source_id": "15113968-…",
       "content_hash": "6f3c…",             // 대기열에서 받은 값 그대로
+      "receipts": ["3fa9c1d20b", "a07e55c2f1", "9c1b0e77aa"],   // source_parts 가 있던 건만 — 읽은 조각의 receipt, 순서대로 전부
       "summary": "70자 이내 한 줄",
       "target": "…", "amount": "…", "apply_method": "…", "deadline": "…",
       "content_html": "<section>…<a href=\"https://…\">정부 사이트 원문 보기</a></section>",
@@ -309,10 +328,16 @@
 ### `.github/workflows/daily-collect.yml` — ① 수집 · ② 대기열
 
 - 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
-- 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `export-pending --limit 80 --guides 3` → `pipeline/queue` 브랜치에 커밋
+- 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `source-refill --limit 10`(원문 전문 리필 ①) → `export-pending --limit 80 --guides 3 --budget-chars 300000` → `pipeline/queue` 브랜치에 커밋
   - 마감 정리는 두 단계다. ① **소프트 딜리트** — 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 글을 `status='expired'` + `deleted_at` 으로 내린다. 웹은 `published/draft` 만 읽으므로 목록·검색·추천·비교·사이트맵에서 바로 빠지고, 상세 주소는 "마감된 지원사업" 안내로 남는다 (출처가 기간을 연장하면 `publish` 가 다시 올린다). ② **영구 삭제** — 내린 지 유예(기본 30일, `--grace-days`)가 지난 글만 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
   - 반영은 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 소프트 딜리트·영구 삭제 각각 최대 1000건. `deleted_at` 컬럼(023)이 없는 DB 에선 `status` 만 바꾸고 결과에 `deleted_at_skipped` 를 남긴다 — 마이그레이션을 실행하면 된다.
   - 정리에서 오류가 나도 수집은 계속하고, 결과(`cleanup`)를 보고서·로그에 남긴다. `--no-cleanup` 으로 건너뛴다.
+- **원문 전문 리필 ①(`source-refill`)** — 전문 저장본(`program_sources`)이 없는 공개 글을 조회수 높은 순으로 하루 10건(`refill` 입력)·240초까지
+  채운다. 저장해 둔 서식 링크만 내려받고 **출처 API 는 부르지 않는다**(하루 한도와 무관). 남은 수는 실행 요약의 `remaining`.
+  못 읽은 파일이 있는 글은 3번까지 다시 받고(`retry`), 그동안 리필 ② 에 오르지 않는다 — 3번째에도 못 읽으면 굳힌다.
+  실패해도 수집·내보내기는 계속한다(`continue-on-error`). `036_program_sources.sql` 전 DB 에서는 아무것도 하지 않고 그 사실만 남긴다.
+  **리필 ②(다시 쓰기)** 는 기본으로 꺼져 있다 — 레포 변수 `REFILL_REQUEUE`(또는 수동 실행 입력 `refill_requeue`)에 건수를 넣으면
+  전문이 채워진 공개 글을 그만큼 재가공 대기로 되돌려 그날 `items` 에 `update_of.reason="full_source"` 로 싣는다. 하루 5건 이하로 둔다.
 - `export-pending` 이 `items`·`guides`·`curated` 를 함께 낸다 — `--guides`(기본 3)와 `--curated`(기본 2)로 하루 분량을 정한다.
   워크플로는 `--guides 3` 만 넘기므로 `curated` 는 기본값 2 로 실린다. **워크플로 파일은 그대로 둔다**
   (GitHub App 에 워크플로 쓰기 권한이 없어 푸시가 거절되는 문제도 피한다).

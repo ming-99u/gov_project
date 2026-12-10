@@ -14,6 +14,7 @@ from urllib.parse import quote
 from .. import attachments as attach
 from . import amounts, config, http, median, priority, reviews, store
 from . import normalize as n
+from . import source as full  # 이 파일에는 source 라는 인자(출처 이름)가 많아 모듈은 다른 이름으로 쓴다
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
 
 RECRUIT_MODES = {
@@ -98,8 +99,7 @@ def _detail_gaps_with_evidence(item: dict, missing: list[str]) -> list[str]:
     if "year_changes" not in missing:
         return missing
     parts = [str(v) for v in (item.get("original") or {}).values() if isinstance(v, str)]
-    if item.get("attachment_text"):
-        parts.append(str(item["attachment_text"]))
+    parts += [str(p.get("text") or "") for p in item.get("source_parts") or []]
     parts.append(str(item.get("name") or ""))
     if has_year_change_evidence("\n".join(parts)):
         return missing
@@ -1168,98 +1168,353 @@ def _item_for_refine(p: dict) -> dict:
     return item
 
 
-# ── 서식·공고문 첨부 → 2차 가공 재료 ────────────────────────
+# ── 서식·공고문 첨부 → 원문 전문(저장본) → 2차 가공 재료 ────────────────────────
 # 복지로 공고는 본문이 짧고 실제 조건·서류·금액이 첨부(서식·조례)에만 적힌 경우가 많다.
-# 그래서 2차 가공 대기열(guide_next·staging_next·guide_detail_next)에
-#   forms              [{name, url}]  — 상세 페이지의 다운로드 버튼이 쓸 목록
-#   attachment_text    첨부에서 꺼낸 본문 (가공 때 근거로 읽으라고)
+# 첨부에서 꺼낸 본문은 **자르지 않고** program_sources(migration 036)에 조각으로 저장하고, 2차 가공 대기열
+# (guide_next·staging_next·guide_detail_next·피클 내보내기)은 그 저장본에서
+#   forms               [{name, url}]  — 상세 페이지의 다운로드 버튼이 쓸 목록
+#   source_info         {id, chars, parts, files, truncated} — 전문의 크기와 파일별 결과
+#   source_parts        [{n, receipt, text}] — 전문을 PART_CHARS 로 나눈 조각 (core/source.py)
 #   attachment_warnings 못 읽은 파일과 이유(예외 대신 기록 — 대기열 전체가 멈추지 않게)
-# 를 함께 넣는다. 규칙은 docs/refine-rules.md 6항-2.
-ATTACH_MAX_FILES = 2  # 한 글에서 본문을 꺼내 볼 파일 수 (나머지는 다운로드 버튼만)
-ATTACH_FILE_CHARS = 12_000
-ATTACH_MAX_CHARS = 20_000  # 여러 파일을 합친 뒤 상한 — 가공 프롬프트가 너무 커지지 않게
+# 를 만들어 준다. 저장본이 없으면 그때 내려받아 저장한다. 대기열에서 TEXT_LIMIT 로 잘리는 긴 원문 칸도
+# 전문에 통째로 넣어, AI 가 조각으로 끝까지 읽게 한다. 규칙은 docs/refine-rules.md 6항-2 (거기의 attachment_text 가 source_parts 다).
 ATTACH_TIMEOUT = 25  # 초 — 복지로 파일은 보통 1MB 미만이라 20~30초면 충분하다
 # 대기열 한 번(최대 30건)이 첨부 다운로드로 오래 붙잡히지 않게 — 호출마다 되돌린다
 ATTACH_CALL_FILES = 20
 ATTACH_CALL_SECONDS = 45.0
-_ATTACH_BUDGET = {"files": ATTACH_CALL_FILES, "until": time.monotonic() + ATTACH_CALL_SECONDS}
+BUDGET_CHARS = 300_000  # 한 묶음(대기열 호출 하나·대기열 파일 하나)에 싣는 원문 글자 수 예산
+INLINE_CHARS = 20_000  # MCP 응답 하나에 바로 싣는 원문 글자 수 — 나머지 조각은 refine_source 로 받는다
+_ATTACH_BUDGET = {"files": ATTACH_CALL_FILES, "until": time.monotonic() + ATTACH_CALL_SECONDS, "started": False}
 _ATTACHMENT_CACHE: dict[str, attach.Extraction] = {}
 
+# 두 경로(MCP·피클)가 같이 받는 읽기 지침 — 대기열 응답·refine_spec·pending_refine.json 에 그대로 실린다
+SOURCE_HOW = (
+    "원문 전문은 source_parts 에 조각으로 온다 — 첨부 본문 전체와, original 에서 8,000자로 잘린 칸(truncated)의 전체다 "
+    "(규칙 6-2 의 attachment_text 가 이것이다). 1번부터 끝까지 **전부** 읽는다. 조각마다 자격·제외·금액·일정·서류·절차·주의를 "
+    "메모하고, 다 읽은 뒤 합쳐서 쓴다. 뒤 조각(별표·붙임·정정)이 앞과 다르면 뒤를 따른다. "
+    "원문을 통째로 옮기지 않는다 — 표는 신청자에게 필요한 수치만, 해설 칸·길이 한도는 그대로다. "
+    "text 없이 {n} 만 온 조각은 MCP refine_source(source_info.id, n) 으로 받는다. "
+    "저장할 때 읽은 조각의 receipt 를 순서대로 그 항목의 receipts 에 넣는다 — 하나라도 빠지면 저장이 거절된다. "
+    "source_info.files 에 ok=false 인 파일은 읽지 못한 것이다 — 그 내용을 지어내지 않는다."
+)
 
-def _reset_attachment_budget() -> None:
+
+def _reset_attachment_budget(files: int = ATTACH_CALL_FILES, seconds: float = ATTACH_CALL_SECONDS) -> None:
     """대기열 호출 하나가 쓸 첨부 다운로드 예산을 되돌린다 (staging_next·guide_next 등 진입점에서)."""
-    _ATTACH_BUDGET["files"] = ATTACH_CALL_FILES
-    _ATTACH_BUDGET["until"] = time.monotonic() + ATTACH_CALL_SECONDS
+    _ATTACH_BUDGET["files"] = files
+    _ATTACH_BUDGET["until"] = time.monotonic() + seconds
+    _ATTACH_BUDGET["started"] = False
 
 
-def _attachment_text(
-    forms: list[dict],
-    *,
-    max_files: int = ATTACH_MAX_FILES,
-    timeout: float = ATTACH_TIMEOUT,
-) -> dict:
-    """서식 링크에서 본문 텍스트를 꺼낸다. 내려받기·파싱 실패는 warnings 로만 남긴다.
+def _fetch_source(forms: list[dict], *, timeout: float = ATTACH_TIMEOUT) -> dict | None:
+    """서식 링크에서 본문을 **자르지 않고** 꺼낸다 — {"text", "meta"}. 호출 예산이 모자라 다 못 읽었으면 None.
 
-    같은 호출 안에서 같은 주소를 여러 번 받지 않도록 기억한다(가공 대기열은 파일을 재사용한다).
-    용량은 attachments.fetch_attachment 가 8MB 에서 막고, 글자 수는 여기서 한 번 더 자른다.
+    내려받기·파싱 실패는 meta 의 warning 으로만 남긴다(ok=false — 대기열은 그대로 나가고, 리필 ① 이 REFILL_TRIES 번까지 다시 받는다).
+    이름이 같고 확장자만 다른 파일(같은 문서의 hwp·pdf)은 하나만 읽는다 — 앞의 것을 못 읽었으면 다음 것을 읽는다.
+    이 호출에서 처음 내려받는 글은 예산을 넘겨도 끝까지 읽는다 — 한 글이 예산보다 커도 호출마다 한 건은 나아간다.
+    같은 프로세스 안에서 같은 주소를 여러 번 받지 않도록 기억한다(끊긴 글을 다음 호출이 이어서 읽는다).
+    용량은 attachments.fetch_attachment 가 8MB 에서 막고, 글자 수는 폭주 방지 상한(core/source.py)만 둔다.
     """
-    parts: list[str] = []
-    warnings: list[str] = []
-    files: list[dict] = []
-    for form in forms[:max_files]:
+    first = not _ATTACH_BUDGET["started"]
+    blocks: list[str] = []
+    meta: list[dict] = []
+    read: set[str] = set()  # 본문을 얻은 문서 이름(확장자 제외)
+    total = 0
+    for form in forms[: full.MAX_FILES]:
         url = form["url"]
         label = form.get("name") or "서식"
+        stem = label.rsplit(".", 1)[0]
+        if stem in read:
+            continue
+        # full: 옛 한도(파일 2개·12,000자·합계 20,000자)가 아니라 새 방식으로 처리한 파일이라는 표시
+        entry: dict = {"name": label, "url": url, "chars": 0, "ok": False, "full": True}
         result = _ATTACHMENT_CACHE.get(url)
         if result is None:
-            if _ATTACH_BUDGET["files"] <= 0 or time.monotonic() > _ATTACH_BUDGET["until"]:
-                warnings.append(
-                    "첨부 본문을 읽는 시간·횟수 한도를 넘어 나머지 파일은 건너뛰었습니다(다운로드 버튼은 그대로 나갑니다)."
-                )
-                break
+            if not first and (_ATTACH_BUDGET["files"] <= 0 or time.monotonic() > _ATTACH_BUDGET["until"]):
+                return None
             _ATTACH_BUDGET["files"] -= 1
+            _ATTACH_BUDGET["started"] = True
             try:
                 got = attach.fetch_attachment(url, timeout=timeout)
-                result = attach.extract_text(got.name or label, got.data, max_chars=ATTACH_FILE_CHARS)
+                # 추출 단계에서는 자르지 않는다 — 상한은 아래에서 한 번만 적용하고 truncated 로 남긴다
+                result = attach.extract_text(got.name or label, got.data, max_chars=10**9)
             except attach.AttachmentError as error:
-                warnings.append(f"{label}: {error}")
-                files.append({"name": label, "ok": False})
+                meta.append({**entry, "warning": str(error)})
                 continue
             except Exception as error:  # noqa: BLE001 — 예상 밖 오류도 파일 하나에서 멈추게 한다
-                warnings.append(f"{label}: {type(error).__name__}")
-                files.append({"name": label, "ok": False})
+                meta.append({**entry, "warning": type(error).__name__})
                 continue
-            if len(_ATTACHMENT_CACHE) > 32:  # 호출 하나가 끝나면 필요 없다 — 무한히 들고 있지 않는다
+            if len(_ATTACHMENT_CACHE) > 32:  # 호출 몇 번이 지나면 필요 없다 — 무한히 들고 있지 않는다
                 _ATTACHMENT_CACHE.clear()
             _ATTACHMENT_CACHE[url] = result
-        files.append({"name": label, "method": result.method, "chars": len(result.text), "ok": result.ok})
-        warnings.extend(f"{label}: {w}" for w in result.warnings)
-        if result.text.strip():
-            parts.append(f"[{label}]\n{result.text.strip()}")
-    text = "\n\n".join(parts)
-    if len(text) > ATTACH_MAX_CHARS:
-        text = text[:ATTACH_MAX_CHARS].rstrip() + " …(이하 생략)"
-        warnings.append(f"첨부 본문이 길어 {ATTACH_MAX_CHARS:,}자에서 잘랐습니다.")
-    return {"text": text.strip(), "files": files, "warnings": warnings}
+        text = result.text.strip()
+        room = min(full.MAX_TEXT_CHARS, full.MAX_ATTACHMENT_CHARS - total)
+        if len(text) > room:
+            text = text[:room]
+            entry["truncated"] = True
+        entry["chars"] = len(text)
+        entry["ok"] = bool(text)
+        if result.warnings:
+            entry["warning"] = " / ".join(result.warnings)
+        meta.append(entry)
+        if text:
+            read.add(stem)
+            total += len(text)
+            blocks.append(f"[{label}]\n{text}")
+    return {"text": "\n\n".join(blocks), "meta": meta}
 
 
-def _with_attachments(norm: dict, item: dict) -> dict:
-    """대기열 항목에 forms·attachment_text 를 더한다 — 서식이 없는 글은 아무것도 바꾸지 않는다."""
+def _source_plan(norm: dict) -> tuple[list[dict], list[tuple[str, str]], str]:
+    """그 글에서 전문으로 읽을 것 — (서식, 대기열에서 잘리는 긴 칸, 그 둘의 지문). 읽을 것이 없으면 지문은 ""."""
+    forms = n.parse_forms((norm.get("extra") or {}).get("forms"))[: full.MAX_FILES]
+    long = [(k, v) for k, v in norm.items() if isinstance(v, str) and len(v) > TEXT_LIMIT]
+    # 조각 크기도 지문에 넣는다 — PART_CHARS 를 바꾸면 저장본을 다시 만든다
+    basis = n.content_hash([full.PART_CHARS, [f["url"] for f in forms], long]) if forms or long else ""
+    return forms, long, basis
+
+
+def _sources_known(pairs: list[tuple[str, str]]) -> dict[tuple[str, str], dict]:
+    """전문 저장본의 표시 칸(본문 제외) — 대기열 한 번에 출처별 한 요청으로 읽는다."""
+    by_src: dict[str, list[str]] = {}
+    for src, sid in pairs:
+        if src and sid:
+            by_src.setdefault(src, []).append(sid)
+    return {(src, sid): row for src, ids in by_src.items() for sid, row in store.sources_meta(src, ids).items()}
+
+
+def _load_source(
+    src: str, sid: str, norm: dict, known: dict | None, published: bool = False, retry: list[dict] | None = None
+) -> dict | None:
+    """그 글의 전문 저장본 {"parts", "meta"} — 없거나 원문(서식 목록·긴 칸)이 달라졌으면 그때 읽어 저장한다.
+
+    호출 예산이 모자라 첨부를 다 못 읽었으면 None — 저장하지 않고, 다음 호출이 이어서 한다.
+    published: 이미 공개된 글. 읽을 것이 없어도 빈 저장본을 남기고(원문 리필이 다시 보지 않게),
+    새로 채운 전문에 본문이 있으면 리필 표시(refill)를 켠다 — AI 가 아직 끝까지 읽지 못한 글이다.
+    retry: 리필 ① 이 넘기는 지금 저장본의 meta — 못 읽은 파일의 시도 횟수를 잇고, 다시 받을 파일이 남은 글은 리필 표시를 켜지 않는다.
+    """
+    forms, long, basis = _source_plan(norm)
+    if known and known.get("basis") == basis:
+        if not known.get("chars"):
+            return {"parts": [], "meta": known.get("meta") or []}
+        row = store.source_get(src, sid, "parts,meta")
+        if row:
+            return row
+    if not basis and not known and not published:
+        return {"parts": [], "meta": []}  # 읽을 것도 저장본도 없는 대기 글 — DB 를 건드리지 않는다
+    got = _fetch_source(forms) if forms else {"text": "", "meta": []}
+    if got is None:
+        return None
+    if retry is not None:
+        full.count_tries(got["meta"], retry)
+    blocks = [f"[원문 {k}]\n{v}" for k, v in long] + ([got["text"]] if got["text"] else [])
+    parts = full.parts(f"{src}:{sid}", "\n\n".join(blocks))
+    chars = sum(len(p["text"]) for p in parts)
+    store.source_upsert(
+        {
+            "source": src,
+            "source_id": sid,
+            "parts": parts,
+            "meta": got["meta"],
+            "receipts": [p["receipt"] for p in parts],
+            "chars": chars,
+            "basis": basis,
+            "refill": published and chars > 0 and (retry is None or full.is_full({"meta": got["meta"]})),
+        }
+    )
+    return {"parts": parts, "meta": got["meta"]}
+
+
+def _with_source(
+    src: str, sid: str, norm: dict, item: dict, known: dict | None = None, published: bool = False
+) -> bool:
+    """대기열 항목에 forms·source_info·source_parts 를 더한다 — 읽을 것이 없는 글은 아무것도 바꾸지 않는다.
+
+    첨부를 다 못 읽었으면(호출 예산) False — 그 글은 이번 묶음에서 빼고 다음 호출로 미룬다.
+    """
     forms = n.parse_forms((norm.get("extra") or {}).get("forms"))
-    if not forms:
-        return item
-    item["forms"] = forms
-    got = _attachment_text(forms)
-    if got["text"]:
-        item["attachment_text"] = got["text"]
-    if got["warnings"]:
-        item["attachment_warnings"] = got["warnings"]
-    return item
+    if forms:
+        item["forms"] = forms
+    if not (src and sid):
+        return True
+    row = _load_source(src, sid, norm, known, published)
+    if row is None:
+        return False
+    if row["parts"] or row["meta"]:
+        item["source_info"] = {"id": f"{src}:{sid}", **full.info(row["parts"], row["meta"])}
+        item["source_parts"] = row["parts"]
+        warnings = [f"{m.get('name')}: {m['warning']}" for m in row["meta"] if m.get("warning")]
+        if warnings:
+            item["attachment_warnings"] = warnings
+    return True
 
 
-def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all") -> dict:
+class _SourceBudget:
+    """묶음 하나의 원문 글자 수 예산 — take 가 False 면 거기서 묶음을 끊는다. 최소 1건은 담는다."""
+
+    def __init__(self, chars: int):
+        self.limit = chars
+        self.used = 0
+        self.count = 0
+
+    def take(self, item: dict) -> bool:
+        chars = (item.get("source_info") or {}).get("chars") or 0
+        if self.count and self.used + chars > self.limit:
+            return False
+        self.used += chars
+        self.count += 1
+        return True
+
+
+def _inline(items: list[dict], inline_chars: int | None) -> None:
+    """MCP 응답용 — 앞에서부터 inline_chars 자까지만 조각 본문·확인표를 싣고, 나머지는 {"n": k} 만 남긴다.
+
+    확인표는 본문과 함께만 나간다 — 남은 조각은 refine_source 로 받아야 확인표를 얻는다.
+    None 이면(대기열 파일) 모든 조각을 그대로 둔다.
+    """
+    if inline_chars is None:
+        return
+    left = inline_chars
+    for it in items:
+        if not it.get("source_parts"):
+            continue
+        out = []
+        for p in it["source_parts"]:
+            if "text" in p and len(p["text"]) <= left:
+                left -= len(p["text"])
+                out.append(p)
+            else:
+                if "text" in p:  # 여기서부터는 번호만 — 뒤 조각이 앞 조각보다 먼저 실리지 않게 남은 몫을 비운다
+                    left = 0
+                out.append({"n": p["n"]})
+        it["source_parts"] = out
+
+
+def _source_report(budget: _SourceBudget, deferred: int, items: list[dict]) -> dict:
+    """대기열 결과에 붙이는 원문 칸 — 이번 묶음에 실은 글자 수, 첨부를 다 못 읽어 미룬 건수, 읽기 지침."""
+    return {
+        "source_chars": budget.used,
+        **({"source_deferred": deferred} if deferred else {}),
+        **({"source_how": SOURCE_HOW} if any(it.get("source_parts") for it in items) else {}),
+    }
+
+
+def receipts_problem(src: str, sid: str, receipts: object) -> str | None:
+    """저장 전 검사 — 지금 저장본의 **모든 조각** 확인표가 순서대로 왔는가. 문제없으면 None.
+
+    MCP 저장 도구(staging_save_refined·guide_save)와 피클 반영(exchange.apply_payload)이 같이 쓴다.
+    조각이 없으면(첨부 본문 없음·036 전 DB) 검사하지 않는다.
+    """
+    want = (store.source_get(src, sid, "receipts") or {}).get("receipts") or []
+    return full.receipts_problem(want, receipts)
+
+
+# 해설에서 **원문이 아니라 후기에서 나오는 칸** — 이 칸만 고친 저장(후기 재확인·회원 후기 반영)은 확인표를 보지 않는다.
+# forms 는 원문 서식 목록 그대로라 AI 가 쓰는 칸이 아니다.
+GUIDE_KEYS_NOT_FROM_SOURCE = (
+    "reviews",
+    "tips",
+    "site_tips",
+    "reviews_checked",
+    "community_reviews_checked",
+    "pitfalls",
+    "mistakes",
+    "forms",
+)
+
+
+def guide_receipts_problem(row: dict, guide: dict, patch: object, receipts: object) -> str | None:
+    """해설 저장 전 검사 — 원문을 보고 쓰는 칸이 바뀌었으면 확인표를 본다 (guide_save 와 피클 guides[] 가 같이 쓴다).
+
+    row: 지금 글 {guide, source, source_id}. patch 가 있으면 그 칸만, 없으면 해설 전체를 지금 것과 비교한다.
+    """
+    src, sid = row.get("source"), row.get("source_id")
+    if not (src and sid):
+        return None
+    current = row.get("guide") or {}
+    keys = set(patch) if isinstance(patch, dict) else {*guide, *current}
+    if not any(guide.get(k) != current.get(k) for k in keys - set(GUIDE_KEYS_NOT_FROM_SOURCE)):
+        return None
+    return receipts_problem(src, sid, receipts)
+
+
+def source_part(id: str, part: int) -> dict:  # noqa: A002 — MCP 도구 인자 이름(자매 저장소와 같다)
+    """전문의 조각 하나 — {"id", "n", "of", "receipt", "text"}. 대기열 응답에 본문 없이 온 조각을 받는다."""
+    src, _, sid = str(id).partition(":")
+    parts = (store.source_get(src, sid, "parts") or {}).get("parts") or []
+    if not 1 <= part <= len(parts):
+        hint = f" ({store.SOURCES_MIGRATION_HINT})" if store.sources_missing() else ""
+        return {"id": id, "of": len(parts), "error": f"조각 {part} 이 없다 — 저장본의 조각은 {len(parts)}개{hint}"}
+    p = parts[part - 1]
+    return {"id": id, "n": p["n"], "of": len(parts), "receipt": p["receipt"], "text": p["text"]}
+
+
+def _published_sources() -> list[tuple[dict, dict | None]]:
+    """공개 글과 그 전문 저장본의 표시 칸(없으면 None) — 조회수 높은 순. 리필 ①·② 가 같은 목록에서 고른다."""
+    rows = store.programs_published_keys()
+    known = _sources_known([(r["source"], r["source_id"]) for r in rows])
+    return [(r, known.get((r["source"], r["source_id"]))) for r in rows]
+
+
+def source_refill(limit: int = 10, budget: float = 240.0, dry_run: bool = False) -> dict:
+    """리필 ① 원문 채우기 — 전문 저장본이 없는 공개 글의 첨부를 내려받아 저장한다. 조회수 높은 글부터.
+
+    한 번 실행은 limit 건·budget 초만큼만 하고 멈춘다. 상태는 DB(program_sources)에 남아 다음 실행이 이어서 한다 —
+    결과의 remaining 이 0 이 될 때까지 돌리면 된다. 출처 API 는 부르지 않는다(staging 에 저장된 서식 주소만 받는다 —
+    하루 호출 한도와 무관). 본문이 채워진 글은 refill 표시가 켜져 리필 ②(requeue_published(reason="full_source"))의 대상이 된다.
+    못 읽은 파일이 있는 글은 REFILL_TRIES 번까지 다시 받는다 — 그동안은 덜 채워진 글로 남고(결과의 retry) 리필 ② 에 오르지 않는다.
+    """
+    pairs = _published_sources()
+    if store.sources_missing():
+        return {"error": store.SOURCES_MIGRATION_HINT}
+    todo = [(r, row) for r, row in pairs if not full.is_full(row)]
+    todo.sort(key=lambda pair: pair[1] is not None)  # 한 번 실패한 글은 아직 시도 안 한 글 뒤 (그 안에서는 조회수 순)
+    picked = todo[: max(1, min(limit, 100))]
+    by_src: dict[str, list[str]] = {}
+    for r, _ in picked:
+        by_src.setdefault(r["source"], []).append(r["source_id"])
+    norms = {
+        (src, sid): norm for src, ids in by_src.items() for sid, norm in store.staging_normalized(src, ids).items()
+    }
+    _reset_attachment_budget(files=len(picked) * full.MAX_FILES, seconds=budget)
+    done: list[dict] = []
+    for r, before in picked:
+        if dry_run:
+            done.append({"name": r["name"]})
+            continue
+        norm = norms.get((r["source"], r["source_id"])) or {}
+        row = _load_source(r["source"], r["source_id"], norm, None, True, (before or {}).get("meta") or [])
+        if row is None:  # 시간 예산을 다 썼다 — 여기서 멈추고 다음 실행이 이어서 한다
+            break
+        summary = full.info(row["parts"], row["meta"])
+        failed = [f["name"] for f in summary["files"] if not f.get("ok")]
+        retry = {} if full.is_full(row) else {"retry": True}
+        done.append({"name": r["name"], "chars": summary["chars"], **({"failed": failed} if failed else {}), **retry})
+    filled = 0 if dry_run else sum(1 for d in done if not d.get("retry"))
+    return {
+        "dry_run": dry_run,
+        "filled": filled,
+        "failed": [d["name"] for d in done if d.get("failed")],
+        "retry": [d["name"] for d in done if d.get("retry")],  # 못 읽은 파일이 있어 다음 실행이 다시 받는 글
+        "remaining": len(todo) - filled,
+        # 전문은 채워졌지만 AI 가 아직 끝까지 읽고 다시 쓰지 않은 공개 글 — 리필 ② 대상 (이번에 채운 글은 다음 실행부터 센다)
+        "refill_pending": sum(1 for _, row in pairs if full.is_full(row) and (row or {}).get("refill")),
+        "items": done,
+    }
+
+
+def staging_next(
+    limit: int = 10,
+    source: str | None = None,
+    recruit: str = "all",
+    budget_chars: int = BUDGET_CHARS,
+    inline_chars: int | None = None,
+) -> dict:
     """공개 중인 글의 원문이 바뀐 건(update_of 가 붙는다)을 먼저, 그 다음 새 건을 돌려준다.
     update_of.changes 는 무엇이 바뀌었는지, update_of.previous_refined 는 지금 사이트에 실린 가공본 —
     바뀐 칸만 고치고 guide(후기·팁 포함)는 이어 쓴다.
+
+    원문 전문(source_parts)의 글자 합이 budget_chars 를 넘으면 거기서 묶음을 끊는다(최소 1건) — 남은 건은 다음 호출에 나온다.
+    inline_chars 를 주면(MCP) 그 글자 수까지만 조각 본문을 싣고 나머지는 refine_source 로 받게 한다.
 
     각 묶음 안의 순서는 Actions `export-pending` 과 같다 — **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**
     (core/priority.py). 한 대기열을 두 곳에서 볼 때 같은 순서가 되게 하려고 같은 함수를 쓴다."""
@@ -1296,22 +1551,38 @@ def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all
     for src, ids in by_src.items():
         for sid, row in store.programs_live(src, ids).items():
             live[(src, sid)] = {("title" if k == "name" else k): v for k, v in row.items() if k != "source_id"}
+    known = _sources_known([(r["source"], r["source_id"]) for r in changed + fresh])
+    budget = _SourceBudget(budget_chars)
+    deferred = 0
     items = []
     for r in changed + fresh:
         item = _item_for_refine(r["normalized"])
-        _with_attachments(r["normalized"], item)
+        key = (r["source"], r["source_id"])
+        if not _with_source(*key, r["normalized"], item, known.get(key)):
+            deferred += 1  # 첨부를 다 못 읽었다 — 다음 호출이 이어서 읽는다
+            continue
+        if not budget.take(item):
+            break
         if r.get("prev_normalized"):
             changes = diff_normalized(r["prev_normalized"], r["normalized"])
             item["update_of"] = {
                 # rules: 원문은 그대로, 가공 규칙이 바뀌어 다시 쓰는 건 (requeue_published 가 표시를 남긴다).
+                # full_source: 원문은 그대로, 전문을 끝까지 읽고 다시 쓰는 건 (requeue_published(reason="full_source")).
                 # source 인데 changes 가 비었으면 추적하는 칸(대상·금액·기간·신청) 밖(연락처·서류 등)이 바뀐 것
-                "reason": "rules" if r["prev_normalized"].get("_requeue") == "rules" else "source",
+                "reason": r["prev_normalized"].get("_requeue") or "source",
                 "changes": changes,
-                "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
+                "previous_refined": live.get(key) or r.get("refined"),
             }
         items.append(item)
+    _inline(items, inline_chars)
     remaining = len(store.staging_select("normalized", source, limit=1000, select="source_id"))
-    return {"count": len(items), "updates": len(changed), "remaining_including_these": remaining, "items": items}
+    return {
+        "count": len(items),
+        "updates": sum(1 for it in items if it.get("update_of")),
+        "remaining_including_these": remaining,
+        **_source_report(budget, deferred, items),
+        "items": items,
+    }
 
 
 def _without_notices(rows: list[dict]) -> list[dict]:
@@ -1497,6 +1768,8 @@ def staging_save_refined(items: list[dict]) -> dict:
     rules_version = _rules_version()
     for it in items:
         refined, err = validate_refined_item(it, rules_version)
+        # 원문 전문을 끝까지 읽었는가 — 모든 조각의 확인표가 순서대로 와야 한다 (피클 반영과 같은 검사)
+        err = err or receipts_problem(it["source"], it["source_id"], it.get("receipts"))
         if err:
             label = it.get("source_id") if it.get("source_id") else it.get("name")
             errors.append({"source_id": label, "error": err})
@@ -1504,6 +1777,7 @@ def staging_save_refined(items: list[dict]) -> dict:
         store.staging_patch(
             it["source"], it["source_id"], {"refined": refined, "stage": "refined", "refined_at": store.now_iso()}
         )
+        store.source_refill_done(it["source"], it["source_id"])  # 전문을 읽고 다시 썼다 — 리필 대상에서 뺀다
         ok += 1
     return {"saved": ok, "errors": errors}
 
@@ -1814,9 +2088,16 @@ def _review_due_rows(limit: int, category: str | None = None) -> list[dict]:
     return rows
 
 
-def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
+def guide_next(
+    limit: int = 10,
+    category: str | None = None,
+    refresh: bool = False,
+    budget_chars: int = BUDGET_CHARS,
+    inline_chars: int | None = None,
+) -> dict:
     """해설(guide)이 없는 공개 사업을, 해설을 쓸 근거(2차 가공 필드 + 원문)와 함께 돌려준다.
-    조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순."""
+    조회수 높은 순(정부24), 조회수 없는 출처는 최근 수집 순.
+    원문 전문(source_parts)의 글자 합이 budget_chars 를 넘으면 거기서 묶음을 끊는다(최소 1건)."""
     # refresh=True: 해설이 없는 글 대신, 후기를 찾아본 지 가장 오래된 공개 글 (guide.reviews_checked 없는 글 먼저).
     # 옛 기준으로 적힌 후기(reviews_need_recollect)가 있는 글이 그보다 먼저 나온다 — 9항 개편(2026-11-30) 재수집.
     # 지금 해설(guide)을 함께 준다 — guide_save 는 통째로 바꾸므로 받은 guide 에 후기·팁·reviews_checked 만 고쳐 다시 보낸다
@@ -1831,9 +2112,13 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
     for src, ids in by_src.items():
         for sid, norm in store.staging_normalized(src, ids).items():
             originals[(src, sid)] = norm
+    known = _sources_known([(r.get("source") or "", r.get("source_id") or "") for r in rows])
+    budget = _SourceBudget(budget_chars)
+    deferred = 0
     items = []
     for r in rows:
-        norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
+        key = (r.get("source") or "", r.get("source_id") or "")
+        norm = originals.get(key) or {}
         item = {
             "id": r["id"],
             "name": r["name"],
@@ -1855,8 +2140,19 @@ def guide_next(limit: int = 10, category: str | None = None, refresh: bool = Fal
                 k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
             },
         }
-        items.append(_with_attachments(norm, item))
-    return {"count": len(items), "items": items}
+        ok = _with_source(*key, norm, item, known.get(key), published=True)
+        if refresh:
+            # 후기 재확인은 원문을 읽지 않는다 — 조각 번호만 싣고 예산에도 넣지 않는다
+            # (해설의 다른 칸까지 고치려면 refine_source 로 끝까지 읽고 receipts 를 넣는다)
+            _inline([item], 0)
+        elif not ok:
+            deferred += 1
+            continue
+        elif not budget.take(item):
+            break
+        items.append(item)
+    _inline(items, inline_chars)
+    return {"count": len(items), **_source_report(budget, deferred, items), "items": items}
 
 
 # ── 회원 후기(사이트 게시판) → 해설 갱신 (선순환) ──────────────────────────
@@ -1973,7 +2269,9 @@ def community_review_next(limit: int = 10) -> dict:
     return {"count": len(items), "items": items}
 
 
-def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
+def guide_detail_next(
+    limit: int = 10, category: str | None = None, budget_chars: int = BUDGET_CHARS, inline_chars: int | None = None
+) -> dict:
     """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
 
     guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸 이름)를 더한다 — 보강 대기열이다.
@@ -2004,33 +2302,45 @@ def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
     for src, ids in by_src.items():
         for sid, norm in store.staging_normalized(src, ids).items():
             originals[(src, sid)] = norm
+    known = _sources_known([(r.get("source") or "", r.get("source_id") or "") for r, _ in picked])
+    budget = _SourceBudget(budget_chars)
+    deferred = 0
     items = []
     for r, missing in picked:
-        norm = originals.get((r.get("source") or "", r.get("source_id") or "")) or {}
-        item = _with_attachments(
-            norm,
-            {
-                "id": r["id"],
-                "name": r["name"],
-                "category": r.get("category"),
-                "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
-                "guide": r.get("guide"),
-                "region": r.get("region"),
-                "district": r.get("district"),
-                "missing_details": missing,
-                "original": {
-                    k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
-                },
+        key = (r.get("source") or "", r.get("source_id") or "")
+        norm = originals.get(key) or {}
+        item = {
+            "id": r["id"],
+            "name": r["name"],
+            "category": r.get("category"),
+            "refined": {k: r.get(k) for k in ("summary", "target", "amount", "apply_method", "deadline")},
+            "guide": r.get("guide"),
+            "region": r.get("region"),
+            "district": r.get("district"),
+            "missing_details": missing,
+            "original": {
+                k: v for k, v in norm.items() if k.endswith("_raw") or k in ("url", "contact", "managing_agency")
             },
-        )
+        }
+        if not _with_source(*key, norm, item, known.get(key), published=True):
+            deferred += 1
+            continue
         gaps = _detail_gaps_with_evidence(item, missing)
         if not gaps:
             continue
+        if not budget.take(item):
+            break
         item["missing_details"] = gaps
         items.append(item)
         if len(items) >= n_items:
             break
-    return {"count": len(items), "detail_keys": list(DETAIL_KEYS), "items": items}
+    _inline(items, inline_chars)
+    return {
+        "count": len(items),
+        "detail_keys": list(DETAIL_KEYS),
+        **_source_report(budget, deferred, items),
+        "items": items,
+    }
 
 
 # ── 웹 후기 → 후기 게시판 글 ───────────────────────────────────
@@ -2350,13 +2660,18 @@ def guide_save(items: list[dict]) -> dict:
         elif not guide:
             errors.append({"id": pid, "error": "guide 가 비어 있음"})
         else:
+            try:
+                prog = store.program_get(pid, "id,name,slug,guide,source,source_id") or {}
+            except Exception:  # noqa: BLE001 — 이름을 못 읽어도 해설 저장은 끝난다
+                prog = {}
+            # 원문을 보고 쓰는 칸을 고쳤으면 전문을 끝까지 읽었어야 한다 (후기 칸만 고친 저장은 검사하지 않는다)
+            problem = guide_receipts_problem(prog, guide, patch, it.get("receipts"))
+            if problem:
+                errors.append({"id": pid, "error": problem})
+                continue
             store.programs_update(pid, {"guide": guide, **detail_columns(guide), "collected_at": n.today().isoformat()})
             ok += 1
             # 해설의 웹 후기를 후기 게시판에도 후기별로 올린다(032 전 DB 면 건너뜀)
-            try:
-                prog = store.program_get(pid, "id,name,slug") or {}
-            except Exception:  # noqa: BLE001 — 이름을 못 읽어도 해설 저장은 끝난다
-                prog = {}
             summaries.append({"id": pid, **sync_community_summary(pid, guide, prog.get("name"), prog.get("slug"))})
     return {
         "saved": ok,
@@ -2802,26 +3117,59 @@ def audit_status() -> dict:
     return audit_summary(store.programs_audit_rows(), n.today(), _rules_version())
 
 
-def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
-    """지금 규칙이 아닌 버전으로 쓴 공개 글을 재가공 대기로 되돌린다 (리필의 '재가공').
-    원문은 그대로라 staging_next 의 update_of.reason 이 "rules" 로 나온다 — 규칙 전체를 다시 적용해 쓴다."""
-    version = _rules_version()
-    if not version:
-        return {"error": "현재 규칙 버전을 읽지 못함"}
-    rows = store.programs_old_rules(version, min(max(limit, 1), 50))
+def requeue_published(
+    limit: int = 10, dry_run: bool = True, reason: str = "rules", budget_chars: int = BUDGET_CHARS
+) -> dict:
+    """공개 글을 재가공 대기로 되돌린다 (리필의 '재가공'). 원문은 그대로라 staging_next 의 update_of.reason 에 이유가 나온다.
+
+    reason="rules"(기본): 지금 규칙이 아닌 버전으로 쓴 글 — 규칙 전체를 다시 적용해 쓴다.
+    reason="full_source": 전문 저장본은 채워졌지만 AI 가 아직 끝까지 읽고 다시 쓰지 않은 글(리필 ②) — 조회수 높은 글부터,
+      전문 글자 합이 budget_chars 를 넘으면 거기서 끊는다(최소 1건). 저장이 확인표 검사를 통과하면 대상에서 빠지므로
+      언제 멈춰도 이어서 돈다. 결과의 remaining 이 남은 글 수, source_pending 이 아직 전문을 못 채운 글 수(리필 ① 대상).
+    """
+    if reason not in ("rules", "full_source"):
+        raise ValueError("reason 은 rules | full_source")
+    limit = min(max(limit, 1), 50)
+    progress: dict = {}
+    if reason == "rules":
+        version = _rules_version()
+        if not version:
+            return {"error": "현재 규칙 버전을 읽지 못함"}
+        rows = store.programs_old_rules(version, limit)
+        progress["current"] = version
+    else:
+        pairs = _published_sources()
+        if store.sources_missing():
+            return {"error": store.SOURCES_MIGRATION_HINT}
+        # 다시 받을 파일이 남은 글(is_full 아님)은 일부만 읽힌 전문이라 아직 올리지 않는다
+        rows = [
+            {**r, "chars": row.get("chars") or 0} for r, row in pairs if row and row.get("refill") and full.is_full(row)
+        ]
+        progress["source_pending"] = sum(1 for _, row in pairs if not full.is_full(row))
+    budget = _SourceBudget(budget_chars)
     picked = []
     for r in rows:
+        if len(picked) >= limit:
+            break
         st = store.staging_get(r.get("source") or "", r.get("source_id") or "")
         if not st or st.get("stage") != "published" or not st.get("normalized"):
             continue
-        picked.append({"name": r["name"], "rules_version": r.get("rules_version")})
+        if reason == "full_source":
+            if not budget.take({"source_info": r}):
+                break
+            picked.append({"name": r["name"], "chars": r["chars"]})
+        else:
+            picked.append({"name": r["name"], "rules_version": r.get("rules_version")})
         if not dry_run:
             store.staging_patch(
                 r["source"],
                 r["source_id"],
-                {"stage": "normalized", "prev_normalized": {**st["normalized"], "_requeue": "rules"}},
+                {"stage": "normalized", "prev_normalized": {**st["normalized"], "_requeue": reason}},
             )
-    return {"dry_run": dry_run, "current": version, "requeued": len(picked), "items": picked}
+    if reason == "full_source":
+        # 이미 재가공 대기에 올라가 있는 글(아직 저장 전)도 남은 수에 든다
+        progress["remaining"] = len(rows) - (0 if dry_run else len(picked))
+    return {"dry_run": dry_run, "reason": reason, **progress, "requeued": len(picked), "items": picked}
 
 
 # ── 큐레이션 페이지 (curated_pages) — 상황별 가이드 · 제도 비교 · 계산기 법정 수치 ─────────

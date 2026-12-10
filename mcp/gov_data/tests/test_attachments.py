@@ -260,7 +260,8 @@ def test_clean_guide_rejects_non_list_forms():
 
 
 # ── 대기열 항목·저장 경로 ────────────────────────────────────
-def test_with_attachments_adds_forms_and_text(monkeypatch):
+# 첨부 본문은 attachment_text 가 아니라 source_parts(전문을 조각으로)로 온다 — 자세한 시험은 test_full_source.py
+def test_with_source_adds_forms_and_parts(monkeypatch):
     class Downloaded:
         name = "신청서.hwp"
         data = b""
@@ -273,31 +274,37 @@ def test_with_attachments_adds_forms_and_text(monkeypatch):
 
     monkeypatch.setattr(pipeline.attach, "fetch_attachment", fake_fetch)
     monkeypatch.setattr(pipeline.attach, "extract_text", fake_extract)
-    pipeline._ATTACHMENT_CACHE.clear()
+    pipeline._reset_attachment_budget()
 
     norm = {"extra": {"forms": ["신청서 https://www.bokjiro.go.kr/a.hwp"]}}
-    item = pipeline._with_attachments(norm, {"id": "1"})
+    item: dict = {"id": "1"}
+    assert pipeline._with_source("bokjiro_local", "1", norm, item) is True
     assert item["forms"] == [{"name": "신청서", "url": "https://www.bokjiro.go.kr/a.hwp"}]
-    assert "월 20만 원씩 12개월" in item["attachment_text"]
-    assert "[신청서]" in item["attachment_text"]
-    pipeline._ATTACHMENT_CACHE.clear()
+    text = "".join(p["text"] for p in item["source_parts"])
+    assert "월 20만 원씩 12개월" in text
+    assert "[신청서]" in text
+    assert item["source_info"]["id"] == "bokjiro_local:1"
+    assert item["source_info"]["files"] == [{"name": "신청서", "chars": 13, "ok": True}]
 
 
-def test_with_attachments_records_warning_instead_of_raising(monkeypatch):
+def test_with_source_records_warning_instead_of_raising(monkeypatch):
     def fake_fetch(url, **kwargs):
         raise attachments.AttachmentError("첨부 요청이 실패했습니다(HTTP 404)")
 
     monkeypatch.setattr(pipeline.attach, "fetch_attachment", fake_fetch)
-    pipeline._ATTACHMENT_CACHE.clear()
+    pipeline._reset_attachment_budget()
 
-    item = pipeline._with_attachments({"extra": {"forms": ["신청서 https://www.bokjiro.go.kr/a.hwp"]}}, {})
-    assert "attachment_text" not in item
+    item: dict = {}
+    pipeline._with_source("bokjiro_local", "1", {"extra": {"forms": ["신청서 https://www.bokjiro.go.kr/a.hwp"]}}, item)
+    assert item["source_parts"] == []
+    assert item["source_info"]["files"][0]["ok"] is False
     assert item["attachment_warnings"] and "HTTP 404" in item["attachment_warnings"][0]
-    pipeline._ATTACHMENT_CACHE.clear()
 
 
-def test_with_attachments_noop_without_forms():
-    assert pipeline._with_attachments({"extra": {}}, {"id": "1"}) == {"id": "1"}
+def test_with_source_noop_without_forms():
+    item = {"id": "1"}
+    assert pipeline._with_source("gov24", "1", {"extra": {}}, item) is True
+    assert item == {"id": "1"}
 
 
 def test_program_row_keeps_source_forms_when_refiner_omits_them():

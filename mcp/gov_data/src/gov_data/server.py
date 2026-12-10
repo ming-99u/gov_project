@@ -14,6 +14,7 @@ for _name in ("httpx", "httpcore"):
 from .core import config, pipeline
 from .core import normalize as n
 from .core import rules as r
+from .core import source as full
 
 DB = config.db_target()  # 'prod' | 'preview' — 프로세스 시작 때 고정. 도구 응답마다 db 로 표시한다.
 
@@ -21,6 +22,8 @@ _FLOW = (
     "복지모아 정부지원사업 수집 도구. 흐름: collect(수집+1차가공) → staging_next/staging_save_refined(2차가공) "
     "→ publish(Supabase programs 저장). 대량 원문은 Claude를 거치지 않고 staging 테이블에 저장된다. "
     "2차 가공 규칙은 staging_next 결과의 rules(Supabase refine_rules 현재 행, 호출마다 새로 읽음)를 따른다. "
+    "첨부 공고문 등 원문 전문은 대기열 항목의 source_parts 에 조각으로 온다 — 끝까지 읽고(본문 없이 번호만 온 조각은 "
+    "refine_source) 각 조각의 receipt 를 저장 항목의 receipts 에 순서대로 넣는다. "
     "웹의 상황별 가이드(/guide)·제도 비교(/compare) 본문과 계산기 법정 수치(/calculator, kind='calc_rule')는 "
     "curated_pages 에 있고, curated_list·curated_stale 로 점검하고 curated_save 로 고친다(처음 채울 때만 curated_seed)."
 )
@@ -95,15 +98,25 @@ def staging_status() -> dict:
 
 
 @tool
-def staging_next(limit: int = 10, source: str | None = None, recruit: str = "all", include_rules: bool = True) -> dict:
+def staging_next(
+    limit: int = 10,
+    source: str | None = None,
+    recruit: str = "all",
+    include_rules: bool = True,
+    budget_chars: int = pipeline.BUDGET_CHARS,
+) -> dict:
     """③ 2차 가공 대기(normalized) 건을 1차 가공 결과와 함께 최대 30건 반환.
+    **원문 전문** — 첨부 본문 전체(와 8,000자로 잘린 원문 칸 전체)가 item.source_parts 에 조각으로 온다(item.source_info 에 크기·파일).
+    결과의 source_how 대로 1번부터 끝까지 읽는다. 응답에는 앞쪽 조각만 본문이 실리고, {n} 만 온 조각은
+    refine_source(source_info.id, n) 으로 받는다. 읽은 조각의 receipt 를 순서대로 저장 항목의 receipts 에 넣는다.
+    한 번에 나오는 묶음은 건수(limit)와 원문 글자 수(budget_chars, 기본 30만 자)로 끊긴다 — 긴 공고는 한 건씩 나온다.
     공개 중인 글의 원문이 바뀐 건이 먼저 나온다 — item.update_of 에 바뀐 칸(changes)과 지금 사이트에 실린 가공본(previous_refined).
     바뀐 부분만 고치고 guide(후기·팁)는 이어 쓴다. 결과의 updates 가 그런 건의 수.
     순서: 최근 등록·수정 공고 먼저, 그 안에서 수요(정부24 조회수) 높은 것 먼저 — Actions export-pending 과 같다.
     결과의 rules.text(2차 가공 규칙, 호출마다 파일에서 새로 읽음)를 따라 정리한 뒤 staging_save_refined 로 저장.
     규칙상 가공하지 않을 건은 staging_skip 으로 영구 스킵한다(빼기만 하면 다음 호출에 또 나온다).
     include_rules: 같은 작업 중 반복 호출할 때 False 로 주면 rules 본문을 생략(rules.version 만 반환)해 토큰을 아낀다."""
-    result = pipeline.staging_next(limit, source, recruit)
+    result = pipeline.staging_next(limit, source, recruit, budget_chars, pipeline.INLINE_CHARS)
     rules = r.load_rules()
     if not include_rules:
         rules = {k: v for k, v in rules.items() if k != "text"}
@@ -141,6 +154,8 @@ def staging_pick(
 @tool
 def staging_save_refined(items: list[dict]) -> dict:
     """③ 2차 가공 결과 저장. 각 item 필수: source, source_id, summary, target, amount, apply_method, deadline, content_html.
+    대기열에서 source_parts 가 온 건은 **receipts**(읽은 조각의 receipt 를 1번부터 순서대로)도 필수 —
+    조각을 하나라도 안 읽었으면 "원문을 끝까지 읽지 않음" 으로 거절된다.
     선택: category(육아/출산/청년/주거/창업/기타복지), refine_notes(원문이 불명확해 확인 필요한 점),
     guide(상세 해설 — quick·checklist·documents·mistakes·compare·faq·examples·sources, 규칙 6·7항. 원문에 근거가 있는 칸만.
     reviews 는 실제로 읽은 후기의 경험을 신청자 본인 말로 1~2문장 (출처·"요약" 표현 없이, 규칙 9항),
@@ -231,8 +246,37 @@ def refine_spec() -> dict:
             "규칙으로 뺄 건(수요 미달·원문 부실·신규신청 불가)은 staging_skip([{source, source_id, reason}]) — "
             "빼기만 하면 다음 호출·다음 대기열에 또 나온다. 원문이 바뀌면 스킵은 풀린다."
         ),
+        "source": {
+            "how": pipeline.SOURCE_HOW,
+            "part_chars": full.PART_CHARS,
+            "budget_chars": pipeline.BUDGET_CHARS,
+            "inline_chars": pipeline.INLINE_CHARS,
+            "receipts": (
+                "staging_save_refined 항목에는 항상, guide_save 항목에는 후기·팁·함정·실수(reviews·tips·site_tips·pitfalls·mistakes·"
+                "확인일) 밖의 칸을 고칠 때 — 저장본의 모든 조각 receipt 를 순서대로. 조각이 없는 글은 필요 없다"
+            ),
+        },
         "rules": r.load_rules(),
     }
+
+
+@tool
+def refine_source(id: str, part: int) -> dict:  # noqa: A002 — 자매 저장소와 같은 인자 이름
+    """원문 전문의 조각 하나 — {id, n, of, receipt, text}. 대기열 응답에 본문 없이 {n} 만 온 조각을 받는다.
+    id 는 대기열 항목의 source_info.id("출처:원문ID"), part 는 조각 번호(1부터 source_info.parts 까지).
+    받은 receipt 를 조각 순서대로 모아 저장 항목(staging_save_refined·guide_save)의 receipts 에 넣는다."""
+    return pipeline.source_part(id, part)
+
+
+@tool
+def source_refill(limit: int = 10, budget: float = 240.0, dry_run: bool = False) -> dict:
+    """리필 ① 원문 채우기 — 전문 저장본이 없는 공개 글의 첨부를 내려받아 자르지 않고 저장한다(조회수 높은 글부터).
+    한 번 실행은 limit 건(최대 100)·budget 초만큼만 하고 멈춘다. 결과의 remaining(남은 글)이 0 이 될 때까지 나눠 돌린다 —
+    매일 Actions ① 수집이 10건씩 돌리므로 급하지 않으면 부를 필요가 없다. 출처 API 는 부르지 않는다(하루 한도와 무관).
+    본문이 채워진 글은 리필 ②(requeue_published(reason="full_source"))의 대상이 된다 — refill_pending 이 그 수.
+    못 읽은 파일(스캔본·용량 초과·내려받기 실패)이 있는 글은 3번까지 다시 받는다 — 그동안 retry 에 남고 리필 ② 에 오르지 않는다.
+    3번째에도 못 읽으면 못 읽는 파일로 굳히고(failed) 읽힌 부분만으로 리필 ② 대상이 된다."""
+    return pipeline.source_refill(limit, budget, dry_run)
 
 
 @tool
@@ -305,16 +349,20 @@ def community_summary_seed(limit: int = 20, dry_run: bool = True) -> dict:
 
 
 @tool
-def guide_next(limit: int = 10, category: str | None = None, refresh: bool = False) -> dict:
+def guide_next(
+    limit: int = 10, category: str | None = None, refresh: bool = False, budget_chars: int = pipeline.BUDGET_CHARS
+) -> dict:
     """이미 공개된 사업 중 상세 해설(guide)이 없는 것을 최대 20건, 해설 근거(2차 가공 필드 + 원문)와 함께 반환.
     규칙 6항(docs/refine-rules.md)대로 해설을 쓴 뒤 guide_save 로 저장. category 로 분야를 좁힐 수 있다.
+    원문 전문은 items[].source_parts 에 조각으로 온다 — staging_next 와 같다(끝까지 읽고 receipts 를 guide_save 항목에 넣는다).
+    묶음은 원문 글자 수(budget_chars)로도 끊긴다. refresh=True 는 원문을 읽는 일이 아니라 조각 번호만 온다.
     refresh=True: 후기를 찾아본 지 가장 오래된 공개 글을 지금 해설(guide)과 함께 반환 — 매일 루틴의 '후기 재확인' 용.
     reviews_search 로 다시 찾아 guide.reviews·guide.tips 를 고치고 guide.reviews_checked 에 오늘 날짜를 적어
     guide_save 로 저장한다 (guide 는 통째로 바뀌므로 받은 guide 의 다른 칸은 그대로 다시 보낸다).
     **옛 기준으로 적힌 후기가 있는 글이 먼저 나온다**(item 에 reviews_recollect 가 붙는다) — 그 글은
     reviews_search(name, region, urls=[지금 후기의 url]) 로 원문을 다시 열어(existing) 9항대로 summary 를 다시 쓰고
     headline 을 단다. 원문이 사라졌거나 이 사업을 신청한 경험이 아니면 그 후기는 뺀다."""
-    return pipeline.guide_next(limit, category, refresh)
+    return pipeline.guide_next(limit, category, refresh, budget_chars, pipeline.INLINE_CHARS)
 
 
 @tool
@@ -331,13 +379,13 @@ def community_reviews_next(limit: int = 10) -> dict:
 
 
 @tool
-def guide_detail_next(limit: int = 10, category: str | None = None) -> dict:
+def guide_detail_next(limit: int = 10, category: str | None = None, budget_chars: int = pipeline.BUDGET_CHARS) -> dict:
     """해설(guide)은 있지만 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)이 빈 공개 글.
     guide_next 와 같은 모양에 items[].missing_details(비어 있는 칸)를 더한다 — 빈 칸이 있는 글만 골라 준다.
-    원문 근거(original)와 첨부 본문(items[].attachment_text — 있으면)을 보고 근거가 있는 칸만 채운 뒤
-    guide_save 에 {"id", "guide_patch": {그 칸들}} 로 보낸다.
+    원문 근거(original)와 원문 전문(items[].source_parts — 있으면 끝까지 읽는다)을 보고 근거가 있는 칸만 채운 뒤
+    guide_save 에 {"id", "guide_patch": {그 칸들}, "receipts": [읽은 조각의 receipt]} 로 보낸다.
     """
-    return pipeline.guide_detail_next(limit, category)
+    return pipeline.guide_detail_next(limit, category, budget_chars, pipeline.INLINE_CHARS)
 
 
 @tool
@@ -346,7 +394,9 @@ def guide_save(items: list[dict]) -> dict:
     각 item: {id, guide} — guide 전체를 바꾼다. 또는 {id, guide_patch} — **바꿀 칸만** 보내면 지금 guide 에 합쳐 저장한다
     (후기 재확인은 이쪽: {"reviews": [...], "tips": [...], "site_tips": [...], "reviews_checked": "YYYY-MM-DD",
     "community_reviews_checked": "YYYY-MM-DD"}. 칸을 지우려면 값을 null 로).
-    저장과 함께 그 사업의 후기 게시판 글도 맞춘다 — 결과의 community_summaries 에 created/updated/skipped 가 적힌다."""
+    저장과 함께 그 사업의 후기 게시판 글도 맞춘다 — 결과의 community_summaries 에 created/updated/skipped 가 적힌다.
+    원문 전문(source_parts)이 있는 글에서 후기·팁·함정·실수 밖의 칸(quick·checklist·documents·faq·year_changes 등)을 고치면
+    item 에 **receipts**(모든 조각의 receipt 를 순서대로)가 있어야 한다 — 없으면 "원문을 끝까지 읽지 않음" 으로 거절된다."""
     return pipeline.guide_save(items)
 
 
@@ -368,11 +418,18 @@ def audit_status() -> dict:
 
 
 @tool
-def requeue_published(limit: int = 10, dry_run: bool = True) -> dict:
-    """리필 '재가공' — 지금 규칙이 아닌 버전으로 쓴 공개 글을 최대 50건 재가공 대기로 되돌린다. 기본은 미리보기.
-    되돌린 글은 staging_next 가 update_of.reason="rules" 로 준다: 원문은 같으니 지금 규칙 전체를 다시 적용해 쓰되
-    previous_refined 의 guide.reviews·tips·reviews_checked 는 이어 쓴다. 규칙을 크게 바꿨을 때·해가 바뀌었을 때만 쓴다."""
-    return pipeline.requeue_published(limit, dry_run)
+def requeue_published(
+    limit: int = 10, dry_run: bool = True, reason: str = "rules", budget_chars: int = pipeline.BUDGET_CHARS
+) -> dict:
+    """리필 '재가공' — 공개 글을 최대 50건 재가공 대기로 되돌린다. 기본은 미리보기.
+    reason="rules"(기본): 지금 규칙이 아닌 버전으로 쓴 글. 되돌린 글은 staging_next 가 update_of.reason="rules" 로 준다:
+    원문은 같으니 지금 규칙 전체를 다시 적용해 쓰되 previous_refined 의 guide.reviews·tips·reviews_checked 는 이어 쓴다.
+    규칙을 크게 바꿨을 때·해가 바뀌었을 때만 쓴다.
+    reason="full_source": 리필 ② — 첨부 전문이 채워졌지만(source_refill) AI 가 아직 끝까지 읽고 다시 쓰지 않은 글을
+    조회수 높은 순으로 되돌린다. 전문 글자 합이 budget_chars 를 넘으면 거기서 끊는다. staging_next 가
+    update_of.reason="full_source" 로 준다 — source_parts 를 끝까지 읽고 본문·해설을 다시 쓴다(후기·팁은 이어 쓴다).
+    결과의 remaining 이 아직 다시 쓰지 않은 글 수, source_pending 이 전문을 아직 못 채운 글 수(dry_run=True 로 진행 상태만 볼 수 있다)."""
+    return pipeline.requeue_published(limit, dry_run, reason, budget_chars)
 
 
 @tool

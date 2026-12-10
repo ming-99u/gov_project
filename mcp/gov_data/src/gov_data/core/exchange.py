@@ -34,7 +34,8 @@ from urllib.parse import quote
 from . import config, pipeline, priority, reviews, store
 from . import normalize as n
 
-PENDING_SCHEMA = "gov-data/refine-queue@1"
+# @2 (2026-12-08): 첨부 본문이 attachment_text(20,000자에서 자름) 대신 source_info·source_parts(전문을 조각으로)로 온다
+PENDING_SCHEMA = "gov-data/refine-queue@2"
 READY_SCHEMA = "gov-data/refined-ready@1"
 QUEUE_FILES = ("pending_refine.json", "refined_ready.json")
 
@@ -45,6 +46,10 @@ QUEUE_FILES = ("pending_refine.json", "refined_ready.json")
 DEFAULT_LIMIT = 80
 # 한 번에 증거(검색·글 열기)를 받는 건수 — 네이버 API 하루 25,000회 한도와 블로그 서버 부담을 같이 본다
 EVIDENCE_WORKERS = 4
+# 내보내기 한 번이 첨부 전문을 새로 내려받는 데 쓰는 예산 — MCP 호출(20개·45초)보다 넉넉하다(워크플로 타임아웃 40분 안).
+# 넘으면 그 글은 이번 대기열에서 빼고 다음 실행이 이어서 읽는다. 한 번 저장된 전문은 다시 받지 않는다.
+EXPORT_ATTACH_FILES = 200
+EXPORT_ATTACH_SECONDS = 300.0
 
 # 조회수가 확인된 건(정부24)에 대기열의 이 만큼을 먼저 배정한다 — 소규모 공고가 80칸을 다 차지하지 않게
 DEMAND_LANE_SHARE = 0.5
@@ -105,7 +110,9 @@ def deadline_passed(norm: dict, today: date | None = None) -> bool:
     return bool(end and end < (today or n.today()))
 
 
-def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], int, list[str], int]:
+def _refine_items(
+    limit: int, today: date | None = None, budget_chars: int = pipeline.BUDGET_CHARS, report: dict | None = None
+) -> tuple[list[dict], int, list[str], int]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
 
     각 묶음 안의 순서는 **최근 등록·수정 공고 먼저 + 수요(조회수) 높은 것 먼저**다(core/priority.py).
@@ -123,10 +130,15 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
          블로그 검색량(blog_posts)은 네이버 키가 필요한 값이라 **뽑을 때는 못 본다** — 대기열에 실은 뒤
          evidence 로 확인하고, 수요가 모자라면 2차 가공에서 스킵한다(규칙 8항).
 
-    돌려주는 값: (items, 마감 지난 건수, 시설 안내로 뺀 이름, 원문 부실로 뺀 건수)
+    2026-12-08: 첨부 본문을 자르지 않고 전문(source_parts)으로 싣는다 — 그래서 묶음은 건수(limit)와 함께
+      원문 글자 수 예산(budget_chars)으로도 끊는다(최소 1건). 남은 건은 대기에 그대로 남아 다음 내보내기에 나온다.
+
+    돌려주는 값: (items, 마감 지난 건수, 시설 안내로 뺀 이름, 원문 부실로 뺀 건수).
+    report 를 넘기면 source_chars(실은 원문 글자 수)·source_deferred(첨부를 다 못 읽어 미룬 건수)를 적는다.
     """
     scan = max(limit * PRIORITY_SCAN_FACTOR, limit + 20)
-    pipeline._reset_attachment_budget()  # noqa: SLF001 — 첨부 다운로드 예산은 대기열 한 번 단위다
+    # 첨부 다운로드 예산은 대기열 한 번 단위다
+    pipeline._reset_attachment_budget(EXPORT_ATTACH_FILES, EXPORT_ATTACH_SECONDS)  # noqa: SLF001
     changed = priority.sort(
         store.staging_select(
             "normalized",
@@ -210,9 +222,13 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
     for src, ids in by_src.items():
         for sid, row in store.programs_live(src, ids).items():
             live[(src, sid)] = {("title" if k == "name" else k): v for k, v in row.items() if k != "source_id"}
+    known = pipeline._sources_known([(r["source"], r["source_id"]) for r in picked])  # noqa: SLF001
+    budget = pipeline._SourceBudget(budget_chars)  # noqa: SLF001
+    deferred = 0
     items: list[dict] = []
     for r in picked:
         norm = r.get("normalized") or {}
+        key = (r["source"], r["source_id"])
         item = {
             "source": r["source"],
             "source_id": r["source_id"],
@@ -230,11 +246,20 @@ def _refine_items(limit: int, today: date | None = None) -> tuple[list[dict], in
         }
         if r.get("prev_normalized"):
             item["update_of"] = {
-                "reason": "rules" if (r["prev_normalized"] or {}).get("_requeue") == "rules" else "source",
+                # rules(규칙이 바뀜)·full_source(전문을 끝까지 읽고 다시 씀) — requeue_published 가 남긴 표시. 없으면 원문이 바뀐 것
+                "reason": (r["prev_normalized"] or {}).get("_requeue") or "source",
                 "changes": pipeline.diff_normalized(r["prev_normalized"], norm),
-                "previous_refined": live.get((r["source"], r["source_id"])) or r.get("refined"),
+                "previous_refined": live.get(key) or r.get("refined"),
             }
-        items.append(pipeline._with_attachments(norm, item))  # noqa: SLF001 — 서식·첨부 본문도 MCP 와 같은 모양
+        # 서식·원문 전문도 MCP 와 같은 모양 — 같은 저장본(program_sources)에서 같은 조각·같은 확인표가 나온다
+        if not pipeline._with_source(*key, norm, item, known.get(key)):  # noqa: SLF001
+            deferred += 1
+            continue
+        if not budget.take(item):
+            break
+        items.append(item)
+    if report is not None:
+        report.update({"source_chars": budget.used, "source_deferred": deferred})
     return items, expired, notices, thin
 
 
@@ -254,7 +279,20 @@ def _attach_site_reviews(items: list[dict]) -> None:
             it["site_reviews"] = revs
 
 
-def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
+# 해설 대기열 항목에 함께 싣는 칸 — 같은 글이 여러 이유로 걸리면 먼저 온 항목에 없는 것만 채운다
+_GUIDE_EXTRAS = (
+    "missing_details",
+    "site_reviews",
+    "community_reviews",
+    "reviews_recollect",
+    "forms",
+    "source_info",
+    "source_parts",
+    "attachment_warnings",
+)
+
+
+def _guide_items(limit: int, report: dict | None = None, budget_chars: int = pipeline.BUDGET_CHARS) -> list[dict]:
     """기존 공고의 해설 — 네 가지 이유로 내보낸다.
 
     community_reviews(회원 후기가 새로 쌓임·바뀜) · missing_guide(해설 없음) · detail_missing(해설은 있지만
@@ -286,8 +324,8 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
             if pid in seen:
                 if reason not in seen[pid]["reasons"]:
                     seen[pid]["reasons"].append(reason)
-                # 다른 이유로 먼저 걸렸어도 그사이 쌓인 회원 후기는 함께 실어 보낸다
-                for extra in ("site_reviews", "community_reviews", "missing_details", "reviews_recollect"):
+                # 다른 이유로 먼저 걸렸어도 그사이 쌓인 회원 후기·원문 전문은 함께 실어 보낸다
+                for extra in _GUIDE_EXTRAS:
                     if it.get(extra) and not seen[pid].get(extra):
                         seen[pid][extra] = it[extra]
                 continue
@@ -303,11 +341,19 @@ def _guide_items(limit: int, report: dict | None = None) -> list[dict]:
                 "refined": it.get("refined"),
                 "original": it.get("original"),
             }
-            for extra in ("missing_details", "site_reviews", "community_reviews", "reviews_recollect"):
+            for extra in _GUIDE_EXTRAS:
                 if it.get(extra):
                     entry[extra] = it[extra]
             seen[pid] = entry
             out.append(entry)
+    # 원문 글자 수 예산 — 실제로 본문이 실린 조각만 센다(후기 재확인 항목은 조각 번호만 온다). 최소 1건은 담는다
+    used = 0
+    for i, entry in enumerate(out):
+        chars = sum(len(p.get("text") or "") for p in entry.get("source_parts") or [])
+        if i and used + chars > budget_chars:
+            del out[i:]
+            break
+        used += chars
     # 어느 이유로 나온 글이든 회원 후기가 있으면 함께 실어 보낸다 — 네이버 후기만 보고 옛 경험으로 고치지 않게
     _attach_site_reviews(out)
     return out
@@ -419,15 +465,21 @@ def build_pending(
     curated: int = 2,
     curated_days: int = pipeline.CURATED_STALE_DAYS,
     evidence_workers: int = EVIDENCE_WORKERS,
+    budget_chars: int = pipeline.BUDGET_CHARS,
 ) -> dict:
-    """Stage 1 이 커밋할 대기열. DB 를 읽기만 한다.
+    """Stage 1 이 커밋할 대기열. 원문 전문 저장본(program_sources)이 없는 글의 첨부를 받아 저장하는 것 말고는 DB 를 읽기만 한다.
+
+    budget_chars: 한 파일에 싣는 원문 전문 글자 수 예산 — items 와 guides 에 각각 적용한다(각 최소 1건).
 
     items(새 수집·원문이 바뀜) · guides(해설 없음·보강·후기 재확인) · curated(가이드·비교·계산기 수치 점검)를
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
-    items, expired_skipped, notices_skipped, thin_skipped = _refine_items(max(1, limit))
+    source_report: dict = {}
+    items, expired_skipped, notices_skipped, thin_skipped = _refine_items(
+        max(1, limit), budget_chars=budget_chars, report=source_report
+    )
     guide_report: dict = {}
-    guide_items = _guide_items(max(0, guides), guide_report)
+    guide_items = _guide_items(max(0, guides), guide_report, budget_chars)
     curated_items: list[dict] = []
     curated_error: str | None = None
     try:
@@ -459,6 +511,10 @@ def build_pending(
             # 조회수(정부24)가 확인된 '수요 있는 건' — 이 건들에 대기열의 절반을 먼저 배정했다
             "demand_lane": sum(1 for it in items if (it.get("views") or 0) >= DEMAND_LANE_MIN_VIEWS),
             "pending_normalized": pending_normalized,
+            # 이번 파일의 items 에 실은 원문 전문 글자 수 (예산 budget_chars 에서 끊긴다)
+            "source_chars": source_report.get("source_chars", 0),
+            # 첨부를 다 못 읽어 이번 대기열에서 뺀 건수 — 다음 내보내기가 이어서 읽는다
+            "source_deferred": source_report.get("source_deferred", 0),
         },
         "items": items,
         "guides": guide_items,
@@ -483,9 +539,15 @@ def build_pending(
                 "checklist_docs": '["서류 이름"(120)] 최대 12 — 원문에 적힌 서류만',
             },
         },
+        # 원문 전문(source_parts)을 읽는 법 — MCP 대기열·refine_spec 과 같은 문장
+        "source_how": pipeline.SOURCE_HOW,
         "how_to": (
             "각 item 의 original·update_of·evidence 를 읽고 규칙(payload.rules)대로 쓴 뒤, "
             "source·source_id·content_hash 를 그대로 달아 pipeline/queue/refined_ready.json 으로 커밋한다. "
+            "source_parts 가 있는 item·guide 는 source_how 대로 조각을 끝까지 읽고, 각 조각의 receipt 를 순서대로 "
+            "그 항목의 receipts 에 담아 보낸다(items[] 는 항상, guides[] 는 후기·팁·함정·실수 밖의 칸을 고칠 때) — "
+            "빠지면 apply-refined 가 '원문을 끝까지 읽지 않음' 으로 거절한다. "
+            "update_of.reason 이 full_source 면 원문은 그대로다 — 전문을 끝까지 읽고 본문·해설을 다시 쓴다(후기·팁은 이어 쓴다). "
             "해설은 guides[] 에 {program_id, guide_hash, guide | guide_patch} 로 — reason 이 missing_guide 면 guide 전체를, "
             "detail_missing·stale_reviews·community_reviews 면 guide_patch 로 바꿀 칸만 보낸다(함정 pitfalls·기준 변경 "
             "year_changes·자기진단 self_check_items·서류 checklist_docs·후기 reviews·tips·reviews_checked). 받은 guide_hash 를 그대로 단다. "
@@ -539,7 +601,7 @@ def read_json(path: str | Path) -> dict:
     data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     if not isinstance(data, dict):
         raise ValueError(f"{p} 는 JSON 객체여야 합니다")
-    if data.get("schema") not in (None, PENDING_SCHEMA, READY_SCHEMA):
+    if data.get("schema") not in (None, PENDING_SCHEMA, READY_SCHEMA, "gov-data/refine-queue@1"):
         raise ValueError(f"{p} 의 schema 가 다릅니다: {data.get('schema')!r}")
     return data
 
@@ -568,7 +630,7 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
         if not pid:
             errors.append({**label, "error": "program_id 필수"})
             continue
-        row = store.program_get(pid, "id,guide,name,slug")
+        row = store.program_get(pid, "id,guide,name,slug,source,source_id")
         if row is None:
             errors.append({**label, "error": "그 id 의 글이 없다"})
             continue
@@ -604,6 +666,11 @@ def _apply_guides(items: list[dict], dry_run: bool) -> dict:
             continue
         if not guide:
             errors.append({**label, "error": "guide 가 비어 있음"})
+            continue
+        # 원문을 보고 쓰는 칸을 고쳤으면 전문을 끝까지 읽었어야 한다 — MCP guide_save 와 같은 검사
+        problem = pipeline.guide_receipts_problem(row, guide, g.get("guide_patch"), g.get("receipts"))
+        if problem:
+            errors.append({**label, "error": problem})
             continue
         if not dry_run:
             # 해설과 함께 상세 위젯 칸(pitfalls·year_changes·self_check_items·checklist_docs)도 컬럼으로 나눈다
@@ -874,6 +941,16 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
         if err or refined is None:
             errors.append({**label, "error": err or "가공 결과를 읽지 못했다"})
             continue
+        # 원문 전문을 끝까지 읽었는가 — MCP staging_save_refined 와 같은 검사.
+        # 그사이 다른 곳이 처리했거나 원문이 바뀐 건은 오류가 아니라 평소처럼 조용히 건너뛴다
+        problem = pipeline.receipts_problem(src, sid, it.get("receipts"))
+        if problem:
+            row = store.staging_get(src, sid)
+            if row and row.get("stage") == "normalized" and row.get("content_hash") == h:
+                errors.append({**label, "error": problem})
+            else:
+                skipped.append({**label, "why": _skip_reason(src, sid, h)})
+            continue
         if dry_run:
             row = store.staging_get(src, sid)
             ok = bool(row) and row.get("stage") == "normalized" and row.get("content_hash") == h
@@ -881,6 +958,7 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
             continue
         if store.staging_apply_refined(src, sid, h, refined):
             applied.append(label)
+            store.source_refill_done(src, sid)  # 전문을 읽고 다시 썼다 — 리필 대상에서 뺀다
         else:
             skipped.append({**label, "why": _skip_reason(src, sid, h)})
 
@@ -1013,6 +1091,8 @@ def pending_summary_markdown(payload: dict) -> str:
         f"- 해설 대상: {c.get('guides', 0)}건 (없음·보강·후기 재확인)",
         f"- 가이드·비교·계산기 수치 점검: {c.get('curated', 0)}건",
         f"- 대기 전체(normalized): {c.get('pending_normalized', 0)}건",
+        f"- 원문 전문: {c.get('source_chars', 0):,}자 실음"
+        + (f" · 첨부를 다 못 읽어 미룬 건 {c['source_deferred']}건" if c.get("source_deferred") else ""),
     ]
     if c.get("expired_skipped"):
         lines.append(f"- 신청이 끝나 뺄 건: {c['expired_skipped']}건 (다음 수집의 마감 정리가 대기에서 내린다)")

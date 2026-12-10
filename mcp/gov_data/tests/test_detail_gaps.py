@@ -18,7 +18,6 @@ GUIDE = {"quick": {"who": "청년", "amount": "월 20만 원", "when": "상시"}
 def _install(monkeypatch, rows, originals):
     monkeypatch.setattr(pipeline.store, "programs_with_guide", lambda limit, category=None, order=None: rows)
     monkeypatch.setattr(pipeline.store, "staging_normalized", lambda source, ids: originals)
-    monkeypatch.setattr(pipeline, "_attachment_text", lambda forms: {"text": "", "warnings": []})
 
 
 def _row(pid: str, sid: str, name: str = "사업") -> dict:

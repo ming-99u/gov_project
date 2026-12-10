@@ -22,6 +22,18 @@ on:
         description: "출처별 상세조회 상한 (하루 한도를 데스크톱과 나눠 쓴다)"
         required: false
         default: "40"
+      refill:
+        description: "원문 전문 리필 — 이번에 첨부 전문을 채울 공개 글 수"
+        required: false
+        default: "10"
+      refill_requeue:
+        description: "원문 전문 리필 — 전문이 채워진 공개 글을 재가공 대기로 올릴 수 (비우면 저장소 변수 REFILL_REQUEUE, 없으면 0)"
+        required: false
+        default: ""
+      budget_chars:
+        description: "대기열 파일 하나에 싣는 원문 전문 글자 수 예산 (비우면 저장소 변수 REFINE_BUDGET_CHARS, 없으면 300000)"
+        required: false
+        default: ""
 
 concurrency:
   group: gov-data-collect
@@ -73,11 +85,23 @@ jobs:
             --max-details "${{ inputs.max_details || '40' }}" \
             --report "$RUNNER_TEMP/collect.json"
 
+      - name: ①-2 원문 전문 리필 (하루 조금씩 — 공개 글의 첨부 전문 채우기)
+        # 출처 API 는 부르지 않는다(저장된 서식 주소만 받는다). 실패해도 대기열은 내보낸다.
+        # 036_program_sources.sql 을 적용하기 전에는 "표 없음" 으로 건너뛴다
+        continue-on-error: true
+        working-directory: mcp/gov_data
+        run: |
+          uv run gov-data-pipeline source-refill \
+            --limit "${{ inputs.refill || '10' }}" \
+            --requeue "${{ inputs.refill_requeue || vars.REFILL_REQUEUE || '0' }}" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
       - name: ② 2차 가공 대기열 내보내기
         working-directory: mcp/gov_data
         run: |
           uv run gov-data-pipeline export-pending \
             --limit "${{ inputs.limit || '80' }}" \
+            --budget-chars "${{ inputs.budget_chars || vars.REFINE_BUDGET_CHARS || '300000' }}" \
             --out "$GITHUB_WORKSPACE/queue/pipeline/queue/pending_refine.json" \
             --summary "$GITHUB_STEP_SUMMARY"
 
