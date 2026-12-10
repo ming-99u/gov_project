@@ -11,6 +11,7 @@ import { DETAIL_STATUS, VISIBLE_STATUS } from "./program-status";
 import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtMatches, isSidoWide, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd, isPastEnd, kstToday, openEndFilter } from "./deadline";
+import { isMergedDuplicateSlug } from "./duplicates";
 import { rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
 import { OPEN_HUB_LIMIT } from "./open-hub";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
@@ -211,6 +212,21 @@ export function normalizeSort(sort?: string | null): ProgramSort {
  */
 let _viewsColumnMissing = false;
 
+/**
+ * 목록에 내보낼 행인가 — 1) 마감이 지난 글 2) 대표 글에 합친 중복 글(lib/duplicates.ts)은 false.
+ * 화면에 나가는 목록·추천·사이트맵·llms.txt 는 모두 이 판정을 지난다 — 한 곳만 빠뜨리면
+ * 숨긴 글이 그 화면에만 새어 나온다.
+ */
+export function isPresentable(r: { application_end?: string | null; deadline?: string | null; slug?: string | null }): boolean {
+  return !isPastEnd(r.application_end, r.deadline) && !isMergedDuplicateSlug(r.slug);
+}
+
+/** 같은 id 가 한 장에 두 번 나오지 않게 — 페이징 경계에서 생긴 중복의 이중 방어 (2026-12-10 점검) */
+function uniqueById<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+}
+
 // ── programs 조회 ───────────────────────────────────────────
 
 export interface ListProgramsParams {
@@ -332,7 +348,8 @@ export async function listPrograms(
   // offset 은 DB 행 위치라 창 크기(pageSize)만큼 움직인다.
   const rawCount = rows.length;
   const hasNext = rawCount > pageSize;
-  const page = rows.slice(0, pageSize).filter((r) => !isPastEnd(r.application_end, r.deadline));
+  // 같은 id 가 한 장에 두 번(페이징 경계·두 조회를 이어 붙인 경우) 나오지 않게 한 번 더 거른다 (2026-12-10 점검)
+  const page = uniqueById(rows.slice(0, pageSize).filter(isPresentable));
 
   return {
     records: await withReviewCounts(page.map(toProgramRecord)),
@@ -402,7 +419,7 @@ export async function listSameRegionPrograms(
     .limit(80);
   if (error) return [];
   const rows = (data ?? []) as unknown as HubRow[];
-  const open = byDeadline(rows).filter((r) => !isPastEnd(r.application_end, r.deadline));
+  const open = byDeadline(rows).filter(isPresentable);
   const d = (district ?? "").trim();
   const same = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
   return withReviewCounts(same.slice(0, limit).map(toProgramRecord));
@@ -426,7 +443,7 @@ export async function listOpenPrograms(limit = 4, excludeSlugs: string[] = []): 
   const skip = new Set(excludeSlugs);
   return rows
     .filter((r) => !!r.slug && !skip.has(r.slug))
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .slice(0, limit);
 }
 
@@ -447,7 +464,7 @@ export async function listFallbackPrograms(excludeSlugs: string[], limit = 4): P
   const skip = new Set(excludeSlugs);
   return withReviewCounts(
     ((data ?? []) as ProgramRow[])
-      .filter((r) => r.slug && !skip.has(r.slug) && !isPastEnd(r.application_end, r.deadline))
+      .filter((r) => r.slug && !skip.has(r.slug) && isPresentable(r))
       .slice(0, limit)
       .map(toProgramRecord)
   );
@@ -477,7 +494,7 @@ export async function listOpenProgramsByCategories(
   const rows = (data ?? []) as unknown as (ProgramRow & { application_end?: string | null })[];
   return rows
     .filter((r) => !!r.slug)
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .slice(0, limit);
 }
 
@@ -506,7 +523,7 @@ export async function listOpenProgramsByKeywords(keywords: string[], limit = 3):
   const rows = (data ?? []) as unknown as (ProgramRow & { application_end?: string | null })[];
   return rows
     .filter((r) => !!r.slug)
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .slice(0, limit);
 }
 
@@ -595,7 +612,7 @@ export async function recommendPrograms(seed: RecommendSeed, limit = 3): Promise
     .limit(300);
   if (error) return [];
   const rows = ((data ?? []) as unknown as RecommendRow[])
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .map(toRecommendCandidate);
   const picked = rankRecommendations(rows, seed, Math.max(limit, RECOMMEND_MIN));
   return withReviewCounts(picked.map((p) => toProgramRecord(p.row as unknown as ProgramRow)));
@@ -619,7 +636,7 @@ export async function listRelatedPrograms(
   if (error) return [];
   return withReviewCounts(
     ((data ?? []) as unknown as ProgramRow[])
-      .filter((r) => !isPastEnd(r.application_end, r.deadline))
+      .filter(isPresentable)
       .map(toProgramRecord)
   );
 }
@@ -644,7 +661,7 @@ export async function listProgramsByRegion(
   if (error) throw new Error(`지역별 programs 조회 실패: ${error.message}`);
   return withReviewCounts(
     ((data ?? []) as unknown as ProgramRow[])
-      .filter((r) => !isPastEnd(r.application_end, r.deadline))
+      .filter(isPresentable)
       .map(toProgramRecord)
   );
 }
@@ -663,7 +680,7 @@ export async function listProgramsByCategory(category: string, limit = 100): Pro
   if (error) throw new Error(`분야별 programs 조회 실패: ${error.message}`);
   return withReviewCounts(
     ((data ?? []) as unknown as ProgramRow[])
-      .filter((r) => !isPastEnd(r.application_end, r.deadline))
+      .filter(isPresentable)
       .map(toProgramRecord)
   );
 }
@@ -758,14 +775,16 @@ export async function countProgramsByCategoryInRegion(
 ): Promise<Record<string, number>> {
   const { data, error } = await publicDb()
     .from("programs")
-    .select("category")
+    .select("category,slug,deadline,application_end")
     .in("region", sidoAliases(sido))
     .in("status", VISIBLE_STATUS)
-    // 상태(expired)와 날짜를 둘 다 본다 — 지역 탭의 분야 건수가 마감된 글을 세지 않게
+    // 상태(expired)와 날짜를 둘 다 본다 — 지역 탭의 분야 건수가 마감된 글·중복 글을 세지 않게
     .or(openEndFilter())
     .limit(1000);
   if (error) return {};
-  return ((data ?? []) as { category: string | null }[]).reduce<Record<string, number>>(
+  return ((data ?? []) as { category: string | null; slug: string | null; deadline: string | null; application_end: string | null }[])
+    .filter(isPresentable)
+    .reduce<Record<string, number>>(
     (acc, r) => {
       if (r.category) acc[r.category] = (acc[r.category] || 0) + 1;
       return acc;
@@ -816,7 +835,7 @@ export async function listProgramsForLlms(limit = 300): Promise<
   if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
   type LlmsRow = { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null };
   return ((data ?? []) as LlmsRow[])
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .map(({ name, slug, category, region, district, summary, amount, deadline, application_end }) => ({
       name, slug, category, region, district, summary, amount, deadline, application_end,
     }));
@@ -843,7 +862,7 @@ export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: st
   if (error) throw new Error(`사이트맵 programs 조회 실패: ${error.message}`);
   type SitemapRow = { slug: string; collected_at: string | null; source_updated_at: string | null; created_at: string | null; deadline: string | null; application_end: string | null };
   return ((data ?? []) as SitemapRow[])
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .map((r) => ({ slug: r.slug, lastmod: r.collected_at || r.source_updated_at || r.created_at || null }));
 }
 
@@ -931,7 +950,7 @@ export async function fetchMatchPool(limit = 600): Promise<EligibleRow[]> {
     .limit(limit);
   if (!error)
     return ((data ?? []) as unknown as (EligibleRow & { application_end?: string | null })[]).filter(
-      (r) => !isPastEnd(r.application_end, r.deadline)
+      (r) => isPresentable(r)
     );
 
   if (!_needsCheckColumnMissing) {
@@ -985,7 +1004,7 @@ export async function listProgramsBySigungu(
     .order("application_end", { ascending: true, nullsFirst: false })
     .limit(2000);
   if (error) throw new Error(`시군구 programs 조회 실패: ${error.message}`);
-  const open = byDeadline((data ?? []) as unknown as HubRow[]).filter((r) => !isPastEnd(r.application_end, r.deadline));
+  const open = byDeadline((data ?? []) as unknown as HubRow[]).filter(isPresentable);
   // 두 목록에 id 가 겹치지 않는다(같은 행을 두 번 넣지 않는다) — 한 번에 세어 나눠 담는다
   const local = open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord);
   const sidoWide = open.filter((r) => isSidoWide(r.district)).map(toProgramRecord);
@@ -1000,14 +1019,15 @@ export async function listProgramsBySigungu(
 export async function countProgramsByDistrict(): Promise<Record<string, Record<string, number>>> {
   const { data, error } = await publicDb()
     .from("programs")
-    .select("region,district,deadline,application_end")
+    .select("region,district,slug,deadline,application_end")
     .in("status", VISIBLE_STATUS)
     .limit(5000);
   if (error) return {};
   const out: Record<string, Record<string, number>> = {};
-  for (const r of (data ?? []) as { region: string | null; district: string | null; deadline: string | null; application_end: string | null }[]) {
+  for (const r of (data ?? []) as { region: string | null; district: string | null; slug: string | null; deadline: string | null; application_end: string | null }[]) {
     const end = deadlineEnd(r.application_end, r.deadline);
     if (end && daysUntil(end) < 0) continue; // 허브 페이지와 같이 마감 지난 사업은 세지 않는다
+    if (isMergedDuplicateSlug(r.slug)) continue; // 대표 글에 합친 중복 글도 세지 않는다
     const sido = r.region ? normalizeSido(r.region) : null;
     if (!sido || sido === "전국") continue;
     const name = isSidoWide(r.district) ? "" : sigunguListFor(sido).find((s) => districtMatches(r.district, s));
@@ -1028,7 +1048,7 @@ export async function listRecentPrograms(limit = 30): Promise<(ProgramRecord & {
     .limit(limit);
   if (error) throw new Error(`최근 programs 조회 실패: ${error.message}`);
   return ((data ?? []) as unknown as HubRow[])
-    .filter((r) => !isPastEnd(r.application_end, r.deadline))
+    .filter(isPresentable)
     .map((r) => ({ ...toProgramRecord(r), createdAt: r.created_at ?? null }));
 }
 
@@ -1047,7 +1067,7 @@ export async function listOpenHubPrograms(limit = OPEN_HUB_LIMIT): Promise<Progr
     .limit(limit);
   if (error) throw new Error(`신청 가능 programs 조회 실패: ${error.message}`);
   return byDeadline(
-    ((data ?? []) as unknown as HubRow[]).filter((r) => !isPastEnd(r.application_end, r.deadline))
+    ((data ?? []) as unknown as HubRow[]).filter(isPresentable)
   );
 }
 
@@ -1073,7 +1093,7 @@ export async function listLatestAndClosing(days = 7): Promise<{
     .limit(1000);
   if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
   // 마감된 글은 '새 소식'에도 넣지 않는다 — status='expired' 와 종료일을 둘 다 본다
-  const rows = ((data ?? []) as unknown as HubRow[]).filter((r) => !isPastEnd(r.application_end, r.deadline));
+  const rows = ((data ?? []) as unknown as HubRow[]).filter(isPresentable);
   const cutoff = Date.now() - days * 864e5;
   const recentDate = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoff;
   const isNew = (r: HubRow) => recentDate(r.application_start) || recentDate(r.registered_at);
@@ -1172,7 +1192,8 @@ export async function saveRules(body: string, version: string, note: string, cre
 // ── 운영자 화면용 집계 (쓰기 없음, 캐시 없는 db() — 운영자는 최신 숫자를 봐야 한다) ──
 
 export interface AdminOverview {
-  programs: { visible: number; refined: number; withGuide: number; closingSoon: number; byCategory: Record<string, number> };
+  /** visible = 화면에 나가는 기준(/api/stats 와 같은 값) · hidden = 그 기준에서 빠진 행(마감 지남·중복·slug 없음) */
+  programs: { visible: number; hidden: number; refined: number; withGuide: number; closingSoon: number; byCategory: Record<string, number> };
   staging: { bySourceStage: Record<string, Record<string, number>>; total: number };
   sync: { source: string; last_success: string | null; last_error: string | null }[];
   members: { total: number; withProfile: number; emailNotify: number };
@@ -1185,7 +1206,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const weekLater = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
   const [programs, staging, sync, members, profiles, notify, rules, changes] = await Promise.all([
-    d.from("programs").select("category,summary,guide,application_end,deadline").in("status", VISIBLE_STATUS).limit(5000),
+    d.from("programs").select("category,summary,guide,slug,application_end,deadline").in("status", VISIBLE_STATUS).limit(5000),
     d.from("program_staging").select("source,stage").limit(20000),
     d.from("sync_state").select("source,last_success,last_error"),
     d.from("members").select("id", { count: "exact", head: true }),
@@ -1194,7 +1215,11 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     d.from("refine_rules").select("version,created_at").eq("is_current", true).maybeSingle(),
     d.from("program_changes").select("program_id,field,changed_at,programs(name)").order("changed_at", { ascending: false }).limit(8),
   ]);
-  const rows = (programs.data ?? []) as { category: string | null; summary: string | null; guide: unknown; application_end: string | null; deadline: string | null }[];
+  // 2026-12-10 점검: /admin "공개 중인 사업" 548 vs /api/stats 546. 화면(홈·/open)은
+  // status 만이 아니라 **주소(slug)가 있고 마감이 지나지 않은** 글을 세므로, 여기서도 같은 기준을 쓴다.
+  // 차이는 hidden 으로 따로 보여 준다(0 이 아니면 왜 차이가 나는지 화면에서 보인다).
+  const allRows = (programs.data ?? []) as { category: string | null; summary: string | null; guide: unknown; slug: string | null; application_end: string | null; deadline: string | null }[];
+  const rows = allRows.filter((r) => !!r.slug && isPresentable(r));
   const byCategory: Record<string, number> = {};
   let closingSoon = 0;
   for (const r of rows) {
@@ -1208,7 +1233,14 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   }
   type ChangeRow = { program_id: string; field: string; changed_at: string; programs: { name: string | null } | { name: string | null }[] | null };
   return {
-    programs: { visible: rows.length, refined: rows.filter((r) => r.summary).length, withGuide: rows.filter((r) => r.guide).length, closingSoon, byCategory },
+    programs: {
+      visible: rows.length,
+      hidden: allRows.length - rows.length,
+      refined: rows.filter((r) => r.summary).length,
+      withGuide: rows.filter((r) => r.guide).length,
+      closingSoon,
+      byCategory,
+    },
     staging: { bySourceStage, total: (staging.data ?? []).length },
     sync: (sync.data ?? []) as AdminOverview["sync"],
     members: { total: members.count ?? 0, withProfile: profiles.count ?? 0, emailNotify: notify.count ?? 0 },

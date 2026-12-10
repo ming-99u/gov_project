@@ -15,6 +15,7 @@
 import { publicDb } from "./supabase";
 import { VISIBLE_STATUS } from "./program-status";
 import { daysUntil, deadlineEnd } from "./deadline";
+import { withoutMergedDuplicates } from "./duplicates";
 import { uniqTags as uniq } from "./curated-tags";
 
 // 분야·낱말 집합은 curated-tags.ts 가 소유한다 (시드 생성 스크립트도 같은 규칙을 쓴다)
@@ -114,7 +115,8 @@ async function select(query: Query, limit: number): Promise<ProgramRow[]> {
   else return [];
   const { data, error } = await q.limit(limit);
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as ProgramRow[];
+  // 같은 제도를 두 번 공개한 글은 비교표에서 뺀다 (2026-12-10 점검 — lib/duplicates.ts)
+  return withoutMergedDuplicates((data ?? []) as unknown as ProgramRow[]);
 }
 
 /** 이름·요약에 낱말이 들어간 사업 — '버팀목'·'아동수당'처럼 분야로는 안 잡히는 것 */
@@ -127,7 +129,7 @@ async function selectByKeywords(keywords: string[], limit: number): Promise<Prog
   const or = terms.map((k) => `name.ilike.%${k}%,summary.ilike.%${k}%`).join(",");
   const { data, error } = await publicDb().from("programs").select(COLUMNS).in("status", VISIBLE).or(or).limit(limit);
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as ProgramRow[];
+  return withoutMergedDuplicates((data ?? []) as unknown as ProgramRow[]);
 }
 
 /** 마감 가까운 순 (상시·일정 미정은 뒤) */

@@ -38,7 +38,7 @@ function load(rel) {
   return loadTs(path.join(__dirname, rel));
 }
 
-const { contactItems, contactView, contactText } = load('../lib/program-contact.ts');
+const { contactItems, contactView, contactText, normalizePhone } = load('../lib/program-contact.ts');
 
 const DODAM =
   '도담도담 장난감월드 예술회관역점/032-422-7833||도담도담 장난감월드 경인교대입구역점/032-552-7833||' +
@@ -96,6 +96,31 @@ test('한두 곳이면 접지 않는다', () => {
   assert.equal(two.total, 2);
   assert.equal(two.rest.length, 1); // 화면은 total<=2 이면 한 줄로 보여 준다
   assert.deepEqual(contactView(''), { rest: [], total: 0, representative: false });
+});
+
+// 2026-12-10 점검 — 부산형 산후조리비 상세 '문의'가 "중구 보건소 0516004783대표" 한 덩어리로 나왔다.
+// 하이픈 없는 번호는 지역번호·국번·가입자 번호로 끊고, 번호 뒤 '대표'는 라벨로 떼어 낸다.
+test('하이픈 없이 붙은 번호도 지역번호로 끊어 보여 준다', () => {
+  assert.equal(normalizePhone('0516004783'), '051-600-4783'); // 부산 3-3-4
+  assert.equal(normalizePhone('05160047830'), '051-6004-7830'); // 11자리는 3-4-4
+  assert.equal(normalizePhone('0212345678'), '02-1234-5678'); // 서울 2-4-4
+  assert.equal(normalizePhone('021234567'), '02-123-4567'); // 서울 2-3-4
+  assert.equal(normalizePhone('15881234'), '1588-1234'); // 대표번호 4-4
+  assert.equal(normalizePhone('01012345678'), '010-1234-5678');
+  assert.equal(normalizePhone('032--564-0252'), '032-564-0252'); // 이미 끊긴 번호는 그대로
+});
+
+test("번호에 붙은 '대표' 라벨은 번호가 아니라 역할 — 이름에서 떼고 대표로 표시한다", () => {
+  const items = contactItems('중구 보건소/0516004783대표');
+  assert.deepEqual(items, [{ name: '중구 보건소', phone: '051-600-4783', representative: true }]);
+  // 지점 목록에서도 대표가 첫 자리에 서고 '대표' 글자가 이름에 남지 않는다
+  const raw = '중구 보건소/0516004783대표||서구 보건소/0512404866||동구 보건소/0514406564';
+  const view = contactView(raw);
+  assert.equal(view.lead.name, '중구 보건소');
+  assert.equal(view.lead.phone, '051-600-4783');
+  assert.equal(view.representative, true);
+  assert.ok(!view.lead.name.includes('대표'));
+  assert.deepEqual(view.rest.map((c) => c.phone), ['051-240-4866', '051-440-6564']);
 });
 
 let failed = 0;

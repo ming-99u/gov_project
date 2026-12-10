@@ -84,6 +84,7 @@ def _patch_publish(monkeypatch, old: dict, saved: dict) -> None:
     monkeypatch.setattr(pipeline, "load_sources", lambda: {})
     monkeypatch.setattr(pipeline, "_rules_version", lambda: None)
     monkeypatch.setattr(store, "programs_existing", lambda src, ids: {"9": old})
+    monkeypatch.setattr(store, "programs_region_scan", lambda *a, **kw: [])  # 중복 가드가 DB 를 읽지 않게
     monkeypatch.setattr(store, "programs_update", lambda pid, fields: saved.update(fields))
     monkeypatch.setattr(store, "staging_patch", lambda *a, **kw: None)
     monkeypatch.setattr(store, "detail_columns_missing", lambda: False)

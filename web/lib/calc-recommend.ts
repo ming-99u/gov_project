@@ -55,10 +55,14 @@ export const CALC_RULES: Rule[] = [
   { key: "asset", pattern: /통장|적금|자산\s*형성|저축|목돈|매칭|도약계좌|희망저축/, tools: [TOOL.welfare, TOOL.earnedIncome] },
   // 노후 소득 — 기초연금·노령연금
   { key: "pension", pattern: /기초\s*연금|노령\s*연금|노후|어르신\s*연금/, tools: [TOOL.basicPension, TOOL.welfare] },
+  // 임신·출산 — **의료보다 먼지 본다**. 산후조리비 글이 요약에 "병원비·진료비"를 함께 적어
+  // 의료 규칙에 먼저 걸리면 산모에게 건강보험료 계산기가 붙었다(2026-12-10 점검: 부산형 산후조리비).
+  // 대상·지원내용(산후·산모·출생)이 의료 낱말보다 그 글의 성격을 잘 말해 준다.
+  { key: "birth", pattern: /임신|출산|난임|산모|산후|태아|출생|신생아/, tools: [TOOL.welfare, TOOL.parentalLeave] },
   // 의료비 — 건강보험·진료비·검진
   { key: "medical", pattern: /건강보험|의료비|진료비|검진|병원|본인부담|산정특례|치료비|수술/, tools: [TOOL.health, TOOL.welfare] },
-  // 임신·출산 — 진료비와 지원 자격을 함께 본다
-  { key: "birth", pattern: /임신|출산|난임|산모|태아|출생/, tools: [TOOL.health, TOOL.welfare] },
+  // 교육비 — 맞는 계산기가 없다. 육아 분야라도 육아휴직 급여 계산기를 붙이지 않는다(2026-12-10: 제천시 청소년 교육비)
+  { key: "education", pattern: /교육비|학용품|교복|수학여행|방과후|학원비|교재비|참고서|교육활동비/, tools: [] },
   // 보육·돌봄 — 육아휴직 급여
   { key: "care", pattern: /육아휴직|보육|어린이집|양육|아이돌봄|돌봄/, tools: [TOOL.parentalLeave, TOOL.welfare] },
   // 퇴직 — 퇴직금과 실업급여를 같이

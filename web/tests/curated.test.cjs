@@ -17,12 +17,16 @@ function load(file, stubs) {
   const abs = path.join(__dirname, "..", `${file}.ts`);
   if (cache.has(file)) return cache.get(file);
   const code = ts.transpileModule(fs.readFileSync(abs, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText;
   const mod = { exports: {} };
   cache.set(file, mod.exports);
   const localRequire = (id) => {
     if (id === "./supabase") return noDb;
+    // JSON 은 TS 처럼 바꾸지 않고 그대로 읽는다 (lib/merged-duplicates.json — lib/duplicates.ts 가 읽는다)
+    if (id.endsWith(".json")) {
+      return JSON.parse(fs.readFileSync(path.join(__dirname, "..", path.posix.join(path.posix.dirname(file), id.slice(2))), "utf8"));
+    }
     if (id.startsWith("./")) return load(path.posix.join(path.posix.dirname(file), id.slice(2)), stubs);
     return require(id);
   };

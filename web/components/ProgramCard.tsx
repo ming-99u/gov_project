@@ -44,6 +44,7 @@ export default function ProgramCard({ data }: ProgramCardProps) {
   const reviewCount = typeof data.reviewCount === "number" && data.reviewCount > 0 ? data.reviewCount : 0;
 
   /** 마감 상태는 카드마다 정확히 하나만 — 우선순위대로 */
+  const deadlineIsBadge = !!f.마감일 && dl.days !== null && dl.days >= 0 && dl.days <= 7;
   const deadline = !f.마감일 ? (
     <Text color="secondary">일정 확인 필요</Text>
   ) : dl.days !== null && dl.days >= 0 && dl.days <= 7 ? (
@@ -97,7 +98,9 @@ export default function ProgramCard({ data }: ProgramCardProps) {
           {/* 후기가 쌓인 사업만 — "실제로 신청해 본 사람이 있다" 는 신호가 상세로 들어갈 이유가 된다.
               숫자는 배포 때 HTML 에 박히므로, 마운트 뒤 ReviewBadge 가 최신 후기 수로 덮어쓴다. */}
           <ReviewBadge programId={data.id} count={reviewCount} label="후기" />
-          <span className="min-w-0 truncate text-right">{deadline}</span>
+          {/* 마감이 배지(D-1·오늘 마감)면 줄이지 않는다 — truncate 가 걸려 "D…" 로 잘렸다(2026-12-10 점검).
+              원문 문장(마감일 문구)만 말줄임한다. */}
+          <span className={deadlineIsBadge ? "shrink-0 text-right" : "min-w-0 truncate text-right"}>{deadline}</span>
         </span>
       </div>
 

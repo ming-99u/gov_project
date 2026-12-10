@@ -19,12 +19,17 @@ function loadTs(file) {
   const target = resolve(file);
   if (cache.has(target)) return cache.get(target);
   const code = ts.transpileModule(fs.readFileSync(target, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
   }).outputText;
   const mod = { exports: {} };
   cache.set(target, mod.exports); // 순환 import 대비 — 평가 중에도 부분 exports 를 돌려준다
-  const localRequire = (id) =>
-    id.startsWith(".") ? loadTs(path.resolve(path.dirname(target), id)) : require(id);
+  const localRequire = (id) => {
+    if (!id.startsWith(".")) return require(id);
+    const resolved = path.resolve(path.dirname(target), id);
+    // JSON 은 TS 로 바꾸지 않고 그대로 읽는다 (lib/*.json — next.config.js 도 같은 파일을 쓴다)
+    if (resolved.endsWith(".json")) return JSON.parse(fs.readFileSync(resolved, "utf8"));
+    return loadTs(resolved);
+  };
   new Function("exports", "require", "module", code)(mod.exports, localRequire, mod);
   cache.set(target, mod.exports);
   return mod.exports;

@@ -274,6 +274,36 @@ def staging_unskip(source: str, source_id: str) -> int:
     return len(r.json() or [])
 
 
+def staging_hold_duplicate(source: str, source_id: str, reason: str) -> int:
+    """2차 가공을 마친(refined) 건이 다른 출처의 같은 제도로 이미 공개돼 있을 때 — 공개하지 않고 보류한다.
+
+    2026-12-10: 부산형 산후조리비(정부24)와 부산 산후조리비(복지로)가 나란히 공개됐다. 같은 (source,
+    source_id) 로 다시 오면 publish 가 upsert 로 덮으므로, 한 번만 stage='skipped' 로 내리고 사유에
+    대표 글 주소를 남긴다. `staging_unskip` 으로 되돌릴 수 있다 (대표 글을 내릴 때 쓴다).
+    반환값 0 = 이미 누가 처리했다(공개·스킵) — 조용히 넘어간다.
+    """
+    global _skip_columns_missing
+    params = {"source": f"eq.{source}", "source_id": f"eq.{source_id}", "stage": "eq.refined"}
+    fields: dict = {"stage": "skipped", "skipped_at": now_iso(), "skipped_reason": (reason or "")[:500] or None}
+    try:
+        r = _check(
+            _c().patch("/program_staging", params=params, headers={"Prefer": "return=representation"}, json=fields)
+        )
+    except StoreError as exc:
+        if not _is_unknown_column(exc, SKIP_COLUMNS):
+            raise
+        _skip_columns_missing = True
+        r = _check(
+            _c().patch(
+                "/program_staging",
+                params=params,
+                headers={"Prefer": "return=representation"},
+                json={"stage": "skipped"},
+            )
+        )
+    return len(r.json() or [])
+
+
 def staging_by_keys(pairs: list[tuple[str, str]], stage: str | None = None, select: str = "*") -> list[dict]:
     """(source, source_id) 목록의 행 — 출처별로 묶어 source_id in (…) 으로 받는다."""
     by_src: dict[str, list[str]] = {}

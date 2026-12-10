@@ -68,7 +68,7 @@ export default async function AdminHome() {
       ) : (
         <>
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="공개 사업">
-            <Stat label="공개 중인 사업" value={o.programs.visible} href="/" />
+            <Stat label="공개 중인 사업" value={o.programs.visible} sub={o.programs.hidden > 0 ? `화면에 안 나가는 글 ${o.programs.hidden}건 제외` : "화면 기준"} href="/" />
             <Stat label="2차 가공 완료" value={o.programs.refined} sub={`${o.programs.visible ? Math.round((o.programs.refined / o.programs.visible) * 100) : 0}%`} />
             <Stat label="해설 있음" value={o.programs.withGuide} sub="체크리스트·FAQ 등" />
             <Stat label="7일 내 마감" value={o.programs.closingSoon} href="/latest" />

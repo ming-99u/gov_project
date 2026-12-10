@@ -60,12 +60,44 @@ test("제도 성격이 분명하면 분야보다 먼저 본다 — 기초연금�
 });
 
 test("아무 낱말도 걸리지 않으면 분야 기본값 — 청년·창업은 복지 자격 진단만", () => {
-  assert.deepEqual(hrefs(calc.recommendCalculators({ title: "연제구 중·고 신입생 교복구입비 30만원", category: "청년" })), [
-    "/calculator/welfare",
-  ]);
+  assert.deepEqual(hrefs(calc.recommendCalculators({ title: "청년 지원 안내", category: "청년" })), ["/calculator/welfare"]);
   assert.deepEqual(hrefs(calc.recommendCalculators({ title: "소상공인 경영안정자금", category: "창업" })), ["/calculator/welfare"]);
   // 분야를 모르면 기타복지 기본값
   assert.deepEqual(hrefs(calc.recommendCalculators({ title: "알 수 없는 사업" })), ["/calculator/welfare"]);
+});
+
+// 2026-12-10 점검 — 산후·출산 글이 요약의 "병원비·진료비" 때문에 의료 규칙에 먼저 걸려
+// 산모에게 건강보험료 계산기가 붙었다. 대상·지원내용이 의료 낱말보다 먼저다.
+test("산후조리비 — 건강보험료가 아니라 복지 자격·육아 계산기", () => {
+  const tools = calc.recommendCalculators({
+    title: "부산형 산후조리비 출생아 1인당 최대 100만원",
+    summary: "부산에서 아이를 낳으면 산후조리원·산후도우미·병원비에 쓸 수 있는 산후조리비를 최대 100만원 받아요.",
+    target: "부산시에 주민등록을 두고 2026년 1월 1일 이후 아이를 낳은 가구",
+    amount: "출생아 1인당 최대 100만원(쌍둥이 200만원), 산후조리원은 최대 50만원",
+    category: "출산",
+  });
+  const got = hrefs(tools);
+  assert.equal(got[0], "/calculator/welfare", `복지 자격 진단이 먼저여야 한다: ${got}`);
+  assert.ok(!got.includes("/calculator/health-insurance"), `건강보험료 계산기는 붙지 않아야 한다: ${got}`);
+  assert.equal(calc.matchedRule({ title: "부산형 산후조리비", summary: "병원비·진료비" }), "birth");
+});
+
+// 2026-12-10 점검 — 제천시 청소년 교육비(분야 육아)에 육아휴직 급여 계산기가 붙었다.
+// 맞는 계산기가 없는 글은 계산기 추천을 숨긴다(화면은 상황 가이드로 이어 간다).
+test("교육비 — 맞는 계산기가 없으면 추천을 숨긴다", () => {
+  assert.deepEqual(
+    hrefs(
+      calc.recommendCalculators({
+        title: "제천시 청소년 교육비 월 13만원 바우처",
+        summary: "제천시에 사는 13~18세 저소득 청소년은 진로·역량 강화를 위한 교육비 바우처를 매달 13만원 받아요.",
+        target: "제천시에 주민등록을 둔 13세~18세 청소년",
+        amount: "매달 13만원 교육비 바우처를 지원해요",
+        category: "육아",
+      })
+    ),
+    []
+  );
+  assert.deepEqual(hrefs(calc.recommendCalculators({ title: "연제구 중·고 신입생 교복구입비 30만원", category: "청년" })), []);
 });
 
 test("같은 계산기는 한 번만, limit 을 지킨다", () => {

@@ -91,6 +91,28 @@ const regionRedirects = Object.entries(SIDO_LEGACY_PATHS).map(([from, to]) => ({
   statusCode: 301,
 }));
 
+/**
+ * 같은 제도를 두 번 공개한 글 → 대표 글 (301 영구 이동). 데이터는 lib/merged-duplicates.json.
+ *
+ * 화면에서는 중복 글을 내리고(lib/duplicates.ts), 이미 색인·공유·인용된 주소는 404 가 아니라
+ * 대표 글로 보내야 검색 순위와 AI 답변 링크가 살아 있다 (2026-12-10 점검).
+ */
+// next.config.js 는 CommonJS 라 JSON 을 require 로 읽는다 — 웹 코드(lib/duplicates.ts)와 같은 데이터 파일이다.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mergeRedirects = (require("./lib/merged-duplicates.json").entries ?? []).map((d) => ({
+  source: `/post/${encodeURIComponent(d.slug)}`,
+  destination: `/post/${encodeURIComponent(d.into)}`,
+  statusCode: 301,
+}));
+
+/**
+ * AI 에이전트·외부 링크가 흔히 추측하는 검색 주소 — 우리 화면의 검색은 `/?q=` 다.
+ * `/search?q=…` 로 들어오면 404 대신 홈 검색 결과로 보낸다(쿼리는 Next 가 그대로 붙인다).
+ */
+const searchRedirects = [
+  { source: "/search", destination: "/", statusCode: 301 },
+];
+
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // 서버가 Next.js 라는 사실을 헤더로 알리지 않는다 (버전별 취약점 스캔의 실마리)
@@ -112,8 +134,14 @@ const nextConfig = {
     return [{ source: "/sitemap.xml", destination: "/api/sitemap" }];
   },
   // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로 · 옛 시·도 전체명 지역 주소는 약칭으로
+  // 합친 중복 글은 대표 글로 · /search 는 홈 검색(?q=)으로
   async redirects() {
-    return [{ source: "/og", destination: "/og-default.png", permanent: true }, ...regionRedirects];
+    return [
+      { source: "/og", destination: "/og-default.png", permanent: true },
+      ...regionRedirects,
+      ...mergeRedirects,
+      ...searchRedirects,
+    ];
   },
   async headers() {
     return [

@@ -41,15 +41,37 @@ export function contactText(raw: string): string {
     .join(", ");
 }
 
-export type ContactItem = { name: string; phone?: string };
+export type ContactItem = { name: string; phone?: string; /** 원문이 이 번호를 '대표'로 적었는가 */ representative?: boolean };
 
 /** 전화번호 한 덩어리 — "032-422-7833"·"02-2199-7128"·"1588-1234"·원문 오타 "032--564-0252" 까지 */
 const PHONE_RE = /(?:0\d{1,2}[\s.\-)]*\d{3,4}[\s.\-)]*\d{4}|1\d{3}[\s.\-)]*\d{4})/;
 
-/** 원문 오타(하이픈 두 번·점)를 한 가지 표기로 — "032--564-0252" → "032-564-0252" */
+/** 원문 오타(하이픈 두 번·점)를 한 가지 표기로 — "032--564-0252" → "032-564-0252",
+ *  하이픈 없이 붙어 온 번호("0516004783")는 지역번호·국번·가입자 번호로 끊어 준다 (2026-12-10 점검).
+ *  부산형 산후조리비 상세가 "0516004783대표" 한 덩어리로 나와 번호를 읽기 어려웠다. */
 export function normalizePhone(phone: string): string {
-  return phone.replace(/[\s.]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+  const base = phone.replace(/[\s.]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+  const digits = base.replace(/\D/g, "");
+  if (base.includes("-")) return base;
+  // 대표번호(1588·1600·1899 등) 8자리 — 4-4
+  if (/^1\d{3}\d{4}$/.test(digits)) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  // 서울 02 — 2-3-4(9자리)·2-4-4(10자리)
+  if (digits.startsWith("02")) {
+    if (digits.length === 9) return `02-${digits.slice(2, 5)}-${digits.slice(5)}`;
+    if (digits.length === 10) return `02-${digits.slice(2, 6)}-${digits.slice(6)}`;
+    return base;
+  }
+  // 그 밖의 지역번호 0XX — 3-3-4(10자리)·3-4-4(11자리)
+  if (digits.startsWith("0")) {
+    if (digits.length === 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+    if (digits.length === 11) return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+  }
+  return base;
 }
+
+/** 번호 뒤에 붙어 온 역할·라벨 — "0516004783대표" 의 '대표' 를 번호에서 떼어 낸다.
+ *  화면은 이 값을 '대표' 칩으로 따로 보여 준다(ContactLines). */
+const PHONE_LABEL_RE = /(대표번호|대표|콜센터|고객센터)$/;
 
 /** 문의처를 지점·부서별로 나눈다 — 정부24 전화문의 원문은 "부서/번호||부서/번호" 이고,
  *  쉼표로만 이어진 원문·행으로 나뉜 원문도 같은 목록으로 본다. 이름과 번호를 갈라 둔다. */
@@ -62,11 +84,19 @@ export function contactItems(raw?: string | null): ContactItem[] {
     .filter(Boolean)
     .map((part) => {
       const phone = part.match(PHONE_RE)?.[0];
-      const name = (phone ? part.replace(phone, " ") : part)
+      if (!phone) {
+        return { name: part.replace(/\(?☎\)?/g, "").replace(/^[\s,·/\-]+|[\s,·/\-]+$/g, "").trim() };
+      }
+      // "…0516004783대표" — 번호 바로 뒤에 붙은 라벨은 번호가 아니라 역할이다
+      const after = part.slice(part.indexOf(phone) + phone.length);
+      const label = after.trim().match(PHONE_LABEL_RE)?.[1];
+      const name = part
+        .replace(phone, " ")
+        .replace(PHONE_LABEL_RE, " ")
         .replace(/\(?☎\)?/g, "")
         .replace(/^[\s,·/\-]+|[\s,·/\-]+$/g, "") // "주민센터/-" 처럼 번호 자리가 빈 경우의 구분자도 지운다
         .trim();
-      return phone ? { name, phone: normalizePhone(phone) } : { name };
+      return label ? { name, phone: normalizePhone(phone), representative: true } : { name, phone: normalizePhone(phone) };
     })
     .filter((c) => c.name || c.phone);
 }
@@ -88,7 +118,7 @@ const REPRESENTATIVE_RE = /대표|콜센터|고객센터|통합|1588|1600|1899/;
 export function contactView(raw?: string | null): ContactView {
   const items = contactItems(raw);
   if (items.length === 0) return { rest: [], total: 0, representative: false };
-  const idx = items.findIndex((c) => REPRESENTATIVE_RE.test(`${c.name} ${c.phone ?? ""}`));
+  const idx = items.findIndex((c) => c.representative || REPRESENTATIVE_RE.test(`${c.name} ${c.phone ?? ""}`));
   if (idx > 0) {
     const lead = items[idx];
     return { lead, rest: items.filter((_, i) => i !== idx), total: items.length, representative: true };
