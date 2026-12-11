@@ -34,6 +34,7 @@ import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 import ShareButtons from "@/components/ShareButtons";
 import { deadlineDisplay, deadlineEnd } from "@/lib/deadline";
+import { isoDateTime } from "@/lib/schema-dates";
 import AddToCalendar from "@/components/AddToCalendar";
 import CompareHubLink from "@/components/CompareHubLink";
 import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
@@ -277,6 +278,12 @@ function jsonLd(post: PostData, source: string) {
   const catPage = categoryPageByCategory(post.카테고리);
   // 신청 마감 — AI 에이전트·검색이 본문을 읽지 않고도 "지금 신청할 수 있나"를 알게 한다(2026-12-07)
   const end = deadlineEnd(post.신청마감일, post.마감일);
+  // 날짜는 시간대까지 붙은 ISO 8601 로만 내보낸다 (lib/schema-dates.ts — 2026-12-11 서치콘솔 datetime 경고)
+  const published = isoDateTime(post.발행일);
+  // 확인일(collected_at·source_updated_at)이 없거나 발행일보다 앞서면 발행일을 수정일로 쓴다
+  // — 구글은 dateModified 가 datePublished 이후여야 한다고 본다
+  const checked = isoDateTime(post.확인일);
+  const modified = checked && published && Date.parse(checked) < Date.parse(published) ? published : checked ?? published;
   const graph: Record<string, unknown>[] = [
     {
       "@type": source === "post" ? "Article" : "GovernmentService",
@@ -291,9 +298,9 @@ function jsonLd(post: PostData, source: string) {
       ...((post.신청URL || post.공식URL) && {
         availableChannel: { "@type": "ServiceChannel", serviceUrl: post.신청URL || post.공식URL, name: post.신청URL ? "신청 페이지" : "공식 안내 페이지" },
       }),
-      ...(post.발행일 && { datePublished: post.발행일 }),
-      ...(post.확인일 && { dateModified: post.확인일 }),
-      ...(end && { validThrough: `${end}T23:59:59+09:00` }),
+      ...(published && { datePublished: published }),
+      ...(modified && { dateModified: modified }),
+      ...(end && { validThrough: isoDateTime(`${end}T23:59:59+09:00`) }),
     },
     {
       "@type": "BreadcrumbList",

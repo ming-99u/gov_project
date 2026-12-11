@@ -17,6 +17,7 @@ import { calcGuide } from "@/lib/calc-guides";
 import { listProgramsByCategory } from "@/lib/db";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
 import { pickVerifiedAt } from "@/lib/calc-rules";
+import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 async function relatedPrograms(categories: string[]) {
@@ -45,7 +46,7 @@ export default async function CalcGuide({ slug }: { slug: string }) {
         inLanguage: "ko-KR",
         offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
         publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-        dateModified: verifiedAt,
+        dateModified: isoDateTime(verifiedAt),
       },
       {
         "@type": "FAQPage",
