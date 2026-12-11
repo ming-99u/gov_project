@@ -1,0 +1,321 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-11T21:21:00+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 18,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 3,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 14,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {
+  "inserted": 18
+ },
+ "published_paths": [
+  "/post/%EA%B4%91%EC%A3%BC-%EC%B2%AD%EB%85%84%EC%B0%BD%EC%97%85-%ED%8A%B9%EB%A1%80%EB%B3%B4%EC%A6%9D-%EC%B5%9C%EB%8C%80-5-000%EB%A7%8C%EC%9B%90%EC%97%90-1%EB%85%84%EA%B0%84-3-%EC%9D%B4%EC%9E%90%EC%A7%80%EC%9B%90-f3c33345",
+  "/post/%ED%95%A9%EC%B2%9C%EA%B5%B0-%EB%86%8D%EC%97%85%EA%B8%B0%EA%B3%84-%EA%B5%AC%EC%9E%85-%EB%B3%B4%EC%A1%B0-50-%EC%9E%90%EB%B6%80%EB%8B%B4%EC%9D%80-%EC%A0%88%EB%B0%98-c1c67542",
+  "/post/%EB%8F%84%EC%84%9C%EB%AF%BC-%EC%97%AC%EA%B0%9D%EC%84%A0-%EC%B0%A8%EB%9F%89-%EC%9A%B4%EC%9E%84-%EC%A7%80%EC%9B%90-%EC%84%AC-%EC%A3%BC%EB%AF%BC-20-%EA%B9%8E%EC%97%AC%EC%9A%94-559a1797",
+  "/post/%EC%9D%B8%EC%B2%9C-%EC%9E%84%EC%82%B0%EB%B6%80-%EA%B5%90%ED%86%B5%EB%B9%84-50%EB%A7%8C%EC%9B%90-%EC%9E%84%EC%8B%A0-12%EC%A3%BC%EB%B6%80%ED%84%B0-%EC%8B%A0%EC%B2%AD-bf45eb5b",
+  "/post/%EB%B6%80%EC%82%B0-%EC%86%8C%EC%83%81%EA%B3%B5%EC%9D%B8-%EC%97%90%EB%84%88%EC%A7%80%EB%B0%94%EC%9A%B0%EC%B2%98-20%EB%A7%8C%EC%9B%90-12%EC%9B%94-31%EC%9D%BC%EA%B9%8C%EC%A7%80-%EC%8B%A0%EC%B2%AD-dfed2939",
+  "/post/%EC%B6%A9%EB%82%A8-%EC%A4%91%EC%A6%9D%EC%9E%A5%EC%95%A0%EC%9D%B8-%EB%B0%98%EC%A7%9D-%EC%9E%90%EB%A6%BD%ED%86%B5%EC%9E%A5-%EC%A0%80%EC%B6%95%ED%95%98%EB%A9%B4-%EC%9B%94-15%EB%A7%8C%EC%9B%90-%EB%8D%94-f50265aa",
+  "/post/%ED%99%94%EC%84%B1%EC%8B%9C-%EC%A0%80%EC%86%8C%EB%93%9D%EC%A3%BC%EB%AF%BC-%EA%B1%B4%EA%B0%95%EB%B3%B4%ED%97%98%EB%A3%8C-%EC%9E%A5%EA%B8%B0%EC%9A%94%EC%96%91%EB%B3%B4%ED%97%98%EB%A3%8C-%EC%A7%80%EC%9B%90-37556f20",
+  "/post/%EC%98%A5%EC%B2%9C%EA%B5%B0-%EC%9E%90%ED%99%9C%EC%82%AC%EC%97%85-%EC%9D%BC%EC%9E%90%EB%A6%AC%EC%99%80-%EC%9E%90%EA%B2%A9%EC%A6%9D-%EC%9E%90%EC%82%B0%ED%98%95%EC%84%B1%EA%B9%8C%EC%A7%80-%EC%A7%80%EC%9B%90-4ecc36ec",
+  "/post/%EA%B9%80%ED%8F%AC-%EB%B6%81%ED%95%9C%EC%9D%B4%ED%83%88%EC%A3%BC%EB%AF%BC-%EC%9E%90%EA%B2%A9%EC%A6%9D-%ED%95%99%EC%9B%90-%EC%88%98%EA%B0%95%EB%A3%8C-%EC%A7%80%EC%9B%90-%EC%84%A0%EC%B0%A9%EC%88%9C-25%EB%AA%85-cb8bd8e2",
+  "/post/%EA%B4%91%EC%82%B0%EA%B5%AC-%EC%B2%9C%EC%9B%90%ED%95%9C%EB%81%BC-%EC%8B%9D%EB%8B%B9-%EC%B7%A8%EC%95%BD%EA%B3%84%EC%B8%B5-1-000%EC%9B%90-%EA%B7%B8-%EC%99%B8-3-000%EC%9B%90-0eb0c9e0",
+  "/post/%EA%B4%91%EC%82%B0%EA%B5%AC-%EC%B0%B8%EC%A0%84%EC%9C%A0%EA%B3%B5%EC%9E%90-%EC%82%AC%EB%A7%9D%EC%9C%84%EB%A1%9C%EA%B8%88-20%EB%A7%8C%EC%9B%90-%EC%9C%A0%EC%A1%B1%EC%9D%B4-%EC%8B%A0%EC%B2%AD-0613f55a",
+  "/post/%EC%84%B1%EB%8F%99%EA%B5%AC-%EC%B0%B8%EC%A0%84%EC%9C%A0%EA%B3%B5%EC%9E%90-%EB%B0%B0%EC%9A%B0%EC%9E%90-%EB%B3%B5%EC%A7%80%EC%88%98%EB%8B%B9-%EC%9B%94-5%EB%A7%8C%EC%9B%90-d7eec4c9",
+  "/post/%EA%B2%BD%EA%B8%B0%EB%8F%84-%EA%B2%BD%EB%A1%9C%EC%8B%9D%EB%8B%B9-%EB%AC%B4%EB%A3%8C%EA%B8%89%EC%8B%9D-%EA%B1%B0%EB%8F%99-%EB%B6%88%ED%8E%B8%ED%95%98%EB%A9%B4-%EC%8B%9D%EC%82%AC%EB%B0%B0%EB%8B%AC-229b38b6",
+  "/post/%EA%B2%BD%EA%B8%B0%EB%8F%84%EC%B2%AD%EB%85%84%EA%B8%B0%EB%B3%B8%EC%86%8C%EB%93%9D-%EB%A7%8C-24%EC%84%B8-%EB%B6%84%EA%B8%B0-25%EB%A7%8C%EC%9B%90%EC%94%A9-%EC%B5%9C%EB%8C%80-100%EB%A7%8C%EC%9B%90-f56fd2e2",
+  "/post/%EA%B2%BD%EA%B8%B0-%EC%B6%95%EC%82%B0%EB%86%8D%EA%B0%80-%EC%9E%AC%ED%95%B4-%ED%94%BC%ED%95%B4-%ED%8F%90%EC%82%AC%EC%B2%B4-%EC%B2%98%EB%A6%AC%EB%B9%84-%EB%B3%B5%EA%B5%AC-%EC%9E%90%EC%9E%AC%EB%B9%84-%EC%A7%80%EC%9B%90-76f159b5",
+  "/post/%EA%B2%BD%EA%B8%B0%EB%8F%84-%EC%9E%A5%EC%95%A0%EC%9D%B8%ED%99%9C%EB%8F%99%EC%A7%80%EC%9B%90-%EC%B5%9C%EB%8C%80-330%EC%8B%9C%EA%B0%84-%EC%B6%94%EA%B0%80-%EB%8F%85%EA%B1%B0-%EC%B7%A8%EC%95%BD%EA%B0%80%EA%B5%AC-%EB%8C%80%EC%83%81-ee10f1ee",
+  "/post/%EA%B2%BD%EA%B8%B0-%ED%83%9D%EC%8B%9C-%EC%B9%B4%EB%93%9C%EB%8B%A8%EB%A7%90%EA%B8%B0-%ED%86%B5%EC%8B%A0%EB%A3%8C-80-%EC%A7%80%EC%9B%90-%EC%9B%94-5-500%EC%9B%90-%EC%A4%91-0b5e3f7f",
+  "/post/%EA%B5%AD%EB%AF%BC%EB%8C%80-ax-startup-%EB%B6%80%ED%8A%B8%EC%BA%A0%ED%94%84-3%EA%B8%B0-ai-%EC%8B%A4%EB%AC%B4%EA%B5%90%EC%9C%A1-%EC%A0%84%EC%95%A1-%EB%AC%B4%EB%A3%8C-296bca65"
+ ],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "628000000735",
+   "name": "인천광역시 임산부 교통비 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "WII000000060",
+   "name": "도서민 여객선 운임지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "553000000107",
+   "name": "화성시 저소득주민 국민건강보험료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "409000000101",
+   "name": "북한이탈주민 교육수강료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000138",
+   "name": "경기도청년기본소득"
+  },
+  {
+   "source": "gov24",
+   "source_id": "548000000106",
+   "name": "농업기계화 맞춤형 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "568000000115",
+   "name": "중증장애인 자산형성 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "363000000107",
+   "name": "참전유공자 위문금 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "O00072800005",
+   "name": "광주광역시 청년창업 특례보증 안내"
+  },
+  {
+   "source": "gov24",
+   "source_id": "443000000135",
+   "name": "자활사업 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "363000000237",
+   "name": "천원한끼 식당"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000141",
+   "name": "경로식당무료급식및식사배달지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000125",
+   "name": "장애인활동지원급여지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000113",
+   "name": "택시 카드단말기 통신료 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "641000000130",
+   "name": "축산재해 긴급 지원"
+  },
+  {
+   "source": "gov24",
+   "source_id": "303000000349",
+   "name": "참전유공자 배우자 복지수당 지급"
+  },
+  {
+   "source": "gov24",
+   "source_id": "626000000681",
+   "name": "부산시 소상공인 에너지바우처 지급"
+  },
+  {
+   "source": "kstartup",
+   "source_id": "179985",
+   "name": "국민대학교 AX-Startup 부트캠프 3기 참가자 모집(AI 실무교육)"
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "f781b81f-cf9f-4d3e-97b8-fbe236016d1d",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "5b93ff0b-7f1c-4bef-a2d4-f0ec3c48ea27",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "0c371129-0a18-41d6-bbd0-2e5566414a6c",
+    "name": null,
+    "reason": null,
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "452000000308",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 2,498회·블로그 397건 (기준 조회 1만·블로그 500)"
+   },
+   {
+    "source": "gov24",
+    "source_id": "383000000148",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,603회·블로그 208건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "449000000111",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,434회·블로그 12건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "459000000106",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,207회·블로그 347건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "500000000126",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,184회·블로그 47건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "409000000108",
+    "name": null,
+    "reason": "2026년 사업 종료 — 검진·신청 기간이 2026년 2월~11월로 끝남"
+   },
+   {
+    "source": "gov24",
+    "source_id": "449000000115",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 975회·블로그 412건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000115",
+    "name": null,
+    "reason": "원문이 얇음 — 지원 내용·신청 방법이 한 줄씩뿐이라 글로 만들 내용이 없음"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000121",
+    "name": null,
+    "reason": "원문이 얇음 — 지원 내용이 \"소액결제 수수료 지원\" 한 줄, 신청은 방문뿐"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000133",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,554회·블로그 30건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "641000000134",
+    "name": null,
+    "reason": "수요 미달 — 정부24 조회 1,477회·블로그 147건"
+   },
+   {
+    "source": "gov24",
+    "source_id": "626000000682",
+    "name": null,
+    "reason": "수요 미달 — 조회수 없음·블로그 175건"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179984",
+    "name": null,
+    "reason": "수요 미달 — 블로그 3건이고 기업 대상 공고라 개인 독자에게 알릴 내용이 적음"
+   },
+   {
+    "source": "kstartup",
+    "source_id": "179986",
+    "name": null,
+    "reason": "마감 7일 안 — 접수 마감이 2026-12-16"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 18,
+  "ok": 1,
+  "failed": 0,
+  "status": [
+   {
+    "batch": 18,
+    "status": 200
+   }
+  ],
+  "sample": [
+   "https://gov.mmiinngg.com/post/%EA%B4%91%EC%A3%BC-%EC%B2%AD%EB%85%84%EC%B0%BD%EC%97%85-%ED%8A%B9%EB%A1%80%EB%B3%B4%EC%A6%9D-%EC%B5%9C%EB%8C%80-5-000%EB%A7%8C%EC%9B%90%EC%97%90-1%EB%85%84%EA%B0%84-3-%EC%9D%B4%EC%9E%90%EC%A7%80%EC%9B%90-f3c33345",
+   "https://gov.mmiinngg.com/post/%ED%95%A9%EC%B2%9C%EA%B5%B0-%EB%86%8D%EC%97%85%EA%B8%B0%EA%B3%84-%EA%B5%AC%EC%9E%85-%EB%B3%B4%EC%A1%B0-50-%EC%9E%90%EB%B6%80%EB%8B%B4%EC%9D%80-%EC%A0%88%EB%B0%98-c1c67542",
+   "https://gov.mmiinngg.com/post/%EB%8F%84%EC%84%9C%EB%AF%BC-%EC%97%AC%EA%B0%9D%EC%84%A0-%EC%B0%A8%EB%9F%89-%EC%9A%B4%EC%9E%84-%EC%A7%80%EC%9B%90-%EC%84%AC-%EC%A3%BC%EB%AF%BC-20-%EA%B9%8E%EC%97%AC%EC%9A%94-559a1797"
+  ]
+ },
+ "community_summary_seed": {
+  "count": 2,
+  "created": 2,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 32,
+  "checked": 34,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "fb4c0b76-ee33-4085-af32-80dc94aa7498",
+    "name": "인천 임산부 교통비 50만원, 임신 12주부터 신청",
+    "titles": [
+     "출산하고 나서 신청했는데 50만원을 몇 달째 안 쓰고 있었어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   },
+   {
+    "program_id": "6ae074c2-0e39-46a7-8dca-e55bc49f3f62",
+    "name": "부산 소상공인 에너지바우처 20만원, 12월 31일까지 신청",
+    "titles": [
+     "10월 14일 신청했는데 이틀 뒤 20만원이 들어왔어요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   }
+  ]
+ }
+}
