@@ -95,7 +95,8 @@ export default async function LatestPage() {
 
       <section className="mb-10" aria-labelledby="fresh">
         <Heading level={2} id="fresh" className="mb-1">
-          이번 주 새 소식 <span className="text-[var(--accent)]">{freshTotal}</span>
+          {/* 이름과 숫자를 홈 타일·/open 과 같게 — "새 소식"·"새로 올라온" 이 섞이면서 숫자도 달라 보였다(2026-12-11) */}
+          이번 주 새로 올라온 지원 <span className="text-[var(--accent)]">{freshTotal}</span>
           {freshTotal > fresh.length && (
             <Text color="secondary" weight="normal" className="ml-2">
               최근 7일 {freshTotal}건 중 최신 {fresh.length}건

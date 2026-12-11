@@ -140,7 +140,7 @@ export default async function OpenPage() {
             {hub.freshTotal > 12 && (
               <p className="mt-3 text-sm">
                 <Link href="/latest" className="text-[var(--accent-dark)] underline underline-offset-2">
-                  이번 주 새 소식 {hub.freshTotal - 12}건 더 보기 →
+                  이번 주 새로 올라온 지원 모두 보기 →
                 </Link>
               </p>
             )}

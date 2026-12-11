@@ -33,6 +33,12 @@ interface Props {
   programId: string;
   programName: string;
   /**
+   * 이 글에 실린 웹 후기(직접 신청해 본 사람들 이야기) 건수. 0·없음이면 빈 상태 문구를 그대로 쓴다.
+   *  2026-12-11 점검: 웹 후기 2건이 바로 위에 보이는데 이 칸이 "아직 회원이 남긴 후기가 없어요" 를
+   *  띄웠다 — 이용자는 후기가 없는 줄 알고 나갔다. 웹 후기가 있으면 "회원 후기는 아직 없어요" 로 구분한다.
+   */
+  webReviewCount?: number;
+  /**
    * 서버가 미리 그려 준 판. 2026-11-25 부터 상세 페이지는 이 값을 넘기지 않는다 —
    * 서버 렌더에서 글 목록 조회까지 하면 ISR 재생성 CPU 가 커지기 때문에, 이 칸은 브라우저가 받아 그린다.
    * 없으면 글을 받아 오는 동안 자리만 잡아 둔다(빈 목록 문구가 깜박이지 않게).
@@ -40,7 +46,7 @@ interface Props {
   initial?: PostList;
 }
 
-export default function CommunityProgramReviews({ programId, programName, initial }: Props) {
+export default function CommunityProgramReviews({ programId, programName, initial, webReviewCount = 0 }: Props) {
   const { status } = useSession();
   const pathname = usePathname();
   const [data, setData] = useState<PostList | null>(initial ?? null);
@@ -180,20 +186,38 @@ export default function CommunityProgramReviews({ programId, programName, initia
             </Text>
           </Card>
         ) : items.length === 0 ? (
-          <Card className="mt-4">
-            <EmptyState
-              isCompact
-              title="아직 회원이 남긴 후기가 없어요"
-              description="첫 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요."
-              actions={
-                loggedIn ? (
-                  <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
-                ) : (
-                  <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
-                )
-              }
-            />
-          </Card>
+          // 웹 후기가 바로 위에 있는데 "후기가 없어요" 라고 하면 모순이다 — 무엇이 없는지 밝힌다
+          webReviewCount > 0 ? (
+            <Card className="mt-4">
+              <EmptyState
+                isCompact
+                title="회원 후기는 아직 없어요"
+                description={`웹 후기 ${webReviewCount}건은 공개된 글을 우리 말로 옮긴 이야기예요. 직접 신청해 본 회원의 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요.`}
+                actions={
+                  loggedIn ? (
+                    <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
+                  ) : (
+                    <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
+                  )
+                }
+              />
+            </Card>
+          ) : (
+            <Card className="mt-4">
+              <EmptyState
+                isCompact
+                title="아직 회원이 남긴 후기가 없어요"
+                description="첫 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요."
+                actions={
+                  loggedIn ? (
+                    <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
+                  ) : (
+                    <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
+                  )
+                }
+              />
+            </Card>
+          )
         ) : null}
       </Card>
     </section>

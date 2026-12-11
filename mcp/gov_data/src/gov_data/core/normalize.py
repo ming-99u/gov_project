@@ -340,6 +340,26 @@ def clean(value) -> str:
     return text.strip()
 
 
+# 카드 제목에서 붙여 쓴 횟수 단위 — "임신당 최대 50만원" → "임신 1회당 최대 50만원".
+# 원문 공고 제목을 그대로 쓰던 글(경북 35세 이상 산모 의료비)이 목록 카드에 "임신당" 으로 나갔다(2026-12-11 점검).
+# 뒤에 한글이 바로 붙은 경우는 건드리지 않는다 — "임신당뇨병"(임신성 당뇨)은 단위가 아니다.
+_TITLE_UNIT_FIX = (
+    (re.compile(r"임신당(?![가-힣])"), "임신 1회당"),
+    (re.compile(r"출산당(?![가-힣])"), "출산 1회당"),
+)
+
+
+def title_text(value) -> str:
+    """카드 제목 표기 보정 — 붙여 쓴 횟수 단위만 풀어 쓴다.
+
+    길이·문구는 건드리지 않는다(원문 제목을 그대로 쓰는 글도 있다 — 자르면 글 제목이 달라진다).
+    """
+    text = clean(value)
+    for pattern, replacement in _TITLE_UNIT_FIX:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def ymd(value) -> date | None:
     """'20261103', '2026-11-03', '2026.11.3', '20261103142613' → date"""
     if not value:

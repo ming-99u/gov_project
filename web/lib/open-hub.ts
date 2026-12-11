@@ -128,12 +128,6 @@ export function regionKeyOf(raw?: string | null): string | null {
   return normalizeSido(text);
 }
 
-/** 최근 N일 안에 올라온 글인가 — 사이트 등록일(created_at) 또는 공고·접수 시작일(application_start)·출처 등록일 */
-function isFresh(row: OpenHubRow, cutoffMs: number): boolean {
-  const recent = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoffMs;
-  return recent(row.created_at) || recent(row.application_start) || recent(row.registered_at);
-}
-
 /** 제목·대상·요약에서 대상 묶음 하나를 고른다 (앞에 있는 묶음이 이긴다) */
 export function targetBucketOf(row: OpenHubRow): string | null {
   const text = `${row.name} ${row.target ?? ""} ${row.summary ?? ""}`;
@@ -141,6 +135,31 @@ export function targetBucketOf(row: OpenHubRow): string | null {
     if (bucket.words.some((word) => text.includes(word))) return bucket.name;
   }
   return null;
+}
+
+/** 최근 N일 새 소식 판정 — 사이트 등록일(created_at)·공고·접수 시작일(application_start)·출처 등록일(registered_at) 중
+ *  하나라도 최근이면 새 소식으로 본다. 홈·`/latest`(lib/db.ts)와 `/open` 이 **같은 기준**을 써야
+ *  "이번 주 새로 올라온 지원" 의 숫자가 화면마다 다르게 나오지 않는다(2026-12-11 점검: 홈 235 vs /open 11). */
+export const FRESH_DAYS = 7;
+
+/** 날짜 칸(YYYY-MM-DD…) → epoch ms. 못 읽으면 null */
+function dayMs(v?: string | null): number | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}/.test(v)) return null;
+  return Date.parse(v.slice(0, 10));
+}
+
+/** 새 소식으로 볼 근거가 된 시각(ms) — 최근이 아니면 null */
+export function freshAtOf(row: OpenHubRow, cutoffMs: number): number | null {
+  for (const v of [row.created_at, row.application_start, row.registered_at]) {
+    const at = dayMs(v);
+    if (at !== null && at >= cutoffMs) return at;
+  }
+  return null;
+}
+
+/** 최근 N일 경계(ms) */
+export function freshCutoff(now: Date = new Date(), days = FRESH_DAYS): number {
+  return now.getTime() - days * 864e5;
 }
 
 /** 마감일 문구에서 "상시·수시·예산 소진" 같은 계속 접수 표시 */
@@ -171,7 +190,7 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   const categoryCount = new Map<string, number>();
   const targetCount = new Map<string, number>();
   const freshItems: { item: OpenHubItem; at: number }[] = [];
-  const cutoff = now.getTime() - 7 * 864e5;
+  const cutoff = freshCutoff(now);
   const today = kstToday(now);
   let todayCount = 0;
   let always = 0;
@@ -214,10 +233,11 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     const bucket = targetBucketOf(row);
     if (bucket) targetCount.set(bucket, (targetCount.get(bucket) ?? 0) + 1);
 
-    // 새로 올라온 글 — 마감임박순 목록만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보인다
-    if (days !== null && isFresh(row, cutoff)) {
-      const at = Date.parse((row.created_at ?? row.application_start ?? row.registered_at ?? "").slice(0, 10)) || 0;
-      freshItems.push({ item, at });
+    // 새로 올라온 글 — 마감임박순 목록만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보인다.
+    // 마감일(종료일)이 있는 글만 세던 때는 상시·기간 확인 글이 빠져 홈(235)과 /open(11) 의 숫자가 어긋났다(2026-12-11).
+    const freshAt = freshAtOf(row, cutoff);
+    if (freshAt !== null) {
+      freshItems.push({ item, at: freshAt });
       if (row.created_at && kstToday(new Date(row.created_at)) === today) freshToday += 1;
     }
   }

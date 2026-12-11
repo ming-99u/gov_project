@@ -1729,6 +1729,10 @@ def validate_refined_item(it: dict, rules_version: str | None = None) -> tuple[d
     rules_version 을 넘기면 한 번 읽은 값을 재사용한다 (건마다 DB 를 다시 읽지 않게).
     """
     it = coerce_text_fields(it)
+    # 카드 제목 표기 보정 — "임신당" 처럼 붙여 쓴 횟수 단위를 풀어 쓴다(normalize.title_text).
+    # 양식·금액 충돌 검사보다 먼저 바꿔야 검사와 저장본이 같은 제목을 본다 (2026-12-11 점검)
+    if it.get("title"):
+        it["title"] = n.title_text(it["title"])
     src, sid = it.get("source"), it.get("source_id")
     if not src or not sid:
         return None, "source, source_id 필수"
@@ -1813,7 +1817,7 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
     )
     return {
         # 2차 가공이 제목을 다듬었으면(지자체 사업 앞에 지역명 등) 그걸 쓴다. slug 는 처음 공개 때 원문 이름으로 만들어 그대로다
-        "name": (ref.get("title") or "").strip() or norm["name"],
+        "name": n.title_text((ref.get("title") or "").strip() or norm["name"]),
         "category": ref.get("category") or norm.get("category") or "기타복지",
         "target": ref["target"],
         "amount": ref["amount"],

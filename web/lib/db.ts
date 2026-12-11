@@ -13,7 +13,7 @@ import { districtMatches, isSidoWide, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd, isPastEnd, kstToday, openEndFilter } from "./deadline";
 import { isMergedDuplicateSlug } from "./duplicates";
 import { rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
-import { OPEN_HUB_LIMIT } from "./open-hub";
+import { freshAtOf, freshCutoff, OPEN_HUB_LIMIT } from "./open-hub";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
 // 어떤 상태를 보여 주는지는 lib/program-status.ts 가 정한다. 마감 정리가 내린 글(status='expired')은
@@ -1094,11 +1094,13 @@ export async function listLatestAndClosing(days = 7): Promise<{
   if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
   // 마감된 글은 '새 소식'에도 넣지 않는다 — status='expired' 와 종료일을 둘 다 본다
   const rows = ((data ?? []) as unknown as HubRow[]).filter(isPresentable);
-  const cutoff = Date.now() - days * 864e5;
+  const cutoff = freshCutoff(new Date(), days);
   const recentDate = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoff;
   const isNew = (r: HubRow) => recentDate(r.application_start) || recentDate(r.registered_at);
+  // 새 소식인가(등록·공고 시작·출처 등록 중 하나라도 최근)는 /open 과 **같은 함수**(lib/open-hub.ts)로 본다.
+  // 사이트 등록일만 보던 때와 /open 이 마감일 있는 글만 세던 때에는 같은 "이번 주 새로 올라온 지원" 이 235와 11 로 갈렸다(2026-12-11)
   const freshAll = rows
-    .filter((r) => r.created_at && Date.parse(r.created_at) >= cutoff)
+    .filter((r) => freshAtOf(r, cutoff) !== null)
     .map((r) => ({ ...toProgramRecord(r), kind: (isNew(r) ? "new" : "refreshed") as FreshKind }))
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "new" ? -1 : 1));
   const fresh = freshAll.slice(0, 30);

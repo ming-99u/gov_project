@@ -138,14 +138,39 @@ export function dDayLabel(days: number | null, end?: string | null): string {
 }
 
 /**
+ * 상대 기한 — 마감일이 정해지지 않은(상시) 제도에서 "출산일로부터 1년 이내" 처럼
+ * **신청하는 사람마다 기한이 달라지는** 조건. 상대 기한이 있는 제도를 '상시 신청 가능' 으로만
+ * 적으면 같은 화면의 '한눈에 보기 · 언제'(같은 조건 문장)와 모순된다(2026-12-11 점검:
+ * 정읍시 100세 장수축하 물품·거창군 출산축하금 등).
+ *
+ * "…부터/…로부터 N년·N개월·N주·N일 이내·안에" 만 본다 — "1년 이상 거주" 같은 자격 조건은 걸리지 않는다.
+ */
+const RELATIVE_DEADLINE_RE = /(?:부터|로부터)\s*\d+\s*(?:년|개월|주|일)\s*(?:이내|안|내)(?:에)?/;
+
+/**
+ * 상대 기한 조건 문장을 그대로 돌려준다(없으면 null).
+ * 가공이 뽑은 '언제'(guide.quick.when)를 그대로 쓰므로 원문에 없는 말을 만들지 않는다.
+ * 너무 길면(괄호 안 예외 설명 등) 카드·요약 칸에 맞게 자른다.
+ */
+export function relativeDeadlineText(text?: string | null, limit = 60): string | null {
+  const raw = (text ?? "").trim();
+  if (!raw || !RELATIVE_DEADLINE_RE.test(raw)) return null;
+  return raw.length > limit ? `${raw.slice(0, limit - 1).trimEnd()}…` : raw;
+}
+
+/**
  * 화면용 신청 기간 — "2026-10-02 ~ 2026-11-20" 같은 원문 문자열을
  * "10월 2일 ~ 11월 20일" 로 바꾸고 남은 날(D-13)을 함께 준다.
  * 날짜를 못 읽으면 원문 문자열을 그대로 돌려준다 ("연초 공고" 같은 문장).
+ *
+ * whenText(가공의 '언제' 문장)를 넘기면, 마감일이 없고 상대 기한만 있는 제도는
+ * "상시 신청 가능" 대신 그 조건을 보여 준다 — 배지는 '상시 접수'(언제든 접수는 한다).
  */
 export function deadlineDisplay(
   deadlineText?: string | null,
   applicationEnd?: string | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  whenText?: string | null
 ): { text: string; days: number | null; dday: string; closed: boolean } {
   const end = deadlineEnd(applicationEnd, deadlineText, now);
   if (!end) {
@@ -154,7 +179,12 @@ export function deadlineDisplay(
     if (hasImplausibleDeadlineEnd(applicationEnd, deadlineText, now)) {
       return { text: "기간 확인", days: null, dday: "기간 확인", closed: false };
     }
-    const text = !raw || raw.includes("상시") ? "상시 신청 가능" : raw;
+    const always = !raw || raw.includes("상시");
+    const condition = always ? relativeDeadlineText(whenText) : null;
+    if (condition) {
+      return { text: condition, days: null, dday: "상시 접수", closed: false };
+    }
+    const text = always ? "상시 신청 가능" : raw;
     return { text, days: null, dday: "상시", closed: false };
   }
   const days = daysUntil(end, now);

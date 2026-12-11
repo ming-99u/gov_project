@@ -73,6 +73,11 @@ export function normalizePhone(phone: string): string {
  *  화면은 이 값을 '대표' 칩으로 따로 보여 준다(ContactLines). */
 const PHONE_LABEL_RE = /(대표번호|대표|콜센터|고객센터)$/;
 
+/** 번호 범위 — "063-539-5503~5504" 의 `~5504`. 끝 번호는 2~4자리로 적히기도 한다("…5503~04").
+ *  2026-12-11 점검: 정읍시 문의처가 "정읍시청 노인장애인과 ~5504 063-539-5503" 으로 뒤섞여 나왔다 —
+ *  첫 번호만 전화번호로 보고 `~5504` 를 부서명에 붙여 버렸다. */
+const PHONE_RANGE_RE = /^\s*[~〜∼]\s*(\d{2,4})(?![\d-])/;
+
 /** 문의처를 지점·부서별로 나눈다 — 정부24 전화문의 원문은 "부서/번호||부서/번호" 이고,
  *  쉼표로만 이어진 원문·행으로 나뉜 원문도 같은 목록으로 본다. 이름과 번호를 갈라 둔다. */
 export function contactItems(raw?: string | null): ContactItem[] {
@@ -88,15 +93,24 @@ export function contactItems(raw?: string | null): ContactItem[] {
         return { name: part.replace(/\(?☎\)?/g, "").replace(/^[\s,·/\-]+|[\s,·/\-]+$/g, "").trim() };
       }
       // "…0516004783대표" — 번호 바로 뒤에 붙은 라벨은 번호가 아니라 역할이다
-      const after = part.slice(part.indexOf(phone) + phone.length);
+      let after = part.slice(part.indexOf(phone) + phone.length);
+      let fullPhone = normalizePhone(phone);
+      // "063-539-5503~5504" — 범위 번호는 두 번호를 한 덩어리로 남긴다(끝 번호가 부서명으로 새지 않게)
+      const range = after.match(PHONE_RANGE_RE);
+      if (range) {
+        fullPhone = `${normalizePhone(phone)}~${range[1]}`;
+        after = after.slice(range[0].length);
+      }
       const label = after.trim().match(PHONE_LABEL_RE)?.[1];
-      const name = part
+      // 범위 `~5504` 도 이름에서 떼어 낸다 — 떼지 않으면 부서명에 번호 조각이 남는다
+      const withoutRange = range ? part.replace(range[0], " ") : part;
+      const name = withoutRange
         .replace(phone, " ")
         .replace(PHONE_LABEL_RE, " ")
         .replace(/\(?☎\)?/g, "")
         .replace(/^[\s,·/\-]+|[\s,·/\-]+$/g, "") // "주민센터/-" 처럼 번호 자리가 빈 경우의 구분자도 지운다
         .trim();
-      return label ? { name, phone: normalizePhone(phone), representative: true } : { name, phone: normalizePhone(phone) };
+      return label ? { name, phone: fullPhone, representative: true } : { name, phone: fullPhone };
     })
     .filter((c) => c.name || c.phone);
 }
