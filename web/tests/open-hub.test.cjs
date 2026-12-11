@@ -104,6 +104,26 @@ test("buildOpenHub — 먼 마감은 D-n 대신 연·월로, 내년 말을 넘�
   assert.equal(hub.all.find((i) => i.slug === "soon").dday, "D-2");
 });
 
+// 2026-12-11 점검 — 홈 타일 "새로 올라온 지원 235건" 과 /open "최근 7일 11건" 이 같은 이름에 다른 숫자였다.
+// /open 이 마감일(종료일)이 있는 글만 세었기 때문 — 상시가 대부분인 복지모아에서는 대부분의 새 글이 빠졌다.
+test("buildOpenHub — 마감일 없는(상시) 새 글도 '새로 올라온 지원' 에 센다", () => {
+  const rows = [
+    { slug: "always-new", name: "상시 새 제도", region: "전국", application_end: null, deadline: "상시", created_at: "2026-12-02T01:00:00Z" },
+    { slug: "period-new", name: "기간 있는 새 공고", region: "서울", application_end: "2026-12-20", created_at: "2026-12-02T01:00:00Z" },
+    { slug: "old", name: "오래된 지원", region: "대구", application_end: null, deadline: "상시", created_at: "2026-10-01T01:00:00Z" },
+  ];
+  const hub = openHub.buildOpenHub(rows, NOW);
+  assert.equal(hub.freshTotal, 2);
+  assert.deepEqual(hub.fresh.map((i) => i.slug).sort(), ["always-new", "period-new"]);
+  // 상시 묶음도 그대로 — 새 소식에 들었다고 마감 종류가 바뀌지 않는다
+  assert.equal(hub.always, 2);
+  // 홈·/latest(lib/db.ts)와 같은 기준 함수를 쓴다
+  const cutoff = openHub.freshCutoff(NOW);
+  assert.equal(openHub.freshAtOf({ created_at: "2026-12-02T01:00:00Z" }, cutoff), Date.parse("2026-12-02"));
+  assert.equal(openHub.freshAtOf({ application_start: "2026-12-01" }, cutoff), Date.parse("2026-12-01"));
+  assert.equal(openHub.freshAtOf({ created_at: "2026-10-01" }, cutoff), null);
+});
+
 test("targetBucketOf — 제목·대상에서 대상 묶음 하나", () => {
   assert.equal(openHub.targetBucketOf({ name: "청년 창업 지원" }), "청년"); // 앞 묶음이 이긴다
   assert.equal(openHub.targetBucketOf({ name: "소상공인 정책자금" }), "소상공인·자영업");

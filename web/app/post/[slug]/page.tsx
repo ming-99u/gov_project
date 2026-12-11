@@ -21,7 +21,7 @@ import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { agencyLabel, sourceLabel } from "@/lib/program-contact";
 import { programDescription, programTitle } from "@/lib/seo";
-import { parseGuide, type ProgramGuide } from "@/lib/program-guide";
+import { parseGuide, recentReviews, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
 import AlertCta from "@/components/AlertCta";
 import TrackedLink from "@/components/TrackedLink";
@@ -376,7 +376,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const terms = findTerms([post.제목, post.요약, post.지원대상, post.지원금액, post.신청방법, post.본문_HTML].filter(Boolean).join(" "));
   const region = [post.시도, post.시군구].filter(Boolean).join(" ");
   // "2026-10-02 ~ 2026-11-20" → "10월 2일 ~ 11월 20일 · D-13" (lib/deadline.ts)
-  const dl = deadlineDisplay(post.마감일, post.신청마감일);
+  // 마감일이 없고 '언제 = 출산일로부터 1년 이내' 같은 상대 기한만 있는 제도는 그 조건을 신청 기간으로 보여 준다
+  // (2026-12-11 점검: 같은 화면에서 '상시 신청 가능' 과 '출산일로부터 1년 이내' 가 모순)
+  const dl = deadlineDisplay(post.마감일, post.신청마감일, new Date(), post.해설?.quick?.when);
   const dday = dl.days === null ? null : dl.dday;
   // 캘린더에 저장할 마감일 — 상시(마감일 없음)·이미 마감된 글에는 버튼을 두지 않는다
   // 인자 순서: deadlineEnd(신청마감일, 마감일문구). 뒤집으면 "2026-02-02 ~ 2026-12-11" 의 첫 날짜가
@@ -676,7 +678,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             {/* 회원이 직접 남긴 후기·꿀팁 & 건의 — 공식 정보·해설을 읽은 자리에서 이어진다.
                 누구나 전문을 읽는다(2026-11-30). 쓰기만 로그인 회원. */}
             {post.id && (
-              <CommunityProgramReviews programId={post.id} programName={post.제목} />
+              <CommunityProgramReviews
+                programId={post.id}
+                programName={post.제목}
+                // 바로 아래에 웹 후기가 실리면 빈 상태가 "후기가 없다"로 읽히지 않게 건수를 넘긴다 (2026-12-11)
+                webReviewCount={post.해설?.reviews ? recentReviews(post.해설.reviews).length : 0}
+              />
             )}
 
             {/* 경험 정보 — 공식 사실·해설 바로 아래에 따로. '놓치기 쉬운 점'·FAQ 를 읽은 흐름에서 이어진다.
