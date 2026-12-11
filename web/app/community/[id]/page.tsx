@@ -21,7 +21,8 @@ import CommunityPostView from "@/components/CommunityPostView";
 import PrivateSuggestionView from "@/components/PrivateSuggestionView";
 import { getCommunityPost } from "@/lib/community";
 import staticIds from "@/lib/community-static-ids.json";
-import { isUuid, shortDate } from "@/lib/community-rules";
+import { isUuid } from "@/lib/community-rules";
+import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { PUBLIC_REVALIDATE } from "@/lib/supabase";
 
@@ -115,7 +116,8 @@ export default async function CommunityPostPage({ params }: { params: Promise<{ 
             "@context": "https://schema.org",
             "@type": "DiscussionForumPosting",
             headline: post.title,
-            datePublished: `${shortDate(post.createdAt).replace(/\./g, "-")}`,
+            // 작성 시각 그대로(시간대 포함 ISO 8601) — 날짜만 내보내면 서치콘솔 datetime 경고 (2026-12-11)
+            datePublished: isoDateTime(post.createdAt),
             // 웹 후기 글은 사람 이름이 아니다 — 사이트가 정리해 올린 글로 적는다
             author:
               post.sourceType === "web_summary"

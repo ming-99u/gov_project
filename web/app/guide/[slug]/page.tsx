@@ -11,6 +11,7 @@ import AdGate from "@/components/AdGate";
 import CuratedProgramList from "@/components/CuratedProgramList";
 import { GUIDES, loadGuide, loadGuideSlugs } from "@/lib/guides";
 import { guideCategoryTags, guideMatchKeywords, listCuratedPrograms } from "@/lib/curated-programs";
+import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // 본문은 Supabase curated_pages 에서 읽는다 — DB 수정은 **다음 배포부터** 반영된다.
@@ -75,7 +76,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
         description: g.description,
         url,
         inLanguage: "ko-KR",
-        dateModified: g.updatedAt,
+        dateModified: isoDateTime(g.updatedAt),
         publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       },
       {

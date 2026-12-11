@@ -11,6 +11,7 @@ import AdGate from "@/components/AdGate";
 import { COMPARES, loadCompare, loadCompareSlugs } from "@/lib/compares";
 import { compareCategoryTags, compareMatchKeywords, listCuratedPrograms } from "@/lib/curated-programs";
 import CuratedProgramList from "@/components/CuratedProgramList";
+import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // 본문은 Supabase curated_pages 에서 읽는다 — DB 수정은 **다음 배포부터** 반영된다.
@@ -73,7 +74,7 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
         description: c.description,
         url,
         inLanguage: "ko-KR",
-        dateModified: c.updatedAt,
+        dateModified: isoDateTime(c.updatedAt),
         publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       },
       {
