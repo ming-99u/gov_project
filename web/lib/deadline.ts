@@ -159,6 +159,96 @@ export function relativeDeadlineText(text?: string | null, limit = 60): string |
 }
 
 /**
+ * 분기·차수로 나뉜 신청 일정의 한 칸 — 시작·종료를 날짜로 갖는다.
+ */
+export interface ScheduleSlot {
+  /** "2026년 1분기" 같은 표기 */
+  label: string;
+  /** YYYY-MM-DD */
+  start: string;
+  /** YYYY-MM-DD */
+  end: string;
+}
+
+/**
+ * "(26년 1분기) 3.3. ~ 4.1. (2분기) 6.1. ~ 6.30. (3분기) 9.1. ~ 10.2. (4분기) 11.2. ~ 12.01." 처럼
+ * **분기·차수별로 여러 번** 접수하는 공고의 일정을 칸별로 나눠 읽는다(2026-12-12 점검: 경기도청년기본소득).
+ *
+ * 이런 문구는 해가 네 자리로 적히지 않아(`3.3.`·`26년`) deadlineEnd 가 날짜를 못 읽고, 상세 상단
+ * '신청 기간' 에 원문이 세 줄로 그대로 나갔다 — 헤더만 보면 지금 접수 중인지 마감인지 알 수 없었다.
+ * 표기가 두 칸 이상이고 날짜 범위를 읽을 수 있을 때만 돌려준다(일반 기간 문구는 건드리지 않는다).
+ */
+export function scheduleSlots(text?: string | null, now: Date = new Date()): ScheduleSlot[] {
+  const raw = (text ?? "").trim();
+  if (!raw) return [];
+  // 분기/차수/회차 이름표 위치 — "(26년 1분기)"·"(2분기)"·"3차수"
+  const labelRe = /\(?\s*(?:(\d{2}|\d{4})\s*년\s*)?(\d{1,2})\s*(분기|차수|회차)\s*\)?/g;
+  const marks: { at: number; end: number; quarter: number; unit: string; year: number | null }[] = [];
+  for (let m = labelRe.exec(raw); m; m = labelRe.exec(raw)) {
+    const year = m[1] ? Number(m[1]) : null;
+    marks.push({
+      at: m.index,
+      end: m.index + m[0].length,
+      quarter: Number(m[2]),
+      unit: m[3],
+      // "26년" 은 2026년 — 두 자리 연도는 2000년대로 읽는다
+      year: year === null ? null : year < 100 ? 2000 + year : year,
+    });
+  }
+  if (marks.length < 2) return [];
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const validDate = (y: number, mo: number, d: number) => {
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+    const t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  };
+  let year = marks.find((k) => k.year !== null)?.year ?? Number(kstToday(now).slice(0, 4));
+  const slots: ScheduleSlot[] = [];
+  let prevMonth = 0;
+  marks.forEach((mark, i) => {
+    // 한 칸의 날짜 범위는 다음 분기 이름표 앞까지의 글에서 찾는다 — "3.3. ~ 4.1."
+    const body = raw.slice(mark.end, i + 1 < marks.length ? marks[i + 1].at : raw.length);
+    const range = body.match(/(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?\s*[~∼～\-–]\s*(\d{1,2})\s*\.\s*(\d{1,2})/);
+    if (!range) return;
+    const sm = Number(range[1]);
+    const sd = Number(range[2]);
+    const em = Number(range[3]);
+    const ed = Number(range[4]);
+    // 해를 넘겨 이어지는 일정(4분기 → 다음 해 1분기)은 시작 월이 줄어드는 것으로 본다
+    if (prevMonth && sm < prevMonth) year += 1;
+    prevMonth = sm;
+    const endYear = em < sm ? year + 1 : year;
+    if (!validDate(year, sm, sd) || !validDate(endYear, em, ed)) return;
+    slots.push({
+      label: `${year}년 ${mark.quarter}${mark.unit}`,
+      start: `${year}-${pad(sm)}-${pad(sd)}`,
+      end: `${endYear}-${pad(em)}-${pad(ed)}`,
+    });
+  });
+  return slots;
+}
+
+/** 분기·차수 일정 → 화면 문구. 지금 접수 중인 칸이 있으면 D-day 까지, 없으면 다음·마지막 칸 */
+function scheduleDisplay(
+  slots: ScheduleSlot[],
+  now: Date
+): { text: string; days: number | null; dday: string; closed: boolean } {
+  const today = kstToday(now);
+  const range = (s: ScheduleSlot) =>
+    `${s.label}(${+s.start.slice(5, 7)}월 ${+s.start.slice(8, 10)}일~${+s.end.slice(5, 7)}월 ${+s.end.slice(8, 10)}일)`;
+  const current = slots.find((s) => s.start <= today && today <= s.end);
+  if (current) {
+    const days = daysUntil(current.end, now);
+    return { text: `${range(current)} 접수 중`, days, dday: dDayLabel(days, current.end), closed: days < 0 };
+  }
+  const next = slots.find((s) => s.start > today);
+  if (next) return { text: `${range(next)} 접수 예정`, days: null, dday: "접수 예정", closed: false };
+  const last = slots[slots.length - 1];
+  return { text: `${range(last)} 접수 마감`, days: null, dday: "정기 접수", closed: false };
+}
+
+/**
  * 화면용 신청 기간 — "2026-10-02 ~ 2026-11-20" 같은 원문 문자열을
  * "10월 2일 ~ 11월 20일" 로 바꾸고 남은 날(D-13)을 함께 준다.
  * 날짜를 못 읽으면 원문 문자열을 그대로 돌려준다 ("연초 공고" 같은 문장).
@@ -174,6 +264,9 @@ export function deadlineDisplay(
 ): { text: string; days: number | null; dday: string; closed: boolean } {
   const end = deadlineEnd(applicationEnd, deadlineText, now);
   if (!end) {
+    // 분기·차수별로 여러 번 접수하는 공고 — 원문을 세 줄로 늘어놓는 대신 지금 어느 칸인지 한 줄로
+    const schedule = scheduleSlots(deadlineText, now);
+    if (schedule.length >= 2) return scheduleDisplay(schedule, now);
     const raw = (deadlineText ?? "").trim();
     // 내년 말을 넘는 날짜(2038·2046년)는 마감일이 아니라 수집 오류다 — 원문 확인으로 돌린다(2026-12-10)
     if (hasImplausibleDeadlineEnd(applicationEnd, deadlineText, now)) {

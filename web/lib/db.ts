@@ -820,8 +820,15 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
   return (data as BlogPostRow | null) ?? null;
 }
 
-/** llms.txt 용 — 공개 지원사업 요약 목록 (최근 수집 순) */
-export async function listProgramsForLlms(limit = 300): Promise<
+/**
+ * llms.txt 용 — 공개 지원사업 요약 목록 (최근 수집 순).
+ *
+ * 2026-12-12 점검: 상한이 300 이라 공개 591건 중 291건(49%)이 llms.txt 에 아예 없었다 —
+ * 오래 수집된 글일수록 AI 에이전트에게 보이지 않았다(정렬이 collected_at desc 라 뒤에서 잘린다).
+ * 지금 공개 글은 600건 남짓이므로 상한을 1000 으로 올려 전량 싣는다. 더 늘어나면
+ * llms.txt 아래에 안내한 JSON API(/api/programs)로 offset 을 넘겨 받는 쪽이 본선이다.
+ */
+export async function listProgramsForLlms(limit = 1000): Promise<
   { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null }[]
 > {
   const { data, error } = await publicDb()
@@ -839,6 +846,39 @@ export async function listProgramsForLlms(limit = 300): Promise<
     .map(({ name, slug, category, region, district, summary, amount, deadline, application_end }) => ({
       name, slug, category, region, district, summary, amount, deadline, application_end,
     }));
+}
+
+/**
+ * 상세 페이지 **서버 HTML** 용 — 같은 분야의 다른 지원 몇 건(제목 링크만 그린다).
+ *
+ * 2026-12-12 점검: 복지모아 상세는 같은 지역·추천 카드를 브라우저에서 그려(DetailRelated.tsx)
+ * 초기 HTML 에 `/post/...` 내부 링크가 0개였다 — 크롤러가 상세에서 다른 상세로 이어지지 못하고
+ * 체류·광고 노출도 JS 가 도는 방문자에게만 생겼다. 카드(무거움)는 그대로 브라우저에 두고,
+ * **한 번의 가벼운 조회**로 제목 링크 몇 줄만 서버에서 그린다(Workers CPU 10ms 부담을 피한다).
+ * 그래서 고르는 기준도 단순하다 — 같은 분야에서 마감이 가까운 순(점수식·후기 수 조회 없음).
+ */
+export async function listSameCategoryLinks(
+  category: string | null | undefined,
+  excludeSlug: string,
+  limit = 6
+): Promise<{ slug: string; name: string; region: string | null; district: string | null; deadline: string | null; application_end: string | null }[]> {
+  if (!category) return [];
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("slug,name,region,district,deadline,application_end")
+    .eq("category", category)
+    .in("status", VISIBLE_STATUS)
+    .not("slug", "is", null)
+    .neq("slug", excludeSlug)
+    .or(openEndFilter())
+    .order("application_end", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(limit + 4);
+  if (error) return [];
+  type LinkRow = { slug: string; name: string; region: string | null; district: string | null; deadline: string | null; application_end: string | null };
+  return ((data ?? []) as LinkRow[])
+    .filter((r) => !!r.slug && !!r.name && isPresentable(r))
+    .slice(0, limit);
 }
 
 /**

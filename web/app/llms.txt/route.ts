@@ -101,6 +101,10 @@ export async function GET() {
     `- [제도 비교 허브](${SITE_URL}/compare): 버팀목 vs 신생아 특례 같은 제도 비교표와 지역별 사망위로금·장학금·출산축하금 비교`,
     `- [전용 서식·공고문](${SITE_URL}/post/{slug}/download?i=0): 서식이 있는 공고는 상세 주소 끝에 /download?i=번호로 바로 내려받습니다 (번호는 0부터, 공고마다 최대 8개)`,
     `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
+    // 목록 API 안내 (2026-12-12). llms.txt 에는 공개 글을 전부 싣지만(아래 '## 지원사업'),
+    // 사업이 더 늘면 이 API 로 offset 을 넘겨 나누어 받는 쪽이 낫다 — 응답에 다음 장 offset 이 있는지로 끝을 안다.
+    `- 지원사업 목록 JSON: ${SITE_URL}/api/programs?pageSize=100&offset=0 — records(한 장 최대 100건)와 offset(다음 장 시작 위치)을 돌려줍니다. 응답에 offset 이 없으면 마지막 장입니다. 전체 건수는 ${SITE_URL}/api/stats`,
+    `- 상세 하단 '같은 지역·같은 분야' 재료도 JSON 으로 있습니다: ${SITE_URL}/api/post/related?slug={slug}`,
     "",
     "## 주요 페이지",
     "",
@@ -154,6 +158,7 @@ export async function GET() {
     "## 지원사업",
     "",
     "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시). 마감일이 지난 글과 마감이 지난 공고는 이 목록에 넣지 않습니다.",
+    "이 목록은 지금 공개된 지원사업 전부입니다. 기계적으로 전체를 훑을 때는 위의 목록 JSON API 를 쓰세요.",
     "",
     ...programs.map((p) => {
       const where = [p.region, p.district].filter((v) => v && v !== "전국").join(" ") || "전국";
