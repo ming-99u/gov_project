@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
           },
           source: "post",
         },
-        { headers: { "Cache-Control": "s-maxage=600, stale-while-revalidate" } }
+        { headers: { "Cache-Control": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" } }
       );
     }
   } catch (err) {
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
         },
         source: "program",
       },
-      { headers: { "Cache-Control": "s-maxage=300, stale-while-revalidate" } }
+      { headers: { "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" } }
     );
   } catch (err) {
     console.error("[api/post] programs 조회 실패:", err);

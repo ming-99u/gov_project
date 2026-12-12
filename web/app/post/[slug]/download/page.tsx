@@ -33,7 +33,7 @@ import AdGate from "@/components/AdGate";
 import ContactLines from "@/components/ContactLines";
 import DocChecklist from "@/components/DocChecklist";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
-import { findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
+import { findProgramForDownload, isExpired, listFormProgramSlugs, listSitemapPrograms } from "@/lib/db";
 import { loadOpenProgramCards } from "@/lib/calc-next-steps";
 import { resolveDetailBlocks } from "@/lib/detail-blocks";
 import { pickForm } from "@/lib/form-download";
@@ -58,6 +58,12 @@ export const revalidate = false;
  * (예전과 같은 응답), 배포 뒤 새로 들어온 글은 요청 때 그려진다. 빌드 때 DB 를 못 읽으면 미리 그리기를 건너뛴다.
  */
 export async function generateStaticParams() {
+  // 서식이 있는 글만 미리 그린다 (2026-12-12) — 예전에는 공개 글 앞 400건을 전부 그렸고,
+  // 서식이 없는 글은 그린 뒤 notFound() 로 버려졌다. 그 400건을 배포마다 전 칸으로 읽던 것이
+  // Supabase 전송량의 큰 몫이라, 서식(`guide.forms`)이 있는 글만 골라 그린다.
+  // 조건을 못 쓰는 DB 면 빈 목록이 오므로 그때는 예전처럼 공개 글 앞 400건으로 물러선다.
+  const formSlugs = await listFormProgramSlugs().catch(() => []);
+  if (formSlugs.length) return formSlugs.map((slug) => ({ slug }));
   const rows = await listSitemapPrograms().catch(() => []);
   return rows.filter((row) => !!row.slug).slice(0, 400).map((row) => ({ slug: row.slug }));
 }
@@ -81,7 +87,8 @@ const loadDownload = cache(async (rawSlug: string) => {
     return null;
   }
   // 상세 페이지와 같은 공개 범위(published·draft·expired). 마감된 글도 서식은 참고용으로 남긴다.
-  const program = await findProgramForDetail(slug).catch(() => null);
+  // 이 화면은 원문 본문을 그리지 않으므로 content_html 을 빼고 읽는다(lib/db.ts findProgramForDownload).
+  const program = await findProgramForDownload(slug).catch(() => null);
   if (!program) return null;
   const guide = parseGuide(program.guide);
   const forms = guide?.forms;
