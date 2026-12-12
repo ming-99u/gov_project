@@ -627,9 +627,24 @@ def is_thin_notice(norm: dict) -> bool:
     return checked >= 2 and short >= 2
 
 
+# 1차 분류 낱말 — '돌봄' 은 아이를 돌보는 문맥일 때만 육아로 본다 (2026-12-12)
+#   예전에는 `돌봄` 한 낱말만 있어도 육아로 분류해 '돌봄취약계층'(천원한끼)·'경로식당'·'장애인활동지원' 처럼
+#   노인·장애인·취약계층 지원이 육아로 올라갔다(12-12 점검 4건). 아이·보육 낱말이 하나도 없고
+#   노인·장애인·취약계층 문맥이면 육아가 아니다 — 아래 둘째 검사가 그 문장을 걸러 낸다.
+_CHILD_WORDS = re.compile(
+    r"아동|영유아|유아|어린이|아이돌봄|보육|양육|육아|부모급여|아동수당|방과후|초등돌봄|지역아동센터"
+)
+_ADULT_CARE_WORDS = re.compile(
+    r"노인|어르신|경로당|경로식당|장애인|활동지원|요양|치매|중장년|성인|취약계층|홀몸|무연고|노숙"
+)
+
+
 def category(*texts: str, default: str | None = None) -> str:
     s = " ".join(t for t in texts if t)
-    if re.search(r"아동|영유아|육아|보육|돌봄|양육", s):
+    if _CHILD_WORDS.search(s):
+        return "육아"
+    # 아이 돌봄이 아닌 '돌봄' — 노인·장애인·취약계층 돌봄은 육아가 아니다
+    if "돌봄" in s and not _ADULT_CARE_WORDS.search(s):
         return "육아"
     if re.search(r"출산|임신|산모|난임|출생", s):
         return "출산"

@@ -11,7 +11,8 @@ export async function GET(req: NextRequest) {
   const region = searchParams.get("region") || "";
   const sigungu = searchParams.get("sigungu") || "";
   const sort = searchParams.get("sort") || "deadline";
-  const pageSize = Math.min(parseInt(searchParams.get("pageSize") || "30", 10) || 30, 100);
+  // 한 장 건수 — pageSize(원래 이름) 또는 limit(바깥 문서·에이전트가 흔히 쓰는 이름) 둘 다 받는다 (2026-12-12)
+  const pageSize = Math.min(parseInt(searchParams.get("pageSize") || searchParams.get("limit") || "30", 10) || 30, 100);
   const offset = searchParams.get("offset") || "";
 
   // 허용 목록 검증

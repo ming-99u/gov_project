@@ -14,7 +14,8 @@ import { reviewIndexByProgram } from "@/lib/community";
 import { reviewHrefs } from "@/lib/review-key";
 import { PUBLIC_REVALIDATE } from "@/lib/supabase";
 import DetailPrograms, { DetailChanges, ExpiredNearby } from "@/components/DetailRelated";
-import { findPostBySlug, findProgramForDetail, isExpired, listSitemapPrograms } from "@/lib/db";
+import DetailSimilarLinks from "@/components/DetailSimilarLinks";
+import { findPostBySlug, findProgramForDetail, isExpired, listSameCategoryLinks, listSitemapPrograms } from "@/lib/db";
 import { normalizeSido } from "@/lib/regions";
 import { sigunguListFor } from "@/lib/sigungu";
 import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
@@ -353,9 +354,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   // 페이지 캐시가 fetch TTL 쪽(5분)으로 깎인다(PR #74 에서 고친 문제). 상세 본문은 PUBLIC_REVALIDATE 로 센다 —
   // 배지 숫자가 최대 30분 낡는 것보다 상세 30분 캐시가 풀리는 쪽이 훨씬 비싸다.
   const programId = post.id;
-  const reviewIndex = programId
-    ? await reviewIndexByProgram(programId, { revalidate: PUBLIC_REVALIDATE }).catch(() => ({ memberTotal: 0, webIdByKey: {} }))
-    : { memberTotal: 0, webIdByKey: {} };
+  // 같은 분야 다른 지원 몇 건 — 아래 "{분야} 분야 다른 지원사업" 제목 링크를 **서버 HTML** 에 그리는 재료
+  // (2026-12-12). 카드 칸(DetailPrograms)은 예전처럼 브라우저가 채우고, 여기서는 가벼운 조회 한 번만 더한다.
+  const [reviewIndex, similarLinks] = await Promise.all([
+    programId
+      ? reviewIndexByProgram(programId, { revalidate: PUBLIC_REVALIDATE }).catch(() => ({ memberTotal: 0, webIdByKey: {} }))
+      : Promise.resolve({ memberTotal: 0, webIdByKey: {} }),
+    post.카테고리 && post.슬러그
+      ? listSameCategoryLinks(post.카테고리, post.슬러그, 6).catch(() => [])
+      : Promise.resolve([]),
+  ]);
   // 배지는 배지가 가리키는 칸(회원 후기)의 글만 센다 — 웹 후기는 바로 아래 이야기 칸에 따로 나온다
   const reviewTotal = reviewIndex.memberTotal;
   // 웹 후기 카드 → 그 후기가 올라간 게시판 글. 키가 맞는 후기만 링크가 생긴다
@@ -772,6 +780,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : undefined}
               programId={post.id}
               title={post.제목}
+              color={color}
+            />
+
+            {/* 같은 분야 다른 지원사업 — 서버 HTML 의 **제목 링크 목록**(DetailSimilarLinks.tsx).
+                위 DetailPrograms 카드와 달리 JS 없이도 크롤러가 상세 → 상세로 이어진다 (2026-12-12). */}
+            <DetailSimilarLinks
+              items={similarLinks}
+              categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : "같은"}
               color={color}
             />
 

@@ -93,9 +93,13 @@ export function summarize(rows: WorkerRow[], zoneRows: ZoneRow[], today: string,
 export const PROBLEM_LABEL: Record<string, string> = {
   exceededCpu: "CPU 시간 초과",
   exceededMemory: "메모리 초과",
+  // 2026-12-12: /admin 에 영문 키 그대로 나오던 상태. Workers 가 CPU·메모리 말고 다른 자원 한도에
+  // 걸렸을 때 Cloudflare 가 주는 값이다 — 288건(12-12 점검)처럼 쌓여도 무슨 뜻인지 알 수 없었다.
+  exceededResources: "자원 한도 초과",
   scriptThrewException: "코드 오류",
   internalError: "Cloudflare 내부 오류",
   clientDisconnected: "방문자가 먼저 끊음",
+  unknown: "원인 미상",
 };
 
 export type CfResult = { ok: true; metrics: CfMetrics } | { ok: false; reason: "not_configured" | "error"; message?: string };
