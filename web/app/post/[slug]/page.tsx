@@ -783,12 +783,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               color={color}
             />
 
-            {/* 같은 분야 다른 지원사업 — 서버 HTML 의 **제목 링크 목록**(DetailSimilarLinks.tsx).
+            {/* 같은 분야 다른 지원사업 — 서버 HTML 의 **제목 링크 줄**(DetailSimilarLinks.tsx).
                 위 DetailPrograms 카드와 달리 JS 없이도 크롤러가 상세 → 상세로 이어진다 (2026-12-12). */}
             <DetailSimilarLinks
               items={similarLinks}
               categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : "같은"}
-              color={color}
             />
 
             {/* 분야가 다른 사이트와 이어지는 자리 — 주거는 공공임대모아, 창업은 비즈모아 */}
