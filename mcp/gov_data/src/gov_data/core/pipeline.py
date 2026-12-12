@@ -987,7 +987,12 @@ def collect(
         try:
             # 0) 이전 실행에서 상세조회를 못 한 건 먼저 이어서 처리
             if ad.has_detail and not dry_run and detail_budget > 0:
-                for row in store.staging_select("pending_detail", ad.name, limit=detail_budget):
+                # 이어서 처리할 때 보는 칸은 normalized(와 source_id)뿐이다 — 예전에는 select 기본값(`*`)이라
+                # raw_detail(원문 HTML)·prev_normalized·refined 까지 함께 받았다. program_staging 은 39MB 규모라
+                # 이 조회가 반복될수록 전송량이 그대로 늘었다(2026-12-12).
+                for row in store.staging_select(
+                    "pending_detail", ad.name, limit=detail_budget, select="source_id,normalized"
+                ):
                     if detail_budget <= 0:
                         break
                     p = NormalizedProgram(

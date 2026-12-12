@@ -381,6 +381,38 @@ export async function findProgramForDetail(slug: string): Promise<ProgramRow | n
   return findProgramBySlug(slug, DETAIL_STATUS);
 }
 
+/**
+ * 서식 다운로드 안내 페이지(`/post/[slug]/download`)가 그리는 칸만.
+ *
+ * 2026-12-12: 이 화면은 원문 본문(`content_html`)을 그리지 않는다. 그런데도 상세용 조회(`select *`)를
+ * 그대로 써서 **배포마다 400쪽 × 전 칸(행당 6.8KB)** 을 읽고 있었다 — Supabase 전송량에서 배포분의
+ * 큰 몫이 여기서 나왔다. 아래 칸만 읽으면 content_html(행의 절반 안팎)과 상세 인터랙티브 블록
+ * (pitfalls·year_changes·self_check_items·checklist_docs)을 빼고 읽는다. 그래서 `guide`(서식 목록이
+ * 들어 있다)는 그대로 남긴다 — 서식 파일 주소는 `programs.guide.forms[i]` 에만 있다(lib/form-download.ts).
+ */
+const DOWNLOAD_COLUMNS = [
+  "id", "name", "category", "summary", "target", "amount", "apply_method", "deadline", "application_end",
+  "url", "slug", "region", "district", "status", "source", "provider_name", "managing_agency",
+  "contact", "collected_at", "source_updated_at", "created_at", "guide",
+].join(",");
+
+export async function findProgramForDownload(slug: string): Promise<ProgramRow | null> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select(DOWNLOAD_COLUMNS)
+    .eq("slug", slug)
+    .in("status", DETAIL_STATUS)
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    // 이 칸 이름이 이 DB 판과 어긋나면(옛 DB·칸 이름 변경) 서식 화면이 전부 404 가 되어 버린다 —
+    // 그때는 예전과 같이 상세용 전 칸 조회로 물러선다(배포 뒤 로그로 알 수 있게 남긴다).
+    console.warn("[programs] 서식 안내용 조회 실패 — 상세용 전 칸 조회로 물러섭니다:", error.message);
+    return findProgramForDetail(slug);
+  }
+  return (data as unknown as ProgramRow | null) ?? null;
+}
+
 // ── 지역 허브·새 소식 허브 (5분 캐시 publicDb) ───────────────────
 
 const HUB_COLUMNS = `${PROGRAM_LIST_COLUMNS},application_end,application_start,registered_at,created_at`;
@@ -919,6 +951,31 @@ export async function listPublishedPosts(
   return (data ?? []) as { slug: string | null; published_at: string | null }[];
 }
 
+/**
+ * 서식이 있는 공개 글의 슬러그 — 서식 다운로드 안내(`/post/[slug]/download`)를 배포 때 미리 그릴 대상.
+ *
+ * 2026-12-12: 그 화면의 generateStaticParams 가 공개 글 앞 400건을 그대로 넘겨, 서식이 없는 글까지
+ * 전 칸(원문 HTML 포함)으로 읽고 그린 뒤 `notFound()` 로 버리고 있었다. 서식이 있는 글은 30여 건뿐이라,
+ * **서식이 있는 글만** 골라 미리 그리면 배포마다 읽는 행 수가 크게 준다(나머지 글은 요청 때 그려진다).
+ *
+ * `guide->forms` 는 PostgREST 의 JSON 칸 조건이다(비즈모아 파이프라인이 `guide->reviews` 로 같은 문법을
+ * 쓴다). 이 조건을 못 쓰는 DB(PostgREST 구버전 등)에서는 예외 대신 빈 목록을 준다 — 부르는 쪽이
+ * 예전처럼 전체 목록으로 물러선다(화면이 비지 않는다).
+ */
+export async function listFormProgramSlugs(limit = 1000): Promise<string[]> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("slug")
+    .in("status", DETAIL_STATUS)
+    .not("slug", "is", null)
+    .not("guide->forms", "is", null)
+    .limit(limit);
+  if (error) return [];
+  return ((data ?? []) as { slug: string | null }[])
+    .map((r) => r.slug)
+    .filter((s): s is string => !!s);
+}
+
 // ══════════════════════════════════════════════════════════
 // 자격 매칭
 // ══════════════════════════════════════════════════════════
@@ -981,7 +1038,11 @@ let _needsCheckColumnMissing = false;
 
 export async function fetchMatchPool(limit = 600): Promise<EligibleRow[]> {
   const columns = _needsCheckColumnMissing ? MATCH_POOL_COLUMNS : `${MATCH_POOL_COLUMNS},elig_needs_check`;
-  const { data, error } = await db()
+  // 2026-12-12: db()(캐시 없음) → publicDb(). /api/match 는 화면 카드(VerdictValue)가 조건을 바꿀 때마다이고
+  // 비로그인 방문도 부를 수 있다. 그때마다 공개 글 600행(행당 수 KB)을 Supabase 에서 다시 읽어 전송량이 컸다.
+  // 공고는 하루 한 번(수집·재배포)만 바뀌고 배포마다 캐시 키가 바뀌므로, 공개 데이터 공통 캐시(PUBLIC_REVALIDATE)를
+  // 쒸워 배포 전까지 한 번만 읽는다. 회원 프로필(getProfile)은 그대로 db()(캐시 없음)다.
+  const { data, error } = await publicDb()
     .from("programs")
     .select(columns)
     .in("status", VISIBLE_STATUS)

@@ -136,8 +136,14 @@ ${[...staticPages, ...sigunguHubs, ...detailPages]
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      // 만들어 둔 판은 15분 동안 그대로, 그 뒤에는 조금 낡은 판을 먼저 보내고 새로 만든다
-      "Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=86400",
+      // 만들어 둔 판은 1시간 동안 그대로, 그 뒤에는 조금 낡은 판을 먼저 보내고 새로 만든다.
+      // 2026-12-12: 15분(900) → 1시간. 새 글은 하루 한 번(06:10 수집 뒤 재배포)만 들어오므로
+      // 크롤러가 같은 사이트맵을 다시 가져갈 이유가 없다 — 재생성이 잦을수록 Workers 호출과
+      // (캐시가 빗나갔을 때) Supabase 재조회가 늘어난다.
+      // 참고: OpenNext 는 캐시 HIT 응답에서 남은 시간을 다시 계산해 `s-maxage=잔여` 로 내보낸다
+      // (opennextjs/aws routing/util.js setCacheControl). 그래서 응답의 s-maxage 는 이 값이되
+      // 배포 뒤 시간이 지나면 줄어든다 — 클라이언트 캐시( max-age )는 0 그대로 둔다.
+      "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 }

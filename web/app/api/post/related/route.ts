@@ -43,9 +43,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       { ...lists, changes },
       {
-        // 같은 사업·같은 분야의 추천은 10분이면 충분하다. 방문자 한 명당 한 번만 부르므로
-        // 이 응답이 캐시되면 재생성 실패로 고정된 페이지에서도 하단 칸은 최신으로 보인다.
-        headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=86400" },
+        // 같은 사업·같은 분야의 추천은 1시간이면 충분하다(2026-12-12: 600 → 3600). 방문자 한 명당 한 번만
+        // 부르고 추천 재료(목록·지역 허브)도 하루 한 번만 바뀐다 — 캐시가 길면 상세를 열 때마다
+        // Supabase 를 다시 읽는 일이 준다.
+        headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
       }
     );
   } catch (err) {

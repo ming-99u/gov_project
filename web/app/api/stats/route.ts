@@ -11,9 +11,10 @@ export async function GET() {
     const stats = await getProgramStats();
     return NextResponse.json(stats, {
       headers: {
-        // 라우트 자체는 5분 캐시 — 아래 CDN 헤더(s-maxage=300)와 같은 값. 뒤의 DB 읽기(publicDb)는
-        // 공개 데이터 공통 30분(lib/supabase.ts PUBLIC_REVALIDATE, 상세 revalidate 와 같은 값)이다
-        "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600",
+        // 라우트 자체는 배포 때 한 번 그리고, CDN 에는 1시간 둔다(2026-12-12: 300 → 3600).
+        // 통계·건수는 하루 한 번(수집 뒤 재배포)만 바뀌고, 짧은 캐시는 필터를 건드릴 때마다
+        // 같은 집계를 다시 요청하게 만든다. 브라우저는 5분 그대로 — 화면 숫자가 오래 굳지 않게.
+        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
   } catch (err) {

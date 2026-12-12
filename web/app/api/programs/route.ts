@@ -45,7 +45,10 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json(data, {
-      headers: { ...corsHeaders(req), "Cache-Control": "s-maxage=300, stale-while-revalidate" },
+      // 2026-12-12: 5분(300) → 1시간. 공고는 하루 한 번(수집 뒤 재배포)만 바뀌고, 이 응답은 같은 검색어·
+      // 필터·페이지를 에이전트·크롤러가 짧은 시간에 거듭 부른다. 짧은 캐시는 그릴 때마다 Supabase 행을
+      // 다시 읽게 만드는 가장 큰 이유였다. 바뀐 글은 재배포와 함께 새로 읽힌다.
+      headers: { ...corsHeaders(req), "Cache-Control": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400" },
     });
   } catch (err) {
     console.error("[api/programs]", err);
