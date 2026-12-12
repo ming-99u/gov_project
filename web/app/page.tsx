@@ -7,6 +7,16 @@ import HomeClient, { type HomeInitial } from "./HomeClient";
 import { listPrograms, listLatestAndClosing } from "@/lib/db";
 import { getProgramStats } from "@/lib/stats";
 import { homeFilterKey, HOME_PAGE_SIZE } from "@/lib/home-filter";
+import type { Metadata } from "next";
+
+/**
+ * 홈의 canonical — 레이아웃에서 이 화면으로 옮겨 왔다(2026-12-12).
+ * 레이아웃에 두면 자기 canonical 이 없는 하위 페이지가 모두 홈을 가리켜 색인에서 빠졌다.
+ * alternates 는 통째로 덮어쓰이므로 RSS 링크도 함께 적는다.
+ */
+export const metadata: Metadata = {
+  alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/rss.xml", title: "복지모아 새 지원사업" }] } },
+};
 
 /**
  * 배포 때 만든 HTML 을 그대로 보낸다 (ISR 시간 갱신 없음).
