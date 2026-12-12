@@ -23,6 +23,9 @@ RECRUIT_MODES = {
     "open_upcoming": {"open", "always", "unknown", "upcoming"},
     "all": {"open", "always", "unknown", "upcoming", "closed"},
 }
+# 원문 지문(content_hash)이 그대로여도 **파싱 규칙이 좋아지면** 값이 달라진다 — 공개된 글의 1차 가공본을
+# 다시 맞춰 보는 하루 상한(출처당). 규칙을 고친 날 전부가 한꺼번에 재가공 대기로 몰리지 않게 나눠 간다.
+MAX_REPARSE_PER_SOURCE = 40
 TEXT_LIMIT = 8000  # Claude 에 넘기는 원문 칸 상한 — 정부24 선정기준이 3,000자를 넘는 경우가 있어 올렸다
 REFINED_REQUIRED = ("summary", "target", "amount", "apply_method", "deadline", "content_html")
 
@@ -714,6 +717,30 @@ def _staging_row(
 _NOT_CONTENT = ("source_updated_at", "needs_detail")
 
 
+def _reparsed(ad: SourceAdapter, item: dict, old: dict) -> NormalizedProgram | None:
+    """원문 지문이 그대로여도 1차 가공 결과가 달라졌으면 새 값을 돌려준다 (2026-12-10).
+
+    왜 필요한가: 수집은 지문이 같으면 그 건을 아예 건너뛴다. 그래서 기간·분류·지역·첨부처럼
+    **파싱 규칙이 좋아져서** 달라지는 값은, 원문이 바뀌기 전까지 공개된 글에 닿지 않았다
+    (교원·공공임대도 DB 업서트가 같은 이유로 낡은 값을 남겼다 — 네 사이트 공통 구멍).
+
+    보관해 둔 상세(raw_detail)가 있으면 다시 합쳐 **같은 모양**으로 만든 뒤 비교한다 — 상세를 새로
+    부르지 않으므로 조회 한도를 쓰지 않는다. 상세를 다시 불러야 모양이 맞는 건(needs_detail)은
+    건드리지 않는다(상세 값이 빠진 채로 공개되는 편이 더 나쁘다).
+
+    돌려주는 값: 달라졌으면 새 1차 가공본, 같으면 None.
+    """
+    prev = old.get("normalized")
+    if old.get("stage") != "published" or not prev:
+        return None
+    p = ad.to_normalized(item)
+    if old.get("raw_detail"):
+        p = ad.merge_detail(p, old["raw_detail"])
+    if p.needs_detail:
+        return None
+    return None if _same_content(prev, p.to_json()) else p
+
+
 def _same_content(old: dict, new: dict) -> bool:
     """1차 가공 결과가 같은가 — 출처 수정일처럼 내용이 아닌 칸과 조회수는 빼고 본다."""
 
@@ -1008,19 +1035,29 @@ def collect(
             changed_published: list[tuple[str, dict]] = []  # (source_id, 이전 normalized) — 변경 이력용
             # 마감된 신규 공고를 수집에서 거를지 — recruit=all 처럼 마감까지 보는 모드에서는 그대로 둔다
             skip_closed = "closed" not in allowed
+            reparse_left = MAX_REPARSE_PER_SOURCE  # 이번 실행에서 다시 맞춰 볼 공개 글 수(출처당)
             for item, d in items:
                 sid = ad.item_id(item)
                 h = n.content_hash(ad.content_key(item))  # 조회수 같은 변동 값은 빼고 비교
                 old = existing.get(sid)
-                if old and old["content_hash"] == h and old["stage"] != "pending_detail":
-                    res["unchanged"] += 1
-                    continue
-                p = ad.to_normalized(item)
+                p: NormalizedProgram | None = None
                 raw_detail = None
-                if old and old.get("raw_detail") and not ad.has_detail:
-                    # 수집 때 상세를 부르지 않는 출처(정부24)인데 예전에 상세로 보강해 둔 건 — 보관한 상세를 다시 합쳐 같은 모양으로 비교한다
-                    raw_detail = old["raw_detail"]
-                    p = ad.merge_detail(p, raw_detail)
+                if old and old["content_hash"] == h and old["stage"] != "pending_detail":
+                    # 원문 지문은 그대로여도 파싱 규칙이 좋아지면 값이 달라진다 — 공개된 글은 지금 규칙으로 다시 맞춘다.
+                    if reparse_left > 0:
+                        p = _reparsed(ad, item, old)
+                    if p is None:
+                        res["unchanged"] += 1
+                        continue
+                    reparse_left -= 1
+                    raw_detail = old.get("raw_detail")
+                    res["reparsed"] += 1
+                if p is None:
+                    p = ad.to_normalized(item)
+                    if old and old.get("raw_detail") and not ad.has_detail:
+                        # 수집 때 상세를 부르지 않는 출처(정부24)인데 예전에 상세로 보강해 둔 건 — 보관한 상세를 다시 합쳐 같은 모양으로 비교한다
+                        raw_detail = old["raw_detail"]
+                        p = ad.merge_detail(p, raw_detail)
                 # 목록 단계에서 종료일을 아는 공고는 바로 거른다 — 이미 마감된 신규 공고는 대기열에 넣지 않는다.
                 # 가공·공개되지 않을 글이 대기열 자리와 상세조회 한도를 쓰기 때문(2026-12-04).
                 # 이미 공개된 글은 종료일만 채워 마감 정리(cleanup_expired)가 내리게 한다.
