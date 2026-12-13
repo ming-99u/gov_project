@@ -111,25 +111,21 @@ export default async function OpenPage() {
           마감일이 있는 공고 {hub.period.length}건(오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.closingSoon.length}건) ·
           상시 {hub.always}건 · 매년·정기 접수 {hub.annual}건 · 기간 확인 필요 {hub.unknown}건. 매일 새로 수집해 반영합니다.
         </Text>
-        {/* 링크 사이의 구분점은 앞 링크와 한 덩어리로 묶는다 — flex 항목으로 따로 두면 좁은 화면에서 '·'만
-            혼자 한 줄에 남았다(2026-12-13, 390px). 링크 안의 '·'(이번 주 새 지원·마감 임박)도 줄 중간에서 끊기지 않게 nowrap. */}
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+        {/* 링크 사이의 구분점은 앞 링크 쪽에 붙인다(줄바꿈 없는 공백 + '· ') — flex 항목으로 따로 두면 좁은 화면에서
+            다음 줄이 '·'로 시작했다(2026-12-13, 390px). 링크 안의 '·'(이번 주 새 지원·마감 임박)도 줄 중간에서 끊기지 않게 nowrap. */}
+        <p className="mt-3 text-sm leading-relaxed">
           <Link href="/?sort=deadline" className="whitespace-nowrap font-semibold text-[var(--accent-dark)] underline underline-offset-2">
             전체 목록에서 조건으로 찾기 →
           </Link>
-          <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-            <span aria-hidden="true" className="text-[var(--text-subtle)]">·</span>
-            <Link href="/latest" className="text-[var(--text-subtle)] underline underline-offset-2">
-              이번 주 새 지원·마감 임박
-            </Link>
-          </span>
-          <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-            <span aria-hidden="true" className="text-[var(--text-subtle)]">·</span>
-            <Link href="/me" className="text-[var(--text-subtle)] underline underline-offset-2">
-              내 조건에 맞는 것만
-            </Link>
-          </span>
-        </div>
+          <span aria-hidden="true" className="text-[var(--text-subtle)]">{"\u00a0· "}</span>
+          <Link href="/latest" className="whitespace-nowrap text-[var(--text-subtle)] underline underline-offset-2">
+            이번 주 새 지원·마감 임박
+          </Link>
+          <span aria-hidden="true" className="text-[var(--text-subtle)]">{"\u00a0· "}</span>
+          <Link href="/me" className="whitespace-nowrap text-[var(--text-subtle)] underline underline-offset-2">
+            내 조건에 맞는 것만
+          </Link>
+        </p>
       </header>
 
       {/* 이번 주 새로 올라온 지원 — 마감임박순 목록만 보여 주면 마감이 먼 새 공고가 첫 화면에 안 보였다(2026-12-07). */}
