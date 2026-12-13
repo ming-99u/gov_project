@@ -26,7 +26,7 @@ NPM ?= npm
 UV  ?= uv
 # uv 는 기본으로 자체 인증서 목록만 본다 — 사내망·백신이 TLS 를 중간에서 바꿔 끼우면
 # pypi 조회가 "invalid peer certificate" 로 죽는다. macOS 키체인(OS 신뢰 저장소)을 쓰게 한다.
-export UV_NATIVE_TLS := 1
+export UV_SYSTEM_CERTS := 1
 
 help:
 	@echo "Code checks:"

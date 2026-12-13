@@ -3,7 +3,8 @@
 2026-12-04 운영: 대기열 80건 중 53건(66%)이 부실·수요 미달·중복이라 하루 발행 상한(30건)에 4건 모자랐다.
 그중 22건은 '원문 부실'(대상·지원 내용·신청 방법이 비어 있는 수준)이었고, 그 자리를 다른 건이 못 채웠다.
 
-  · 원문 부실 — export-pending 이 뽑을 때 뺀다(영구 스킵 아님: 출처가 원문을 채우면 다시 본다)
+  · 원문 부실 — export-pending 이 뽑을 때 빼고, 그 원문 지문에 대해 stage='skipped' 로 내린다
+    (2026-12-13: 출처가 원문을 채우면 지문이 바뀌어 collect 가 다시 올린다)
   · 수요 우선 — 정부24 조회수가 확인된 건에 대기열의 절반(DEMAND_LANE_SHARE)을 먼저 준다
 """
 
@@ -104,6 +105,92 @@ def test_thin_count_reaches_the_report(monkeypatch):
     assert payload["counts"]["thin_skipped"] == 1
     assert payload["counts"]["exported"] == 1
     assert "원문이 비어 있어 뺄 건: 1건" in exchange.pending_summary_markdown(payload)
+
+
+# ── 부실·시설 안내 건을 대기에서 내리기 (2026-12-13) ──────────────
+def _facility_row(sid: str) -> dict:
+    return _row(
+        sid,
+        name="공공체육시설 이용료 감면 안내",
+        benefit_raw="체육시설 이용료 50% 감면",
+        apply_raw="시설 방문 시 증빙 제시",
+    )
+
+
+def test_unfit_rows_are_marked_skipped_with_their_hash(monkeypatch):
+    """부실 건은 그 원문 지문(content_hash)으로만 stage='skipped' 로 내린다 — 같은 건이 훑기 창을 다시 막지 않게."""
+    rows = [
+        _row("thin1", target_raw="해당없음", benefit_raw="없음", apply_raw="방문"),
+        _row("good1"),
+        _row("thin2", target_raw="", benefit_raw="", apply_raw=""),
+    ]
+    _patch(monkeypatch, rows)
+    monkeypatch.setattr(exchange.store, "staging_count", lambda stage, source=None: 3)
+    calls: list[tuple] = []
+
+    def staging_skip(source, source_id, expected_hash, reason=None):
+        calls.append((source, source_id, expected_hash, reason))
+        return 1
+
+    monkeypatch.setattr(exchange.store, "staging_skip", staging_skip)
+
+    payload = exchange.build_pending(limit=5, guides=0, curated=0, with_evidence=False)
+
+    assert [it["source_id"] for it in payload["items"]] == ["good1"]
+    assert [(c[1], c[2]) for c in calls] == [("thin1", "h-thin1"), ("thin2", "h-thin2")]
+    assert all(c[3] == n.THIN_NOTICE_REASON for c in calls)
+    assert payload["counts"]["unfit_marked_skipped"] == 2
+    assert payload["counts"]["unfit_skip_errors"] == 0
+    assert "대기에서 내림(stage=skipped): 2건" in exchange.pending_summary_markdown(payload)
+
+
+def test_unfit_skip_failure_does_not_stop_the_export(monkeypatch):
+    """내리기가 실패해도(표·연결 문제) 대기열은 그대로 나가고 실패 건수만 남는다."""
+    rows = [_row("thin1", target_raw="", benefit_raw="", apply_raw=""), _row("good1")]
+    _patch(monkeypatch, rows)
+    monkeypatch.setattr(exchange.store, "staging_count", lambda stage, source=None: 2)
+
+    def boom(*a, **k):
+        raise RuntimeError("연결 실패")
+
+    monkeypatch.setattr(exchange.store, "staging_skip", boom)
+
+    payload = exchange.build_pending(limit=5, guides=0, curated=0, with_evidence=False)
+
+    assert payload["counts"]["exported"] == 1
+    assert payload["counts"]["unfit_marked_skipped"] == 0
+    assert payload["counts"]["unfit_skip_errors"] == 1
+
+
+def test_keep_unfit_only_skips_over_them(monkeypatch):
+    """skip_unfit=False(--keep-unfit)면 예전처럼 건너뛰기만 하고 DB 는 건드리지 않는다."""
+    rows = [_row("thin1", target_raw="", benefit_raw="", apply_raw=""), _row("good1")]
+    _patch(monkeypatch, rows)
+    monkeypatch.setattr(exchange.store, "staging_count", lambda stage, source=None: 2)
+    called: list = []
+    monkeypatch.setattr(exchange.store, "staging_skip", lambda *a, **k: called.append(a) or 1)
+
+    payload = exchange.build_pending(limit=5, guides=0, curated=0, with_evidence=False, skip_unfit=False)
+
+    assert called == []
+    assert payload["counts"]["thin_skipped"] == 1
+    assert payload["counts"]["unfit_marked_skipped"] == 0
+
+
+def test_facility_notices_are_marked_skipped_too(monkeypatch):
+    rows = [_facility_row("fac1"), _row("good1")]
+    if not n.is_facility_notice(rows[0]["normalized"]):
+        import pytest
+
+        pytest.skip("시설 안내 판정 규칙이 이 예시를 시설 안내로 보지 않는다")
+    _patch(monkeypatch, rows)
+    monkeypatch.setattr(exchange.store, "staging_count", lambda stage, source=None: 2)
+    calls: list = []
+    monkeypatch.setattr(exchange.store, "staging_skip", lambda s, sid, h, reason=None: calls.append((sid, reason)) or 1)
+
+    exchange.build_pending(limit=5, guides=0, curated=0, with_evidence=False)
+
+    assert calls == [("fac1", n.FACILITY_NOTICE_REASON)]
 
 
 # ── 수요 우선 ────────────────────────────────────────────────

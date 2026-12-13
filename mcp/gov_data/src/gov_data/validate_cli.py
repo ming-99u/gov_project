@@ -14,41 +14,26 @@ from __future__ import annotations
 import json
 import sys
 
-from .core import normalize as n
 from .core import source
-from .core.pipeline import REFINED_REQUIRED, check_refined_rules, clean_guide
+from .core.pipeline import validate_refined_item
 
 
 def validate_items(items: list[dict]) -> dict:
+    """MCP 저장(staging_save_refined)·피클 반영(exchange.apply_payload)과 **같은 함수**로 거른다.
+
+    2026-12-13: 예전에는 여기서 검사를 따로 다시 써서 MCP 와 어긋났다(목록형 target 이 통과해 카드에 JSON 이 찍히던
+    12-05 버그가 이 경로로는 다시 들어올 수 있었고, eligibility·allow_shorter·제목 보정이 빠졌다).
+    DB 를 못 읽으니 rules_version 은 비워 둔다 — 저장할 때 SQL 쪽에서 refine_rules 의 현재 버전을 넣는다.
+    """
     ok, errors, clean = [], [], {}
     for it in items:
         sid = it.get("source_id") or it.get("id") or it.get("name")
-        missing = [k for k in REFINED_REQUIRED if not str(it.get(k) or "").strip()]
-        if missing:
-            errors.append({"source_id": sid, "error": f"필수 항목 누락: {missing}"})
-            continue
-        cat = it.get("category")
-        if cat and cat not in n.CATEGORIES:
-            errors.append({"source_id": sid, "error": f"category 는 {n.CATEGORIES} 중 하나"})
-            continue
-        rule_errs = check_refined_rules(it)
-        if rule_errs:
-            errors.append({"source_id": sid, "error": f"규칙 위반: {rule_errs}"})
-            continue
-        guide, guide_errs = clean_guide(it.get("guide"))
-        if guide_errs:
-            errors.append({"source_id": sid, "error": f"guide 규격 오류: {guide_errs}"})
-            continue
+        refined, err = validate_refined_item(dict(it), rules_version="")
         # 원문 전문을 끝까지 읽었는가 — MCP 저장·피클 반영과 같은 함수 (DB 를 못 읽으니 저장본의 확인표를 입력으로 받는다)
-        problem = source.receipts_problem(list(it.get("source_receipts") or []), it.get("receipts"))
-        if problem:
-            errors.append({"source_id": sid, "error": problem})
+        err = err or source.receipts_problem(list(it.get("source_receipts") or []), it.get("receipts"))
+        if err or refined is None:
+            errors.append({"source_id": sid, "error": err})
             continue
-        refined = {
-            k: it.get(k) for k in (*REFINED_REQUIRED, "category", "refine_notes", "title") if it.get(k) is not None
-        }
-        if guide:
-            refined["guide"] = guide
         ok.append(sid)
         clean[str(sid)] = refined
     return {"ok": ok, "errors": errors, "clean": clean}

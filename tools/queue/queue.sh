@@ -96,10 +96,12 @@ put_file() { # $1 = 저장소 경로, $2 = 올릴 파일, $3 = 커밋 메시지
 import base64, json, subprocess, sys
 repo, branch, path, src, msg = sys.argv[1:6]
 raw = open(src, "rb").read()
-sha = subprocess.run(
+found = subprocess.run(
     ["gh", "api", f"repos/{repo}/contents/{path}?ref={branch}", "--jq", ".sha"],
     capture_output=True, text=True,
-).stdout.strip()
+)
+# 파일이 없으면(404) gh 는 오류 본문을 stdout 에 내고 0 이 아닌 값으로 끝난다 — 그 본문을 sha 로 쓰지 않는다.
+sha = found.stdout.strip() if found.returncode == 0 else ""
 body = {"message": msg, "content": base64.b64encode(raw).decode(), "branch": branch}
 if sha:
     body["sha"] = sha
@@ -133,10 +135,14 @@ case "$cmd" in
     ;;
   status)
     need_gh
-    fetch_file "pipeline/queue/pending_refine.json" "$DIR/pending_refine.json"
-    echo "대기열: $(counts "$DIR/pending_refine.json")"
-    fetch_file "pipeline/queue/refined_ready.json" "$DIR/refined_ready.json" || true
-    echo "내가 올린 결과: $(counts "$DIR/refined_ready.json" 2>/dev/null || echo '(없음)')"
+    # 로컬 작업 파일(.queue/pending_refine.json·refined_ready.json)은 건드리지 않는다 —
+    # 예전에는 status 가 refined_ready.json(push 의 기본 입력)을 원격의 빈 파일로 덮어 올리기 전 결과를 잃었다.
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    fetch_file "pipeline/queue/pending_refine.json" "$tmp/pending.json" || true
+    echo "대기열: $(counts "$tmp/pending.json")"
+    fetch_file "pipeline/queue/refined_ready.json" "$tmp/ready.json" || true
+    echo "올려 둔 결과(반영 전이면 건수>0): $(counts "$tmp/ready.json" 2>/dev/null || echo '(없음)')"
     ;;
   push)
     need_gh
@@ -160,10 +166,6 @@ if any(not it.get("page_hash") for it in d.get("curated") or []):
     raise SystemExit(1)
 if d.get("curated") and not (d.get("items") or d.get("guides")):
     print("· curated 만 담겨 있습니다 — apply-refined.yml 이 items+guides+curated 건수로 반영 여부를 정하므로 그대로 처리됩니다")
-if d.get("skipped") and not (d.get("items") or d.get("guides") or d.get("curated")):
-    print("! skipped 만 담겨 있습니다 — apply-refined.yml 의 '반영할 건이 있는지' 단계가 아직 skipped 를 세지 않아"
-          " 이 파일로는 반영이 시작되지 않습니다. 스킵은 가공분과 함께 보내거나, 워크플로에 skipped 를 더해야 합니다"
-          " (docs/github-actions-pipeline.md 6절).", file=sys.stderr)
 print(f"· 올릴 건 {n}개")
 PY
     put_file "pipeline/queue/refined_ready.json" "$src" "chore(queue): 피클 2차 가공 결과 $(date -u +%Y-%m-%dT%H:%MZ)"
