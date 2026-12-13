@@ -47,3 +47,20 @@ assert.equal(untilSuffix('연초 공고'), '연초 공고까지');
 assert.equal(untilSuffix('2026-11-02 ~ 2026-11-22'), '2026-11-22까지');
 assert.equal(untilSuffix('2026-11-02 ~ 2026-11-20 마감'), '2026-11-20 마감까지');
 console.log('Apply/deadline checks passed');
+
+// 본문 중간 '정부 사이트 원문 보기'(.source-link) 떼어 내기 (2026-12-13)
+const { stripSourceLinks } = load('../lib/apply.ts');
+const refined =
+  '<h2>이만큼 받아요</h2><ul><li>월 100만 원</li></ul>' +
+  '<h2>언제 신청하나요</h2><p>상시 신청할 수 있어요.</p>' +
+  '<p class="source-link"><a href="https://plus.gov.kr/x" target="_blank" rel="noopener">정부 사이트 원문 보기</a></p>';
+const cut = stripSourceLinks(refined);
+assert.ok(!/source-link/.test(cut.html), '본문에서 원문 링크 문단을 걷어 낸다');
+assert.ok(!/plus\.gov\.kr/.test(cut.html), '링크 주소도 본문에 남지 않는다');
+assert.ok(/상시 신청할 수 있어요\./.test(cut.html), '나머지 본문은 그대로 둔다');
+assert.deepEqual(cut.links, [{ href: 'https://plus.gov.kr/x', text: '정부 사이트 원문 보기' }], '걷어 낸 링크는 글 끝에서 쓸 수 있게 돌려준다');
+// 본문 속 다른 링크(신청 페이지·참고 사이트)는 건드리지 않는다
+const other = '<p>홈페이지(https://gwwell.kr/x)에서 신청해요.</p><p><a href="https://www.bokjiro.go.kr/y">복지로 안내</a></p>';
+assert.equal(stripSourceLinks(other).html, other);
+assert.deepEqual(stripSourceLinks(other).links, []);
+console.log('Source-link / apply checks passed');

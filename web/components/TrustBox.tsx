@@ -9,6 +9,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { dotJoin } from "@/lib/site";
 
 export default function TrustBox({
   source,
@@ -40,7 +41,7 @@ export default function TrustBox({
           <div className="flex gap-2">
             <dt className="w-24 shrink-0 font-semibold text-[var(--text-subtle)]">정보 제공 기관</dt>
             <dd className="min-w-0">
-              {[source, agency].filter(Boolean).join(" · ")}
+              {dotJoin([source, agency])}
               {officialUrl && (
                 <>
                   {" "}

@@ -38,6 +38,7 @@ import { loadOpenProgramCards } from "@/lib/calc-next-steps";
 import { resolveDetailBlocks } from "@/lib/detail-blocks";
 import { pickForm } from "@/lib/form-download";
 import {
+  FormCategoryBadge,
   FormDownloadCard,
   FormFactsRows,
   FormKindBadge,
@@ -104,8 +105,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { program } = data;
   return {
     // 서식 이름은 주소(`?i=`)에 따라 달라진다 — 서버가 만드는 제목은 사업 단위까지만 적는다(색인 제외 화면)
-    title: `${program.name} 서식 다운로드`,
-    description: `${program.name} 신청에 쓰는 서식 파일을 공식 사이트에서 다운로드하는 방법과 함께 준비할 서류, 놓치기 쉬운 점을 안내합니다.`,
+    title: `${program.name} 첨부 파일 안내`,
+    description: `${program.name} 신청에 딸린 서식·공고문 파일을 공식 사이트에서 다운로드하는 방법과 함께 준비할 서류, 놓치기 쉬운 점을 안내합니다.`,
     // 같은 내용이 상세 페이지에 이어지는 화면이라 검색 결과에서 중복으로 잡히지 않게 한다.
     // follow 는 남긴다 — 상세·출처로 가는 링크는 따라가게.
     robots: { index: false, follow: true },
@@ -160,7 +161,7 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
               </BreadcrumbItem>
             )}
             <BreadcrumbItem href={detailHref}>{program.name}</BreadcrumbItem>
-            <BreadcrumbItem isCurrent>서식 다운로드</BreadcrumbItem>
+            <BreadcrumbItem isCurrent>첨부 파일</BreadcrumbItem>
           </Breadcrumbs>
 
           <article className="mt-4 space-y-4">
@@ -168,14 +169,14 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
               <Banner
                 status="warning"
                 title="신청 기간이 끝난 사업입니다"
-                description="서식은 참고용으로 다운로드할 수 있어요. 다음 공고가 나오면 알림으로 알려 드릴게요."
+                description="파일은 참고용으로 다운로드할 수 있어요. 다음 공고가 나오면 알림으로 알려 드릴게요."
               />
             )}
 
             {/* 제목 — 어떤 사업의 어떤 파일인지 먼저 보여 준다 */}
             <Card elevation="low" padding={6}>
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <Badge label="서식 다운로드" />
+                <FormCategoryBadge forms={forms} />
                 {program.category && (
                   <Badge
                     label={categoryLabel(program.category)}
@@ -186,12 +187,12 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
               </div>
               <FormNameHeading forms={forms} />
               <p className="mt-3 text-base leading-relaxed text-[var(--text-muted)]">
-                {program.name} 신청에 쓰는 서식이에요. 파일을 다운받기 전에 어느 사업의 서식인지, 함께 준비할 서류와
-                놓치기 쉬운 점을 확인해 두세요.
+                {program.name} 안내에 딸린 파일이에요. 신청서·서식이면 미리 적어 두고, 공고문·안내서면 신청 전에
+                한 번 확인해 두면 놓치기 쉬운 조건을 줄일 수 있어요.
               </p>
 
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
-                이 페이지는 서식 파일을 복사해 두지 않아요. 아래 버튼을 누르면 {source ?? "출처 기관"} 공식 사이트가 열리고,
+                이 페이지는 파일을 복사해 두지 않아요. 아래 버튼을 누르면 {source ?? "출처 기관"} 공식 사이트가 열리고,
                 파일은 그곳에서 다운로드됩니다.
               </p>
             </Card>
@@ -206,7 +207,7 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
             {/* 서식 정보 — 누가 낸 서식이고 어느 기관에 물어보는지. 버튼을 누르기 전에 읽어야 하는 내용은 아니라
                 다운로드 카드 아래로 내리고(2026-11-30), 광고보다는 위에 두어 광고가 정보를 가리지 않게 했다. */}
             <Card elevation="low" padding={6}>
-              <Heading level={2}>서식 정보</Heading>
+              <Heading level={2}>첨부 파일 정보</Heading>
               <dl className="mt-4 divide-y divide-[var(--border)] border-y border-[var(--border)]">
                 <FormFactsRows forms={forms} />
                 {facts.map((f) => (
@@ -225,7 +226,7 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
 
             {summary && (
               <Card elevation="low" padding={6}>
-                <Heading level={2}>어떤 지원사업의 서식인가요</Heading>
+                <Heading level={2}>어떤 지원사업의 파일인가요</Heading>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">{summary}</p>
                 <p className="mt-3 text-[13px]">
                   <Link href={detailHref} className="text-[var(--accent-dark)] underline underline-offset-2">
@@ -277,7 +278,7 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
               <Card elevation="low" padding={6}>
                 <Heading level={2}>지금 접수 중인 다른 지원사업</Heading>
                 <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
-                  서식을 준비하는 김에 함께 살펴보세요. 마감이 가까운 순서예요.
+                  파일을 챙기는 김에 함께 살펴보세요. 마감이 가까운 순서예요.
                 </p>
                 <ul className="mt-3 divide-y divide-[var(--border)]">
                   {related.map((p) => (
@@ -312,14 +313,14 @@ export default async function FormDownloadPage({ params }: { params: Promise<{ s
 
             {/* 마무리 — 어디로 돌아가고, 무엇을 믿어야 하는지 */}
             <Card elevation="low" padding={6}>
-              <Heading level={2}>다운로드한 서식, 이렇게 쓰세요</Heading>
+              <Heading level={2}>다운로드한 파일, 이렇게 쓰세요</Heading>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--text-muted)]">
                 <li>· 서식에 적는 내용은 공고의 신청 자격·기간과 같은지 먼저 확인하세요.</li>
                 <li>· 제출처와 제출 방법은 사업마다 달라요. {agency ?? source ?? "공고의 안내"}에 적힌 방법을 따라 주세요.</li>
-                <li>· 서식이 개정되면 예전 파일과 내용이 다를 수 있어요. 신청 직전에 이 페이지에서 다시 다운받는 편이 안전해요.</li>
+                <li>· 파일이 개정되면 예전 파일과 내용이 다를 수 있어요. 신청 직전에 이 페이지에서 다시 다운받는 편이 안전해요.</li>
               </ul>
               <p className="mt-4 text-xs leading-relaxed text-[var(--text-subtle)]">
-                복지모아는 정부 공식 사이트가 아니에요. 서식의 최신 판과 제출 방법은 {agency ?? source ?? "출처 기관"} 안내를 따르세요.
+                복지모아는 정부 공식 사이트가 아니에요. 최신 공고문과 제출 방법은 {agency ?? source ?? "출처 기관"} 안내를 따르세요.
                 {checkedAt ? ` 이 글의 정보는 ${checkedAt} 에 확인했어요.` : ""}
               </p>
               <div className="mt-4">

@@ -1156,20 +1156,37 @@ export async function listRecentPrograms(limit = 30): Promise<(ProgramRecord & {
 /**
  * 지금 신청 가능한 모음(/open) 재료 — 아직 신청 가능한 공개 글을 마감임박 순으로 읽는다.
  * 배포 때 한 번 읽어 정적 HTML 로 만든다(revalidate=false). 홈·지역 허브와 같은 기준(상태+종료일).
+ *
+ * 2026-12-13: 한 번에 `.limit(600)` 으로 읽던 것을 나눠 읽기(range)로 바꿨다. 공개 글이 600건을 넘자
+ * 마감일이 없는 상시 공고(정렬상 맨 뒤)가 통째로 잘려 `/api/stats`·`/open`(597)과 사이트맵(607)이
+ * 갈렸다. 한 쿼리로 다 읽으면 PostgREST 기본 상한(1,000행)에 다시 걸리므로, 상한에 닿기 전까지
+ * 1,000건씩 이어 읽는다. 세는 곳(stats)과 보여 주는 곳(/open)이 여전히 이 함수 하나를 쓰므로
+ * 두 화면의 건수는 같은 목록에서 나온다.
+ *  - 정렬에 id 를 덧붙인다: 페이지 경계에서 같은 행이 두 번 오거나 빠지지 않게(정렬 키가 같을 때 순서 고정)
+ *  - 행이 상한을 넘으면 마지막 페이지에서 멈추고, 잘렸다는 사실이 조용히 묻히지 않게 로그를 남긴다
  */
 export async function listOpenHubPrograms(limit = OPEN_HUB_LIMIT): Promise<ProgramRow[]> {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select(HUB_COLUMNS)
-    .in("status", VISIBLE_STATUS)
-    .or(openEndFilter())
-    .order("application_end", { ascending: true, nullsFirst: false })
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) throw new Error(`신청 가능 programs 조회 실패: ${error.message}`);
-  return byDeadline(
-    ((data ?? []) as unknown as HubRow[]).filter(isPresentable)
-  );
+  const PAGE = 1000;
+  const rows: HubRow[] = [];
+  for (let from = 0; from < limit; from += PAGE) {
+    const to = Math.min(from + PAGE, limit) - 1;
+    const { data, error } = await publicDb()
+      .from("programs")
+      .select(HUB_COLUMNS)
+      .in("status", VISIBLE_STATUS)
+      .or(openEndFilter())
+      .order("application_end", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error) throw new Error(`신청 가능 programs 조회 실패: ${error.message}`);
+    const batch = (data ?? []) as unknown as HubRow[];
+    rows.push(...batch);
+    if (batch.length < to - from + 1) return byDeadline(uniqueById(rows).filter(isPresentable));
+  }
+  // 상한(OPEN_HUB_LIMIT)까지 꽉 찼다 — 이보다 글이 많아지면 또 잘린다. 숫자가 조용히 틀리지 않게 남긴다
+  console.warn(`[programs] /open·통계 목록이 상한 ${limit}건에 닿았습니다 — OPEN_HUB_LIMIT 를 올려야 합니다`);
+  return byDeadline(uniqueById(rows).filter(isPresentable));
 }
 
 export type FreshKind = "new" | "refreshed";

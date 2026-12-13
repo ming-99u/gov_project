@@ -38,7 +38,7 @@ import { deadlineDisplay, deadlineEnd } from "@/lib/deadline";
 import { isoDateTime } from "@/lib/schema-dates";
 import AddToCalendar from "@/components/AddToCalendar";
 import CompareHubLink from "@/components/CompareHubLink";
-import { applyMode, extractApplyUrl, linkifyHtml, type ApplyMode } from "@/lib/apply";
+import { applyMode, extractApplyUrl, linkifyHtml, stripSourceLinks, type ApplyMode, type SourceLink } from "@/lib/apply";
 import { resolveDetailBlocks, type DetailBlocks, type DetailSource } from "@/lib/detail-blocks";
 import DocChecklist from "@/components/DocChecklist";
 import RelatedForms from "@/components/RelatedForms";
@@ -402,7 +402,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const postUrl = `${SITE_URL}/post/${encodeURIComponent(post.슬러그)}`;
   const deadline = dday ? `${dl.text} · ${dl.dday}` : dl.text;
   // 본문 속 맨글자 주소(gwwell.kr/…, 네이버 단축 주소)는 눌리게
-  const [bodyA, bodyB] = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML, !!post.문의).map(linkifyHtml) as [string, string] : ["", ""];
+  // 본문 중간의 '정부 사이트 원문 보기'(.source-link)는 여기서 걷어 낸다 — 글 끝 신청 안내로 모은다(2026-12-13)
+  const rawBody = post.가공본문 && post.본문_HTML ? splitRefinedHtml(post.본문_HTML, !!post.문의) : null;
+  const partA = rawBody ? stripSourceLinks(rawBody[0]) : { html: "", links: [] as SourceLink[] };
+  const partB = rawBody ? stripSourceLinks(rawBody[1]) : { html: "", links: [] as SourceLink[] };
+  const bodyA = rawBody ? linkifyHtml(partA.html) : "";
+  const bodyB = rawBody ? linkifyHtml(partB.html) : "";
+  // 원문 주소(공식URL)가 비어 있는 글에서만 쓴다 — 보통은 글 끝 CTA·신뢰 박스의 공고 원문 링크가 그 역할을 한다
+  const bodySourceLink = [...partA.links, ...partB.links][0] ?? null;
   const legacyHtml = !post.가공본문 && post.본문_HTML ? linkifyHtml(post.본문_HTML) : null;
 
   // 신청 버튼 — 방문 전용인데 "공식 사이트에서 신청하기" 라고 쓰면 눌러도 공고문만 나온다
@@ -808,6 +815,16 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             />
 
             <AlertCta topic={catPage ? catPage.label : "비슷한"} />
+
+            {/* 원문 주소가 DB에 없어 아래 카드·신뢰 박스가 링크를 못 만드는 글 — 본문에서 걷어 낸 원문 링크를
+                글 맨 끝에서 한 번 보여 준다(2026-12-13). 보통은 카드의 '공고 원문 보기'가 그 역할을 한다. */}
+            {bodySourceLink && !post.공식URL && (
+              <p className="text-center text-[13px] text-[var(--text-subtle)]">
+                <a href={bodySourceLink.href} target="_blank" rel="noopener noreferrer" className="py-3 underline underline-offset-2 hover:text-[var(--text)]">
+                  {bodySourceLink.text || "정부 사이트 원문 보기"} ↗
+                </a>
+              </p>
+            )}
 
             {/* 원문·신청 — 글의 맨 끝. 대상·금액·신청 방법·해설·체크리스트·계산기·비슷한 지원·신뢰 박스를
                 다 본 뒤에 나가는 자리다(2026-12-08). 첫 화면 카드에 있던 같은 버튼은 여기로 모았다.

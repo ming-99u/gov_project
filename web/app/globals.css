@@ -606,9 +606,12 @@ ins.adsbygoogle[data-ad-status="unfill-optimized"] { display: none !important; }
 
 /* 공식 정부 사이트 아님 — 광고 노출 화면 상단 한 줄 고지 */
 .not-official-notice { background: var(--surface-subtle); border-bottom: 1px solid var(--border); }
-.not-official-notice p { max-width: 1120px; margin: 0 auto; padding: 7px 16px; font-size: 13px; line-height: 1.5; color: var(--text-muted); word-break: keep-all; }
+/* 2026-12-13: 좁은 화면(390px)에서 문구가 어색하게 끊겨 마지막 줄에 한 글자·구분점만 남는 일이 없도록
+   text-wrap: pretty 를 둔다(모르는 브라우저는 무시한다). a 의 좌우 여백은 음수 margin 대신 padding 안쪽에
+   머물게 해, 줄 끝에 걸린 '자세히'가 카드 밖으로 삐져나오지 않게 했다. */
+.not-official-notice p { max-width: 1120px; margin: 0 auto; padding: 7px 16px; font-size: 13px; line-height: 1.5; color: var(--text-muted); word-break: keep-all; text-wrap: pretty; }
 .not-official-notice strong { color: var(--text); font-weight: 600; }
-.not-official-notice a { padding: 14px 8px; margin: 0 -8px; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.not-official-notice a { padding: 14px 2px; margin: 0; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 
 /* 홈 분야 타일 — 건수 배지, 0건은 흐리게 (링크는 유지해 "아직 없어요" 안내로 이어진다) */
 .quick-categories .category-count { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--text-subtle); }

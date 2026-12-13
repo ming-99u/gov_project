@@ -16,12 +16,19 @@ import { isMergedDuplicateSlug } from "./duplicates";
 import { normalizeSido, SIDO_LIST } from "./regions";
 
 /**
- * `/open`·홈 통계가 한 번에 읽는 최대 건수.
+ * `/open`·홈 통계가 끝까지 읽는 최대 건수 — "무한정 읽지 않는다"는 안전장치다.
  *
- * 세는 곳(홈 히어로 '지원 N건'·분야 칩·지도 숫자)과 보여 주는 곳(`/open`)이 **같은 상한**을 써야
- * 두 화면의 숫자가 어긋나지 않는다(2026-12-04: 홈 368 vs /open 366).
+ * 세는 곳(홈 히어로 '지원 N건'·분야 칩·지도 숫자)과 보여 주는 곳(`/open`)이 **같은 상한**을 써서
+ * 두 화면의 숫자가 어긋나지 않게 한다(2026-12-04: 홈 368 vs /open 366).
+ *
+ * 2026-12-13: 600 → 5,000. 600 은 실제 건수가 상한을 넘는 날부터 화면을 조용히 잘라 냈다 —
+ * 공개 글이 607건이 되면서 마감일이 없는(정렬상 맨 뒤로 가는) 상시 공고 7건이 아예 읽히지 않았고,
+ * 읽힌 600건 중 화면 필터(마감 지난 글·대표 글에 합친 중복)에서 3건이 빠져 `/api/stats`·`/open`은
+ * 597건, 사이트맵은 607건으로 갈렸다. 상한은 데이터가 이보다 작으면 아무 일도 하지 않아야 하므로
+ * 실제 건수(수백)보다 넉넉히 둔다. db.ts 의 listOpenHubPrograms 는 이 상한에 닿기 전까지
+ * 나눠 읽어(range) 끝까지 가져온다.
  */
-export const OPEN_HUB_LIMIT = 600;
+export const OPEN_HUB_LIMIT = 5000;
 
 export interface OpenHubItem {
   slug: string;
