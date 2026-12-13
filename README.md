@@ -76,7 +76,7 @@ gov_project/
 ```
 
 마감 정리는 이제 **양쪽이 같은 함수로** 돌립니다 — 클로드 데스크톱은 ①의 첫 단계, GitHub Actions 는
-`gov-data-pipeline collect` 안에서(07:30) 수집 앞에. '종료일이 KST 기준 오늘보다 이전'인 공개 사업을
+`gov-data-pipeline collect` 안에서(05:30) 수집 앞에. '종료일이 KST 기준 오늘보다 이전'인 공개 사업을
 마감 상태로 내리고(행은 지우지 않는다), 한 쪽이 먼저 내리면 다른 쪽은 0건입니다(같은 조건·idempotent).
 
 - 대량 원문은 Claude 대화를 거치지 않고 **staging 테이블**에 저장됩니다. 중간에 끊겨도 이어서 진행됩니다.
@@ -294,9 +294,9 @@ echo '{"items":[...]}' | uv run --directory mcp/gov_data gov-data-validate
 
 | 단계 | 어디서 | 무엇을 |
 |---|---|---|
-| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 07:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `source-refill`(공개 글 원문 전문 채우기, 하루 10건) → `export-pending`(기본 80건 또는 원문 전문 30만 자, 증거는 4건씩 동시 수집) → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸. 마감일이 지난 건은 수집이 대기에서 내리고 내보내기에서도 뺀다 |
-| ② 2차 가공 | 피클 (07:30 이후 아무 때나) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
-| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 원문 전문(`source_parts`)이 있는 건은 `receipts` 가 조각 전부여야 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip |
+| ① 수집·1차 가공·대기열 내보내기 | `.github/workflows/daily-collect.yml` (매일 05:30 KST) | **마감 정리**(`cleanup_expired` — 데스크톱 ①과 같은 함수·같은 기준일) → `collect()` → `source-refill`(공개 글 원문 전문 채우기, 하루 10건) → `export-pending`(기본 80건 또는 원문 전문 30만 자, 증거는 4건씩 동시 수집) → `pipeline/queue` 브랜치에 `pending_refine.json` 커밋 — `items`(새 수집·원문 바뀜) · `guides`(해설 없음·보강·후기 재확인) · `curated`(가이드·비교·계산기 법정 수치) 세 칸. 마감일이 지난 건은 수집이 대기에서 내리고 내보내기에서도 뺀다 |
+| ② 2차 가공 | 피클 (05:30 이후 아무 때나 — 예약 실행은 06:10) | `tools/queue/queue.sh pull` → 규칙대로 작성 → `push` |
+| ③ 반영 | `.github/workflows/apply-refined.yml` (피클이 올린 뒤 dispatch) | 건마다 DB 재확인 → **아직 `normalized` 이고 `content_hash` 가 같을 때만** 쓰고 공개. 해설은 `guide_hash`, 큐레이션 페이지는 `page_hash` 가 같을 때만 쓴다. 원문 전문(`source_parts`)이 있는 건은 `receipts` 가 조각 전부여야 쓴다. 먼저 처리한 쪽(클로드 데스크톱)이 있으면 조용히 skip. 반영분이 1건 이상이면 마지막 단계에서 `cloudflare-deploy` 를 불러 화면에 바로 반영 |
 
 필요한 시크릿(레포 → Settings → Secrets and variables → Actions): `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
 `GOV_API_KEY`, `YOUTH_POLICY_API_KEY`, 그리고 후기 후보까지 쓰려면 `NAVER_SEARCH_CLIENT_ID`·`NAVER_SEARCH_CLIENT_SECRET`.
@@ -344,7 +344,7 @@ npm run dev            # http://localhost:3001
 - **계산기 구조화 데이터** — 계산기 페이지마다 `CalcGuide` 가 `WebApplication` + `FAQPage`(화면에 보이는 FAQ 만) + `BreadcrumbList` JSON-LD 를 내고, `/calculator` 모음은 `CollectionPage` + `ItemList`(계산기 9종) 를 냅니다(`tests/calculators.test.cjs` 가 모든 계산기에 이 두 가지가 있는지 확인).
 - **계산기 법정 수치도 DB 로** — `/calculator/*` 7종(실업급여·육아휴직·4대보험·퇴직금·근로장려금·기초연금·전세대출)은 `curated_pages`(kind=`calc_rule`, slug=`unemployment`… )를 5분 캐시로 읽어 **기본값 위에 덮어쓴** 수치로 계산합니다(`web/lib/calc-config.ts`, 기본값 `web/lib/calc-rules.ts`). 페이지는 서버 컴포넌트(`page.tsx`, `revalidate = 300`)가 수치를 읽어 클라이언트 계산기에 prop 으로 넘깁니다 — 최저임금·보험료율·지원금 상한이 바뀌어도 배포 없이 고칠 수 있고, DB 가 비면 기본값으로 그대로 계산합니다.
 
-**캐시** — 공개 데이터는 `publicDb()`로 캐시합니다. 지원사업 공고·상세·통계는 30분(`PUBLIC_REVALIDATE`) — 공고는 하루 한 번(07:30) 수집하므로 충분하고, 상세 30분 캐시가 5분마다 재생성되며 무료 플랜 CPU 한도를 넘기던 문제를 막습니다. 회원 후기·게시판(`community_*`)만 5분(`REVIEW_REVALIDATE`)이라 새 후기가 목록·개수 배지에 최대 5분 뒤 보입니다(지원사업 상세 본문은 페이지 캐시를 지키려고 후기 개수도 30분으로 셉니다). 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다.
+**캐시** — 공개 데이터는 `publicDb()`로 캐시합니다. 지원사업 공고·상세·통계는 30분(`PUBLIC_REVALIDATE`) — 공고는 하루 한 번(05:30) 수집하므로 충분하고, 상세 30분 캐시가 5분마다 재생성되며 무료 플랜 CPU 한도를 넘기던 문제를 막습니다. 회원 후기·게시판(`community_*`)만 5분(`REVIEW_REVALIDATE`)이라 새 후기가 목록·개수 배지에 최대 5분 뒤 보입니다(지원사업 상세 본문은 페이지 캐시를 지키려고 후기 개수도 30분으로 셉니다). 개인 데이터(회원·프로필·찜·알림)는 `db()`로 캐시 없이 조회합니다.
 
 **운영자 화면** (`/admin`) — 운영자로 로그인하면 상단 메뉴에 `운영자` 배지가 보입니다. 일반 회원·비로그인은 로그인 화면으로 보내고, 색인·광고 없음.
 

@@ -894,7 +894,7 @@ def _sample(p: NormalizedProgram) -> dict:
 def _kst_date(value) -> date | None:
     """저장된 시각(UTC ISO 등)을 **KST 날짜**로 — sync_state.last_success 는 UTC 로 적힌다.
 
-    UTC 날짜를 그대로 쓰면 07:30 KST(= 22:30 UTC 전날) 실행에서 '오늘 수집했다'를 놓지고
+    UTC 날짜를 그대로 쓰면 이른 아침 KST 실행(05:30 KST = 20:30 UTC 전날)에서 '오늘 수집했다'를 놓치고
     가드가 통하지 않는다.
     """
     if not value:
@@ -929,7 +929,7 @@ def collect(
 ) -> dict:
     """① 수집 + ② 1차 가공 → staging.
 
-    force=False(기본)면 오늘(KST) 이미 정상 수집한 출처는 건너뛴다 — 06:14 수동 실행 뒤 07:30 크론이
+    force=False(기본)면 오늘(KST) 이미 정상 수집한 출처는 건너뛴다 — 06:14 수동 실행 뒤 예약 크롱이
     또 돌아 복지로 중앙부처 API 하루 한도(100회)를 두 번 쓰던 일을 막는다(2026-12-06).
     정말로 한 번 더 받아야 하면 force=True(CLI `--force`) 로 부른다.
     """

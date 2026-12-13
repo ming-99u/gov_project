@@ -2,7 +2,7 @@
 
 키는 GitHub Actions Secrets 에만 있고, 피클은 DB 에 직접 붙지 않는다. 둘이 만나는 곳은 파일 두 개뿐이다.
 
-    Stage 1  export-pending   (Actions · 07:30 KST)
+    Stage 1  export-pending   (Actions · 05:30 KST)
         수집·1차 가공 후 아직 2차 가공 전인 staging(normalized) 건과, 해설이 없거나 보강이 필요한(함정·기준 변경·
         자기진단·서류 칸이 빈) 공개 글, 가이드·비교·계산기 수치 중 오래된 페이지를 pipeline/queue/pending_refine.json
         으로 내보낸다. 후기 후보(규칙 9항)와 수요 값도 여기 담는다 — 피클은 네이버 키가 없으므로 읽을 글을 미리 받아 두어야 한다.
