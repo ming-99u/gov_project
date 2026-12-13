@@ -19,7 +19,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import Link from "next/link";
 import { useUrlParams } from "@/app/useUrlParams";
-import { downloadPath, fileKind, otherForms, parseFormIndex, pickForm } from "@/lib/form-download";
+import { attachmentBadge, downloadPath, fileKind, otherForms, parseFormIndex, pickForm } from "@/lib/form-download";
 import type { ProgramForm } from "@/lib/program-guide";
 
 /** 주소의 `?i=` → 지금 보여 줄 서식 (없거나 잘못된 값이면 첫 서식) */
@@ -34,6 +34,16 @@ export function FormKindBadge({ forms }: { forms: ProgramForm[] }) {
   const { form } = useSelectedForm(forms);
   const kind = form ? fileKind(form.name) : undefined;
   return kind ? <Badge variant="neutral" label={kind} /> : null;
+}
+
+/**
+ * 파일 성격 배지 — 신청서·서식이면 '서식 다운로드', 공고문·안내서면 '공고문·안내서'.
+ * 2026-12-13: 파일과 상관없이 '서식 다운로드'로 고정돼 있어 안내서·공고문 PDF 에도 서식 배지가 붙었다.
+ * 서식 번호(`?i=`)에 따라 달라지므로 브라우저가 고른다.
+ */
+export function FormCategoryBadge({ forms }: { forms: ProgramForm[] }) {
+  const { form } = useSelectedForm(forms);
+  return <Badge label={form ? attachmentBadge(form.name) : "첨부 파일"} />;
 }
 
 /** 제목 — 어느 서식인지 화면에서 가장 큰 글자 */
@@ -103,7 +113,7 @@ export function FormFactsRows({ forms }: { forms: ProgramForm[] }) {
   return (
     <>
       <div className="flex gap-4 py-2.5">
-        <dt className="w-16 shrink-0 pt-px text-[14px] text-[var(--text-subtle)]">서식 파일</dt>
+        <dt className="w-16 shrink-0 pt-px text-[14px] text-[var(--text-subtle)]">파일 이름</dt>
         <dd className="min-w-0 break-all text-sm leading-relaxed text-[var(--text)]">{form?.name}</dd>
       </div>
       {kind && (
@@ -123,9 +133,9 @@ export function OtherFormsCard({ forms, slug }: { forms: ProgramForm[]; slug: st
   if (others.length === 0) return null;
   return (
     <Card elevation="low" padding={6}>
-      <Heading level={2}>같은 글의 다른 서식</Heading>
+      <Heading level={2}>같은 글의 다른 첨부 파일</Heading>
       <p className="mt-1 text-[13.5px] text-[var(--text-subtle)]">
-        서식이 여러 개면 이름을 보고 골라 다운받으세요. 이 페이지에서 파일마다 안내를 볼 수 있어요.
+        파일이 여러 개면 이름을 보고 골라 다운받으세요. 이 페이지에서 파일마다 안내를 볼 수 있어요.
       </p>
       <ul className="mt-3 divide-y divide-[var(--border)]">
         {others.map((o) => (

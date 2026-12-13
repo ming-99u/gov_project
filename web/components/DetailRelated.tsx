@@ -18,6 +18,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Badge } from "@astryxdesign/core/Badge";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { dotJoin } from "@/lib/site";
 import ProgramCard from "./ProgramCard";
 import ProgramChanges from "./ProgramChanges";
 import type { ProgramChange, ProgramRecord } from "@/lib/db";
@@ -186,7 +187,7 @@ export function ExpiredNearby(props: DetailRelatedQuery) {
                 <Badge variant={dl.days !== null && dl.days <= 7 ? "error" : "neutral"} label={dl.dday} />
               </div>
               <p className="mt-0.5 text-[12.5px] text-[var(--text-subtle)]">
-                {[rec.fields.시도, rec.fields.카테고리].filter(Boolean).join(" · ")}
+                {dotJoin([rec.fields.시도, rec.fields.카테고리])}
               </p>
             </li>
           );

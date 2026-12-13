@@ -59,6 +59,32 @@ export function extractApplyUrl(applyMethod?: string | null, officialUrl?: strin
  * HTML 본문의 맨글자 주소를 링크로. 이미 <a> 안에 있거나 태그 속성 안에 있는 주소는 건드리지 않는다.
  * 2차 가공 content_html 은 허용 태그(section·h3·p·ul·ol·li·strong·a·br)만 들어오므로 정규식으로 충분하다.
  */
+/** 본문 안에서 떼어 낸 원문 링크 */
+export interface SourceLink {
+  href: string;
+  text: string;
+}
+
+/**
+ * 2차 가공 본문(`content_html`) 안의 '정부 사업 원문 보기' 문단(`<p class="source-link">…</p>`)을 떼어 낸다 (2026-12-13).
+ *
+ * 본문은 "…언제 신청하나요" 뒤에 이 문단으로 끝나는데, 상세 화면은 "신청은 이렇게" 앞에서 본문을 둘로 나눠
+ * 그 뒤에 본문 광고·체크리스트·FAQ·후기·신청 버튼을 붙인다. 그래서 원문 링크가 글 끝(마지막 신청 안내)이 아니라
+ * 본문 중간에 떴고, 읽는 사람을 글 밖으로 먼저 내보냈다.
+ * 글 끝 신청 안내 카드와 신뢰 박스가 이미 공고 원문 링크를 갖고 있으므로 본문에서는 걷어 내고,
+ * 혹시 원문 주소(post.공식URL)가 비어 있는 글만 떼어 낸 링크를 글 끝에서 쓴다.
+ */
+export function stripSourceLinks(html: string): { html: string; links: SourceLink[] } {
+  if (!html) return { html, links: [] };
+  const links: SourceLink[] = [];
+  const cleaned = html.replace(/<p\s+class="source-link"[^>]*>([\s\S]*?)<\/p>\s*/gi, (_m, inner: string) => {
+    const a = /<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(inner);
+    if (a) links.push({ href: a[1], text: a[2].replace(/<[^>]+>/g, "").trim() });
+    return "";
+  });
+  return { html: cleaned, links };
+}
+
 export function linkifyHtml(html: string): string {
   if (!html) return html;
   // <a …>…</a> 덩어리와 태그는 그대로 두고, 그 사이 텍스트만 바꾼다

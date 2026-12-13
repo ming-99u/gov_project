@@ -71,3 +71,40 @@ export function fileKind(name: string): string | undefined {
   const ext = /\.([a-z0-9]{2,5})$/i.exec(name.trim())?.[1]?.toLowerCase();
   return ext ? FILE_KIND[ext] ?? ext.toUpperCase() : undefined;
 }
+
+/**
+ * 첨부 파일의 성격 — 이름만 보고 나눈다(파일을 열어 보지 않는다).
+ *  - form: 신청서·서식·별지처럼 직접 적어 내는 파일
+ *  - document: 공고문·안내서·지침처럼 읽는 파일
+ *  - other: 어느 쪽인지 이름으로는 모르는 파일
+ */
+export type AttachmentKind = "form" | "document" | "other";
+
+/** 적어 내는 파일을 가리키는 낱말 — "신청서"·"별지 제1호 서식" 같은 표기 */
+const FORM_WORDS = /서식|신청\s*서|신청\s*양식|양식|별지|동의서|확인서|신고서|위임장|계획서|신청서류|제출\s*서류/;
+/** 읽는 파일을 가리키는 낱말 — "2026년 아동분야사업안내(1권).pdf" 처럼 안내서·공고문인 파일 */
+const DOC_WORDS = /공고|안내|지침|시행|계획|매뉴얼|규정|조례|설명|개요|요약|리플릿|브로슈어|가이드|FAQ|백서/i;
+
+/**
+ * 파일 이름 → 성격. 둘 다 걸리면 서식으로 본다(예: "입양축하금 신청서 및 안내").
+ * 2026-12-13 점검: 청주시 입양축하금 글의 "2026년 아동분야사업안내(1권).pdf" 처럼 안내서인데도
+ * 화면이 '서식 다운로드'라고 적어, 서식을 받으러 온 사람이 200쪽짜리 안내서를 받게 됐다.
+ */
+export function attachmentKind(name: string): AttachmentKind {
+  const t = name ?? "";
+  if (FORM_WORDS.test(t)) return "form";
+  if (DOC_WORDS.test(t)) return "document";
+  return "other";
+}
+
+/** 배지에 적을 이름 — 파일 성격에 따라 '서식 다운로드' / '공고문·안내서' / '첨부 파일' */
+export function attachmentBadge(name: string): string {
+  const kind = attachmentKind(name);
+  return kind === "form" ? "서식 다운로드" : kind === "document" ? "공고문·안내서" : "첨부 파일";
+}
+
+/** 문장에 쓸 이름 — "이 파일은 {서식}이에요" */
+export function attachmentNoun(name: string): string {
+  const kind = attachmentKind(name);
+  return kind === "form" ? "서식" : kind === "document" ? "공고문·안내서" : "첨부 파일";
+}

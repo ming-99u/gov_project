@@ -1,6 +1,7 @@
 "use client";
 
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { dotJoin } from "@/lib/site";
 import { Card } from "@astryxdesign/core/Card";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -233,9 +234,7 @@ export default function MyConditionsPage() {
             {draft.conditions.length > 0 && (
               <Summary
                 label="조건"
-                value={draft.conditions
-                  .map((c) => CONDITION_LABELS[c as ConditionKey])
-                  .join(" · ")}
+                value={dotJoin(draft.conditions.map((c) => CONDITION_LABELS[c as ConditionKey]))}
               />
             )}
             <Button label="조건 수정" variant="secondary" size="sm" onClick={() => setEditing(true)} />

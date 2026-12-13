@@ -7,6 +7,7 @@
  *  - 새 지원사업 알림 조건: 맞춤 혜택(/me)에 저장한 조건(user_profiles)을 그대로 쓴다
  */
 import { Button } from "@astryxdesign/core/Button";
+import { dotJoin } from "@/lib/site";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -183,5 +184,5 @@ function profileSummary(p: Profile): string {
     `${p.householdSize || 1}인 가구`,
     p.conditions.length ? `해당 조건 ${p.conditions.length}개` : null,
   ];
-  return parts.filter(Boolean).join(" · ");
+  return dotJoin(parts);
 }

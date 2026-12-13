@@ -80,6 +80,17 @@ export function metaDescription(s: string | null | undefined, max = 150): string
 }
 
 /**
+ * 화면에 나란히 적는 항목을 ' · ' 로 잇는다 (2026-12-13).
+ *
+ * 그냥 `join(" · ")` 하면 390px 같은 좁은 폭에서 구분점만 다음 줄 맨 앞에 흘로 남았다
+ * (목록 카드의 "지역 · 분야"·상세의 "출처 · 담당"). 구분점 앞을 줄바꿈 없는 공백으로 묶어
+ * 구분점은 앞 항목과 함께 줄을 마치고, 다음 항목이 새 줄에서 시작하게 한다.
+ */
+export function dotJoin(parts: (string | null | undefined | false)[]): string {
+  return parts.filter((p): p is string => !!p && String(p).trim() !== "").join("\u00a0· ");
+}
+
+/**
  * 운영자 정보 — 소개·문의·개인정보처리방침·약관이 함께 쓴다.
  * 배포 환경변수로 채운다. 비어 있으면 화면에 "준비 중"으로 보인다.
  */
