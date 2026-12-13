@@ -6,6 +6,7 @@
 #                       대기열 브랜치에 워크플로 파일을 둘 필요가 없다.
 # 건마다 **반영 직전에 DB 를 다시 확인**해, 아직 normalized 이고 content_hash 가 그대로인 건만 쓴다 —
 # 클로드 데스크톱·다른 세션이 먼저 처리했으면 조용히 건너뛴다(덮어쓰지 않는다). 같은 파일을 다시 넣어도 결과가 같다.
+# 반영한 글이 있으면 마지막에 cloudflare-deploy 를 불러 새 글·고친 내용이 화면에 바로 보이게 한다.
 # 설계: docs/github-actions-pipeline.md
 name: gov-data ③ 2차 가공 반영
 
@@ -28,6 +29,8 @@ concurrency:
 
 permissions:
   contents: write
+  # 반영분이 있으면 마지막 단계에서 배포 워크플로를 부른다
+  actions: write
 
 env:
   SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -136,3 +139,31 @@ jobs:
           done
           echo "대기열 브랜치 푸시 실패" >&2
           exit 1
+
+      # 반영한 글은 배포할 때 HTML 로 구워진다 — 화면 캐시는 배포 판(build id)으로 갈리므로
+      # (docs/isr-cache.md), 반영분이 있으면 그 자리에서 사이트를 다시 배포해야 새 글·고친 내용이 바로 보이고
+      # 공개 전에 404 로 캐시된 상세 주소도 낫는다. 09:30 안전망 실행도 같은 길로 배포한다.
+      # 반영된 글이 없으면(대기열이 비어 1분 만에 끝난 실행) 부르지 않는다 — 배포는 5~7분 걸린다.
+      - name: 반영분이 있으면 사이트 다시 배포
+        if: steps.apply.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          applied=$(python3 - "$RUNNER_TEMP/apply.json" <<'PY'
+          import json, pathlib, sys
+          try:
+              report = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          except Exception:
+              report = {}
+          counts = report.get("counts") or {}
+          keys = ("applied", "guides_applied", "curated_applied", "rules_changed")
+          print(sum(int(counts.get(key) or 0) for key in keys))
+          PY
+          )
+          if [ -z "$applied" ] || [ "$applied" = "0" ]; then
+            echo "이번 실행에서 반영한 글이 없습니다 — 배포를 건너뜁니다"
+            exit 0
+          fi
+          echo "반영 ${applied}건 — 화면에 바로 보이도록 배포를 겁니다"
+          gh workflow run cloudflare-deploy.yml --ref "${{ github.event.repository.default_branch }}"
