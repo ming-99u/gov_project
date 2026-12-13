@@ -79,7 +79,8 @@ TTL 이 5분으로 깎이므로** 화면 렌더에는 `viewer.revalidate = PUBLI
 
 내용 갱신은 이렇게 이뤄진다.
 
-- **공고·해설·사이트맵**: 매일 06:10 수집·가공 뒤 `cloudflare-deploy.yml` 재배포에서 새로 만든다.
+- **공고·해설·사이트맵**: 매일 05:30 수집 → 06:10 피클 가공 → 반영 워크플로(`apply-refined.yml`)의 마지막 단계가
+  `cloudflare-deploy.yml` 을 불러 새로 만든다(2026-12-13 — 반영분이 1건 이상일 때만 부른다).
   (배포가 곧 갱신이므로 5분·30분 지연을 잃는 것이 아니라, 배포 주기만큼만 늦어진다.)
 - **목록·후기·통계**: 화면이 브라우저에서 `/api/programs` · `/api/stats` · 게시판 API 로 받아 덮는다
   (`HomeClient` · `CommunityBoard` · `BookmarkProvider`). 카드의 후기 수는 `ReviewBadge` 가

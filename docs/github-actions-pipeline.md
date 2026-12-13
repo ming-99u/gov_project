@@ -39,7 +39,7 @@
 ```
         GitHub Actions (Secrets 보유)                    피클 (키 없음)
  ┌───────────────────────────────────┐          ┌──────────────────────────────┐
- │ ① daily-collect.yml  07:30 KST    │          │                              │
+ │ ① daily-collect.yml  05:30 KST    │          │                              │
  │   마감 정리(cleanup_expired)        │          │                              │
  │   collect() 수집 + 1차 가공        │          │                              │
  │   source-refill (원문 전문 10건)   │          │                              │
@@ -327,7 +327,8 @@
 
 ### `.github/workflows/daily-collect.yml` — ① 수집 · ② 대기열
 
-- 트리거: 매일 22:30 UTC(07:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
+- 트리거: 매일 20:30 UTC(05:30 KST) · 수동 실행(출처·건수·상세 예산 지정 가능)
+  - 시각은 2026-12-13 에 07:30 에서 앞당겼다 — 피클의 2차 가공(06:10)이 대기열을 집어 가기 전에 끝나야 그날 수집분이 같은 아침에 공개된다. 정시(:00)는 GitHub 예약 크론이 몇 분씩 밀리므로 30분에 맞춘다.
 - 하는 일: **마감 정리**(`collect` 안에서 `cleanup_expired(dry_run=False)` 가 수집 앞에 돈다 — 클로드 데스크톱 ①의 첫 단계와 같은 순서·같은 함수) → `collect()`(증분, `recruit=open`) → `source-refill --limit 10`(원문 전문 리필 ①) → `export-pending --limit 80 --guides 3 --budget-chars 300000` → `pipeline/queue` 브랜치에 커밋
   - 마감 정리는 두 단계다. ① **소프트 딜리트** — 종료일(`application_end`)이 **KST 기준 오늘**보다 이전인 글을 `status='expired'` + `deleted_at` 으로 내린다. 웹은 `published/draft` 만 읽으므로 목록·검색·추천·비교·사이트맵에서 바로 빠지고, 상세 주소는 "마감된 지원사업" 안내로 남는다 (출처가 기간을 연장하면 `publish` 가 다시 올린다). ② **영구 삭제** — 내린 지 유예(기본 30일, `--grace-days`)가 지난 글만 `blog_posts` 와 함께 지운다. Actions 러너가 UTC 라도 판정은 KST 날짜로 해 데스크톱과 하루 어긋나지 않는다.
   - 반영은 미리보기 없이 바로 되지만(데스크톱 ①과 같다) 지우는 기준·함수가 같고 idempotent 다. 한 번에 소프트 딜리트·영구 삭제 각각 최대 1000건. `deleted_at` 컬럼(023)이 없는 DB 에선 `status` 만 바꾸고 결과에 `deleted_at_skipped` 를 남긴다 — 마이그레이션을 실행하면 된다.
@@ -368,12 +369,12 @@
   (정부24 조회수) 높은 것 먼저**로 뽑는다(`core/priority.py`). 2026-11-24 백로그 10,721건에서 FIFO 는 몇 달 전
   상시 사업이 하루 80건을 다 먹었다. 후보는 넓게(`limit × 4`) 훑어 그 안에서 점수를 매기고, 마감 지난 건은
   예전처럼 빼고 건수를 `expired_skipped` 로 센다. MCP `staging_next` 도 같은 함수를 쓴다.
-- 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 07:30 실행이 다 쓰지 않고
+- 상세조회 예산 `--max-details 40`: 복지로 중앙부처 하루 한도가 100회뿐이라, 05:30 실행이 다 쓰지 않고
   12:00 클로드 데스크톱 작업 몫을 남긴다. 하루 호출 수는 DB(`sync_state`)에 함께 적혀 두 작업이 같은 한도를 나눠 쓴다.
 - **같은 날 두 번 수집하지 않는다** (2026-12-06). `collect` 는 증분 모드에서 `sync_state.last_success` 가
-  **오늘(KST)** 인 출처를 건너뛰고 `skipped_sources` 로 보고한다. 06:14 수동 실행 뒤 07:30 크론이 한 번 더 돌아
+  **오늘(KST)** 인 출처를 건너뛰고 `skipped_sources` 로 보고한다. 06:14 수동 실행 뒤 예약 크론이 한 번 더 돌아
   복지로 중앙부처 하루 한도(100회)를 두 번 쓰던 일을 막으려는 것이다. `last_success` 는 UTC 로 적히므로
-  날짜 비교는 KST 로 바꿔서 한다(07:30 KST = 22:30 UTC 전날). 실패만 한 출처는 `last_success` 가 없어
+  날짜 비교는 KST 로 바꿔서 한다(05:30 KST = 20:30 UTC 전날). 실패만 한 출처는 `last_success` 가 없어
   그대로 다시 수집된다. 정말 한 번 더 받아야 하면 `--force`(MCP `collect(force=True)`) 로 지나간다.
   워크플로 파일은 고치지 않았다 — 가드는 코드(`pipeline.collect`) 안에 있다.
 - 수집이 일부 실패해도 **이미 쌓인 대기열은 내보낸다.** 실패는 마지막 단계에서 빨간 X 로 드러난다.
@@ -386,6 +387,7 @@
   `tools/queue/queue.sh push` 가 파일을 올린 뒤 dispatch 로 깨운다.
 - 하는 일: 반영(items·guides·curated) → `last_apply.json`(피클이 읽는 결과) · `applied/refined_ready-<시각>.json`+`.result.json` 보관
   → `refined_ready.json` 비우기 → 커밋
+- **반영분이 있으면 사이트 다시 배포** (2026-12-13). 마지막 단계가 `apply.json` 의 `counts`(`applied`·`guides_applied`·`curated_applied`·`rules_changed`)를 세어 1건이라도 있으면 `gh workflow run cloudflare-deploy.yml --ref main` 를 부른다(권한 `actions: write`). 화면 캐시는 배포 판(build id)으로 갈리고, 공개 직전에 열렸던 상세 주소는 404 로 캐시되므로(`docs/isr-cache.md`) 배포 없이는 새 글이 하루씩 늦게 보였다. 대기열이 비어 반영분이 0건인 실행은 배포를 부르지 않는다.
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
   보관 파일은 최근 60쌍만 남긴다.
@@ -467,7 +469,7 @@ tools/queue/queue.sh result               # 반영·건너뜀·오류 요약
   - `kind: calc_rule` — `page.payload` 의 지금 수치 중 법령·고시와 다른 칸만 `payload` 에 담는다(기존 값에 합쳐진다).
   - `linked_missing`·`linked_closed` — `linked_program_slugs` 대신 지금 공개된 사업 slug 를 `linked_program_slugs` 로 보내고
     `category_tags` 를 유지한다. 내용이 그대로면 `verified_at`(오늘)만 보낸다.
-- 스케줄 예시: 07:30 Actions → 08:10 피클(가공·push) → 반영 완료. 12:00·15:00 클로드 데스크톱 작업과
+- 스케줄 예시: 05:30 Actions → 06:10 피클(가공·push) → 반영 완료. 12:00·15:00 클로드 데스크톱 작업과
   대기열을 공유하지만, 조건부 쓰기 덕분에 같은 건을 두 번 써도 나중 것이 조용히 skip 된다.
 
 ## 8. 손으로 돌려보기

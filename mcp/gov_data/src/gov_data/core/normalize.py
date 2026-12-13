@@ -11,7 +11,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 # 공고 마감·접수 시작 판정은 한국 시간 기준이다. Actions 러너는 UTC 라, 로컬 날짜를 그냥 쓰면
-# 07:30 KST(= 22:30 UTC 전날) 실행이 하루 뒤 날짜로 판정해 어제 마감된 글이 하루 더 'open' 으로 남는다.
+# 이른 아침 KST 실행(05:30 KST = 20:30 UTC 전날)이 하루 뒤 날짜로 판정해 어제 마감된 글이 하루 더 'open' 으로 남는다.
 KST = ZoneInfo("Asia/Seoul")
 
 # 웹앱(lib/regions.ts)이 쓰는 시도 약칭으로 통일
