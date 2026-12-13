@@ -111,7 +111,11 @@ def deadline_passed(norm: dict, today: date | None = None) -> bool:
 
 
 def _refine_items(
-    limit: int, today: date | None = None, budget_chars: int = pipeline.BUDGET_CHARS, report: dict | None = None
+    limit: int,
+    today: date | None = None,
+    budget_chars: int = pipeline.BUDGET_CHARS,
+    report: dict | None = None,
+    unfit_out: list[tuple[dict, str]] | None = None,
 ) -> tuple[list[dict], int, list[str], int]:
     """2차 가공 대기(normalized) — 공개 글의 원문이 바뀐 건(update_of)이 먼저, 그 다음 새 건.
 
@@ -155,11 +159,13 @@ def _refine_items(
     expired = 0
     thin = 0
     notices: list[str] = []
+    # 글로 만들 수 없어 뺀 행과 사유 — unfit_out 으로 넘기면 build_pending 이 대기에서 내린다
+    unfit: list[tuple[dict, str]] = []
     # 수요 우선 배정 칸 — 조회수가 확인된 건에 먼저 준다(그것도 우선순위 순)
     demand_slots = max(1, round(limit * DEMAND_LANE_SHARE)) if limit > 1 else limit
 
     def take(r: dict) -> bool:
-        """한 건을 넣을 수 있으면 넣고 True. 빼는 건은 이유별로 세기만 한다."""
+        """한 건을 넣을 수 있으면 넣고 True. 빼는 건은 이유별로 세고, 시설 안내·원문 부실 건은 unfit 에 모은다."""
         nonlocal expired, thin
         norm = r.get("normalized") or {}
         if deadline_passed(norm, today):
@@ -170,11 +176,14 @@ def _refine_items(
         if n.is_facility_notice(norm):
             if len(notices) < 20:
                 notices.append(norm.get("name") or r["source_id"])
+            unfit.append((r, n.FACILITY_NOTICE_REASON))
             return False
         # 원문 부실 — 대상·지원 내용·신청 방법이 비어 있는 수준이면 글로 만들 수 없다.
-        # 영구 스킵으로 내리지 않는다: 출처가 원문을 채우면 다시 봐야 한다.
+        # build_pending 이 이 원문 지문(content_hash)에 대해서만 stage='skipped' 로 내린다 — 출처가 원문을
+        # 채우면 지문이 바뀌어 collect 가 다시 normalized 로 올린다(2026-12-13, 아래 skip_unfit 참고).
         if n.is_thin_notice(norm):
             thin += 1
+            unfit.append((r, n.THIN_NOTICE_REASON))
             return False
         picked.append(r)
         taken.add(id(r))
@@ -260,7 +269,32 @@ def _refine_items(
         items.append(item)
     if report is not None:
         report.update({"source_chars": budget.used, "source_deferred": deferred})
+    if unfit_out is not None:
+        unfit_out.extend(unfit)
     return items, expired, notices, thin
+
+
+def skip_unfit_rows(unfit: list[tuple[dict, str]]) -> dict:
+    """시설 이용료 안내·원문 부실이라 뺀 대기 건을 `stage='skipped'` 로 내린다 (2026-12-13).
+
+    왜: 뽑을 때 건너뛰기만 하면 같은 건이 최신순 훑기 창(limit × PRIORITY_SCAN_FACTOR)의 앞자리를 계속
+    차지한다. 12-06 에 207건이던 부실 건이 12-12 에 451건이 되면서 하루 내보내기가 80건 → 20건으로 줄었다.
+
+    store.staging_skip 은 **지금 원문 지문(content_hash)이 같고 아직 normalized 일 때만** 내린다 —
+    출처가 원문을 고치면 지문이 바뀌어 다음 collect 가 다시 normalized 로 올린다. 판정 규칙이 바뀌어
+    되돌려야 하면 `staging_unskip`(skipped_reason 으로 골라서) 을 쓴다.
+    한 건이 실패해도 대기열 내보내기는 계속한다.
+    """
+    marked = errors = 0
+    for row, reason in unfit:
+        h = row.get("content_hash")
+        if not h:
+            continue
+        try:
+            marked += 1 if store.staging_skip(row["source"], row["source_id"], h, reason=reason) else 0
+        except Exception:  # noqa: BLE001 — 스킵 기록 실패로 대기열 내보내기를 실패로 만들지 않는다
+            errors += 1
+    return {"marked": marked, "errors": errors}
 
 
 def _attach_site_reviews(items: list[dict]) -> None:
@@ -466,8 +500,11 @@ def build_pending(
     curated_days: int = pipeline.CURATED_STALE_DAYS,
     evidence_workers: int = EVIDENCE_WORKERS,
     budget_chars: int = pipeline.BUDGET_CHARS,
+    skip_unfit: bool = True,
 ) -> dict:
-    """Stage 1 이 커밋할 대기열. 원문 전문 저장본(program_sources)이 없는 글의 첨부를 받아 저장하는 것 말고는 DB 를 읽기만 한다.
+    """Stage 1 이 커밋할 대기열. DB 에 쓰는 것은 두 가지뿐이다 — 원문 전문 저장본(program_sources)이 없는 글의
+    첨부를 받아 저장하는 것, 그리고 skip_unfit(기본 켜짐)일 때 시설 이용료 안내·원문 부실 건을
+    stage='skipped' 로 내리는 것(skip_unfit_rows). 나머지는 읽기만 한다.
 
     budget_chars: 한 파일에 싣는 원문 전문 글자 수 예산 — items 와 guides 에 각각 적용한다(각 최소 1건).
 
@@ -475,9 +512,11 @@ def build_pending(
     한 파일에 담는다 — 워크플로를 고치지 않고 같은 실행 안에서 다 나가게 하려고(설계: docs/github-actions-pipeline.md).
     """
     source_report: dict = {}
+    unfit: list[tuple[dict, str]] = []
     items, expired_skipped, notices_skipped, thin_skipped = _refine_items(
-        max(1, limit), budget_chars=budget_chars, report=source_report
+        max(1, limit), budget_chars=budget_chars, report=source_report, unfit_out=unfit
     )
+    unfit_result = skip_unfit_rows(unfit) if skip_unfit else {"marked": 0, "errors": 0}
     guide_report: dict = {}
     guide_items = _guide_items(max(0, guides), guide_report, budget_chars)
     curated_items: list[dict] = []
@@ -506,8 +545,11 @@ def build_pending(
             "expired_skipped": expired_skipped,
             # 시설 이용료 감면 안내라 대기열에서 뺀 건수 — 대기열 자리는 다음 순서의 실제 사업이 채운다
             "facility_notices_skipped": len(notices_skipped),
-            # 원문 부실(대상·지원 내용·신청 방법이 비어 있는 수준)이라 대기열에서 뺀 건수 — 영구 스킵은 아니다
+            # 원문 부실(대상·지원 내용·신청 방법이 비어 있는 수준)이라 대기열에서 뺀 건수
             "thin_skipped": thin_skipped,
+            # 위 두 종류(시설 안내·원문 부실) 중 이번에 stage='skipped' 로 내린 건수 — 원문이 바뀌면 다시 올라온다
+            "unfit_marked_skipped": unfit_result["marked"],
+            "unfit_skip_errors": unfit_result["errors"],
             # 조회수(정부24)가 확인된 '수요 있는 건' — 이 건들에 대기열의 절반을 먼저 배정했다
             "demand_lane": sum(1 for it in items if (it.get("views") or 0) >= DEMAND_LANE_MIN_VIEWS),
             "pending_normalized": pending_normalized,
@@ -1097,7 +1139,13 @@ def pending_summary_markdown(payload: dict) -> str:
     if c.get("expired_skipped"):
         lines.append(f"- 신청이 끝나 뺄 건: {c['expired_skipped']}건 (다음 수집의 마감 정리가 대기에서 내린다)")
     if c.get("thin_skipped"):
-        lines.append(f"- 원문이 비어 있어 뺄 건: {c['thin_skipped']}건 (영구 스킵 아님 — 원문이 채워지면 다시 본다)")
+        lines.append(f"- 원문이 비어 있어 뺄 건: {c['thin_skipped']}건 (원문이 채워지면 다시 본다)")
+    if c.get("unfit_marked_skipped") or c.get("unfit_skip_errors"):
+        lines.append(
+            f"- 대기에서 내림(stage=skipped): {c.get('unfit_marked_skipped', 0)}건"
+            + (f" · 내리지 못함 {c['unfit_skip_errors']}건" if c.get("unfit_skip_errors") else "")
+            + " — 시설 이용료 안내·원문 부실. 출처가 원문을 고치면 다음 수집이 다시 올린다"
+        )
     for it in (payload.get("items") or [])[:10]:
         flag = " · 갱신" if it.get("update_of") else ""
         lines.append(f"- `{it.get('source')}/{it.get('source_id')}` {it.get('name')}{flag}")

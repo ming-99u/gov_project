@@ -182,6 +182,7 @@ def cmd_export_pending(args) -> int:
         curated_days=args.curated_days,
         evidence_workers=args.evidence_workers,
         budget_chars=args.budget_chars,
+        skip_unfit=not args.keep_unfit,
     )
     path = exchange.write_json(args.out, payload)
     summary = exchange.pending_summary_markdown(payload)
@@ -325,6 +326,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--no-rules", action="store_true", help="규칙 본문을 빼고 버전만")
     e.add_argument("--out", default=".queue/pending_refine.json")
     e.add_argument("--summary", default=None, help="$GITHUB_STEP_SUMMARY 같은 마크다운 요약 파일")
+    e.add_argument(
+        "--keep-unfit",
+        action="store_true",
+        help="시설 이용료 안내·원문 부실 건을 대기에서 내리지(stage=skipped) 않고 건너뛰기만 한다",
+    )
     e.set_defaults(func=cmd_export_pending)
 
     f = sub.add_parser("source-refill", help="원문 전문 리필 — 공개 글의 첨부 전문을 조금씩 채운다 (예산만큼만)")
