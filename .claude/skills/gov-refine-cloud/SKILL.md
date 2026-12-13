@@ -1,15 +1,16 @@
 ---
 name: gov-refine-cloud
-description: 복지모아 2차 가공(리필)을 Claude Code 클라우드 세션에서 — PC 의 gov-data MCP 없이 — 수행할 때 사용. 세션에 Supabase MCP 와 저장소가 붙어 있으면 된다. "리필해줘", "출처별 5건씩 가공해줘", "해설 채워줘"를 휴대폰·웹 Claude Code 에서 요청했을 때. 공공 API 수집(collect)은 하지 않는다 — staging 에 이미 받아 둔 원문만 가공한다.
+description: 복지모아 2차 가공(리필)을 Claude Code 클라우드 세션에서 — PC 의 gov-data MCP 없이 — 수행할 때 사용. 세션에 Supabase MCP 와 저장소가 붙어 있으면 된다. "리필해줘", "출처별 5건씩 가공해줘", "해설 채워줘"를 휴대폰·웹 Claude Code 에서 요청했을 때. 공공 API 수집(collect)은 직접 하지 않고 `gh workflow run daily-collect.yml` 로 Actions 에 맡긴다. 저장·공개도 직접 SQL 로 하지 않고 대기열(tools/queue/queue.sh push)로 넘겨 Actions 의 apply-refined 가 가드를 걸고 반영한다.
 ---
 
 # gov-refine-cloud — MCP 없이 리필하기
 
 PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, 원문은 `program_staging` 에 있으므로
-이 세션의 **Supabase MCP(`execute_sql`)** 와 **검증 CLI(`gov-data-validate`)** 만으로 2차 가공을 끝까지 한다.
+이 세션의 **Supabase MCP(`execute_sql`, 읽기)** · **검증 CLI(`gov-data-validate`)** · **대기열 도구(`tools/queue/queue.sh`, gh 만 필요)** 로 2차 가공을 끝까지 한다. DB 에는 직접 쓰지 않는다.
 
 ## 못 하는 것
-- `collect`(공공 API 수집)·정부24 상세조회 — API 키가 PC 에만 있다. 원문이 없으면 "PC 에서 collect 먼저"라고 안내.
+- `collect`(공공 API 수집)·정부24 상세조회 — API 키는 PC 의 `.env` 와 GitHub Actions Secrets 에만 있다. 새로 모아야 하면
+  `gh workflow run daily-collect.yml --repo ming-99u/gov_project` 로 Actions 에 맡긴다(키가 세션에 없어도 된다).
 - **첨부 내려받기** — 원문 전문은 저장본(`program_sources`)만 읽는다. 저장본이 없는 첨부 건은 넘긴다(진행 순서 3번).
 - **후기(9항)는 못 한다** — 클라우드 환경은 네이버 호스트가 네트워크에서 막혀 있고, 웹 검색 도구도 blog.naver.com 의 크롤러 차단을 따른다.
   `refine_notes` 에 "후기 검색 못함(클라우드)" 로 남기고, PC 의 gov-data MCP `reviews_search` 로 나중에 채운다 (`guide_next`/`guide_save`).
@@ -26,10 +27,11 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
 
 2. **대상 고르기** — 사용자가 말한 범위대로. 기본은 출처별 5건, 모집중·상시만.
    ```sql
-   -- 정부24: 조회수 순 / 그 외: 최근 순. filtered 도 후보 (상시 제도가 걸러져 있을 수 있다)
-   select source, source_id, stage, recruit_status, normalized, raw_detail, (raw->>'조회수')::int views
+   -- 정부24: 조회수 순 / 그 외: 최근 순. content_hash 는 결과에 그대로 달아 올린다(반영 단계의 동시 처리 가드)
+   -- stage='normalized' 만 — 반영(apply-refined)은 normalized 이고 지문이 그대로인 건만 쓴다(store.staging_apply_refined)
+   select source, source_id, stage, content_hash, recruit_status, normalized, raw_detail, (raw->>'조회수')::int views
    from program_staging
-   where source = :source and stage in ('normalized','filtered') and recruit_status in ('open','always')
+   where source = :source and stage = 'normalized' and recruit_status in ('open','always')
    order by views desc nulls last, item_date desc limit 5;
    ```
    후보 목록(이름·상태·조회수)을 먼저 보여 주고 확인받는다.
@@ -62,28 +64,24 @@ PC 가 꺼져 있어도 되는 경로. 규칙은 Supabase `refine_rules` 에, �
    echo '<{"items":[...]} JSON>' | uv run --directory mcp/gov_data gov-data-validate
    ```
    전문이 있는 건은 item 에 `source_receipts`(3번 첫 쿼리의 `receipts` 그대로)와 `receipts`(읽은 조각의 receipt, 순서대로)를 함께 넣는다 —
-   MCP 저장 도구와 같은 함수가 "끝까지 읽었는가"를 본다. `errors` 가 비어야 한다. 있으면 고쳐서 다시. `clean[source_id]` 가 저장할 `refined` 값이다.
+   MCP 저장 도구와 같은 함수가 "끝까지 읽었는가"를 본다. `errors` 가 비어야 한다. 있으면 고쳐서 다시. 이 검사는 MCP 저장·Actions 반영과 **같은 함수**(`validate_refined_item`)다.
 
-6. **저장 (staging → refined)** — 검증을 통과한 `clean` 값으로. 확인표 조건이 붙어 있어 **조각을 다 읽지 않았으면 0행**이 바뀐다:
-   ```sql
-   update program_staging
-   set refined = :clean_json::jsonb, stage = 'refined', refined_at = now()
-   where source = :source and source_id = :source_id
-     and coalesce((select s.receipts from program_sources s
-                   where s.source = :source and s.source_id = :source_id), '[]'::jsonb) = :receipts_json::jsonb
-   returning source_id;
+6. **올리기 (저장·공개는 Actions 가 한다)** — 2026-12-13 부터 SQL 로 `program_staging`·`programs` 를 직접 고치지 않는다.
+   손 SQL 공개는 MCP `publish`·Actions 반영이 거는 가드(중복 공고·본문 후퇴·마감 글·서식·상세 위젯·rules_version·IndexNow)를
+   건너뛰었고, 조건 없는 UPDATE 가 Actions 가 이미 반영한 행을 덮을 수 있었다. 대신 피클과 같은 대기열로 넘긴다:
+   ```bash
+   # 검증을 통과한 item 들을 결과 파일로 — item 마다 source·source_id·content_hash(2번 쿼리 값 그대로)·receipts 를 단다
+   cat > .queue/refined_ready.json <<'JSON'
+   {"schema": "gov-data/refined-ready@1", "items": [ {...}, {...} ]}
+   JSON
+   tools/queue/queue.sh push            # pipeline/queue 브랜치에 올리고 apply-refined.yml 을 깨운다
+   tools/queue/queue.sh result          # 몇 분 뒤 — 반영·공개·오류 건수
    ```
-   (`:receipts_json` 은 읽은 receipt 배열, 전문이 없는 건은 `'[]'`.) 0행이면 저장되지 않은 것이다 — 빠진 조각을 읽고 다시 한다.
-   저장됐으면 리필 표시를 내린다: `update program_sources set refill = false where source = :source and source_id = :source_id and refill;`
+   `push` 에는 `gh` 로그인(GH_TOKEN)만 있으면 된다 — DB 키가 없어도 된다. 반영 단계(`gov-data-pipeline apply-refined`)가
+   같은 검사(`validate_refined_item`·확인표)를 다시 하고, 통과한 건만 `publish_keys` 로 공개한다.
+   후기 게시판 글은 반영 단계의 백필이 만든다 — `community_posts` 에 직접 insert 하지 않는다.
 
-7. **공개 (programs)** — MCP `publish` 와 같은 규칙으로 한 건씩.
-   (`guide.reviews` 를 새로 넣었다면 후기 게시판 글은 여기서 만들지 않는다 — 다음 `apply-refined` 의 백필이나 PC 의
-   `community_summary_seed` 가 후기 1건 = 글 1건, '웹 후기' 표시로 올린다. `community_posts` 에 직접 insert 하지 않는다.)
-   - `(source, source_id)` 가 `programs` 에 **있으면** `update` (status·slug·elig_* 는 건드리지 않음, `guide` 는 있을 때만, `views` 는 `normalized.extra.views`).
-     `program_staging.prev_normalized` 가 있으면 바뀐 칸(benefit_raw→amount, target_raw/criteria_raw→target, deadline_text→deadline, apply_raw→apply_method)을 `program_changes` 에 넣고 `prev_normalized` 를 NULL 로.
-   - **없으면** `insert` — `status='published'`, `slug` = 이름을 `[^가-힣a-zA-Z0-9\s-]` 제거·공백→`-`·소문자 48자 + `-` + sha1(`source:source_id`) 앞 8자리.
-     컬럼은 MCP `_program_row` 와 같다: name, category, target, amount, apply_method, deadline, url, content_html, registered_at, collected_at(오늘), region, district, source, source_id, summary, provider_name, managing_agency, contact, benefit_type, eligibility_text, application_start, application_end, source_updated_at, views, guide.
-   - 끝나면 `program_staging.stage='published', published_at=now()`.
+7. **결과 확인** — `queue.sh result` 의 `오류`·`skip` 줄을 읽는다. `stale`/`already_handled` 는 그사이 다른 곳(PC MCP·피클)이 먼저 처리한 건이라 정상이다.
 
 8. **보고** — 처리 건수, 저장한 사업 이름·주소(`/post/{slug}`), 검증에서 걸린 것, 후기를 못 찾은 건, 원문 전문이 없어 넘긴 건.
 

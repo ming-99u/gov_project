@@ -146,7 +146,9 @@ def cmd_collect(args) -> int:
             "정말로 한 번 더 받으려면 --force 로 실행하세요.",
             file=sys.stderr,
         )
-    return 0
+    # 한 출처라도 실패했으면 0 이 아닌 값으로 끝낸다 — 예전에는 늘 0 이라 Actions 가 초록으로 보여 실패를 놓쳤다.
+    # 워크플로는 이 단계에 continue-on-error 를 걸어 대기열은 그대로 내보내고, 마지막 "수집 실패 알림" 이 빨갛게 드러낸다.
+    return 1 if failed else 0
 
 
 def cmd_cleanup(args) -> int:

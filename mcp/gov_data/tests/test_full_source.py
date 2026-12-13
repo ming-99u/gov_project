@@ -392,10 +392,18 @@ def test_pair_mcp_and_queue_file_give_the_same_parts_and_verdict(monkeypatch):
 
 
 def test_validate_cli_uses_the_same_receipt_check():
-    item = {"source_id": "1", **REFINED, "source_receipts": ["a", "b"]}
+    item = {"source": "bokjiro_local", "source_id": "1", **REFINED, "source_receipts": ["a", "b"]}
     assert "확인표 1/2" in validate_cli.validate_items([{**item, "receipts": ["a"]}])["errors"][0]["error"]
     assert validate_cli.validate_items([{**item, "receipts": ["a", "b"]}])["errors"] == []
-    assert validate_cli.validate_items([{"source_id": "2", **REFINED}])["errors"] == []
+    assert validate_cli.validate_items([{"source": "bokjiro_local", "source_id": "2", **REFINED}])["errors"] == []
+
+
+def test_validate_cli_matches_mcp_save_path():
+    """CLI 검증은 MCP 저장과 같은 함수를 탄다 — 목록형 칸은 글로 펴고(12-05 카드 JSON 버그), source 없는 건은 거른다."""
+    listy = {"source": "bokjiro_local", "source_id": "3", **REFINED, "target": ["- 18세 이상", "- 등록 장애인"]}
+    result = validate_cli.validate_items([listy])
+    assert result["errors"] == [] and isinstance(result["clean"]["3"]["target"], str)
+    assert "source" in validate_cli.validate_items([{"source_id": "4", **REFINED}])["errors"][0]["error"]
 
 
 # ── 나눠 도는 리필 ────────────────────────────────────────────

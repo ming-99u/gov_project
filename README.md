@@ -4,7 +4,7 @@
 웹 서비스(복지모아)에 노출하며 회원에게 조건별 알림을 보내는 프로젝트입니다.
 
 - 데이터 저장소: **Supabase** (Postgres + pgvector) — 웹·수집 모두 같은 DB 사용
-- 데이터 수집: **Claude Desktop + gov-data MCP** ← 현재 주 방식 (작업 절차는 MCP 도구 `how_to` 가 내려준다 — 올릴 스킬 없음)
+- 데이터 수집: **GitHub Actions `daily-collect.yml`(매일)** → AI 2차 가공은 **대기열(`tools/queue/queue.sh`, 키 없이 gh 만)** 또는 **Claude Desktop + gov-data MCP**. 어느 에이전트든 시작은 `AGENTS.md`
 - 2차 가공(리필)만은 **PC 없이도**: 규칙이 Supabase `refine_rules` 에 있어 클라우드 Claude Code(휴대폰·웹)에서 `gov-refine-cloud` 스킬로 진행 가능
 - **키 없는 자동화**: GitHub Actions 가 키를 쥐고 수집·반영을 맡고, 피클은 JSON 대기열로만 2차 가공에 참여 (§7-2, [`docs/github-actions-pipeline.md`](docs/github-actions-pipeline.md))
 - 웹: Next.js (Vercel → **Cloudflare Workers 로 이전 중**, [`docs/cloudflare-cutover.md`](docs/cloudflare-cutover.md))
@@ -77,7 +77,7 @@ gov_project/
 
 마감 정리는 이제 **양쪽이 같은 함수로** 돌립니다 — 클로드 데스크톱은 ①의 첫 단계, GitHub Actions 는
 `gov-data-pipeline collect` 안에서(07:30) 수집 앞에. '종료일이 KST 기준 오늘보다 이전'인 공개 사업을
-`blog_posts` 와 함께 지우며, 한 쪽이 먼저 지우면 다른 쪽은 0건입니다(같은 조건·idempotent).
+마감 상태로 내리고(행은 지우지 않는다), 한 쪽이 먼저 내리면 다른 쪽은 0건입니다(같은 조건·idempotent).
 
 - 대량 원문은 Claude 대화를 거치지 않고 **staging 테이블**에 저장됩니다. 중간에 끊겨도 이어서 진행됩니다.
 - staging 단계: `pending_detail`(상세조회 대기) → `normalized`(2차 가공 대기) → `refined` → `published`
@@ -128,8 +128,8 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
 1. 저장소 받기 + 키 복원 → [11장](#11-새-컴퓨터-세팅-체크리스트) (`make decrypt` 로 `.env` 생성)
 2. 경로 두 개 확인
    ```bash
-   which uv                              # 예: /Users/ming/.local/bin/uv
-   cd <받은 저장소> && pwd                  # 예: /Users/ming/project/gov_project
+   which uv                              # 예: /Users/<나>/.local/bin/uv
+   cd <받은 저장소> && pwd                  # 예: /Users/<나>/project/gov_project
    ```
 3. 설정 파일 열기 — Desktop → 설정 → 개발자 → "설정 편집", 또는
    ```bash
@@ -142,9 +142,9 @@ Claude Desktop 은 이 저장소의 `mcp/gov_data` 코드를 **그 자리에서 
    {
      "mcpServers": {
        "gov-data": {
-         "command": "/Users/ming/.local/bin/uv",
-         "args": ["run", "--directory", "/Users/ming/project/gov_project/mcp/gov_data", "gov-data-mcp"],
-         "env": { "GOV_DATA_ENV_FILE": "/Users/ming/project/gov_project/.env" }
+         "command": "/Users/<나>/.local/bin/uv",
+         "args": ["run", "--directory", "/Users/<나>/project/gov_project/mcp/gov_data", "gov-data-mcp"],
+         "env": { "GOV_DATA_ENV_FILE": "/Users/<나>/project/gov_project/.env" }
        }
      }
    }
@@ -277,9 +277,10 @@ MCP·웹·클라우드 세션이 모두 호출마다 DB 에서 새로 읽으므�
 ### 7-1. PC 없이 리필하기 (클라우드 Claude Code)
 
 Claude Code(웹·휴대폰 앱)에서 이 저장소와 Supabase 커넥터가 붙은 세션을 열고 "출처별 5건씩 리필해줘"라고 하면
-`gov-refine-cloud` 스킬이 DB 규칙을 읽어 staging 원문을 가공하고 검증(`gov-data-validate`)한 뒤 `programs` 까지 저장합니다.
-**수집(collect)은 안 됩니다** — 공공 API 키가 PC 에만 있어서, 원문이 없으면 PC 의 매일 루틴(collect)으로 먼저 받아야 합니다.
-첨부 원문 전문은 `program_sources` 저장본을 SQL 로 조각씩 읽고(PC·Actions 와 같은 저장본), 저장 UPDATE 에 확인표(`receipts`) 조건이 붙습니다 — 다 읽지 않으면 0행.
+`gov-refine-cloud` 스킬이 DB 규칙을 읽어 staging 원문을 가공하고 검증(`gov-data-validate`, MCP 저장과 같은 검사)한 뒤
+결과를 `.queue/refined_ready.json` 에 담아 `tools/queue/queue.sh push` 로 올립니다 — DB 에 직접 쓰지 않고, 반영·공개는 `apply-refined.yml` 이 합니다.
+**수집(collect)은 이 세션에서 직접 하지 않습니다** — 공공 API 키는 PC `.env` 와 Actions 시크릿에만 있으므로 `gh workflow run daily-collect.yml` 로 Actions 에 맡깁니다.
+첨부 원문 전문은 `program_sources` 저장본을 조각씩 읽고, 항목마다 확인표(`receipts`)를 붙입니다 — 다 읽지 않은 항목은 반영 때 거절됩니다.
 
 검증만 따로 돌리기 (DB·네트워크 불필요):
 ```bash
