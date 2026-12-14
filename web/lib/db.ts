@@ -382,6 +382,31 @@ export async function findProgramForDetail(slug: string): Promise<ProgramRow | n
 }
 
 /**
+ * 상세 하단 추천의 기준값만 — 분야·지역·시군구·제목·요약.
+ *
+ * `/api/post/related?slug=…` 처럼 **slug 만 온 호출**(AI 에이전트가 llms.txt 예시를 그대로 부르는 모양)에서
+ * 글 자신의 값을 기준으로 추천을 고르려고 읽는다. 본문(content_html)·첨부(guide)는 읽지 않는다 — 행 하나를
+ * 가볍게 한 번 더 읽는 것뿐이라 CPU·전송량 부담이 작다(2026-12-14).
+ */
+export async function findProgramSignals(slug: string): Promise<{
+  category: string | null;
+  region: string | null;
+  district: string | null;
+  name: string | null;
+  summary: string | null;
+} | null> {
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("category,region,district,name,summary")
+    .eq("slug", slug)
+    .in("status", DETAIL_STATUS)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`programs 기준값 조회 실패: ${error.message}`);
+  return (data as { category: string | null; region: string | null; district: string | null; name: string | null; summary: string | null } | null) ?? null;
+}
+
+/**
  * 서식 다운로드 안내 페이지(`/post/[slug]/download`)가 그리는 칸만.
  *
  * 2026-12-12: 이 화면은 원문 본문(`content_html`)을 그리지 않는다. 그런데도 상세용 조회(`select *`)를
@@ -863,17 +888,28 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
 export async function listProgramsForLlms(limit = 1000): Promise<
   { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null }[]
 > {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select("name,slug,category,region,district,summary,amount,deadline,application_end")
-    .in("status", VISIBLE_STATUS)
-    .not("slug", "is", null)
-    .or(openEndFilter())
-    .order("collected_at", { ascending: false, nullsFirst: false })
-    .limit(limit);
-  if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
+  // 1,000행씩 나눠 읽는다 — PostgREST max-rows(기본 1,000)가 .limit(limit) 을 조용히 자르기 때문.
+  // 2026-12-14: 공개 글이 1,000건을 넘으면 llms-full.txt 아래쪽 글이 경고 없이 사라지는 문제를 막는다.
   type LlmsRow = { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null };
-  return ((data ?? []) as LlmsRow[])
+  const out: LlmsRow[] = [];
+  for (let from = 0; out.length < limit; from += 1000) {
+    const size = Math.min(1000, limit - out.length);
+    const { data, error } = await publicDb()
+      .from("programs")
+      .select("name,slug,category,region,district,summary,amount,deadline,application_end")
+      .in("status", VISIBLE_STATUS)
+      .not("slug", "is", null)
+      .or(openEndFilter())
+      // 정렬이 흔들리지 않아야 다음 장이 겹치지 않는다 — 같은 collected_at 안에서는 slug 로 고정
+      .order("collected_at", { ascending: false, nullsFirst: false })
+      .order("slug", { ascending: true })
+      .range(from, from + size - 1);
+    if (error) throw new Error(`llms programs 조회 실패: ${error.message}`);
+    const rows = (data ?? []) as LlmsRow[];
+    out.push(...rows);
+    if (rows.length < size) break;
+  }
+  return out
     .filter(isPresentable)
     .map(({ name, slug, category, region, district, summary, amount, deadline, application_end }) => ({
       name, slug, category, region, district, summary, amount, deadline, application_end,
@@ -1321,25 +1357,60 @@ export interface AdminOverview {
   recentChanges: { program_id: string; name: string | null; field: string; changed_at: string }[];
 }
 
+/**
+ * 1,000행씩 끝까지 읽는다 — PostgREST 의 max-rows(기본 1,000)에서 조용히 잘리지 않게.
+ *
+ * 운영자 화면 숫자만 쓰는 도우미다. 한 번에 다 읽지 않고 나눠 읽으면 egress·응답 메모리 모두 작다.
+ * 받은 행이 page 보다 적으면 끝 — 그때까지 모은 것을 돌려준다.
+ */
+async function readAllPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  what: string,
+  cap = 60000
+): Promise<T[]> {
+  const size = 1000;
+  const out: T[] = [];
+  for (let from = 0; out.length < cap; from += size) {
+    const { data, error } = await page(from, from + size - 1);
+    if (error) throw new Error(`${what} 집계 실패: ${error.message}`);
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < size) break;
+  }
+  return out;
+}
+
 export async function getAdminOverview(): Promise<AdminOverview> {
   const d = db();
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const weekLater = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);
-  const [programs, staging, sync, members, profiles, notify, rules, changes] = await Promise.all([
-    d.from("programs").select("category,summary,guide,slug,application_end,deadline").in("status", VISIBLE_STATUS).limit(5000),
-    d.from("program_staging").select("source,stage").limit(20000),
+  // 2026-12-14 점검: 예전에는 `.limit(5000)`/`.limit(20000)` 으로 한 번에 읽었는데, PostgREST 의
+  // max-rows(기본 1,000)에서 잘려 /admin 이 "수집 창고 총 1,000건"·"영구 스킵 0" 처럼 **틀린 숫자**를
+  // 보여 줬다(실제 staging 9,224건). 이제 1,000행씩 끝까지 읽어 센다. 칸은 가벼운 것만 고른다 —
+  // guide(행당 수십 KB)는 refined·withGuide 를 셀 때만 head count 로 따로 센다(행을 받지 않는다).
+  const [programs, staging, sync, members, profiles, notify, rules, changes, refined, withGuide] = await Promise.all([
+    readAllPages<{ slug: string | null; category: string | null; application_end: string | null; deadline: string | null }>(
+      (from, to) =>
+        d.from("programs").select("slug,category,application_end,deadline").in("status", VISIBLE_STATUS).order("id", { ascending: true }).range(from, to),
+      "programs"
+    ),
+    readAllPages<{ source: string; stage: string }>(
+      (from, to) => d.from("program_staging").select("source,stage").order("source", { ascending: true }).order("source_id", { ascending: true }).range(from, to),
+      "program_staging"
+    ),
     d.from("sync_state").select("source,last_success,last_error"),
     d.from("members").select("id", { count: "exact", head: true }),
     d.from("user_profiles").select("member_id", { count: "exact", head: true }),
     d.from("members").select("id", { count: "exact", head: true }).eq("email_notify", true),
     d.from("refine_rules").select("version,created_at").eq("is_current", true).maybeSingle(),
     d.from("program_changes").select("program_id,field,changed_at,programs(name)").order("changed_at", { ascending: false }).limit(8),
+    d.from("programs").select("id", { count: "exact", head: true }).in("status", VISIBLE_STATUS).not("slug", "is", null).not("summary", "is", null),
+    d.from("programs").select("id", { count: "exact", head: true }).in("status", VISIBLE_STATUS).not("slug", "is", null).not("guide", "is", null),
   ]);
   // 2026-12-10 점검: /admin "공개 중인 사업" 548 vs /api/stats 546. 화면(홈·/open)은
   // status 만이 아니라 **주소(slug)가 있고 마감이 지나지 않은** 글을 세므로, 여기서도 같은 기준을 쓴다.
   // 차이는 hidden 으로 따로 보여 준다(0 이 아니면 왜 차이가 나는지 화면에서 보인다).
-  const allRows = (programs.data ?? []) as { category: string | null; summary: string | null; guide: unknown; slug: string | null; application_end: string | null; deadline: string | null }[];
-  const rows = allRows.filter((r) => !!r.slug && isPresentable(r));
+  const rows = programs.filter((r) => !!r.slug && isPresentable(r));
   const byCategory: Record<string, number> = {};
   let closingSoon = 0;
   for (const r of rows) {
@@ -1348,20 +1419,20 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     if (end && end >= today && end <= weekLater) closingSoon += 1;
   }
   const bySourceStage: Record<string, Record<string, number>> = {};
-  for (const s of (staging.data ?? []) as { source: string; stage: string }[]) {
+  for (const s of staging) {
     (bySourceStage[s.source] ??= {})[s.stage] = (bySourceStage[s.source][s.stage] ?? 0) + 1;
   }
   type ChangeRow = { program_id: string; field: string; changed_at: string; programs: { name: string | null } | { name: string | null }[] | null };
   return {
     programs: {
       visible: rows.length,
-      hidden: allRows.length - rows.length,
-      refined: rows.filter((r) => r.summary).length,
-      withGuide: rows.filter((r) => r.guide).length,
+      hidden: programs.length - rows.length,
+      refined: refined.count ?? 0,
+      withGuide: withGuide.count ?? 0,
       closingSoon,
       byCategory,
     },
-    staging: { bySourceStage, total: (staging.data ?? []).length },
+    staging: { bySourceStage, total: staging.length },
     sync: (sync.data ?? []) as AdminOverview["sync"],
     members: { total: members.count ?? 0, withProfile: profiles.count ?? 0, emailNotify: notify.count ?? 0 },
     rules: (rules.data as AdminOverview["rules"]) ?? null,

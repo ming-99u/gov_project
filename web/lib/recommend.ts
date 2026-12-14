@@ -99,6 +99,42 @@ export function keywordsOf(...texts: (string | null | undefined | string[])[]): 
   return out;
 }
 
+
+/** 글 자신의 값 — `?slug=` 만 온 호출에서 추천 기준을 채우는 데 쓴다 */
+export interface SeedSource {
+  category?: string | null;
+  region?: string | null;
+  district?: string | null;
+  name?: string | null;
+  summary?: string | null;
+}
+
+/**
+ * 추천 기준을 정한다 — 넘어온 값이 없으면 **글 자신의 분야·지역·제목**으로 채운다.
+ *
+ * 2026-12-14 점검: `/api/post/related?slug=…` 만 부르면 기준이 전부 비어 점수식이 아무 차이도
+ * 못 만들어, 인기순 4건(벤처확인…)이 늘 같은 카드로 나왔다. 에이전트가 llms.txt 예시를 그대로
+ * 부르는 경우가 정확히 이 모양이라, 글에서 읽은 값으로 기준을 세운다.
+ * 그래도 기준이 하나도 없으면 `null` — 무관한 글을 채우느니 빈 목록이 낫다.
+ */
+export function seedFrom(
+  params: { category?: string | null; region?: string | null; district?: string | null; keywords?: string[] },
+  source?: SeedSource | null,
+): RecommendSeed | null {
+  const clean = (v: string | null | undefined) => (v ?? "").trim() || null;
+  const category = clean(params.category) ?? clean(source?.category);
+  const region = clean(params.region) ?? clean(source?.region);
+  const district = clean(params.district) ?? clean(source?.district);
+  const keywords = (params.keywords ?? []).filter(Boolean);
+  const filled = keywords.length
+    ? keywords
+    : source
+      ? keywordsOf(source.name, source.summary)
+      : [];
+  if (!category && !region && !district && !filled.length) return null;
+  return { category, region, district, keywords: filled };
+}
+
 /** 전국 공통(지역 없음·"전국")인가 */
 export function isNationwide(region?: string | null): boolean {
   const r = (region ?? "").trim();

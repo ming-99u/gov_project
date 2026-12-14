@@ -114,3 +114,37 @@ test("점수 가중치는 한 곳에서만 정한다", () => {
   });
   assert.equal(recommend.RECOMMEND_MIN, 3);
 });
+
+// ── seedFrom — 2026-12-14: `?slug=` 만 온 호출에서 글 자신의 값으로 기준을 세운다 ──
+test("seedFrom — 넘어온 값이 없으면 글의 분야·지역·제목으로 채운다", () => {
+  const seed = recommend.seedFrom(
+    { category: null, region: null, district: null, keywords: [] },
+    { category: "창업", region: "서울", district: "강남구", name: "강남구 청년 창업지원금", summary: "만 39세 이하" },
+  );
+  assert.equal(seed.category, "창업");
+  assert.equal(seed.region, "서울");
+  assert.equal(seed.district, "강남구");
+  assert.ok(seed.keywords.includes("강남구"));
+  assert.ok(seed.keywords.includes("창업지원금"));
+});
+
+test("seedFrom — 넘어온 값이 있으면 그 값을 먼저 쓴다(덮어쓰지 않는다)", () => {
+  const seed = recommend.seedFrom(
+    { category: "주거", region: "부산", district: null, keywords: ["월세"] },
+    { category: "창업", region: "서울", district: "강남구", name: "다른 글", summary: "" },
+  );
+  assert.equal(seed.category, "주거");
+  assert.equal(seed.region, "부산");
+  assert.equal(seed.district, "강남구"); // 비어 있던 값만 채운다
+  assert.deepEqual(seed.keywords, ["월세"]);
+});
+
+test("seedFrom — 글도 없고 넘어온 값도 없으면 null (무관한 인기 4건을 채우지 않는다)", () => {
+  assert.equal(recommend.seedFrom({ category: null, region: null, district: null, keywords: [] }, null), null);
+  assert.equal(recommend.seedFrom({}, undefined), null);
+});
+
+test("seedFrom — 글은 있지만 값이 전부 비어도 keywords 가 비면 null", () => {
+  const seed = recommend.seedFrom({}, { category: null, region: null, district: null, name: "", summary: "" });
+  assert.equal(seed, null);
+});

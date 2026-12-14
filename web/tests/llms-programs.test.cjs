@@ -1,0 +1,51 @@
+// lib/llms-programs.ts — /llms.txt · /llms-full.txt 한 줄 형식 (2026-12-14 분할)
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { lib } = require("./_load-ts.cjs");
+
+const llms = lib("llms-programs");
+
+const SITE = "https://gov.mmiinngg.com";
+const NOW = new Date("2026-12-14T03:00:00Z"); // KST 2026-12-14 12:00
+
+const base = {
+  slug: "seoul-youth-rent",
+  name: "서울 청년 월세 [지원]",
+  category: "주거",
+  region: "서울",
+  district: "관악구",
+  summary: "- 청년 1인 가구 월세\n- 최대 20만원",
+  amount: "- 월 최대 20만원을 12개월까지 줘요. 자세한 조건은 공고문 참고",
+  deadline: null,
+  application_end: "2026-12-18",
+};
+
+test("programLine — 마감·한도·지역·요약·계산기를 한 줄에 담는다", () => {
+  const line = llms.programLine(base, SITE);
+  assert.match(line, /^- \[서울 청년 월세 \(지원\)\]\(https:\/\/gov\.mmiinngg\.com\/post\/seoul-youth-rent\): /);
+  assert.match(line, /2026-12-18 마감/);
+  assert.match(line, /지원 월 최대 20만원을 12개월까지 줘요 ·/); // 문장이 끝나는 곳에서 자른다
+  assert.match(line, /서울 관악구/);
+  assert.match(line, /마감임박/);
+  assert.match(line, /함께: \[전세대출 한도·이자 계산기\]/);
+});
+
+test("programLine — 마감일이 없으면 상시·기한 확인, 지역이 전국이면 전국", () => {
+  const line = llms.programLine({ ...base, region: "전국", district: null, application_end: null, category: null }, SITE);
+  assert.match(line, /상시·기한 확인/);
+  assert.match(line, / · 전국 · /);
+  assert.doesNotMatch(line, /함께:/); // 분야가 없으면 계산기를 붙이지 않는다
+});
+
+test("isClosingSoon — 7일 안(오늘 포함)만 마감임박, 지난 날짜는 아니다", () => {
+  assert.equal(llms.isClosingSoon(base, NOW), true);
+  assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-21" }, NOW), true); // 7일 뒤
+  assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-22" }, NOW), false); // 8일 뒤
+  assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-13" }, NOW), false); // 지남
+  assert.equal(llms.isClosingSoon({ ...base, application_end: null, deadline: null }, NOW), false);
+});
+
+test("programEnd — 마감 칸이 비면 마감 문구의 마지막 날짜를 쓴다", () => {
+  assert.equal(llms.programEnd({ ...base, application_end: null, deadline: "2026-12-11 ~ 2026-12-17" }), "2026-12-17");
+  assert.equal(llms.programEnd({ ...base, application_end: null, deadline: "상시모집" }), null);
+});
