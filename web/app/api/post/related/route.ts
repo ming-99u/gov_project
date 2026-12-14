@@ -6,18 +6,30 @@
  * 캐시가 STALE 에 고정됐다(그중 10건은 25분 넘게 그대로). 이제 페이지는 만들어 둔 HTML 을 그대로 주고,
  * 이 칸들은 방문자 브라우저가 이 API 로 받아 그린다. SEO 본문은 서버 HTML 에 그대로 남아 있다.
  *
- * GET /api/post/related?slug=&cat=&region=&district=&id=
+ * GET /api/post/related?slug=&cat=&region=&district=&id=&title=
  *   → { same: ProgramRecord[], related: ProgramRecord[], changes: ProgramChange[] }
  *   값이 없거나 이상해도 200 + 빈 목록으로 답한다 (하단 칸이 비는 것이지 페이지가 깨지는 것이 아니다)
+ *
+ * 2026-12-14 점검: `?slug=` 만 온 호출(에이전트가 llms.txt 예시를 그대로 부르는 모양)에서 기준값이
+ * 전부 비어 점수식이 아무 차이도 못 만들었고, 그래서 인기순 4건(벤처확인…)이 슬러그와 무관하게 늘
+ * 같은 카드로 나왔다. 이제 넘어온 값이 비면 **글 자신의 분야·지역·제목**을 DB 에서 읽어 기준으로 쓴다.
+ * 글도 못 찾고 쓸 기준도 없으면 무관한 글을 채우지 않고 빈 목록을 준다.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { listDetailRelated, listProgramChanges } from "@/lib/db";
-import { keywordsOf } from "@/lib/recommend";
+import { findProgramSignals, listDetailRelated, listProgramChanges } from "@/lib/db";
+import { keywordsOf, seedFrom } from "@/lib/recommend";
+
+const EMPTY = { same: [], related: [], changes: [] };
+
+/** 값이 없을 때도 같은 캐시 정책을 쓴다 — 슬러그가 실제로 없는 글은 하루에 한 번도 안 바뀌다 */
+const headers = {
+  "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+};
 
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const slug = (p.get("slug") ?? "").trim();
-  if (!slug) return NextResponse.json({ same: [], related: [], changes: [] });
+  if (!slug) return NextResponse.json(EMPTY, { headers });
 
   // 입력은 짧은 이름표(지역·분야)와 id 뿐이다 — 길이만 제한하고 조회 쪽에서 한 번 더 거른다
   const cut = (v: string | null, max = 40) => (v ?? "").trim().slice(0, max) || null;
@@ -29,15 +41,20 @@ export async function GET(req: NextRequest) {
   const title = (p.get("title") ?? "").trim().slice(0, 120);
 
   try {
+    const given = { category, region, district, keywords: title ? keywordsOf(title) : [] };
+    // 브라우저(상세 페이지)는 늘 cat·region·title 을 붙여 부른다 — 그때는 DB 를 한 번 더 읽지 않는다.
+    // 빠진 값이 있을 때만 글에서 읽어 채운다.
+    const hasAll = !!(given.category && given.region && given.keywords.length);
+    let source: Awaited<ReturnType<typeof findProgramSignals>> = null;
+    if (!hasAll) {
+      source = await findProgramSignals(slug.slice(0, 200));
+      if (!source) return NextResponse.json(EMPTY, { headers }); // 없는 글(또는 읽기 실패) — 무관한 글로 채우지 않는다
+    }
+    const seed = seedFrom(given, source);
+    if (!seed) return NextResponse.json(EMPTY, { headers });
+
     const [lists, changes] = await Promise.all([
-      listDetailRelated({
-        slug: slug.slice(0, 200),
-        category,
-        region,
-        district,
-        keywords: title ? keywordsOf(title) : [],
-        limit: 4,
-      }),
+      listDetailRelated({ slug: slug.slice(0, 200), ...seed, limit: 4 }),
       id ? listProgramChanges(id, 5) : Promise.resolve([]),
     ]);
     return NextResponse.json(
@@ -51,6 +68,6 @@ export async function GET(req: NextRequest) {
     );
   } catch (err) {
     console.error("[api/post/related]", err);
-    return NextResponse.json({ same: [], related: [], changes: [] });
+    return NextResponse.json(EMPTY, { headers });
   }
 }

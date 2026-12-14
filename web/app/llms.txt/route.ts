@@ -1,6 +1,5 @@
 import { countProgramsByDistrict, listProgramsForLlms } from "@/lib/db";
-import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST, plainText } from "@/lib/site";
-import { daysUntil, deadlineEnd } from "@/lib/deadline";
+import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST } from "@/lib/site";
 import { CALC_GUIDES } from "@/lib/calc-guides";
 import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
@@ -10,6 +9,7 @@ import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
 import { RULES_YEAR, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
+import { isClosingSoon, programEnd, programLine } from "@/lib/llms-programs";
 
 // 계산기별 주소 파라미터 예시 — lib/calc-params.ts 와 짝을 이룬다 (바꿔면 둘 다 고친다).
 // AI 에이전트가 답변에 넣을 수 있는 링크의 기준이 된다.
@@ -53,15 +53,6 @@ const CALC_PARAMS: Record<string, { example: string; keys: string }> = {
   },
 };
 
-/** 분야별로 함께 보면 좋은 계산기 — 사업 줄 끝에 붙인다 */
-const CATEGORY_TOOL: Record<string, { href: string; label: string }> = {
-  주거: { href: "/calculator/jeonse-loan", label: "전세대출 한도·이자 계산기" },
-  출산: { href: "/calculator/welfare", label: "복지 자격 진단" },
-  육아: { href: "/calculator/parental-leave", label: "육아휴직 급여 계산기" },
-  청년: { href: "/calculator/welfare", label: "복지 자격 진단" },
-  창업: { href: "/calculator/earned-income", label: "근로·자녀장려금 계산기" },
-};
-
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)
 // 2026-12-03: 1시간 ISR → 배포 때 생성(docs/isr-cache.md). 새 글은 매일 재배포에서 들어간다.
 export const revalidate = false;
@@ -77,6 +68,21 @@ export async function GET() {
     listProgramsForLlms().catch(() => []),
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
   ]);
+  // 이 파일에 실을 몇 건 — 7일 안에 마감하는 것부터(마감 가까운 순), 모자라면 최근 수집순으로 채운다.
+  // 전수 목록은 /llms-full.txt 에 있다(2026-12-14 분할).
+  const closingSoon = programs
+    .filter((p) => isClosingSoon(p))
+    .sort((a, b) => (programEnd(a) ?? "9999-12-31").localeCompare(programEnd(b) ?? "9999-12-31"));
+  const closingSoonSample = [...closingSoon.slice(0, 20)];
+  if (closingSoonSample.length < 20) {
+    const shown = new Set(closingSoonSample.map((p) => p.slug));
+    for (const p of programs) {
+      if (closingSoonSample.length >= 20) break;
+      if (shown.has(p.slug)) continue;
+      closingSoonSample.push(p);
+      shown.add(p.slug);
+    }
+  }
   // 색인되는 시군구 허브만 (사이트맵과 같은 기준)
   const hubs = SIDO_LIST.flatMap((sido) => {
     const counts = districts[normalizeSido(sido) ?? sido] ?? {};
@@ -101,10 +107,13 @@ export async function GET() {
     `- [제도 비교 허브](${SITE_URL}/compare): 버팀목 vs 신생아 특례 같은 제도 비교표와 지역별 사망위로금·장학금·출산축하금 비교`,
     `- [전용 서식·공고문](${SITE_URL}/post/{slug}/download?i=0): 서식이 있는 공고는 상세 주소 끝에 /download?i=번호로 바로 내려받습니다 (번호는 0부터, 공고마다 최대 8개)`,
     `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
-    // 목록 API 안내 (2026-12-12). llms.txt 에는 공개 글을 전부 싣지만(아래 '## 지원사업'),
-    // 사업이 더 늘면 이 API 로 offset 을 넘겨 나누어 받는 쪽이 낫다 — 응답에 다음 장 offset 이 있는지로 끝을 안다.
+    `- [전체 지원사업 목록](${SITE_URL}/llms-full.txt): 공개된 지원사업 전부를 한 줄씩 (마감·지원 한도·지역·요약). 이 파일은 요약·허브만 담아 작게 두고, 전수 목록은 그 파일에 있습니다`,
+    // 목록 API 안내 (2026-12-12). 2026-12-14: 예시를 그대로 복사해 부를 수 있게 고쳤다 —
+    // 한글 값을 인코딩 없이 보내면 Next 가 400 으로 끊는다(`?cat=주거` → 400, 0바이트).
     `- 지원사업 목록 JSON: ${SITE_URL}/api/programs?pageSize=100&offset=0 — records(한 장 최대 100건)와 offset(다음 장 시작 위치)을 돌려줍니다. 응답에 offset 이 없으면 마지막 장입니다. 전체 건수는 ${SITE_URL}/api/stats`,
-    `- 상세 하단 '같은 지역·같은 분야' 재료도 JSON 으로 있습니다: ${SITE_URL}/api/post/related?slug={slug}`,
+    `  - 분야·지역으로 걸러 받을 때: ${SITE_URL}/api/programs?cat=%EC%A3%BC%EA%B1%B0&region=%EC%84%9C%EC%9A%B8&pageSize=100 — cat 은 주거·출산·육아·청년·창업 등, region 은 서울·경기 등 시·도 이름`,
+    `  - **한글 값은 퍼센트 인코딩해서 보내세요.** \`cat=주거\`·\`region=서울\` 처럼 날로 보내면 400(빈 응답)이 돌아옵니다`,
+    `- 상세 하단 '같은 지역·같은 분야' 재료도 JSON 으로 있습니다: ${SITE_URL}/api/post/related?slug=%EC%83%81%EC%84%B8-%EC%8A%AC%EB%9F%AC%EA%B7%B8&cat=%EC%A3%BC%EA%B1%B0&region=%EC%84%9C%EC%9A%B8 — cat·region 을 빼고 slug 만 보내도 그 글의 분야·지역으로 골라 줍니다. 글을 찾을 수 없으면 빈 배열입니다`,
     "",
     "## 주요 페이지",
     "",
@@ -155,35 +164,18 @@ export async function GET() {
     ...SIDO_LIST.map((s) => `- [${s} 지원사업](${SITE_URL}/region/${encodeURIComponent(s)})`),
     ...(hubs.length ? ["", "## 시·군·구별", "", ...hubs] : []),
     "",
-    "## 지원사업",
+    "## 지원사업 (마감임박 먼저)",
     "",
-    "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시). 마감일이 지난 글과 마감이 지난 공고는 이 목록에 넣지 않습니다.",
-    "이 목록은 지금 공개된 지원사업 전부입니다. 기계적으로 전체를 훑을 때는 위의 목록 JSON API 를 쓰세요.",
+    "공개된 지원사업은 모두 " + String(programs.length) + "건입니다. 아래는 그중 7일 안에 마감하는 것과 최근 올라온 것을 몇 건만 추렸습니다.",
+    "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시).",
+    // 2026-12-14: 예전에는 공개 글 전부(607건)를 이 파일에 실어 377KB 가 됐다 — 모델이 한 번에 읽기 어렵고
+    // 링크 1,148개 중 대부분이 글 목록이었다. 전수 목록은 /llms-full.txt 로 옮기고, 여기에는
+    // '지금 쓸모 있는 몇 건'만 둔다(마감임박 → 최근 등록 순).
+    ...closingSoonSample.map((p) => programLine(p, SITE_URL)),
     "",
-    ...programs.map((p) => {
-      const where = [p.region, p.district].filter((v) => v && v !== "전국").join(" ") || "전국";
-      const desc = plainText(p.summary) || `${p.category ?? ""} 지원사업`;
-      const name = p.name.replace(/\[/g, "(").replace(/\]/g, ")");
-      // 마감·지원 한도를 줄에 병기한다 — AI 에이전트가 본문을 열지 않고도 "지금 신청 가능한지"와
-      // "얼마까지 주는지"를 답변에 넣을 수 있게(비즈모아 llms.txt 와 같은 형식, 2026-12-07).
-      // 한도 칸은 문장인 경우가 많아 문장이 끝나는 곳에서 자른다 — 40자에서 뚝 자르면
-      // "…횡성군 20만원으로 나" 처럼 읽히지 않는다.
-      const end = deadlineEnd(p.application_end, p.deadline);
-      const when = end ? `${end} 마감` : "상시·기한 확인";
-      const rawAmount = plainText(p.amount ?? "").trim();
-      const stop = rawAmount.search(/[.。!?]\s/);
-      const firstSentence = stop > 0 ? rawAmount.slice(0, stop) : rawAmount;
-      const amount = !firstSentence
-        ? "공고 확인"
-        : firstSentence.length > 40
-          ? `${firstSentence.slice(0, 39).trim()}…`
-          : firstSentence;
-      const status = end && daysUntil(end) <= 7 ? " · 마감임박" : "";
-      // 분야에 맞는 계산기로 한 번 더 이어 준다 — 에이전트가 “계산해 보기” 링크까지 함께 인용하게
-      const tool = CATEGORY_TOOL[p.category ?? ""];
-      const toolLine = tool ? ` · 함께: [${tool.label}](${SITE_URL}${tool.href})` : "";
-      return `- [${name}](${SITE_URL}/post/${encodeURIComponent(p.slug)}): ${when} · 지원 ${amount} · ${where} · ${desc}${status}${toolLine}`;
-    }),
+    `- [지원사업 전체 목록 (${programs.length}건)](${SITE_URL}/llms-full.txt): 한 줄에 한 건씩, 마감일·지원 한도·지역·요약`,
+    `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
+    `- [이번 주 새 지원·마감 임박](${SITE_URL}/latest): 최근 7일 새 공고`,
     "",
     `사이트맵: ${SITE_URL}/sitemap.xml`,
   ];
