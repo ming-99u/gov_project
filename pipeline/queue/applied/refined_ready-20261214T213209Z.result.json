@@ -1,0 +1,309 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-14T21:32:07+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 28,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 3,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 4,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {
+  "updated": 4,
+  "changes_recorded": 3,
+  "inserted": 24
+ },
+ "published_paths": [
+  "/post/%EC%84%B8%EC%A2%85%EC%8B%9C-%EC%9E%A5%EC%95%A0%EC%9D%B8-%ED%99%9C%EB%8F%99%EC%A7%80%EC%9B%90-%EC%B6%94%EA%B0%80-%EC%A7%80%EC%9B%90-77348db1",
+  "/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%A0%84%EC%9E%85%EC%A0%95%EC%B0%A9%EA%B8%88-1%EC%9D%B8%EB%8B%B9-50%EB%A7%8C%EC%9B%90-9ea1db28",
+  "/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%96%91%EC%9C%A1%EC%A7%80%EC%9B%90%EA%B8%88-%EC%B2%AB%EC%A7%B8-%EC%9B%94-30%EB%A7%8C%EC%9B%90%EC%94%A9-60%EA%B0%9C%EC%9B%94-5add6e60",
+  "/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%B6%9C%EC%82%B0%EC%B6%95%ED%95%98%EA%B8%88-1%EC%9D%B8%EB%8B%B9-2-000%EB%A7%8C%EC%9B%90-b67878f7",
+  "/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%A0%84%EC%9E%85-%EC%B6%95%ED%95%98%EA%B8%B0%EB%85%90%ED%92%88-2%EB%A7%8C%EC%9B%90-%EC%83%81%EB%8B%B9-5b60c88c",
+  "/post/%EC%A0%95%EC%9D%8D%EC%8B%9C-%EC%A0%84%EC%9E%85%EC%A7%80%EC%9B%90%EA%B8%88-%EC%B5%9C%EB%8C%80-50%EB%A7%8C%EC%9B%90-%EC%83%81%ED%92%88%EA%B6%8C-a7b6e399",
+  "/post/%EC%B2%AD%EC%96%91%EA%B5%B0-%EA%B4%80%EC%99%B8-%EB%8C%80%ED%95%99%EC%83%9D-%EC%9E%AC%ED%95%99-%EC%A4%91-1%ED%9A%8C-100%EB%A7%8C%EC%9B%90-dc157d93",
+  "/post/%EB%B6%81%EA%B5%AC-%EA%B3%A0%EC%9C%84%ED%97%98-%EC%9E%84%EC%82%B0%EB%B6%80-%EA%B0%80%EC%82%AC%EB%8F%84%EC%9A%B0%EB%AF%B8-1%EC%9D%BC-8%EC%8B%9C%EA%B0%84-5%EC%9D%BC-098e994d",
+  "/post/%EA%B4%91%EC%A3%BC%EC%8B%9C-%EA%BF%88%EC%9D%B4%EB%A3%B8%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EB%A9%B4%EC%A0%91-%EC%A0%95%EC%9E%A5-%EC%A6%9D%EB%AA%85%EC%82%AC%EC%A7%84-%EB%AC%B4%EB%A3%8C-3e196d58",
+  "/post/%EA%B9%80%EC%A0%9C%EC%8B%9C-%EC%B6%9C%EC%82%B0%EC%9E%A5%EB%A0%A4%EA%B8%88-%EC%B2%AB%EC%A7%B8-800%EB%A7%8C%EC%9B%90-%EC%B5%9C%EB%8C%80-1-800%EB%A7%8C%EC%9B%90-5f0e7bbb",
+  "/post/%EA%B9%80%EC%A0%9C%EC%8B%9C-%EA%B2%B0%ED%98%BC%EC%B6%95%ED%95%98%EA%B8%88-%EC%84%B8%EB%8C%80%EB%8B%B9-1-000%EB%A7%8C%EC%9B%90-4%ED%9A%8C-%EB%B6%84%ED%95%A0-19971da3",
+  "/post/%EC%A0%9C%EC%B2%9C%EC%8B%9C-%EC%B2%AD%EB%85%84-%EC%A3%BC%ED%83%9D%EC%9E%90%EA%B8%88-%EB%8C%80%EC%B6%9C%EC%9D%B4%EC%9E%90-%EC%B5%9C%EB%8C%80-1%EC%96%B5%EC%9B%90-3-a5b1c6c8",
+  "/post/%EB%8F%99%EC%9E%91%EA%B5%AC-%EC%B6%9C%EC%82%B0%EC%B6%95%ED%95%98%EA%B8%88-%EC%B2%AB%EC%A7%B8-30%EB%A7%8C%EC%9B%90-%EB%84%B7%EC%A7%B8%EB%B6%80%ED%84%B0-200%EB%A7%8C%EC%9B%90-a9cd6fa1",
+  "/post/%EB%8F%99%EC%9E%91%EA%B5%AC-%EC%B9%9C%ED%99%98%EA%B2%BD-%EB%B3%B4%EC%9D%BC%EB%9F%AC-%EA%B5%90%EC%B2%B4-%EC%B7%A8%EC%95%BD%EA%B3%84%EC%B8%B5-60%EB%A7%8C%EC%9B%90-eb12987a",
+  "/post/%EC%84%9C%EB%8C%80%EB%AC%B8%EA%B5%AC-%EC%95%84%EB%B9%A0-%EC%9C%A1%EC%95%84%ED%9C%B4%EC%A7%81%EC%9E%A5%EB%A0%A4%EA%B8%88-%ED%95%9C-%EB%8B%AC-30%EB%A7%8C%EC%9B%90-4d0b4e0e",
+  "/post/%EA%B4%91%EC%A7%84%EA%B5%AC-%EC%9E%A5%EB%82%9C%EA%B0%90%EB%8F%84%EC%84%9C%EA%B4%80-%EC%9E%A5%EB%82%9C%EA%B0%90-dvd-%EB%AC%B4%EB%A3%8C-%EB%8C%80%EC%97%AC-edd9b1ba",
+  "/post/%EC%B2%AD%EB%85%84%EB%86%8D%EC%97%85%EC%9D%B8-%EC%98%81%EB%86%8D%EC%A0%95%EC%B0%A9%EC%A7%80%EC%9B%90-%EC%9B%94-%EC%B5%9C%EB%8C%80-110%EB%A7%8C%EC%9B%90-3%EB%85%84-a178cf48",
+  "/post/%EB%86%8D%EC%8B%9D%ED%92%88%EB%B6%84%EC%95%BC-%ED%95%B4%EC%99%B8%EC%9D%B8%ED%84%B4%EC%8B%AD-%EC%B2%B4%EC%9E%AC%EB%B9%84-%EC%99%95%EB%B3%B5%ED%95%AD%EA%B3%B5%EB%A3%8C-%EC%A7%80%EC%9B%90-0ba1c4fc",
+  "/post/%EC%A1%B0%EC%82%AC%EB%A3%8C-%EC%82%AC%EC%9D%BC%EB%A6%AC%EC%A7%80-%EC%A0%9C%EC%A1%B0-%EC%9A%B4%EC%86%A1%EB%B9%84-%EB%86%8D%EA%B0%80-%EB%B2%95%EC%9D%B8-%EC%A7%80%EC%9B%90-94f2198a",
+  "/post/%EB%86%8D%EC%A7%80%EC%97%B0%EA%B8%88-60%EC%84%B8-%EC%9D%B4%EC%83%81-%EB%86%8D%EC%97%85%EC%9D%B8-%EC%9B%94-%EC%B5%9C%EB%8C%80-300%EB%A7%8C%EC%9B%90-4f12db4a",
+  "/post/%EC%B6%95%EC%82%B0-%EC%A2%85%EC%82%AC%EC%9E%90-%EC%9D%98%EB%AC%B4%EA%B5%90%EC%9C%A1-%EC%8B%A0%EA%B7%9C-24%EC%8B%9C%EA%B0%84-%EB%B3%B4%EC%88%98-6%EC%8B%9C%EA%B0%84-ee0c3fe9",
+  "/post/%EA%B7%80%EB%86%8D-%EC%B0%BD%EC%97%85%EC%9E%90%EA%B8%88-3%EC%96%B5%EC%9B%90-%EC%A3%BC%ED%83%9D%EC%9E%90%EA%B8%88-7-500%EB%A7%8C%EC%9B%90-%EC%9C%B5%EC%9E%90-0baebcf0",
+  "/post/%EC%9E%90%EC%98%81%EC%97%85%EC%9E%90-%EC%8B%A4%EC%97%85%EA%B8%89%EC%97%AC-%EB%B9%84%EC%9E%90%EB%B0%9C%EC%A0%81-%ED%8F%90%EC%97%85%EC%9D%B4%EB%A9%B4-120-210%EC%9D%BC%EB%B6%84-099fc73c",
+  "/post/%EA%B4%91%EC%97%AD%EA%B5%AC%EC%A7%81%ED%99%9C%EB%8F%99%EB%B9%84-%EB%A8%BC-%EC%A7%80%EC%97%AD-%EA%B5%AC%EC%A7%81%ED%99%9C%EB%8F%99-%EA%B5%90%ED%86%B5%EB%B9%84-%EC%88%99%EB%B0%95%EB%A3%8C-88342085",
+  "/post/%EC%A7%81%EC%97%85%EB%8A%A5%EB%A0%A5%EA%B0%9C%EB%B0%9C%EC%88%98%EB%8B%B9-%ED%9B%88%EB%A0%A8%EB%B0%9B%EC%9D%80-%EB%82%A0-%ED%95%98%EB%A3%A8-10-320%EC%9B%90-d128d4fb",
+  "/post/%EC%A0%95%EA%B7%9C%EC%A7%81-%EC%A0%84%ED%99%98-%EC%A7%80%EC%9B%90%EA%B8%88-%EC%82%AC%EC%97%85%EC%A3%BC%EC%97%90-%EC%9B%94-40-60%EB%A7%8C%EC%9B%90-27595a73",
+  "/post/%EC%9C%A0%EC%97%B0%EA%B7%BC%EB%AC%B4%EC%A0%9C-%EC%9E%A5%EB%A0%A4%EA%B8%88-%EC%82%AC%EC%97%85%EC%A3%BC%EC%97%90-1%EB%AA%85%EB%8B%B9-%EC%9B%94-20-30%EB%A7%8C%EC%9B%90-2d86b0c2",
+  "/post/%EC%A1%B0%EA%B8%B0%EC%9E%AC%EC%B7%A8%EC%97%85%EC%88%98%EB%8B%B9-%EB%82%A8%EC%9D%80-%EA%B5%AC%EC%A7%81%EA%B8%89%EC%97%AC%EC%9D%98-%EC%A0%88%EB%B0%98%EC%9D%84-%ED%95%9C-%EB%B2%88%EC%97%90-82809d33"
+ ],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [
+  {
+   "source": "gov24",
+   "source_id": "149200005002",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200000063",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200005001",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000075",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200005008",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000128",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000011",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200000093",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000396",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000381",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "149200000083",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "154300000395",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "319000000124",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "312000000315",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "471000000114",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "471000000131",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "440000000141",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "332000000102",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000127",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "459000000106",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "469100000011",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "304000000139",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "319000000107",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "554000000174",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000132",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000117",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "547000000101",
+   "name": null
+  },
+  {
+   "source": "gov24",
+   "source_id": "569000000348",
+   "name": null
+  }
+ ],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "25db653f-35ab-4a0c-8de0-e90367651ef0",
+    "name": "경기 광주시 산모신생아 건강관리 본인부담금 90% 지원",
+    "reason": "stale_reviews",
+    "community_summary": "created",
+    "dry_run": false
+   },
+   {
+    "program_id": "b976eaa1-2bbe-4816-80b4-6517ddf3a606",
+    "name": "순창군 노인 임플란트 수술비 최대 50만원",
+    "reason": "stale_reviews",
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "69a82d9c-738e-4a15-b29b-cb683a6b31cf",
+    "name": "광양시 출생축하금 1자녀 500만원·4자녀 2,000만원",
+    "reason": "stale_reviews",
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [
+   {
+    "source": "gov24",
+    "source_id": "174100000034",
+    "name": null,
+    "reason": "운영 시연용 테스트 데이터 — 내용요약만 있고 실제 사업이 아님"
+   },
+   {
+    "source": "gov24",
+    "source_id": "149200005014",
+    "name": null,
+    "reason": "신규 사업참여 신청이 종료된 사업"
+   },
+   {
+    "source": "gov24",
+    "source_id": "546000000126",
+    "name": null,
+    "reason": "전국 공통 제도가 지역별로 반복 — 강릉시 같은 내용 글이 이미 공개돼 중복"
+   },
+   {
+    "source": "gov24",
+    "source_id": "300000000124",
+    "name": null,
+    "reason": "유상판매(5,000원) 사업이라 지원금·신청 절차 글로 만들 내용이 없음"
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 28,
+  "ok": 1,
+  "failed": 0,
+  "status": [
+   {
+    "batch": 28,
+    "status": 200
+   }
+  ],
+  "sample": [
+   "https://gov.mmiinngg.com/post/%EC%84%B8%EC%A2%85%EC%8B%9C-%EC%9E%A5%EC%95%A0%EC%9D%B8-%ED%99%9C%EB%8F%99%EC%A7%80%EC%9B%90-%EC%B6%94%EA%B0%80-%EC%A7%80%EC%9B%90-77348db1",
+   "https://gov.mmiinngg.com/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%A0%84%EC%9E%85%EC%A0%95%EC%B0%A9%EA%B8%88-1%EC%9D%B8%EB%8B%B9-50%EB%A7%8C%EC%9B%90-9ea1db28",
+   "https://gov.mmiinngg.com/post/%EA%B1%B0%EC%B0%BD%EA%B5%B0-%EC%96%91%EC%9C%A1%EC%A7%80%EC%9B%90%EA%B8%88-%EC%B2%AB%EC%A7%B8-%EC%9B%94-30%EB%A7%8C%EC%9B%90%EC%94%A9-60%EA%B0%9C%EC%9B%94-5add6e60"
+  ]
+ },
+ "community_summary_seed": {
+  "count": 1,
+  "created": 1,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 36,
+  "checked": 37,
+  "dry_run": false,
+  "items": [
+   {
+    "program_id": "8f610824-5c55-4241-9c08-5e53228a0058",
+    "name": "김제시 출산장려금, 첫째 800만원~최대 1,800만원",
+    "titles": [
+     "출생신고하며 한 번에 신청, 첫째 800만원은 나눠서 들어와요"
+    ],
+    "mode": "create",
+    "created": 1,
+    "updated": 0,
+    "hidden": 0,
+    "unchanged": 0,
+    "duplicate": 0,
+    "action": "created"
+   }
+  ]
+ }
+}
