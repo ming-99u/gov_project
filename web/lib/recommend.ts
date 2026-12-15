@@ -207,34 +207,11 @@ export function recommendScore(
   candidate: RecommendCandidate,
   now: Date = new Date(),
 ): number {
-  let score = 0;
-
-  const seedRegion = (seed.region ?? "").trim();
-  const candRegion = (candidate.region ?? "").trim();
-  if (isNationwide(candRegion)) {
-    score += RECOMMEND_WEIGHTS.nationwide;
-  } else if (seedRegion && seedRegion !== "전국" && seedRegion === candRegion) {
-    score += RECOMMEND_WEIGHTS.region;
-  }
-
-  if (seed.category && candidate.category && seed.category === candidate.category) {
-    score += RECOMMEND_WEIGHTS.category;
-  }
-
-  const seedKeywords = new Set(seed.keywords ?? []);
-  if (seedKeywords.size) {
-    const candKeywords = new Set(candidateKeywords(candidate));
-    for (const word of seedKeywords) {
-      if (candKeywords.has(word)) score += RECOMMEND_WEIGHTS.keyword;
-    }
-  }
-
+  const score = relevanceScore(seed, candidate);
   const end = candidateEnd(candidate);
-  if (end) {
-    const days = daysUntil(end, now);
-    if (days >= 0 && days <= CLOSING_SOON_DAYS) score += RECOMMEND_WEIGHTS.closingSoon;
-  }
-  return score;
+  if (!end) return score;
+  const days = daysUntil(end, now);
+  return days >= 0 && days <= CLOSING_SOON_DAYS ? score + RECOMMEND_WEIGHTS.closingSoon : score;
 }
 
 /**
