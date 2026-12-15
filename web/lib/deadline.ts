@@ -25,25 +25,69 @@ export function isPlausibleDeadlineEnd(end?: string | null, now: Date = new Date
 }
 
 /**
+ * 날짜 없이 적히는 '열린 종료' — 예산 소진 시(까지)·상시·수시·마감 시·추후 공지.
+ * 2026-12-15 점검: `2026-01-02 ~ 예산 소진 시까지` 의 **시작일**을 마감으로 읽어, 지금도 접수 중인
+ * 공고 2건(서대문구 아빠 육아휴직장려금·동작구 친환경 보일러)이 '마감됨'이 되고 목록·검색·사이트맵에서
+ * 통째로 사라졌다. 예산이 남아 있는 한 받는 사업은 날짜로 마감을 정하지 않는다.
+ */
+const OPEN_END_RE = /(?:예산|사업비|재원|기금)\s*소진|소진\s*시|상시|수시|연중|마감\s*시|모집\s*시|기간\s*미정|추후\s*공지|별도\s*공지|예산\s*범위/;
+
+/** 열린 종료 문구만 떼어 낸다 — "2026-01-02 ~ 예산 소진 시까지" → "예산 소진 시까지" (없으면 null) */
+function openEndPhrase(raw: string): string | null {
+  const at = raw.search(OPEN_END_RE);
+  if (at < 0) return null;
+  const phrase = raw.slice(at).replace(/^[~∼～\-–\s]+/, "").trim();
+  return phrase.length >= 2 ? phrase : null;
+}
+
+/**
+ * 날짜 **하나**만 있는 문구에서 그 날짜가 시작일인가 — 뒤가 열린 종료이거나 구간 표시로 끝날 때.
+ *
+ *   "2026-01-02 ~ 예산 소진 시까지" → 시작일(마감 없음)
+ *   "2026-01-02부터"                  → 시작일(마감 없음)
+ *   "2026-01-02 ~"                     → 시작일만 적힌 문구(마감 없음)
+ *   "2026-12-31 마감"                  → 마감일(그대로 쓴다)
+ *   "2026-12-31 (예산 소진 시 조기 마감)" → 마감일(예산 소진은 '조기 마감' 조건일 뿐)
+ *
+ * 그래서 '예산 소진' 낱말만 보고 끊지 않고, **그 앞에 다른 말(마감·까지 등)이 없을 때**만 시작일로 본다.
+ * 날짜가 둘 이상이면 마지막 날짜가 종료일이므로 건드리지 않는다.
+ */
+function isStartOnlyDate(text: string, dates: RegExpMatchArray[]): boolean {
+  if (dates.length !== 1) return false;
+  const match = dates[0];
+  const tail = text.slice((match.index ?? 0) + match[0].length);
+  const openAt = tail.search(OPEN_END_RE);
+  if (openAt >= 0) {
+    // 날짜와 열린 종료 문구 사이에 마감·까지 같은 말이 없어야 구간의 끝 자리다
+    return /^[\s~∼～\-–·,/부터이후]*$/.test(tail.slice(0, openAt));
+  }
+  // 날짜 뒤가 구간 표시뿐 — "2026-01-02 ~" · "2026-01-02부터"
+  return !/\d/.test(tail) && /[~∼～\-–]|부터/.test(tail);
+}
+
+/**
  * 마감 날짜(YYYY-MM-DD). application_end 가 있으면 그 값, 없으면 마감 문구의 마지막 날짜.
- *   "2026-11-02 ~ 2026-11-22" → "2026-11-22", "상시" → null
+ *   "2026-11-02 ~ 2026-11-22" → "2026-11-22", "상시" → null,
+ *   "2026-01-02 ~ 예산 소진 시까지" → null (시작일만 있고 마감은 열려 있다 — 2026-12-15)
  * 내년 말(`deadlineCap`)보다 먼 날짜는 null — 화면은 '기간 확인'으로 보여 준다.
  */
 export function deadlineEnd(applicationEnd?: string | null, deadlineText?: string | null, now: Date = new Date()): string | null {
   // application_end 에 "2026-01-01 ~ 2030-02-16" 처럼 범위가 들어온 행이 있다 — 첫 날짜(시작일)가 아니라
   // 마지막 날짜(종료일)를 쓴다. 시작일을 마감으로 읽으면 기간이 시작하자마자 "마감"이 된다.
   if (applicationEnd) {
-    const ends = Array.from(applicationEnd.matchAll(DATE_RE));
-    if (ends.length) {
+    const ends = Array.from(applicationEnd.matchAll(DATE_RE)) as RegExpMatchArray[];
+    if (ends.length && !isStartOnlyDate(applicationEnd, ends)) {
       const last = ends[ends.length - 1];
       const end = `${last[1]}-${last[2].padStart(2, "0")}-${last[3].padStart(2, "0")}`;
       return isPlausibleDeadlineEnd(end, now) ? end : null;
     }
+    if (ends.length) return null; // 시작일만 적힌 값 — 마감을 지어내지 않는다
   }
   if (!deadlineText || deadlineText.includes("상시")) return null;
-  const all = Array.from(deadlineText.matchAll(DATE_RE));
+  const all = Array.from(deadlineText.matchAll(DATE_RE)) as RegExpMatchArray[];
+  if (!all.length) return null;
+  if (isStartOnlyDate(deadlineText, all)) return null;
   const last = all[all.length - 1];
-  if (!last) return null;
   const end = `${last[1]}-${last[2].padStart(2, "0")}-${last[3].padStart(2, "0")}`;
   return isPlausibleDeadlineEnd(end, now) ? end : null;
 }
@@ -273,6 +317,10 @@ export function deadlineDisplay(
       return { text: "기간 확인", days: null, dday: "기간 확인", closed: false };
     }
     const always = !raw || raw.includes("상시");
+    // 시작일만 있고 마감이 열려 있는 문구 — "2026-01-02 ~ 예산 소진 시까지" 의 조건만 보여 준다
+    // (2026-12-15: 시작일을 마감으로 읽어 '마감됨'이 되던 두 글)
+    const open = always ? null : openEndPhrase(raw);
+    if (open) return { text: open, days: null, dday: "상시", closed: false };
     const condition = always ? relativeDeadlineText(whenText) : null;
     if (condition) {
       return { text: condition, days: null, dday: "상시 접수", closed: false };
