@@ -7,12 +7,13 @@
  * 점수 (2026-12-03 사용자 승인 기준)
  *   ① 같은 지역(시·도/시군구) +3 — 전국 공통 공고는 +1
  *   ② 같은 분야(카테고리) +2
- *   ③ 제목·요약·태그의 핵심 키워드가 겹칠 때마다 +2
+ *   ③ 제목·요약·태그·지원대상의 핵심 키워드가 겹칠 때마다 +2
  *   ④ 7일 안에 마감 +1
  *   동점이면 마감 임박 → 인기(조회수) → 최신 순으로 줄 세운다.
  *
  * 후보는 **지금 신청 가능한 것만** — 마감이 지난 글(status='expired' 이거나 신청 종료일이 지난 글)은 넣지 않는다.
  * 3건이 모자라면 마감 임박·인기 순으로 채워 빈칸이 생기지 않게 한다(rankRecommendations 의 limit 처리).
+ * 다만 분야·시군구·낱말이 하나도 안 맞는 글은 채우지 않는다 — 무관한 글이 더 나쁘다(2026-12-15).
  *
  * 화면(서버·브라우저)과 테스트가 같이 쓰므로 외부 의존성 없이, lib/deadline.ts 만 쓴다.
  */
@@ -34,6 +35,40 @@ export const RECOMMEND_WEIGHTS = {
 
 /** 추천에 최소한 보여 줄 건수 — 모자라면 다른 공고로 채운다 */
 export const RECOMMEND_MIN = 3;
+
+/**
+ * '비슷한 공고'의 최소 조건 — **분야·시군구·핵심 낱말 중 하나**가 맞아야 한다.
+ *
+ * 2026-12-15 점검: 점수 0 인 후보까지 남겨 두고 limit 까지 잘라 내서, 4건을 다 채우려고
+ * 조회수만 높은 무관한 글(전북 한부모 월동비·청양군 관외 대학생)이 카드로 나갔다.
+ * 점수 합계로 거르면 **시·도만 같은 글(+3)이 낱말 하나 겹친 글(+2)보다 위**가 되어 걸러지지 않는다.
+ * 그래서 합계 대신 맞은 항목으로 본다 — 시·도만 같은 것은 '같은 지역' 칸의 몫이고, 이 칸은 '비슷한 공고'다.
+ * 전국 글은 분야가 같으면 여기에 든다(2026-12-15 지시: 전국 글도 동일 분야·대상 후보에 포함).
+ */
+export function isRelatedCandidate(seed: RecommendSeed, candidate: RecommendCandidate): boolean {
+  const seedCategory = (seed.category ?? "").trim();
+  if (seedCategory && seedCategory === (candidate.category ?? "").trim()) return true;
+
+  const seedDistrict = (seed.district ?? "").trim();
+  const candDistrict = (candidate.district ?? "").trim();
+  if (seedDistrict && seedDistrict !== "전체" && candDistrict && sameDistrict(candDistrict, seedDistrict)) return true;
+
+  const seedKeywords = new Set(seed.keywords ?? []);
+  if (seedKeywords.size) {
+    for (const word of candidateKeywords(candidate)) if (seedKeywords.has(word)) return true;
+  }
+  return false;
+}
+
+/** 시군구 이름 비교 — "창원시 의창구"는 "창원시"와, "고성군"은 "고성"과 같은 곳이다 */
+function sameDistrict(a: string, b: string): boolean {
+  const norm = (v: string) => v.replace(/\s+/g, " ").trim();
+  const x = norm(a);
+  const y = norm(b);
+  if (x === y) return true;
+  const strip = (v: string) => v.replace(/(시|군|구)$/, "");
+  return !!strip(x) && (strip(x) === strip(y) || x.startsWith(`${y} `) || y.startsWith(`${x} `));
+}
 
 /** 마감 임박으로 세는 날 수 */
 export const CLOSING_SOON_DAYS = 7;
@@ -67,6 +102,12 @@ export interface RecommendCandidate {
   name?: string | null;
   summary?: string | null;
   tags?: string[] | null;
+  /**
+   * 지원 대상 문장 — "취약계층", "만 19~34세 청년" 같은 대상 낱말도 관련도에 넣는다.
+   * 2026-12-15 점검: 제목·요약이 짧은 공고(동작구 보일러 등)는 대상만 같은 글을 못 찾아
+   * 무관한 인기순 글이 채워졌다.
+   */
+  target?: string | null;
 }
 
 /** 키워드로 세지 않는 흔한 낱말 */
@@ -107,6 +148,8 @@ export interface SeedSource {
   district?: string | null;
   name?: string | null;
   summary?: string | null;
+  /** 지원 대상 — 제목·요약이 짧은 글(지자체 소액 지원)에서 유일한 단서일 때가 있다 */
+  target?: string | null;
 }
 
 /**
@@ -129,7 +172,7 @@ export function seedFrom(
   const filled = keywords.length
     ? keywords
     : source
-      ? keywordsOf(source.name, source.summary)
+      ? keywordsOf(source.name, source.summary, source.target).slice(0, 12)
       : [];
   if (!category && !region && !district && !filled.length) return null;
   return { category, region, district, keywords: filled };
@@ -180,7 +223,7 @@ export function recommendScore(
 
   const seedKeywords = new Set(seed.keywords ?? []);
   if (seedKeywords.size) {
-    const candKeywords = new Set(keywordsOf(candidate.name, candidate.summary, candidate.tags ?? []));
+    const candKeywords = new Set(candidateKeywords(candidate));
     for (const word of seedKeywords) {
       if (candKeywords.has(word)) score += RECOMMEND_WEIGHTS.keyword;
     }
@@ -195,19 +238,58 @@ export function recommendScore(
 }
 
 /**
- * 후보를 점수로 줄 세워 `limit` 건 — 마감된 글과 이미 보여 준 글은 먼저 뺀다.
+ * 관련도만 — 지역·분야·키워드(대상 포함). 마감 임박 가산은 '관련도'가 아니므로 여기서 뺀다
+ * (마감이 가깝다는 이유만으로 무관한 글이 추천되지 않게 — rankRecommendations 의 하한).
+ */
+export function relevanceScore(seed: RecommendSeed, candidate: RecommendCandidate): number {
+  let score = 0;
+
+  const seedRegion = (seed.region ?? "").trim();
+  const candRegion = (candidate.region ?? "").trim();
+  if (isNationwide(candRegion)) {
+    score += RECOMMEND_WEIGHTS.nationwide;
+  } else if (seedRegion && seedRegion !== "전국" && seedRegion === candRegion) {
+    score += RECOMMEND_WEIGHTS.region;
+  }
+
+  if (seed.category && candidate.category && seed.category === candidate.category) {
+    score += RECOMMEND_WEIGHTS.category;
+  }
+
+  const seedKeywords = new Set(seed.keywords ?? []);
+  if (seedKeywords.size) {
+    const candKeywords = new Set(candidateKeywords(candidate));
+    for (const word of seedKeywords) {
+      if (candKeywords.has(word)) score += RECOMMEND_WEIGHTS.keyword;
+    }
+  }
+  return score;
+}
+
+/** 후보의 핵심 낱말 — 제목·요약·태그에 더해 지원 대상까지(2026-12-15) */
+function candidateKeywords(candidate: RecommendCandidate): string[] {
+  return keywordsOf(candidate.name, candidate.summary, candidate.tags ?? [], candidate.target);
+}
+
+/**
+ * 후보를 점수로 줄 세워 `limit` 건 — 마감된 글·제외 글·관련도 하한 미만 글은 먼저 뺀다.
  * 동점: 마감 임박 → 인기(조회수) → 최신. 상시(종료일 없음)는 마감 있는 글 뒤로 간다.
+ *
+ * relatedOnly: 참이면 `isRelatedCandidate` 를 통과한 후보만 남긴다 — 모자라는 만큼은 **빈 칸으로 둔다**
+ * (무관한 글로 채우지 않는다, 2026-12-15). 점수 순서는 예전과 같다.
  */
 export function rankRecommendations<T extends RecommendCandidate>(
   candidates: T[],
   seed: RecommendSeed,
   limit = RECOMMEND_MIN,
   now: Date = new Date(),
+  relatedOnly = false,
 ): T[] {
   const exclude = new Set((seed.excludeSlugs ?? []).filter(Boolean) as string[]);
   const scored = candidates
     .filter((c) => !!c.slug && !exclude.has(c.slug as string))
     .filter((c) => !isCandidateClosed(c, now))
+    .filter((c) => !relatedOnly || isRelatedCandidate(seed, c))
     .map((candidate) => ({ candidate, score: recommendScore(seed, candidate, now) }));
 
   scored.sort((a, b) => {

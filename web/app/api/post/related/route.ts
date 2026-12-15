@@ -6,7 +6,7 @@
  * 캐시가 STALE 에 고정됐다(그중 10건은 25분 넘게 그대로). 이제 페이지는 만들어 둔 HTML 을 그대로 주고,
  * 이 칸들은 방문자 브라우저가 이 API 로 받아 그린다. SEO 본문은 서버 HTML 에 그대로 남아 있다.
  *
- * GET /api/post/related?slug=&cat=&region=&district=&id=&title=
+ * GET /api/post/related?slug=&cat=&region=&district=&id=&title=&target=
  *   → { same: ProgramRecord[], related: ProgramRecord[], changes: ProgramChange[] }
  *   값이 없거나 이상해도 200 + 빈 목록으로 답한다 (하단 칸이 비는 것이지 페이지가 깨지는 것이 아니다)
  *
@@ -14,6 +14,7 @@
  * 전부 비어 점수식이 아무 차이도 못 만들었고, 그래서 인기순 4건(벤처확인…)이 슬러그와 무관하게 늘
  * 같은 카드로 나왔다. 이제 넘어온 값이 비면 **글 자신의 분야·지역·제목**을 DB 에서 읽어 기준으로 쓴다.
  * 글도 못 찾고 쓸 기준도 없으면 무관한 글을 채우지 않고 빈 목록을 준다.
+ * 2026-12-15: 지원 대상(target)도 기준값으로 받는다 — 제목만으로는 낱말이 모자라 무관한 글이 채워졌다.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { findProgramSignals, listDetailRelated, listProgramChanges } from "@/lib/db";
@@ -39,9 +40,16 @@ export async function GET(req: NextRequest) {
   const id = (p.get("id") ?? "").trim().slice(0, 64);
   // 지금 글 제목 — 추천 점수의 핵심 키워드. 길이만 잘라 넘긴다(문장 해석은 lib/recommend.ts).
   const title = (p.get("title") ?? "").trim().slice(0, 120);
+  // 지원 대상 문장 — 제목만으로 모자란 낱말(취약계층·한부모·청년)을 채운다 (2026-12-15)
+  const target = (p.get("target") ?? "").trim().slice(0, 160);
 
   try {
-    const given = { category, region, district, keywords: title ? keywordsOf(title) : [] };
+    const given = {
+      category,
+      region,
+      district,
+      keywords: Array.from(new Set([...keywordsOf(title), ...keywordsOf(target).slice(0, 4)])),
+    };
     // 브라우저(상세 페이지)는 늘 cat·region·title 을 붙여 부른다 — 그때는 DB 를 한 번 더 읽지 않는다.
     // 빠진 값이 있을 때만 글에서 읽어 채운다.
     const hasAll = !!(given.category && given.region && given.keywords.length);

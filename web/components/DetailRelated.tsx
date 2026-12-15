@@ -34,6 +34,8 @@ export interface DetailRelatedQuery {
   programId?: string;
   /** 지금 글의 제목 — 추천 점수의 핵심 키워드로 쓴다 (제목·요약이 겹치는 공고를 먼저) */
   title?: string;
+  /** 지금 글의 지원 대상 — 제목만으로 모자른 낱말을 채운다 (2026-12-15, 최대 160자) */
+  target?: string;
 }
 
 interface Payload {
@@ -54,6 +56,7 @@ function load(q: DetailRelatedQuery): Promise<Payload> {
   if (q.district) params.set("district", q.district);
   if (q.programId) params.set("id", q.programId);
   if (q.title) params.set("title", q.title);
+  if (q.target) params.set("target", q.target.slice(0, 160));
   const url = `/api/post/related?${params.toString()}`;
   const hit = inflight.get(url);
   if (hit) return hit;
@@ -67,16 +70,16 @@ function load(q: DetailRelatedQuery): Promise<Payload> {
 
 function useDetailRelated(q: DetailRelatedQuery): Payload | null {
   const [data, setData] = useState<Payload | null>(null);
-  const { slug, category, region, district, programId, title } = q;
+  const { slug, category, region, district, programId, title, target } = q;
   useEffect(() => {
     let alive = true;
-    void load({ slug, category, region, district, programId, title }).then((json) => {
+    void load({ slug, category, region, district, programId, title, target }).then((json) => {
       if (alive) setData(json);
     });
     return () => {
       alive = false;
     };
-  }, [slug, category, region, district, programId, title]);
+  }, [slug, category, region, district, programId, title, target]);
   return data;
 }
 
@@ -102,13 +105,14 @@ export default function DetailPrograms({
   district,
   programId,
   title,
+  target,
   regionLabel,
   regionHref,
   categoryHref,
   categoryLabel,
   color,
 }: ProgramsProps) {
-  const data = useDetailRelated({ slug, category, region, district, programId, title });
+  const data = useDetailRelated({ slug, category, region, district, programId, title, target });
   if (!data) return null;
   const { same, related } = data;
 

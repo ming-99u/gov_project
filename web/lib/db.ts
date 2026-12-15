@@ -12,7 +12,7 @@ import { normalizeSido, regionalScope, sidoAliases } from "./regions";
 import { districtMatches, isSidoWide, sigunguListFor } from "./sigungu";
 import { daysUntil, deadlineEnd, isPastEnd, kstToday, openEndFilter } from "./deadline";
 import { isMergedDuplicateSlug } from "./duplicates";
-import { rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
+import { keywordsOf, rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
 import { freshAtOf, freshCutoff, OPEN_HUB_LIMIT } from "./open-hub";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
 
@@ -394,16 +394,17 @@ export async function findProgramSignals(slug: string): Promise<{
   district: string | null;
   name: string | null;
   summary: string | null;
+  target: string | null;
 } | null> {
   const { data, error } = await publicDb()
     .from("programs")
-    .select("category,region,district,name,summary")
+    .select("category,region,district,name,summary,target")
     .eq("slug", slug)
     .in("status", DETAIL_STATUS)
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`programs 기준값 조회 실패: ${error.message}`);
-  return (data as { category: string | null; region: string | null; district: string | null; name: string | null; summary: string | null } | null) ?? null;
+  return (data as { category: string | null; region: string | null; district: string | null; name: string | null; summary: string | null; target: string | null } | null) ?? null;
 }
 
 /**
@@ -450,15 +451,23 @@ function byDeadline(rows: HubRow[]): HubRow[] {
 }
 
 
+/** 같은 지역 목록의 관련도 하한 — 시도만 같은 글(0점)은 보여 주지 않는다 (2026-12-15) */
+const SAME_REGION_MIN_SCORE = 2;
+
 /**
  * 같은 지역의 다른 지원 — 시군구가 있으면 그 시군구(및 시도 전체), 없으면 시도. 마감 가까운 순, 마감 지난 것 제외.
  * 전국 사업은 호출하지 않는다 (의미 없음).
+ *
+ * 2026-12-15 점검: 마감 가까운 순 80건에서 그냥 앞 4장을 집어, 동작구 보일러(주거) 상세의 "같은 지역" 칸에
+ * 국민대 창업 부트캠프·난임 시술비처럼 **지역만 같은 무관한 글**이 나갔다. 이제 같은 시군구(+2)·같은 분야(+2)·
+ * 겹치는 핵심 낱말(각 +1, 최대 2)로 줄을 세우고, 2점 미만(시도만 같은 글)은 채우지 않는다.
  */
 export async function listSameRegionPrograms(
   region: string,
   district: string | null | undefined,
   excludeSlug: string,
-  limit = 4
+  limit = 4,
+  seed: { category?: string | null; keywords?: string[] } = {}
 ): Promise<ProgramRecord[]> {
   const sido = normalizeSido(region);
   if (!sido || sido === "전국") return [];
@@ -478,8 +487,28 @@ export async function listSameRegionPrograms(
   const rows = (data ?? []) as unknown as HubRow[];
   const open = byDeadline(rows).filter(isPresentable);
   const d = (district ?? "").trim();
-  const same = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
-  return withReviewCounts(same.slice(0, limit).map(toProgramRecord));
+  const local = d && d !== "전체" ? open.filter((r) => districtMatches(r.district, d) || isSidoWide(r.district)) : open;
+  // 같은 시군구(+2) · 같은 분야(+2) · 겹치는 핵심 낱말(각 +1, 최대 2)
+  const words = new Set((seed.keywords ?? []).filter(Boolean));
+  const score = (r: HubRow): number => {
+    let s = 0;
+    if (d && d !== "전체" && districtMatches(r.district, d)) s += 2;
+    if (seed.category && r.category && seed.category === r.category) s += 2;
+    if (words.size) {
+      const mine = new Set(keywordsOf(r.name, r.summary, r.target));
+      let hit = 0;
+      for (const word of words) if (mine.has(word) && ++hit >= 2) break;
+      s += hit;
+    }
+    return s;
+  };
+  const picked = local
+    .map((row) => ({ row, s: score(row) }))
+    .filter((x) => x.s >= SAME_REGION_MIN_SCORE)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, limit)
+    .map((x) => x.row);
+  return withReviewCounts(picked.map(toProgramRecord));
 }
 
 /**
@@ -608,7 +637,12 @@ export async function listDetailRelated(args: {
   // 2026-12-07: 두 목록에 같은 글이 겹쳐 같은 카드가 위아래로 두 번 나왔다(점검에서 확인).
   // 추천 쪽은 후보를 넉넉히 받아 두고, 같은 지역 목록에 이미 있는 글은 빼고 채운다.
   const [same, recommended] = await Promise.all([
-    args.region ? listSameRegionPrograms(args.region, args.district, args.slug, limit) : Promise.resolve([]),
+    args.region
+      ? listSameRegionPrograms(args.region, args.district, args.slug, limit, {
+          category: args.category,
+          keywords: args.keywords ?? [],
+        })
+      : Promise.resolve([]),
     recommendPrograms(
       {
         category: args.category,
@@ -651,27 +685,66 @@ function toRecommendCandidate(row: RecommendRow) {
     createdAt: row.created_at ?? null,
     name: row.name,
     summary: row.summary ?? null,
+    // 지원 대상도 '핵심 낱말'로 비교한다 — 같은 취약계층·청년 대상 공고를 찾는 데 쓴다 (2026-12-15)
+    target: row.target ?? null,
   };
 }
 
 /**
+ * 추천 후보 — **관계 있는 글만** 읽는다: 같은 분야(전국 공고 포함) 와 같은 지역 두 갈래.
+ *
+ * 2026-12-15 점검: 예전에는 최근 300건을 통째로 읽었다. 그래서 후보에 관계없는 글이 섞이고,
+ * 점수가 다 0 이면 인기순으로 4장을 채우는 바람에 동작구 보일러 상세에 전북 한부모 월동비·
+ * 청양군 관외 대학생이 나갔다(12-14 #165 수정 이후에도 재현). 분야·지역으로 후보를 먼저 좁히면
+ * 점수식(lib/recommend.ts)의 하한이 빈 칸을 무관한 글로 채우지 않는다.
+ * 두 조회 모두 같은 보이는 조건(status·마감)을 쓰고, 중복은 id 로 합친다.
+ */
+async function recommendCandidates(seed: RecommendSeed): Promise<RecommendRow[]> {
+  const base = () =>
+    publicDb()
+      .from("programs")
+      .select(RECOMMEND_COLUMNS)
+      .in("status", VISIBLE_STATUS)
+      .or(openEndFilter());
+  const loads: PromiseLike<unknown[]>[] = [];
+  if (seed.category) {
+    loads.push(
+      base()
+        .eq("category", seed.category)
+        .order("created_at", { ascending: false })
+        .limit(120)
+        .then((res) => (res.data ?? []) as unknown[])
+    );
+  }
+  const sido = (seed.region ?? "").trim();
+  if (sido && sido !== "전국") {
+    loads.push(
+      base()
+        .in("region", sidoAliases(sido))
+        .order("created_at", { ascending: false })
+        .limit(120)
+        .then((res) => (res.data ?? []) as unknown[])
+    );
+  }
+  const merged = new Map<string, RecommendRow>();
+  for (const list of await Promise.all(loads)) {
+    for (const row of list as RecommendRow[]) {
+      if (row.id && !merged.has(row.id)) merged.set(row.id, row);
+    }
+  }
+  return Array.from(merged.values()).filter(isPresentable);
+}
+
+/**
  * 비슷한 공고 추천 — 지금 신청 가능한 글만 후보로 두고 점수식으로 고른다.
- * 상세 하단(API)과 마감된 글 상단 안내가 같이 쓴다. 서버 부담을 줄이려 최근 300건만 읽는다
- * (공개 글이 수천 건이 되어도 후보는 최근 글에서 고르고, 모자라면 마감임박·인기 순으로 채운다).
+ * 상세 하단(API)과 마감된 글 상단 안내가 같이 쓴다.
+ *
+ * 분야·시군구·핵심 낱말이 하나도 안 맞는 글은 채우지 않는다 — 카드가 2장이라도 무관한 4장보다 낫다.
  */
 export async function recommendPrograms(seed: RecommendSeed, limit = 3): Promise<ProgramRecord[]> {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select(RECOMMEND_COLUMNS)
-    .in("status", VISIBLE_STATUS)
-    .or(openEndFilter())
-    .order("created_at", { ascending: false })
-    .limit(300);
-  if (error) return [];
-  const rows = ((data ?? []) as unknown as RecommendRow[])
-    .filter(isPresentable)
-    .map(toRecommendCandidate);
-  const picked = rankRecommendations(rows, seed, Math.max(limit, RECOMMEND_MIN));
+  const candidates = await recommendCandidates(seed);
+  const rows = candidates.map(toRecommendCandidate);
+  const picked = rankRecommendations(rows, seed, Math.max(limit, RECOMMEND_MIN), new Date(), true);
   return withReviewCounts(picked.map((p) => toProgramRecord(p.row as unknown as ProgramRow)));
 }
 

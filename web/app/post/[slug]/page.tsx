@@ -787,6 +787,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               categoryLabel={post.카테고리 ? categoryLabel(post.카테고리) : undefined}
               programId={post.id}
               title={post.제목}
+              target={post.지원대상}
               color={color}
             />
 
