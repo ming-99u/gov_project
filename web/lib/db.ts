@@ -15,6 +15,7 @@ import { isMergedDuplicateSlug } from "./duplicates";
 import { keywordsOf, rankRecommendations, RECOMMEND_MIN, type RecommendSeed } from "./recommend";
 import { freshAtOf, freshCutoff, OPEN_HUB_LIMIT } from "./open-hub";
 import type { ConditionKey, Eligibility, Profile } from "./eligibility";
+import { ttlCache } from "./ttl-cache";
 
 // 어떤 상태를 보여 주는지는 lib/program-status.ts 가 정한다. 마감 정리가 내린 글(status='expired')은
 // VISIBLE_STATUS 에 없으므로 목록·검색·추천·비교·사이트맵에서 자동으로 빠진다.
@@ -1453,7 +1454,35 @@ async function readAllPages<T>(
   return out;
 }
 
-export async function getAdminOverview(): Promise<AdminOverview> {
+// ── 운영자 집계 캐시 (2026-12-16 점검) ────────────────────────
+// Workers 무료 플랜 CPU 10ms — /admin 은 매 요청마다 programs(수백 행)·program_staging(9천 행대)를
+// 1,000행씩 끝까지 읽어 JSON 을 파싱했다(왕복 10번 + 객체 9천 개). 그것만으로 CPU 를 넘겨 간헐
+// '자원 한도 초과'가 났다(오늘 4건). 집계는 1분 캐시한다 — 화면 숫자가 1분 늦을 뿐이다.
+// 운영자가 바로 최신 숫자를 봐야 하면 ?fresh=1 로 부른다(getAdminOverview({ fresh: true })).
+const ADMIN_OVERVIEW_TTL_MS = 60_000;
+const overviewCache = ttlCache<AdminOverview>(ADMIN_OVERVIEW_TTL_MS);
+
+/** 테스트에서 캐시를 비울 때 */
+export function resetAdminOverviewCacheForTests(): void {
+  overviewCache.reset();
+}
+
+export async function getAdminOverview(opts: { fresh?: boolean } = {}): Promise<AdminOverview> {
+  const hit = overviewCache.get(opts.fresh);
+  if (hit) return hit;
+  try {
+    const value = await loadAdminOverview();
+    overviewCache.set(value);
+    return value;
+  } catch (err) {
+    // 잠깐의 DB 오류로 운영자 화면을 통째로 비우지 않는다 — 있는 숫자는 보여 준다
+    const stale = overviewCache.peek();
+    if (stale) return stale;
+    throw err;
+  }
+}
+
+async function loadAdminOverview(): Promise<AdminOverview> {
   const d = db();
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const weekLater = new Date(Date.now() + 9 * 3600e3 + 7 * 864e5).toISOString().slice(0, 10);

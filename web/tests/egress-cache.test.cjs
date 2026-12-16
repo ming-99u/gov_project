@@ -25,7 +25,9 @@ const CACHED = [
   'app/api/sitemap/route.ts',
   'app/api/programs/route.ts',
   'app/api/stats/route.ts',
-  'app/api/post/route.ts',
+  // 2026-12-16: 글 한 건 조회는 쿼리형(/api/post?slug=)과 경로형(/api/post/{slug})이 같은 응답을 쓰도록
+  // lib/post-api.ts 로 옮겼다 — 캐시 머리표도 그 파일에 있다.
+  'lib/post-api.ts',
   'app/api/post/related/route.ts',
 ];
 for (const rel of CACHED) {

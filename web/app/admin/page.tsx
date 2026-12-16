@@ -1,6 +1,7 @@
 /**
  * 운영자 홈 (/admin) — 한눈에 보는 운영 상태. 운영자(lib/admin.ts)만.
- * 숫자는 캐시 없이 매 요청 조회한다. 광고 없음·noindex.
+ * 숫자는 1분 캐시로 보여 준다(/admin?fresh=1 이면 바로 다시 읽는다) — Workers 무료 CPU 10ms 에서
+ * 매 요청 창고 9천 행을 읽다 자원 한도를 넘겼다(2026-12-16 점검). 광고 없음·noindex.
  */
 import { Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Button } from "@astryxdesign/core/Button";
@@ -42,10 +43,13 @@ function Stat({ label, value, sub, href }: { label: string; value: string | numb
   return href ? <Link href={href} className="block hover:opacity-90">{body}</Link> : body;
 }
 
-export default async function AdminHome() {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ fresh?: string }> }) {
   const admin = await currentAdmin();
   if (!admin) redirect("/auth/login?callbackUrl=/admin");
-  const [o, cf] = await Promise.all([getAdminOverview().catch(() => null), getCfMetrics()]);
+  // 숫자는 1분 캐시다(Workers CPU 10ms — 매 요청마다 창고 9천 행을 읽다 자원 한도를 넘겼다).
+  // 운영자가 바로 최신 숫자를 봐야 하면 /admin?fresh=1 로 연다.
+  const fresh = (await searchParams).fresh === "1";
+  const [o, cf] = await Promise.all([getAdminOverview({ fresh }).catch(() => null), getCfMetrics({ fresh })]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -53,13 +57,16 @@ export default async function AdminHome() {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <Heading level={1}>운영자</Heading>
-          <Text as="p" display="block" color="secondary" className="mt-1">로그인: {admin} · 숫자는 지금 기준</Text>
+          <Text as="p" display="block" color="secondary" className="mt-1">
+            로그인: {admin} · {o ? `숫자는 1분 캐시 기준${fresh ? " (방금 새로 읽음)" : ""}` : "숫자는 지금 기준"}
+          </Text>
         </div>
         <nav className="flex flex-wrap gap-2 text-[14px]">
           <Button label="방문 통계 →" variant="primary" href="/admin/analytics" />
           <Button label="2차 가공 규칙 편집 →" variant="primary" href="/admin/rules" />
           <Button label="새 소식 페이지" variant="secondary" href="/latest" />
           <Button label="사이트 홈" variant="secondary" href="/" />
+          <Button label={fresh ? "방금 새로 읽음" : "숫자 새로 읽기"} variant="secondary" href="/admin?fresh=1" />
         </nav>
       </header>
 
