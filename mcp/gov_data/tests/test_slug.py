@@ -46,3 +46,38 @@ def test_long_name_is_truncated_without_trailing_hyphen():
     got = n.slug("가" * 60, "gov24", "5")
     assert got.startswith("가" * 48 + "-")
     assert "--" not in got
+
+
+# ── 숫자 표기 (2026-12-16 점검) ────────────────────────────────
+# 예전에는 천 단위 쉼표가 하이픈이 되고(`1,500` → `1-500`), 소수점·퍼센트가 지워져
+# `3.0%` → `30`, `1.25%` → `125` 가 됐다. 화면 제목은 맞는데 주소만 숫자가 틀렸다.
+
+
+def test_thousand_separator_is_dropped_not_hyphenated():
+    got = n.slug("장애인 보조공학기기 지원, 1인당 1,500만원(중증 2,000만원)", "bokjiro", "7")
+    assert got == f"장애인-보조공학기기-지원-1인당-1500만원중증-2000만원-{_hash('bokjiro', '7')}"
+    assert "1-500" not in got
+
+
+def test_decimal_percent_reads_as_written():
+    assert n.slug("생활안정자금 이차보전, 대출금리 3.0% 이내 보전", "bokjiro", "8").startswith(
+        "생활안정자금-이차보전-대출금리-3퍼센트-이내-보전-"
+    )
+    assert n.slug("산재근로자 생활안정자금 융자, 연 1.25%·세대당 2,000만원", "bokjiro", "9").startswith(
+        "산재근로자-생활안정자금-융자-연-1점25퍼센트-세대당-2000만원-"
+    )
+    # 0 이 아닌 소수는 자릿수를 살린다 — 1.05% 가 15% 가 되면 안 된다
+    assert n.slug("금리 1.05%", "bokjiro", "10").startswith("금리-1점05퍼센트-")
+
+
+def test_percent_without_decimal():
+    assert n.slug("본인부담금 90% 지원", "bokjiro", "11").startswith("본인부담금-90퍼센트-지원-")
+    assert n.slug("비용 50~80%", "bokjiro", "12").startswith("비용-50-80퍼센트-")
+
+
+def test_dotted_date_is_joined_with_hyphen():
+    assert n.slug("2026.12.15. 접수 시작", "gov24", "13").startswith("2026-12-15-접수-시작-")
+
+
+def test_fullwidth_comma_and_percent():
+    assert n.slug("지원금 1，500만원 80％", "gov24", "14").startswith("지원금-1500만원-80퍼센트-")

@@ -113,6 +113,8 @@ export async function GET() {
     `- 지원사업 목록 JSON: ${SITE_URL}/api/programs?pageSize=100&offset=0 — records(한 장 최대 100건)와 offset(다음 장 시작 위치)을 돌려줍니다. 응답에 offset 이 없으면 마지막 장입니다. 전체 건수는 ${SITE_URL}/api/stats`,
     `  - 분야·지역으로 걸러 받을 때: ${SITE_URL}/api/programs?cat=%EC%A3%BC%EA%B1%B0&region=%EC%84%9C%EC%9A%B8&pageSize=100 — cat 은 주거·출산·육아·청년·창업 등, region 은 서울·경기 등 시·도 이름`,
     `  - **한글 값은 퍼센트 인코딩해서 보내세요.** \`cat=주거\`·\`region=서울\` 처럼 날로 보내면 400(빈 응답)이 돌아옵니다`,
+    // 글 한 건 JSON (2026-12-16). 경로형을 먼저 적는다 — REST 모양으로 부르는 에이전트가 404 를 받던 자리다.
+    `- 글 한 건 JSON: ${SITE_URL}/api/post/%EC%8A%AC%EB%9F%AC%EA%B7%B8 — 상세 주소의 슬러그를 그대로 붙입니다(한글은 퍼센트 인코딩). ${SITE_URL}/api/post?slug=%EC%8A%AC%EB%9F%AC%EA%B7%B8 로 보내도 같은 응답(record)입니다. 글을 찾을 수 없으면 404`,
     `- 상세 하단 '같은 지역·같은 분야' 재료도 JSON 으로 있습니다: ${SITE_URL}/api/post/related?slug=%EC%83%81%EC%84%B8-%EC%8A%AC%EB%9F%AC%EA%B7%B8&cat=%EC%A3%BC%EA%B1%B0&region=%EC%84%9C%EC%9A%B8 — cat·region 을 빼고 slug 만 보내도 그 글의 분야·지역으로 골라 줍니다. 글을 찾을 수 없으면 빈 배열입니다`,
     "",
     "## 주요 페이지",

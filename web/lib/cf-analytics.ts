@@ -7,6 +7,7 @@
  * 무료 플랜 한도(요청 10만 건/일, CPU 10ms/요청)와 견줘서 유료로 올릴 때를 판단하려는 것.
  * 날짜는 Cloudflare 가 주는 UTC 날짜 그대로다(한국 시간 오전 9시에 하루가 바뀐다).
  */
+import { ttlCache } from "./ttl-cache";
 
 export const CF_ACCOUNT_ID = "85f3233a755ca20261742bdf3a5302b6";
 export const CF_ZONE_ID = "7394cd56dafb37ad8f61bf515f20989a";
@@ -104,7 +105,7 @@ export const PROBLEM_LABEL: Record<string, string> = {
 
 export type CfResult = { ok: true; metrics: CfMetrics } | { ok: false; reason: "not_configured" | "error"; message?: string };
 
-let cache: { at: number; metrics: CfMetrics } | null = null;
+const metricsCache = ttlCache<CfMetrics>(CACHE_MS);
 
 async function gql<T>(token: string, query: string, variables: Record<string, string>): Promise<T> {
   const res = await fetch(GRAPHQL, {
@@ -118,10 +119,11 @@ async function gql<T>(token: string, query: string, variables: Record<string, st
   return j.data;
 }
 
-export async function getCfMetrics(): Promise<CfResult> {
+export async function getCfMetrics(opts: { fresh?: boolean } = {}): Promise<CfResult> {
   const token = process.env.CLOUDFLARE_ANALYTICS_TOKEN?.trim();
   if (!token) return { ok: false, reason: "not_configured" };
-  if (cache && Date.now() - cache.at < CACHE_MS) return { ok: true, metrics: cache.metrics };
+  const cached = metricsCache.get(opts.fresh);
+  if (cached) return { ok: true, metrics: cached };
 
   const now = new Date();
   const since = new Date(now.getTime() - 6 * 864e5);
@@ -140,7 +142,7 @@ export async function getCfMetrics(): Promise<CfResult> {
       ),
     ]);
     const metrics = summarize(w.viewer.accounts[0]?.workersInvocationsAdaptive ?? [], z.viewer.zones[0]?.httpRequests1dGroups ?? [], day(now));
-    cache = { at: Date.now(), metrics };
+    metricsCache.set(metrics);
     return { ok: true, metrics };
   } catch (e) {
     return { ok: false, reason: "error", message: e instanceof Error ? e.message : String(e) };

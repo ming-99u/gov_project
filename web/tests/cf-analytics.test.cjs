@@ -1,15 +1,9 @@
 // lib/cf-analytics.ts summarize — Cloudflare GraphQL 응답을 /admin 화면용으로 묶는다.
 const assert = require('node:assert/strict');
-const ts = require('typescript');
-const fs = require('node:fs');
-const path = require('node:path');
+const { lib } = require('./_load-ts.cjs');
 
-const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/cf-analytics.ts'), 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-}).outputText;
-const mod = { exports: {} };
-new Function('exports', 'require', 'module', code)(mod.exports, require, mod);
-const { summarize, FREE_DAILY_REQUESTS, FREE_CPU_MS } = mod.exports;
+// lib/*.ts 를 상대 import(./ttl-cache)까지 따라 읽는다 (2026-12-16: CF 지표 캐시를 공용 ttl-cache 로 옮김)
+const { summarize, FREE_DAILY_REQUESTS, FREE_CPU_MS } = lib('cf-analytics');
 
 const row = (date, scriptName, status, requests, errors = 0, p50 = 0, p99 = 0) => ({
   dimensions: { date, scriptName, status }, sum: { requests, errors }, quantiles: { cpuTimeP50: p50, cpuTimeP99: p99 },
