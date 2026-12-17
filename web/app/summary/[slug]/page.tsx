@@ -309,14 +309,15 @@ export default async function SummaryPage({ params }: { params: Promise<{ slug: 
               {sido}의 다른 상황
             </Heading>
             <div className="flex flex-wrap gap-1.5">
-              {SITUATIONS.filter((s) => s.key !== situation.key).map((s) => {
+              {/* 이 지역에 글이 있는 상황만 — 0건 조합은 색인도 광고도 하지 않는 얇은 화면이다 */}
+              {SITUATIONS.filter((s) => s.key !== situation.key && (grid[sido]?.[s.category] ?? 0) > 0).map((s) => {
                 const count = grid[sido]?.[s.category] ?? 0;
                 return (
                   <Button
                     key={s.key}
                     href={summaryHref(sido, s.key)}
-                    label={`${s.chip}${count > 0 ? ` ${count}` : ""}`}
-                    variant={count > 0 ? "secondary" : "ghost"}
+                    label={`${s.chip} ${count}`}
+                    variant="secondary"
                     className="shrink-0"
                   />
                 );

@@ -138,12 +138,13 @@ export default async function RegionPage({ params }: { params: Promise<{ sido: s
             출산·육아·청년·주거처럼 상황으로 나눠 보면, 우리 지역에서 지금 받을 수 있는 지원과 전국 제도를 함께 볼 수 있어요.
           </p>
           <div className="flex flex-wrap gap-2">
-            {SITUATIONS.map((situation) => (
+            {/* 이 지역에 글이 있는 상황만 — 0건 조합은 색인하지도 않으므로 내부 링크도 걸지 않는다 */}
+            {SITUATIONS.filter((situation) => (counts[situation.category] ?? 0) > 0).map((situation) => (
               <Button
                 key={situation.key}
                 href={summaryHref(sido, situation.key)}
                 label={`${situation.chip} 총정리`}
-                endContent={counts[situation.category] ? <Badge variant="info" label={counts[situation.category]} /> : undefined}
+                endContent={<Badge variant="info" label={counts[situation.category] ?? 0} />}
                 className="shrink-0"
               />
             ))}
