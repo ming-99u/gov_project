@@ -18,6 +18,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import NoPrefetchLink from "./NoPrefetchLink";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
@@ -307,7 +308,7 @@ export default function CommunityPostView({ post: initialPost, comments: initial
                     ? "댓글은 이 글을 볼 수 있는 사람만 볼 수 있어요. 쓰려면 로그인해 주세요."
                     : "댓글은 누구나 읽을 수 있어요. 쓰려면 로그인해 주세요."}
                 </Text>
-                <Button label="로그인하고 댓글 쓰기" variant="secondary" href={loginHref} />
+                <Button label="로그인하고 댓글 쓰기" variant="secondary" href={loginHref} as={NoPrefetchLink} />
               </div>
             </Card>
           )}

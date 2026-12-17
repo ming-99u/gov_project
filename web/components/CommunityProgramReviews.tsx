@@ -27,6 +27,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
+import NoPrefetchLink from "./NoPrefetchLink";
 import CommunityPostCard from "./CommunityPostCard";
 import type { CommunityPost, PostList } from "@/lib/community-types";
 
@@ -114,7 +115,7 @@ export default function CommunityProgramReviews({ programId, programName, initia
         {loggedIn ? (
           <Button label={writing ? "닫기" : "후기 쓰기"} variant="secondary" onClick={() => { setEditing(null); setWriting((v) => !v); }} />
         ) : (
-          <Button label="로그인하고 쓰기" variant="secondary" href={loginHref} />
+          <Button label="로그인하고 쓰기" variant="secondary" href={loginHref} as={NoPrefetchLink} />
         )}
       </div>
     );
@@ -198,7 +199,7 @@ export default function CommunityProgramReviews({ programId, programName, initia
                   loggedIn ? (
                     <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
                   ) : (
-                    <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
+                    <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} as={NoPrefetchLink} />
                   )
                 }
               />
@@ -221,7 +222,7 @@ export default function CommunityProgramReviews({ programId, programName, initia
                       loggedIn ? (
                         <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
                       ) : (
-                        <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
+                        <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} as={NoPrefetchLink} />
                       )
                     }
                   />

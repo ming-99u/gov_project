@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CommunityComposer from "./CommunityComposer";
+import NoPrefetchLink from "./NoPrefetchLink";
 import CommunityPostCard from "./CommunityPostCard";
 import { COMMUNITY_CATEGORIES, parseCategoryParam, parseWriteIntent, type WritableCategory } from "@/lib/community-rules";
 import type { CommunityPost, PostList } from "@/lib/community-types";
@@ -116,7 +117,7 @@ export default function CommunityBoard({ initial }: Props) {
           {loggedIn ? (
             <Button label={writing ? "닫기" : "글쓰기"} variant="primary" onClick={() => { setEditing(null); setComposerProgram(null); setWriting((v) => !v); }} />
           ) : (
-            <Button label="로그인하고 글쓰기" variant="primary" href={loginHref} />
+            <Button label="로그인하고 글쓰기" variant="primary" href={loginHref} as={NoPrefetchLink} />
           )}
         </div>
 
@@ -162,7 +163,7 @@ export default function CommunityBoard({ initial }: Props) {
               <span className="block">
                 로그인하면 방금 누른 사업이 그대로 선택된 후기 작성 화면으로 이어져요. 글·댓글 읽기는 로그인하지 않아도 됩니다.
               </span>
-              <Button className="mt-3" label="로그인하고 후기 쓰기" variant="primary" href={loginHref} />
+              <Button className="mt-3" label="로그인하고 후기 쓰기" variant="primary" href={loginHref} as={NoPrefetchLink} />
             </>
           }
         />
