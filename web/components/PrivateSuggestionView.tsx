@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import CommunityPostView from "./CommunityPostView";
+import NoPrefetchLink from "./NoPrefetchLink";
 import type { CommunityComment, CommunityPost } from "@/lib/community-types";
 
 type State = "loading" | "ok" | "denied";
@@ -89,7 +90,7 @@ export default function PrivateSuggestionView({ id }: { id: string }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {status !== "authenticated" && (
-            <Button label="로그인하고 확인" variant="primary" href={loginHref} />
+            <Button label="로그인하고 확인" variant="primary" href={loginHref} as={NoPrefetchLink} />
           )}
           <Button label="게시판으로" variant="secondary" href="/community" />
         </div>

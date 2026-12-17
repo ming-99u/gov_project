@@ -20,6 +20,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import CommunityPostView from "./CommunityPostView";
+import NoPrefetchLink from "./NoPrefetchLink";
 import { SITE_NAME } from "@/lib/site";
 import type { CommunityComment, CommunityPost } from "@/lib/community-types";
 
@@ -110,7 +111,7 @@ export default function CommunityPostShell({ id }: { id: string }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {state === "private" && status !== "authenticated" && (
-            <Button label="로그인하고 확인" variant="primary" href={loginHref} />
+            <Button label="로그인하고 확인" variant="primary" href={loginHref} as={NoPrefetchLink} />
           )}
           {state === "error" && (
             <Button label="다시 시도" variant="secondary" onClick={() => setAttempt((n) => n + 1)} />
