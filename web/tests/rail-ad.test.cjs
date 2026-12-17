@@ -82,7 +82,7 @@ for (const path of ['/', '/latest', '/open', '/region/서울/마포구', '/categ
   assert.ok(policy.allowedSurfaces(path).includes('side'), `레일은 ${path} 에서도 뜬다`);
   assert.ok(!policy.allowedSurfaces(path).includes('footer'), `${path} 에 푸터 배너를 남기지 않는다`);
 }
-assert.deepEqual([...policy.LIST_AD_AFTER].sort((a, b) => a - b), [3, 11], '목록 인피드는 4번째 카드 뒤부터');
+assert.deepEqual([...policy.LIST_AD_AFTER].sort((a, b) => a - b), [3, 7], '목록 인피드는 4번째·8번째 카드 뒤');
 assert.ok(policy.isAllowed('/guide', 'side'), '/guide·/compare 허브도 레일을 쓴다 (덮지 않는 자리일 때만)');
 assert.ok(!policy.isAllowed('/me', 'side'), '조건 입력 화면에는 광고를 두지 않는다');
 assert.ok(!policy.isAllowed('/community', 'grid'));

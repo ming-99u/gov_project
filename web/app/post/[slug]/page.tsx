@@ -49,6 +49,7 @@ import { MoaCrossLink } from "@/components/MoaSeries";
 import TrustBox from "@/components/TrustBox";
 import ContactLines from "@/components/ContactLines";
 import { recommendCalculators } from "@/lib/calc-recommend";
+import { canShowPostTopAd } from "@/lib/ad-policy";
 
 // 배포 때 만든 HTML 을 그대로 쓴다. 2026-11-25 에는 300초 → 30분으로 늘려 재생성 부하를 줄였지만
 // (142건을 한 번씩 방문시킨 뒤 12분에 121건이 HIT 로 돌아왔다) 그것으로는 아래 문제가 남았다.
@@ -431,6 +432,8 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   // 이 글에 실제로 있는 섹션만 (ProgramReviews 는 2년 넘은 후기를 숨기므로 후기는 개수만 본다)
   const g = post.해설;
+  // 상단 광고(post-top)를 둘 만큼 이 글에 우리가 쓴 내용이 있는지 — 원문 그대로뿐인 글에는 두지 않는다(lib/ad-policy)
+  const topAd = canShowPostTopAd(!!(post.가공본문 && post.본문_HTML), !!post.해설);
   const toc = [
     post.가공본문 && /이런 분이/.test(bodyA) && { id: "who", label: "대상" },
     post.가공본문 && /이만큼/.test(bodyA) && { id: "amount", label: "금액" },
@@ -603,9 +606,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             </div>
 
-            {/* 첫 광고는 본문의 '신청은 이렇게 해요'를 읽은 뒤에 둔다 — 예전에는 자격·금액(이런 분이/이만큼)을
-                읽기 전에 떠서, 지원 내용을 확인하러 온 사람이 광고를 먼저 만났다(2026-12-04 이동).
-                첫 화면은 여전히 콘텐츠(제목·한눈에 보기)로 시작한다. */}
+            {/* 상단 광고 — '한눈에 보기'·바로가기를 읽은 지점. 휴대폰은 왼쪽 레일이 없어 첫 스크롤에서 보이는
+                광고가 여기뿐이다(2026-12-17). 제목 카드 안이 아니라 그 아래라 첫 화면은 콘텐츠로 시작하고,
+                휴대폰의 ‘신청 방법 보기 ↓’·공유 버튼과도 떨어져 있다. 2차 가공 본문도 해설도 없는
+                원문 그대로의 글에는 두지 않는다 — 그런 화면에서 글보다 광고가 먼저 보이면 도어웨이로 읽힌다. */}
+            {topAd && <AdGate surface="in-article" slot="post-top" className="ad-banner-wrap" />}
+
+            {/* 본문 중간 광고(post-mid)는 본문의 '신청은 이렇게 해요'를 읽은 뒤에 둔다 — 예전에는 자격·금액(이런 분이/이만큼)을
+                읽기 전에 떠서, 지원 내용을 확인하러 온 사람이 광고를 먼저 만났다(2026-12-04 이동). */}
             {!post.가공본문 && !post.요약 && (
               <Banner
                 status="info"
@@ -805,6 +813,11 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {/* 같은 제도를 지역별로 비교하는 허브 — 사망위로금·장학금·출산축하금 글에만 붙는다 (제목으로 판정) */}
             <CompareHubLink title={post.제목} color={color} />
+
+            {/* 하단 배너 — '신청 전에 같이 보면 좋아요'·‘다른 지원사업’을 지나 신뢰 박스 앞.
+                휴대폰에서 글 맨 끝(45% 지점 이후)이 통째로 광고 없이 비어 있던 자리를 채운다(2026-12-17).
+                외부로 나가는 신청 버튼(apply-cta)·알림 신청과는 한 칸씩 떨어져 있고, 글 맨 끝 구석도 아니다. */}
+            <AdGate surface="in-article" slot="footer-banner" className="ad-banner-wrap" />
 
             {/* 신뢰 박스 — 출처·확인일·민간 서비스 고지·오류 신고. 본문을 다 읽은 자리에 고정 (2026-12-04) */}
             <TrustBox
