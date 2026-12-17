@@ -15,7 +15,7 @@ import ProgramCard from "@/components/ProgramCard";
 import CategoryMore from "@/components/CategoryMore";
 import CategoryIcon from "@/components/CategoryIcon";
 import AdGate from "@/components/AdGate";
-import { LIST_AD_AFTER } from "@/lib/ad-policy";
+import { showsListAdAfter } from "@/lib/ad-policy";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
 import { MoaCrossLink } from "@/components/MoaSeries";
@@ -178,7 +178,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           {programs.slice(0, FIRST_PAGE).map((rec, i) => (
             <Fragment key={rec.id}>
               <ProgramCard data={rec} />
-              {LIST_AD_AFTER.has(i) && i + 1 < programs.length && (
+              {showsListAdAfter(i, programs.length) && (
                 <div className="col-span-full">
                   <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
                 </div>

@@ -167,6 +167,9 @@ export default async function OpenPage() {
         </Card>
       </section>
 
+      {/* 목록 인피드 — 7일 안에 마감 목록과 마감일 있는 공고 뒤 두 자리(2026-12-17).
+          이 화면의 목록은 카드가 아니라 줄 목록이라 줄 사이에 끼우지 않고, 목록이 끝나는 자리에 둔다.
+          얇은 화면(thin)에는 둘 다 그리지 않는다 — /open 은 그때 noindex 이기도 하다. */}
       {!thin && (
         <div className="mb-10">
           <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
@@ -246,6 +249,12 @@ export default async function OpenPage() {
           )}
         </Card>
       </section>
+
+      {!thin && (
+        <div className="mb-10">
+          <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
+        </div>
+      )}
 
       {hub.annual > 0 && (
         <section className="mb-10" aria-labelledby="open-annual">

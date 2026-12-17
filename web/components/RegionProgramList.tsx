@@ -20,7 +20,7 @@ import RegionCategoryTabs from "@/components/RegionCategoryTabs";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
 import { useUrlParams } from "@/app/useUrlParams";
-import { LIST_AD_AFTER, isThinListing } from "@/lib/ad-policy";
+import { showsListAdAfter, isThinListing } from "@/lib/ad-policy";
 import { CATEGORIES } from "@/lib/constants";
 import type { ProgramRecord } from "@/lib/db";
 
@@ -81,8 +81,8 @@ export default function RegionProgramList({
           {visible.map((rec, i) => (
             <Fragment key={rec.id}>
               <ProgramCard data={rec as Parameters<typeof ProgramCard>[0]["data"]} />
-              {/* 4번째·12번째 카드 뒤 — 목록 흐름의 쉼표 (LIST_AD_AFTER) */}
-              {LIST_AD_AFTER.has(i) && (
+              {/* 4번째·8번째 카드 뒤 — 목록 흐름의 쉼표 (LIST_AD_AFTER) */}
+              {showsListAdAfter(i, visible.length) && (
                 <div className="col-span-full">
                   <AdGate surface="grid" slot="list-feed" className="ad-banner-wrap ad-infeed" />
                 </div>
