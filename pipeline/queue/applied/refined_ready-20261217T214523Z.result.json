@@ -1,0 +1,77 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-17T21:45:20+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 0,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 2,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {},
+ "published_paths": [],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "4e62d5be-21a4-40e9-bfc0-7de5ffccbbaf",
+    "name": "동대문구 저소득층 학생 학습나눔, 학원 무료 수강",
+    "reason": "typo_fix",
+    "community_summary": "unchanged",
+    "dry_run": false
+   },
+   {
+    "program_id": "c657e2eb-f2f3-49ae-a36a-8dd8c68b9576",
+    "name": "봉화군 보훈예우수당 사망위로금, 30만원",
+    "reason": "typo_fix",
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 0,
+  "skipped": "no_urls",
+  "status": []
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "created": 0,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 32,
+  "checked": 32,
+  "dry_run": false,
+  "items": []
+ }
+}
