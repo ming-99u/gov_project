@@ -55,8 +55,17 @@ def test_long_name_is_truncated_without_trailing_hyphen():
 
 def test_thousand_separator_is_dropped_not_hyphenated():
     got = n.slug("장애인 보조공학기기 지원, 1인당 1,500만원(중증 2,000만원)", "bokjiro", "7")
-    assert got == f"장애인-보조공학기기-지원-1인당-1500만원중증-2000만원-{_hash('bokjiro', '7')}"
+    assert got == f"장애인-보조공학기기-지원-1인당-1500만원-중증-2000만원-{_hash('bokjiro', '7')}"
     assert "1-500" not in got
+
+
+def test_parentheses_and_brackets_become_separators():
+    # 2026-12-17: `50만원(2인 이상)` → `50만원2인-이상`, `가축(오리)` → `가축오리` 로 낱말이 붙었다
+    assert n.slug("출산축하금 50만원(2인 이상) 지급", "gov24", "15").startswith("출산축하금-50만원-2인-이상-지급-")
+    assert n.slug("가축(오리) 사육제한 보상금 지급", "gov24", "16").startswith("가축-오리-사육제한-보상금-지급-")
+    assert n.slug("채용 공고[수학,지리] 안내", "gov24", "17").startswith("채용-공고-수학-지리-안내-")
+    got = n.slug("지원금(2026년) 안내", "gov24", "18")
+    assert "--" not in got and not got.startswith("-")
 
 
 def test_decimal_percent_reads_as_written():

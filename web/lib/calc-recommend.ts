@@ -1,10 +1,16 @@
 /**
- * 상세 페이지 "신청 전에 같이 보면 좋아요" 에 둘 계산기 — **글 내용으로 먼저 고르고, 분야는 마지막에 본다**.
+ * 상세 페이지 "신청 전에 같이 보면 좋아요" 에 둘 계산기 — **글 내용으로 먼저 고르고, 애매하면 복지 자격 진단만**.
  *
  * 2026-12-09 점검: 분야(카테고리)만 보고 정해서 청년통장 글에 실업급여·청약 가점이, 경기 착한기업 글에
  * 4대 보험료·퇴직금이 붙었다. 분야는 "청년"·"창업" 처럼 넓어서 제도 성격을 말해 주지 못한다.
- * 그래서 제목·요약·대상·금액에서 제도 성격(자산형성·노후·의료·임신출산·보육·구직·채용·전세·청약·
- * 주거비·창업)을 먼저 읽고, 아무것도 걸리지 않을 때만 분야 기본값을 쓴다.
+ * 그래서 제목·요약·대상에서 제도 성격(자산형성·노후·의료·임신출산·보육·구직·채용·전세·청약·
+ * 주거비·창업)을 먼저 읽고, 아무것도 분명하지 않으면 복지 자격 진단 하나만 붙인다.
+ *
+ * 2026-12-17 점검: 지원금액(amount) 문장까지 넣어 매칭해서, 금액 칸의 부수 낱말이 규칙을 이겼다
+ *   · 외식업체 육성자금 융자 → 금액의 "임차보증금" → 전세대출
+ *   · 가축(오리) 사육제한 보상금 → 대상의 "고병원성"(병원) → 건강보험료
+ *   · 농어촌 취약지역 개조 → 대상의 "노후주택"(노후) → 기초연금
+ * 그래서 매칭은 제목·요약·대상으로만 하고, 낱말이 다른 낱말 안에 들어간 경우(고병원성·노후주택)도 걸러 낸다.
  *
  * 채용·구인 공고는 계산기가 맞지 않아 빈 목록을 준다 — 화면은 그때 계산기 카드를 그리지 않고
  * 상황 가이드로 이어 간다(2026-12-09 점검의 "채용→계산기 없이 비교 가이드").
@@ -29,7 +35,7 @@ const TOOL = {
   severance: { href: "/calculator/severance", label: "퇴직금 계산기" },
 } as const satisfies Record<string, CalcTool>;
 
-/** 분야만 남았을 때의 기본값 — 예전 분야 고정 매핑에서 계산기와 무관한 조합은 걷어냈다 */
+/** 분야만 남았을 때의 기본값 — 이제는 쓰지 않는다(매칭이 없으면 복지 자격 진단 하나만). */
 export const CATEGORY_TOOLS: Record<string, CalcTool[]> = {
   육아: [TOOL.parentalLeave, TOOL.welfare],
   출산: [TOOL.welfare, TOOL.health],
@@ -53,14 +59,14 @@ interface Rule {
 export const CALC_RULES: Rule[] = [
   // 자산형성 — 통장·적금·매칭. 청년통장에 실업급여·청약이 붙던 자리(2026-12-09)
   { key: "asset", pattern: /통장|적금|자산\s*형성|저축|목돈|매칭|도약계좌|희망저축/, tools: [TOOL.welfare, TOOL.earnedIncome] },
-  // 노후 소득 — 기초연금·노령연금
-  { key: "pension", pattern: /기초\s*연금|노령\s*연금|노후|어르신\s*연금/, tools: [TOOL.basicPension, TOOL.welfare] },
+  // 노후 소득 — 기초연금·노령연금. "노후주택"(집수리)처럼 집을 말하는 노후는 아니다 (2026-12-17)
+  { key: "pension", pattern: /기초\s*연금|노령\s*연금|어르신\s*연금|노후(?!\s*(?:주택|건물|시설|주거|화))/, tools: [TOOL.basicPension, TOOL.welfare] },
   // 임신·출산 — **의료보다 먼지 본다**. 산후조리비 글이 요약에 "병원비·진료비"를 함께 적어
   // 의료 규칙에 먼저 걸리면 산모에게 건강보험료 계산기가 붙었다(2026-12-10 점검: 부산형 산후조리비).
   // 대상·지원내용(산후·산모·출생)이 의료 낱말보다 그 글의 성격을 잘 말해 준다.
   { key: "birth", pattern: /임신|출산|난임|산모|산후|태아|출생|신생아/, tools: [TOOL.welfare, TOOL.parentalLeave] },
-  // 의료비 — 건강보험·진료비·검진
-  { key: "medical", pattern: /건강보험|의료비|진료비|검진|병원|본인부담|산정특례|치료비|수술/, tools: [TOOL.health, TOOL.welfare] },
+  // 의료비 — 건강보험·진료비·검진. "고병원성"(조류인플루엔자)의 병원은 의료비가 아니다 (2026-12-17)
+  { key: "medical", pattern: /건강보험|의료비|진료비|검진|병원(?!성)|본인부담|산정특례|치료비|수술/, tools: [TOOL.health, TOOL.welfare] },
   // 교육비 — 맞는 계산기가 없다. 육아 분야라도 육아휴직 급여 계산기를 붙이지 않는다(2026-12-10: 제천시 청소년 교육비)
   { key: "education", pattern: /교육비|학용품|교복|수학여행|방과후|학원비|교재비|참고서|교육활동비/, tools: [] },
   // 보육·돌봄 — 육아휴직 급여
@@ -75,8 +81,8 @@ export const CALC_RULES: Rule[] = [
   { key: "청약", pattern: /청약|분양|가점/, tools: [TOOL.apartment, TOOL.welfare] },
   // 전세·보증금 — 대출 한도
   { key: "jeonse", pattern: /전세|보증금|버팀목|전세자금/, tools: [TOOL.jeonse, TOOL.welfare] },
-  // 주거비·집수리 — 지원 자격이 먼저
-  { key: "housing", pattern: /월세|임대료|주거비|집수리|주택|주거/, tools: [TOOL.welfare, TOOL.jeonse] },
+  // 주거비·집수리 — 지원 자격이 먼저. 전세대출 계산기는 전세·보증금 규칙에서만 붙인다 (2026-12-17)
+  { key: "housing", pattern: /월세|임대료|주거비|집수리|주택|주거/, tools: [TOOL.welfare] },
   // 창업·사업화 — 지원금과 자격을 본다 (4대 보험료·퇴직금은 사업 지원금과 무관, 2026-12-09)
   { key: "startup", pattern: /창업|사업화|소상공인|자영업|점포|사업장|시설\s*지원|장비\s*지원|경영/, tools: [TOOL.welfare] },
 ];
@@ -89,12 +95,12 @@ export interface CalcSeed {
   category?: string | null;
 }
 
-/** 규칙에 쓸 글 문장 — 제목·요약·지원대상·지원금액 */
+/** 규칙에 쓸 글 문장 — 제목·요약·지원대상 (지원금액은 넣지 않는다, 2026-12-17) */
 function seedText(seed: CalcSeed): string {
-  return [seed.title, seed.summary, seed.target, seed.amount].filter(Boolean).join(" ");
+  return [seed.title, seed.summary, seed.target].filter(Boolean).join(" ");
 }
 
-/** 걸린 규칙 이름 — 없으면 null(분야 기본값으로 간다) */
+/** 걸린 규칙 이름 — 없으면 null(복지 자격 진단 하나만 붙인다) */
 export function matchedRule(seed: CalcSeed): string | null {
   const text = seedText(seed);
   for (const rule of CALC_RULES) {
@@ -104,13 +110,14 @@ export function matchedRule(seed: CalcSeed): string | null {
 }
 
 /**
- * 이 글에 같이 보여 줄 계산기 (최대 limit). 규칙에 걸리면 규칙이 이기고, 안 걸리면 분야 기본값.
+ * 이 글에 같이 보여 줄 계산기 (최대 limit). 규칙에 걸리면 그 규칙이 이기고,
+ * 걸리지 않으면(애매하면) 복지 자격 진단 하나만 붙인다.
  * 같은 계산기는 한 번만 — 카드와 버튼에 같은 링크가 두 번 나오지 않게.
  */
 export function recommendCalculators(seed: CalcSeed, limit = 2): CalcTool[] {
   const text = seedText(seed);
   const hit = CALC_RULES.find((rule) => rule.pattern.test(text));
-  const picked = hit ? hit.tools : (CATEGORY_TOOLS[seed.category ?? ""] ?? CATEGORY_TOOLS.기타복지);
+  const picked = hit ? hit.tools : [TOOL.welfare];
   const seen = new Set<string>();
   const out: CalcTool[] = [];
   for (const tool of picked) {

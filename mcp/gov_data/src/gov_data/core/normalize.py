@@ -400,13 +400,26 @@ def period(text: str) -> tuple[date | None, date | None]:
     return start, end
 
 
-def region(sido: str, sigungu: str = "") -> tuple[str, str]:
+def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
+    """시·도·시군구 표기 정리. 통합특별시는 시군구가 없을 때 hints 의 맨 앞 지역명으로 광주/전남을 가른다.
+
+    2026-12-17 점검: 전남광주통합특별시 소관인데 시군구가 비어 있어 '전남' 으로만 실린
+    '독립유공자 의료비 본인부담금 지원'(지원대상 "광주 거주…")이 /region/광주 에서 빠졌다.
+    hints 는 사업명·지원대상·요약 순서로 준다 — 맨 앞이 '광주' 라면 광주 사업이다.
+    """
     sido = (sido or "").strip()
     sigungu = (sigungu or "").strip()
     if not sido or "전국" in sido:
         return "전국", ""
     if sido.startswith("전남광주"):
-        return ("광주" if sigungu in _GWANGJU_GU else "전남"), sigungu
+        if sigungu in _GWANGJU_GU:
+            return "광주", sigungu
+        if not sigungu:
+            for hint in hints:
+                lead = _leading_region(hint)
+                if lead and lead[0] == "광주":
+                    return "광주", ""
+        return "전남", sigungu
     for full, short in _SIDO.items():
         if sido.startswith(full):
             return short, sigungu
@@ -484,6 +497,25 @@ def _leading_region(text: str) -> tuple[str, str] | None:
     return None
 
 
+def is_central_agency(agency: str) -> bool:
+    """중앙행정기관(부·처·청·위원회·실) 이름인가 — 지자체 기관·산하기관과 가르는 데만 쓴다.
+
+    지자체 청·교육청은 이름에 시·도나 시·군·구가 있어 걸러진다("성동구청"→성동구, "서울특별시교육청"→서울).
+    "국가유산청" 처럼 시군구 줄인 이름이 우연히 들어 있어도(산청) 중앙부처는 지역 사업을 관할하지 않는다.
+    "국가유산청 궁능유적본부" 처럼 산하 기관이 붙어 와도 첫 낱말이 중앙행정기관이면 중앙부처 사업이다.
+    """
+    name = _ORG_PREFIX.sub("", (agency or "").strip())
+    if not name:
+        return False
+    for candidate in (name, name.split()[0]):
+        if not candidate or not re.search(r"(?:부|처|청|위원회|실)$", candidate):
+            continue
+        if _sido_hits(candidate) or _district_hits(candidate, allow_short=False):
+            continue
+        return True
+    return False
+
+
 def infer_region(*texts: str) -> tuple[str, str] | None:
     """기관명·사업명에 드러난 지역으로 (시도, 시군구)를 추정한다 — 근거가 없거나 어긋나면 None.
 
@@ -493,9 +525,12 @@ def infer_region(*texts: str) -> tuple[str, str] | None:
     "국민건강보험공단 서울강원지역본부" 처럼 시·도가 둘 이상 섞이면 손대지 않는다.
 
     texts 는 기관명 → 사업명 순서로 준다. 기관명에서는 시·군·구의 줄인 이름까지 보고(영월의료원·시흥도시공사),
-    사업명에서는 맨 앞의 지역명만 본다.
+    사업명에서는 맨 앞의 지역명만 본다. 중앙행정기관 이름은 지역 기관이 아니므로 보지 않는다
+    (2026-12-17: "국가유산청" 안의 '산청' 이 산청군으로 읽혔다).
     """
     for text in texts[:-1]:
+        if is_central_agency(text):
+            continue
         guess = _guess_region(text, allow_short=True)
         if guess:
             # 통합특별시 전체 기관(전남광주통합특별시도시공사)은 사업명이 광주/전남을 말하면 그쪽으로
@@ -549,21 +584,30 @@ _LOCAL_VARIANT = re.compile(
 )
 
 
-def national_scheme(name: str) -> str | None:
-    """법령상 전국 제도의 이름이면 그 제도명을, 지역 사업이거나 확신할 수 없으면 None.
+def national_scheme(name: str, provider: str = "") -> str | None:
+    """법령상 전국 제도이거나 중앙부처가 올린 지역 없는 사업이면 그 이름을, 아니면 None.
 
     gov24 1차 가공이 이 함수로 지역을 '전국' 으로 바로잡고(gov24.to_normalized),
     이미 공개된 옛 글은 pipeline.repair_national_regions 가 같은 규칙으로 고친다.
+
+    2026-12-17: `4대궁·종묘·조선왕릉 무료 관람`(국가유산청)이 소관기관명 안의 '산청' 때문에
+    경남 산청군으로 들어왔다. 중앙부처(provider)가 올린 사업이고 제목에 시도·시군구가 없으면
+    지자체 사업이 아니므로 전국으로 본다. 지자체 명칭('서울시…')이나 '추가지원' 표시가 있으면 그대로 둔다.
     """
     text = _ORG_PREFIX.sub("", (name or "").strip())
-    if not text or _LOCAL_VARIANT.search(text):
+    if not text:
+        return None
+    region_named = bool(_sido_hits(text) or _district_hits(text, allow_short=False))
+    if _LOCAL_VARIANT.search(text):
         return None
     # 이름에 지역이 드러나면 지자체 사업이다 — "서울 청년통장"·"성남시 의료급여…"
-    if _sido_hits(text) or _district_hits(text, allow_short=False):
+    if region_named:
         return None
     for label, pattern in NATIONAL_SCHEMES:
         if pattern.match(text):
             return label
+    if provider and is_central_agency(provider):
+        return _ORG_PREFIX.sub("", provider.strip())
     return None
 
 
@@ -668,7 +712,9 @@ def content_hash(obj) -> str:
 # slug 에서 **낱말 사이 구분자**로 보는 문자 — 지우면 앞뒤 낱말이 붙어 버린다(2026-12-06).
 #   `함안 출산지원금 100만·둘째 300만` → `함안-출산지원금-100만-둘째-300만-…`
 #   (예전에는 `·` 가 그냥 지워져 `100만둘째-300만-…` 이 됐다 — 주소만 봐도 무슨 말인지 알 수 없었다)
-_SLUG_SEPARATORS = re.compile(r"[·ㆍ・⋅‧∙/\\,，、;；:：&+~〜\-–—]")
+# 2026-12-17: 괄호·대괄호도 구분자로 — `50만원(2인 이상)` → `50만원-2인-이상`, `가축(오리)` → `가축-오리`.
+#   예전에는 괄호를 그냥 지워 `50만원2인-이상`·`가축오리` 처럼 낱말이 붙었다.
+_SLUG_SEPARATORS = re.compile(r"[·ㆍ・⋅‧∙/\\,，、;；:：&+~〜\-–—()\[\]{}（）【】「」『』<>〈〉《》]")
 
 # 숫자 안의 기호는 지우지 말고 **읽는 대로** 적는다 (2026-12-16 점검).
 #   `생활안정자금 이차보전, 대출금리 3.0% 이내 보전` → 예전 `…대출금리-30-이내…` (3.0% 가 30 이 됐다)

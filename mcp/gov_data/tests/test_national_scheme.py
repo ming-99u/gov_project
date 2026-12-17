@@ -66,6 +66,45 @@ def test_gov24_keeps_local_program_region():
     assert p.district == "동작구"
 
 
+# ── 2026-12-17: 중앙부처의 지역 없는 사업은 전국, 통합특별시 '광주' 사업 ──────────
+def test_central_agency_program_without_region_is_nationwide():
+    # 국가유산청 안의 '산청' 이 산청군으로 읽혀 경남 산청군으로 들어왔다
+    assert n.infer_region("국가유산청", "4대궁, 종묘 및 조선왕릉 무료 관람") is None
+    assert n.national_scheme("4대궁, 종묘 및 조선왕릉 무료 관람", provider="국가유산청")
+    # 지자체 청·교육청은 중앙부처가 아니다
+    assert not n.is_central_agency("성동구청")
+    assert not n.is_central_agency("서울특별시교육청")
+    assert n.is_central_agency("국가유산청")
+    assert n.is_central_agency("농림축산식품부")
+    p = Gov24().to_normalized(
+        _gov24(
+            서비스명="4대궁, 종묘 및 조선왕릉 무료 관람",
+            소관기관유형="중앙행정기관",
+            소관기관명="국가유산청",
+            신청기한유형="상시신청",
+        )
+    )
+    assert (p.region, p.district) == ("전국", "")
+    assert p.provider_name == "국가유산청"
+
+
+def test_integrated_city_uses_leading_gwangju():
+    # 전남광주통합특별시 — 시군구가 없으면 대상·요약 맨 앞의 '광주' 로 광주 사업을 가린다
+    assert n.region("전남광주통합특별시", "", "독립유공자 의료비", "광주 거주 독립유공자") == ("광주", "")
+    assert n.region("전남광주통합특별시", "", "대학생 학자금", "전남광주통합특별시 거주") == ("전남", "")
+    assert n.region("전남광주통합특별시", "나주시") == ("전남", "나주시")
+    assert n.region("전남광주통합특별시", "동구") == ("광주", "동구")
+    p = Gov24().to_normalized(
+        _gov24(
+            서비스명="독립유공자 의료비 본인부담금 지원",
+            소관기관유형="광역시도",
+            소관기관명="전남광주통합특별시",
+            지원대상="광주 거주 독립유공자(국가보훈부 등록 선순위 유족) 및 배우자 중 건강보험 가입자",
+        )
+    )
+    assert (p.region, p.district) == ("광주", "")
+
+
 # ── 기존 발행분 보정 ────────────────────────────────────────────
 def test_repair_national_regions_fixes_only_national_schemes(monkeypatch):
     rows = [
@@ -95,3 +134,40 @@ def test_repair_national_regions_dry_run_writes_nothing(monkeypatch):
     out = repair_national_regions(dry_run=True)
     assert out["fixed"] == 1 and out["dry_run"] is True
     assert patched == []
+
+
+def test_repair_national_regions_fixes_central_agency_and_gwangju(monkeypatch):
+    rows = [
+        {
+            "id": "4",
+            "name": "4대궁·종묘·조선왕릉 무료 관람, 만 24세 이하·만 65세 이상 등",
+            "region": "경남",
+            "district": "산청군",
+            "provider_name": "국가유산청",
+            "slug": "4palace",
+        },
+        {
+            "id": "5",
+            "name": "광주 독립유공자 의료비 본인부담금 지원, 연 100만원 이내",
+            "region": "전남",
+            "district": "",
+            "provider_name": "전남광주통합특별시",
+            "slug": "gwangju",
+        },
+        {
+            "id": "6",
+            "name": "대학생 등 학자금 대출이자 지원",
+            "region": "전남",
+            "district": "",
+            "provider_name": "전남광주통합특별시",
+            "slug": "jeonnam-ok",
+        },
+    ]
+    patched: list[tuple[str, dict]] = []
+    monkeypatch.setattr("gov_data.core.store.programs_region_scan", lambda limit=3000: rows)
+    monkeypatch.setattr("gov_data.core.store.programs_update", lambda pid, fields: patched.append((pid, fields)))
+
+    out = repair_national_regions(dry_run=False)
+    assert out["fixed"] == 2
+    assert dict(patched) == {"4": {"region": "전국", "district": ""}, "5": {"region": "광주", "district": ""}}
+    assert "6" not in dict(patched), "광주로 시작하지 않는 전남 사업은 그대로 둔다"

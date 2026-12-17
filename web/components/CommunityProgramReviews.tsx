@@ -18,6 +18,7 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
@@ -203,20 +204,30 @@ export default function CommunityProgramReviews({ programId, programName, initia
               />
             </Card>
           ) : (
-            <Card className="mt-4">
-              <EmptyState
-                isCompact
-                title="아직 회원이 남긴 후기가 없어요"
-                description="첫 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요."
-                actions={
-                  loggedIn ? (
-                    <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
-                  ) : (
-                    <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
-                  )
+            // 후기가 0건인 글은 빈 상태 카드가 화면을 크게 차지했다 — 접어 두고 누르면 펼친다 (2026-12-17)
+            <div className="mt-4">
+              <Collapsible
+                defaultIsOpen={false}
+                trigger={
+                  <span className="text-sm text-[var(--text)]">아직 회원이 남긴 후기가 없어요 — 첫 후기 남기기</span>
                 }
-              />
-            </Card>
+              >
+                <Card className="mt-3">
+                  <EmptyState
+                    isCompact
+                    title="아직 회원이 남긴 후기가 없어요"
+                    description="첫 후기를 남기면 다음 사람에게 가장 큰 도움이 돼요."
+                    actions={
+                      loggedIn ? (
+                        <Button label="첫 후기 남기기" variant="secondary" onClick={() => setWriting(true)} />
+                      ) : (
+                        <Button label="로그인하고 첫 후기 남기기" variant="secondary" href={loginHref} />
+                      )
+                    }
+                  />
+                </Card>
+              </Collapsible>
+            </div>
           )
         ) : null}
       </Card>

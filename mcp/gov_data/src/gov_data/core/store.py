@@ -482,17 +482,18 @@ def programs_existing(source: str, ids: list[str]) -> dict[str, dict]:
 
 
 def programs_region_scan(limit: int = 3000) -> list[dict]:
-    """지역 표기 보정용 — 공개 글의 id·이름·지역만 읽는다 (pipeline.repair_national_regions).
+    """지역 표기 보정용 — 공개 글의 id·이름·지역·소관기관명만 읽는다 (pipeline.repair_national_regions).
 
     2026-12-09: 첫만남이용권이 '서울 동작구', 청년 주거급여 분리지급이 '충남' 으로 들어온 것처럼
     법령상 전국 제도가 지자체 취급 때문에 지역이 붙은 글을 하루 한 번 바로잡는다.
-    한 번에 읽는 건수는 /open 목록과 같은 규모(현재 500여 건)라 GET 한 번이면 된다.
+    2026-12-17: 중앙부처(provider_name)의 지역 없는 사업과 전남광주통합특별시(광주) 오분류도 고치려고
+    provider_name 을 함께 읽는다. 한 번에 읽는 건수는 /open 목록과 같은 규모(현재 700여 건)라 GET 한 번이면 된다.
     """
     r = _check(
         _c().get(
             "/programs",
             params={
-                "select": "id,name,region,district,source,source_id,slug",
+                "select": "id,name,region,district,provider_name,source,source_id,slug",
                 "status": "in.(published,draft)",
                 "order": "created_at.desc",
                 "limit": str(limit),
