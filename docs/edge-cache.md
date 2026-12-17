@@ -40,3 +40,23 @@ curl -s -o /dev/null -w "%{time_starttransfer}\n" https://gov.mmiinngg.com/   # 
 
 `wrangler.jsonc` 의 `main` 을 `.open-next/worker.js` 로 되돌리면 원래(Worker 가 R2 에서 읽는) 동작이다.
 `edge-cache.mjs` 는 남겨 두어도 쓰이지 않는다.
+
+## 공개 데이터까지 넓힘 (2026-12-17)
+
+공고 데이터는 하루 한 번만 바뀌는데, 크롤러·AI 에이전트가 `/sitemap.xml` · `/llms.txt` ·
+`/api/programs` · `/api/post/{slug}` 를 거듭 부를 때마다 Worker 가 Supabase 를 다시 읽었다.
+Worker 가 스스로 만든 응답은 `Cache-Control` 만 붙여서는 CDN 에 남지 않으므로, 아래 것도 같은
+Cache API 에 직접 담는다(조건 문자열 포함, 같은 주소 = 같은 답).
+
+| 경로 | 엣지 TTL | 브라우저 |
+| --- | --- | --- |
+| `/sitemap.xml` · `/llms.txt` · `/llms-full.txt` · `/robots.txt` | 1시간 | 1분 |
+| `/rss.xml` · `/api/stats` · `/api/post/related` | 30분 | 1분 |
+| `/api/programs` | 10분 | 1분 |
+| `/api/post/{slug}` | 1시간 | 1분 |
+| `/api/community/counts` | 2분 | 1분 |
+
+담지 않는 것 — `Origin` 헤더가 붙은 요청(다른 사이트에서 부른 CORS 요청, 출처별로 답이 다르다),
+`Set-Cookie` 가 붙은 응답, 200 이 아닌 응답, 목록에 없는 `/api/*`(쓰기·회원 API).
+
+`/summary`(지역×상황 총정리, 2026-12-17)도 공개 화면 목록에 들어간다.

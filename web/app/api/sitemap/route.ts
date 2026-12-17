@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { countProgramsByDistrict, countVisibleProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
+import { countProgramsByDistrict, countProgramsByRegionCategory, countVisibleProgramsByCategory, listPublishedPosts, listSitemapPrograms } from "@/lib/db";
 import { isThinListing } from "@/lib/ad-policy";
 import { RULES_CHECKED_AT, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
@@ -8,6 +8,7 @@ import { loadGuides } from "@/lib/guides";
 import { loadCompares } from "@/lib/compares";
 import { REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { normalizeSido } from "@/lib/regions";
+import { SITUATIONS, summaryHref, summaryIndexable } from "@/lib/summary-hubs";
 import { SITE_URL, SIDO_LIST, CATEGORY_PAGES, TRUST_PAGES, CALCULATOR_SLUGS } from "@/lib/site";
 
 // /sitemap.xml → 이 라우트 (next.config.js rewrites)
@@ -35,6 +36,10 @@ export async function GET() {
     listPublishedPosts().catch(() => []),
     countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>)),
   ]);
+  // 지역×상황 총정리(/summary/서울-출산) — 페이지와 같은 기준(summaryIndexable)만 넣는다
+  const regionCategory = await countProgramsByRegionCategory().catch(
+    () => ({} as Record<string, Record<string, number>>)
+  );
   const categoryCounts = Object.fromEntries(
     await Promise.all(
       CATEGORY_PAGES.map((c) =>
@@ -107,6 +112,23 @@ export async function GET() {
       changefreq: "daily",
       lastmod: today,
     })),
+    // 지역×상황 총정리 (2026-12-17) — 색인 규칙은 페이지와 같은 함수(isThinListing)로 판정한다
+    ...(Object.keys(regionCategory).length
+      ? [{ url: `${SITE_URL}/summary`, priority: "0.8", changefreq: "weekly", lastmod: today }]
+      : []),
+    ...SIDO_LIST.flatMap((sido) =>
+      SITUATIONS.filter((situation) =>
+        summaryIndexable(
+          regionCategory[sido]?.[situation.category] ?? 0,
+          regionCategory["전국"]?.[situation.category] ?? 0
+        )
+      ).map((situation) => ({
+        url: `${SITE_URL}${summaryHref(sido, situation.key)}`,
+        priority: "0.7",
+        changefreq: "weekly",
+        lastmod: today,
+      }))
+    ),
   ];
 
   // 지원사업 상세 — 검색 유입의 핵심

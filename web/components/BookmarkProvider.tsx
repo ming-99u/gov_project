@@ -115,7 +115,7 @@ export default function BookmarkProvider({ children }: { children: React.ReactNo
         <div role="status" className="bookmark-toast">
           <span>{toast}</span>
           {!loggedIn && toast.includes("로그인") && (
-            <Link href="/auth/login" onClick={() => setToast(null)}>로그인</Link>
+            <Link href="/auth/login" prefetch={false} onClick={() => setToast(null)}>로그인</Link>
           )}
         </div>
       )}

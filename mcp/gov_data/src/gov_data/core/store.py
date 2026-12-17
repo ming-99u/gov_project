@@ -627,6 +627,25 @@ def programs_review_due(limit: int, category: str | None = None) -> list[dict]:
     return _check(_c().get("/programs", params=params)).json()
 
 
+def programs_review_due_pool(limit: int, category: str | None = None) -> list[dict]:
+    """후기 재확인 **후보 풀** — 넉넉히 읽어 부르는 쪽이 0건 글을 먼저 고르게 한다(2026-12-17).
+
+    예전에는 `reviews_checked` 가 오래된 순서로 필요한 만큼만 받아 왔다. 그래서 한 번 찾아봤지만
+    후기가 **0건으로 남은 글**(대부분의 지자체 공고)은 날짜만 지나면 계속 뒤로 밀렸고, 후기가 여러 건
+    있는 인기 글만 다시 돌았다. 후기 커버리지를 넓히려면 남은 자리에서도 0건 글을 먼저 집어야 해서,
+    조회수(views)까지 함께 읽어 후보를 넉넉히 넘긴다(정렬 규칙은 pipeline.review_candidate_order).
+    """
+    params = {
+        "select": "id,name,category,region,district,source,source_id,summary,target,amount,apply_method,deadline,views,guide",
+        "status": "in.(published,draft)",
+        "order": "guide->>reviews_checked.asc.nullsfirst,views.desc.nullslast",
+        "limit": str(min(max(limit, 1), 200)),
+    }
+    if category:
+        params["category"] = f"eq.{category}"
+    return _check(_c().get("/programs", params=params)).json()
+
+
 # ── community_posts (회원 후기·꿀팁, migration 025) ───────────
 # 웹(web/lib/community.ts)이 쓰는 표를 파이프라인이 **읽기만** 한다. 025 를 아직 실행하지 않은 DB 에는
 # 이 표가 없으므로, 부르는 쪽(pipeline)이 오류를 잡아 "회원 후기 없음" 으로 다룬다 — 본 수집·가공은 그대로 돈다.

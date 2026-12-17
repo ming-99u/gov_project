@@ -151,3 +151,33 @@ test("matchedRule — 어느 규칙이 걸렸는지 돌려준다", () => {
   assert.equal(calc.matchedRule({ title: "기간제교사 채용" }), "hiring");
   assert.equal(calc.matchedRule({ title: "알 수 없는 사업" }), null);
 });
+
+// 2026-12-17 보강 — '의료비를 지원하는 글'에 '보험료를 계산하는' 계산기를 붙이지 않는다.
+test("아동치과주치의 — 의료비 지원 글에 건강보험료 계산기가 붙지 않는다", () => {
+  const tools = calc.recommendCalculators({
+    title: "광주 동구 아동치과주치의 초등학생 치과치료 신청방법·대상·내용 (2026)",
+    summary: "초등학생 자녀의 치과 진료비 부담을 줄여 주는 사업이에요.",
+    target: "광주 동구에 사는 초등학생",
+    category: "기타복지",
+  });
+  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+  assert.equal(calc.matchedRule({ title: "아동치과주치의 치과 진료" }), "medical");
+});
+
+test("건강보험료를 계산하는 글에는 4대 보험료 계산기가 그대로 붙는다", () => {
+  assert.equal(
+    hrefs(calc.recommendCalculators({ title: "퇴직 후 건강보험료 임의계속가입", category: "기타복지" }))[0],
+    "/calculator/health-insurance",
+  );
+  assert.equal(calc.matchedRule({ title: "지역가입자 건강보험료 경감" }), "premium");
+});
+
+test("무급 고용유지조치 지원 — 고용보험 급여이므로 실업급여 계산기가 붙는다", () => {
+  const tools = calc.recommendCalculators({
+    title: "무급 고용유지조치 근로자지원, 1일 68,100원·180일 한도",
+    target: "고용유지조치를 시행한 사업주와 그 근로자",
+    category: "기타복지",
+  });
+  assert.equal(hrefs(tools)[0], "/calculator/unemployment");
+  assert.equal(calc.matchedRule({ title: "고용유지 지원금" }), "job");
+});
