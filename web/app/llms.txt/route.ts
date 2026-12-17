@@ -1,4 +1,4 @@
-import { countProgramsByDistrict, listProgramsForLlms } from "@/lib/db";
+import { countProgramsByDistrict, countProgramsByRegionCategory, listProgramsForLlms } from "@/lib/db";
 import { CATEGORY_PAGES, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SIDO_LIST } from "@/lib/site";
 import { CALC_GUIDES } from "@/lib/calc-guides";
 import { loadGuides } from "@/lib/guides";
@@ -7,6 +7,7 @@ import { REGIONAL_HUBS } from "@/lib/compare-hubs";
 import { GLOSSARY } from "@/lib/glossary";
 import { isThinListing } from "@/lib/ad-policy";
 import { normalizeSido } from "@/lib/regions";
+import { SITUATIONS, summaryHref, summaryIndexable } from "@/lib/summary-hubs";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
 import { RULES_YEAR, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
 import { isClosingSoon, programEnd, programLine } from "@/lib/llms-programs";
@@ -90,6 +91,20 @@ export async function GET() {
       .filter(([name, n]) => name && n > 0 && !isThinListing(n + (counts[""] ?? 0)))
       .map(([name]) => `- [${sido} ${name} 지원사업](${SITE_URL}/region/${encodeURIComponent(sido)}/${encodeURIComponent(name)})`);
   });
+  // 지역×상황 총정리 — 건수 많은 조합 12개만 (전체 목록은 /summary 가 맡는다. 이 파일은 작게 유지)
+  const regionCategory = await countProgramsByRegionCategory().catch(
+    () => ({} as Record<string, Record<string, number>>)
+  );
+  const summaryHubs = SIDO_LIST.flatMap((sido) =>
+    SITUATIONS.map((situation) => {
+      const local = regionCategory[sido]?.[situation.category] ?? 0;
+      const national = regionCategory["전국"]?.[situation.category] ?? 0;
+      return { sido, key: situation.key, title: `${sido} ${situation.label} 지원금 총정리`, count: local, total: local + national };
+    })
+  )
+    .filter((h) => summaryIndexable(h.count, h.total - h.count))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
   const lines: string[] = [
     `# ${SITE_NAME}`,
     "",
@@ -124,6 +139,8 @@ export async function GET() {
     `- [전체 지원사업](${SITE_URL}/): 지역·분야별 검색`,
     `- [이번 주 새 지원·마감 임박](${SITE_URL}/latest): 최근 7일 새 공고와 7일 안에 마감하는 지원`,
     `- [상황별 지원 가이드](${SITE_URL}/guide): 신혼·퇴사·전세·청년·육아 상황별 준비서류와 신청 순서`,
+    `- [지역별 총정리](${SITE_URL}/summary): 시도×상황(출산·육아·청년·주거·창업·생활)으로 묶은 지원금 목록`,
+    ...summaryHubs.map((h) => `  - [${h.title}](${SITE_URL}${summaryHref(h.sido, h.key)}): ${h.count}건`),
     `- [제도 비교](${SITE_URL}/compare): 버팀목 vs 신생아 특례, 실업급여 vs 국민취업지원제도 등 중복 수혜 포함 비교`,
     `- [복지 용어 사전](${SITE_URL}/glossary): ${GLOSSARY.slice(0, 6).map((g) => g.term).join("·")} 등 ${GLOSSARY.length}개, 근거 법령 포함`,
     "",

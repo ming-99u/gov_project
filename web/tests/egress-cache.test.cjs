@@ -64,6 +64,32 @@ assert.ok(pool.length > 0, 'fetchMatchPool 을 찾지 못했다');
 assert.match(pool, /await publicDb\(\)/, '매칭 후보 풀은 publicDb()(캐시)로 읽는다 — 요청마다 600행을 다시 읽으면 전송량이 커진다');
 assert.ok(!/await db\(\)/.test(pool), 'fetchMatchPool 에 캐시 없는 db() 가 남아 있다');
 
+// ── 5) 요청마다 DB 를 읽던 공개 파일·API 를 정적/엣지 캐시로 (2026-12-17) ──
+//  llms.txt 는 revalidate 가 없어 요청마다 공고 목록(최대 1,000행)·시군구 집계·분야 건수 6회를
+//  다시 읽었다. 크롤러·AI 에이전트가 거듭 가져가면서 전송량·CPU 가 그대로 늘었다.
+const llmsRoute = read('app/llms.txt/route.ts');
+assert.match(llmsRoute, /export const revalidate = false/, 'llms.txt 는 배포 때 만들어 두는 정적 파일이어야 한다');
+assert.ok(
+  !/export const dynamic = ["']force-dynamic["']/.test(llmsRoute),
+  'llms.txt 가 요청마다 다시 그려지면 안 된다',
+);
+
+//  엣지 캐시: Worker 가 만든 응답은 Cache-Control 만으로 CDN 에 남지 않는다 — Cache API 에 직접 담는다.
+const edge = read('edge-cache.mjs');
+for (const target of ['sitemap', 'llms', 'llms-full', 'api/programs', 'api/post/related', 'api/community/counts']) {
+  assert.ok(edge.includes(target), `엣지 캐시 목록에 ${target} 이 없다`);
+}
+assert.match(edge, /request\.headers\.get\("Origin"\)/, 'CORS 요청(Origin 헤더)은 캐시하지 않는다');
+assert.match(edge, /stale-while-revalidate/, '캐시 응답에 stale-while-revalidate 를 붙인다');
+
+//  시도 허브 metadata 가 500행을 받아 length 만 보던 것 → head count
+const regionPage = read('app/region/[sido]/page.tsx');
+assert.match(regionPage, /countVisibleProgramsByRegion/, '지역 metadata 는 건수만 센다(행을 받지 않는다)');
+assert.ok(
+  !/listProgramsByRegion\(sido, null, 500\)/.test(regionPage),
+  '배포마다 17쪽 x 500행을 헛되게 읽으면 안 된다',
+);
+
 // ── 4) 파이프라인 — 이어서 처리할 때 대용량 칸을 빼고 읽는다 ────
 const pipelinePy = fs.readFileSync(path.join(web, '..', 'mcp/gov_data/src/gov_data/core/pipeline.py'), 'utf8');
 assert.match(

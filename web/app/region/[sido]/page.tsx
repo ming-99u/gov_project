@@ -7,7 +7,8 @@ import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import RegionProgramList from "@/components/RegionProgramList";
 import { isThinListing } from "@/lib/ad-policy";
-import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByDistrict } from "@/lib/db";
+import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByDistrict, countVisibleProgramsByRegion } from "@/lib/db";
+import { SITUATIONS, summaryHref } from "@/lib/summary-hubs";
 import { sigunguListFor } from "@/lib/sigungu";
 import { normalizeSido, SIDO_LIST } from "@/lib/regions";
 import AlertCta from "@/components/AlertCta";
@@ -41,7 +42,8 @@ export async function generateMetadata({
   const siteUrl = SITE_URL;
   // ?cat= 과 무관하게 시도 전체로 판정·설명 (쿼리별로 noindex·설명이 바뀌지 않게). 5건 미만이면 얇은 페이지라 색인에서 뺀다
   const [count, byCategory, districtCounts] = await Promise.all([
-    listProgramsByRegion(sido, null, 500).then((r) => r.length).catch(() => null),
+    // 행을 받아 length 를 보면 배포마다 500행을 헛되게 읽는다 — 세기만 한다(head count, 2026-12-17)
+    countVisibleProgramsByRegion(sido).catch(() => null),
     countProgramsByCategoryInRegion(sido).catch(() => ({} as Record<string, number>)),
     countProgramsByDistrict().then((d) => d[normalizeSido(sido) ?? sido] ?? {}).catch(() => ({} as Record<string, number>)),
   ]);
@@ -128,6 +130,25 @@ export default async function RegionPage({ params }: { params: Promise<{ sido: s
             </div>
           </section>
         )}
+
+        {/* 상황별 총정리 (2026-12-17) — 이 지역의 출산·육아·청년·주거…를 건수와 함께 */}
+        <section className="mt-12 pt-8 border-t border-[var(--border)]">
+          <Heading level={2} className="mb-1">{sido} 상황별 지원금 총정리</Heading>
+          <p className="mb-3 text-[14px] leading-relaxed text-[var(--text-muted)]">
+            출산·육아·청년·주거처럼 상황으로 나눠 보면, 우리 지역에서 지금 받을 수 있는 지원과 전국 제도를 함께 볼 수 있어요.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {SITUATIONS.map((situation) => (
+              <Button
+                key={situation.key}
+                href={summaryHref(sido, situation.key)}
+                label={`${situation.chip} 총정리`}
+                endContent={counts[situation.category] ? <Badge variant="info" label={counts[situation.category]} /> : undefined}
+                className="shrink-0"
+              />
+            ))}
+          </div>
+        </section>
 
         <div className="mt-10">
           <AlertCta topic={sido} />

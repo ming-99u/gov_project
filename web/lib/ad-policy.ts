@@ -123,7 +123,8 @@ export function allowedSurfaces(pathname: string): AdSurface[] {
 
   // ── 목록 ──────────────────────────────────────────────
   //    /open(지금 신청 가능한 지원 총정리)도 목록이다 — 예전엔 아래 기본값에 걸려 인피드 광고가 그려지지 않았다.
-  if (pathname === "/" || pathname === "/latest" || pathname === "/open" || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side"];
+  //    /summary(지역×상황 총정리, 2026-12-17)도 같은 목록 화면이다 — 얇은 조합은 페이지가 <NoAds /> 로 거둔다.
+  if (pathname === "/" || pathname === "/latest" || pathname === "/open" || pathname === "/summary" || pathname.startsWith("/summary/") || pathname.startsWith("/region/") || pathname.startsWith("/category/")) return ["grid", "side"];
 
   // 그 밖의 화면(검색 결과·이용 안내 등) — 광고 없음
   return NONE;

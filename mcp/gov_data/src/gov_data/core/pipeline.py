@@ -2240,8 +2240,33 @@ def cleanup_expired(dry_run: bool = True, today_iso: str | None = None, grace_da
 
 
 # ── 이미 공개된 사업의 상세 해설 채우기 (guide 백필) ─────────────
+# 후기 재확인은 한 번에 20건까지만 처리한다 — 남은 자리를 누구에게 줄지가 커버리지를 좌우한다.
+# 후보는 요청 건수의 6배(최대 120건)를 읽어 0건 글을 먼저 집는다(2026-12-17).
+REVIEW_POOL_FACTOR = 6
+REVIEW_POOL_MAX = 120
+
+
+def review_candidates_order(rows: list[dict]) -> list[dict]:
+    """후기 재확인 순서 — **후기가 0건인 글 먼저**, 그 다음은 찾아본 지 오래된 글.
+
+    2026-12-17 점검: 718건 중 웹 후기가 붙은 글은 일부뿐이었다. 예전 순서(reviews_checked 오래된 순)는
+    한 번 찾아봤지만 0건으로 남은 글을 계속 뒤로 밀어, 후기 커버리지가 늘지 않았다.
+    순서: (0건 여부, 마지막으로 찾아본 날, -조회수). 같은 조건이면 조회수 높은 글(유입이 있는 글)부터.
+    """
+
+    def key(row: dict) -> tuple[int, str, int]:
+        raw_guide = row.get("guide")
+        guide: dict = raw_guide if isinstance(raw_guide, dict) else {}
+        reviews = [r for r in (guide.get("reviews") or []) if isinstance(r, dict)]
+        checked = str(guide.get("reviews_checked") or "").strip()
+        views = row.get("views")
+        return (0 if not reviews else 1, checked, -(views if isinstance(views, int) else 0))
+
+    return sorted(rows, key=key)
+
+
 def _review_due_rows(limit: int, category: str | None = None) -> list[dict]:
-    """후기 재확인 순번 — 옛 기준으로 적힌 후기가 있는 글 먼저, 그다음 찾아본 지 오래된 글."""
+    """후기 재확인 순번 — 옛 기준으로 적힌 후기가 있는 글 먼저, 그다음 **0건 글**, 그다음 오래된 글."""
     try:
         old = [r for r in store.programs_with_reviews(category) if reviews_need_recollect(r.get("guide"))]
     except Exception:  # noqa: BLE001 — 못 읽으면 평소 순번대로 간다
@@ -2249,7 +2274,14 @@ def _review_due_rows(limit: int, category: str | None = None) -> list[dict]:
     rows = old[:limit]
     if len(rows) < limit:
         seen = {r.get("id") for r in rows}
-        rows += [r for r in store.programs_review_due(limit, category) if r.get("id") not in seen][: limit - len(rows)]
+        # 남은 자리는 넉넉한 후보 풀에서 고른다 — 조회수 높은 0건 글이 먼저 온다
+        pool_size = min(max(limit * REVIEW_POOL_FACTOR, limit + 20), REVIEW_POOL_MAX)
+        try:
+            pool = store.programs_review_due_pool(pool_size, category)
+        except Exception:  # noqa: BLE001 — 넓은 풀을 못 읽으면 예전처럼 필요한 만큼만
+            pool = store.programs_review_due(limit, category)
+        fresh = review_candidates_order([r for r in pool if r.get("id") not in seen])
+        rows += fresh[: limit - len(rows)]
     return rows
 
 

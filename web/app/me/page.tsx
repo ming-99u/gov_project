@@ -418,7 +418,7 @@ export default function MyConditionsPage() {
                   {!isAuthed && (
                     <>
                       {" "}
-                      <Link href="/auth/signup" className="font-semibold text-[var(--accent-dark)] underline underline-offset-2">
+                      <Link href="/auth/signup" prefetch={false} className="font-semibold text-[var(--accent-dark)] underline underline-offset-2">
                         가입
                       </Link>
                       하시면 조건을 저장해두고 새 공고가 열릴 때 알림을 받을 수 있습니다.

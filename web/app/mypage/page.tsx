@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import BookmarkList from "@/components/BookmarkList";
+import NoPrefetchLink from "@/components/NoPrefetchLink";
 import NotifySettings from "@/components/NotifySettings";
 import DeleteAccount from "@/components/DeleteAccount";
 import { safeRedirect } from "@/lib/safe-url";
@@ -81,8 +82,8 @@ export default function MyPage() {
             description="찜한 지원의 마감 7일 전·하루 전 알림, 내 조건에 맞는 새 지원 알림을 이메일·브라우저로 받을 수 있어요. 지금 찜한 목록은 로그인하면 계정으로 옮겨져요."
           >
             <HStack gap={2}>
-              <Button label="로그인" variant="primary" href="/auth/login?callbackUrl=/mypage" />
-              <Button label="회원가입" variant="secondary" href="/auth/signup?callbackUrl=/mypage" />
+              <Button label="로그인" variant="primary" href="/auth/login?callbackUrl=/mypage" as={NoPrefetchLink} />
+              <Button label="회원가입" variant="secondary" href="/auth/signup?callbackUrl=/mypage" as={NoPrefetchLink} />
             </HStack>
           </Banner>
         </div>

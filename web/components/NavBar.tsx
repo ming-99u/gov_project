@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { Button } from "@astryxdesign/core/Button";
 import NavUser from "./NavUser";
+import NoPrefetchLink from "./NoPrefetchLink";
 import { scrollToTop } from "@/lib/scroll";
 
 /**
@@ -42,7 +43,7 @@ export default function NavBar() {
       label="주 메뉴"
       heading={<TopNavHeading logo={<span className="brand-mark" aria-hidden="true">복<span/></span>} heading="복지모아" headingHref="/" />}
       startContent={<div className="hidden md:contents">{links.map(l => <TopNavItem key={l.href} label={l.label} href={l.href} isSelected={active(l.href)} onClick={onTabClick(l.href)} />)}</div>}
-      endContent={status === "loading" ? <span className="skeleton-shimmer h-8 w-20"/> : session ? <NavUser name={session.user?.name} isAdmin={(session.user as { isAdmin?: boolean } | undefined)?.isAdmin}/> : path.startsWith("/auth") ? null : <><Button label="로그인" variant="ghost" href={`/auth/login${back}`} /><Button label="시작하기" variant="primary" href={`/auth/signup${back}`} /></>}
+      endContent={status === "loading" ? <span className="skeleton-shimmer h-8 w-20"/> : session ? <NavUser name={session.user?.name} isAdmin={(session.user as { isAdmin?: boolean } | undefined)?.isAdmin}/> : path.startsWith("/auth") ? null : <><Button label="로그인" variant="ghost" href={`/auth/login${back}`} as={NoPrefetchLink} /><Button label="시작하기" variant="primary" href={`/auth/signup${back}`} as={NoPrefetchLink} /></>}
     />
     {/* 모바일 하단 메뉴 — Astryx 에 대응하는 부품이 없어 그대로 둔다 */}
     <nav className="mobile-nav" aria-label="모바일 메뉴">{links.map(l => <Link key={l.href} href={l.href} onClick={onTabClick(l.href)} aria-label={l.label} aria-current={active(l.href) ? "page" : undefined}><svg width="23" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={l.icon}/></svg>{l.short}</Link>)}</nav>

@@ -900,6 +900,22 @@ export async function listProgramsByIds(ids: string[]): Promise<BookmarkedProgra
   );
 }
 
+/**
+ * 시도 공개 건수 — 행을 받지 않고 세기만 한다(head count).
+ * 2026-12-17: 지역 허브의 metadata 가 500행을 받아 `length` 만 보느라 배포마다
+ * 17쪽 × 500행을 헛되게 읽었다(전송량). 목록 함수와 같은 조건을 쓴다.
+ */
+export async function countVisibleProgramsByRegion(sido: string): Promise<number> {
+  const { count, error } = await publicDb()
+    .from("programs")
+    .select("id", { count: "exact", head: true })
+    .in("region", sidoAliases(sido))
+    .in("status", VISIBLE_STATUS)
+    .or(openEndFilter());
+  if (error) throw new Error(`지역별 programs 건수 조회 실패: ${error.message}`);
+  return count ?? 0;
+}
+
 /** 지역 페이지의 카테고리별 건수 */
 export async function countProgramsByCategoryInRegion(
   sido: string
@@ -922,6 +938,91 @@ export async function countProgramsByCategoryInRegion(
     },
     {}
   );
+}
+
+// ── 지역×상황 총정리 (/summary) ─────────────────────────────
+
+/**
+ * 지역×분야 건수 격자 — { 서울: { 출산: 12, 육아: 9 }, 전국: { 청년: 31 } }.
+ *
+ * 2026-12-17: 지역×상황 총정리(/summary)를 만들면서, 조합마다 따로 세면 시도 17 × 분야 6 = 102번을
+ * DB 에 물어야 했다. 공고 데이터는 하루 한 번만 바뀌므로 **한 번 읽어 한 격자로 세고** 몇 분 기억한다
+ * (배포 때 100여 쪽이 이 격자를 함께 쓴다 — Supabase 전송량·Workers CPU 를 둘 다 아낀다).
+ * 마감된 글·합친 중복 글은 세지 않는다(목록·사이트맵과 같은 기준, isPresentable).
+ */
+const REGION_CATEGORY_TTL_MS = 10 * 60 * 1000;
+const _regionCategoryCache = ttlCache<Record<string, Record<string, number>>>(REGION_CATEGORY_TTL_MS);
+
+export async function countProgramsByRegionCategory(): Promise<Record<string, Record<string, number>>> {
+  const cached = _regionCategoryCache.get();
+  if (cached) return cached;
+  const { data, error } = await publicDb()
+    .from("programs")
+    .select("region,category,slug,deadline,application_end")
+    .in("status", VISIBLE_STATUS)
+    // 상태(expired)와 종료일을 둘 다 본다 — 마감 정리가 하루 늦어도 지난 공고가 건수에 남지 않게
+    .or(openEndFilter())
+    .limit(5000);
+  if (error) return _regionCategoryCache.peek() ?? {};
+  type Row = { region: string | null; category: string | null; slug: string | null; deadline: string | null; application_end: string | null };
+  const out: Record<string, Record<string, number>> = {};
+  for (const row of (data ?? []) as Row[]) {
+    if (!row.category || !isPresentable(row)) continue;
+    const sido = row.region ? normalizeSido(row.region) : null;
+    const key = sido ?? (row.region === "전국" ? "전국" : null);
+    if (!key) continue;
+    const bucket = (out[key] ??= {});
+    bucket[row.category] = (bucket[row.category] ?? 0) + 1;
+  }
+  _regionCategoryCache.set(out);
+  return out;
+}
+
+/**
+ * 지역×상황 총정리의 목록 — 그 지역(시도·시군구 전용)과 **전국 공통**을 나눠 돌려준다.
+ * 검색으로 "서울 출산 지원금"을 찾아온 사람은 지자체 사업과 전국 제도를 함께 보고 싶어 한다.
+ * 카드에 쓰는 칸만 읽고(HUB_COLUMNS), 마감 임박 순으로 자른다.
+ */
+export async function listSummaryPrograms(
+  sido: string,
+  category: string,
+  limits: { local?: number; national?: number } = {}
+): Promise<{ local: ProgramRecord[]; national: ProgramRecord[] }> {
+  const localLimit = Math.min(Math.max(limits.local ?? 24, 1), 60);
+  const nationalLimit = Math.min(Math.max(limits.national ?? 12, 0), 40);
+  const read = async (region: "sido" | "전국", limit: number): Promise<ProgramRecord[]> => {
+    if (limit <= 0) return [];
+    let query = publicDb()
+      .from("programs")
+      .select(HUB_COLUMNS)
+      .eq("category", category)
+      .in("status", VISIBLE_STATUS)
+      .or(openEndFilter());
+    query = region === "전국" ? query.eq("region", "전국") : query.in("region", sidoAliases(sido));
+    const { data, error } = await query
+      .order("application_end", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(limit + 10); // 거른 뒤에도 요청한 수를 채우게 여유를 둔다
+    if (error) return [];
+    return byDeadline(((data ?? []) as unknown as HubRow[]).filter(isPresentable))
+      .slice(0, limit)
+      .map(toProgramRecord);
+  };
+  const [local, national] = await Promise.all([read("sido", localLimit), read("전국", nationalLimit)]);
+  const [localWithCounts, nationalWithCounts] = await Promise.all([
+    withReviewCounts(local),
+    withReviewCounts(national),
+  ]);
+  return { local: localWithCounts, national: nationalWithCounts };
+}
+
+/**
+ * 한 시도의 분야별 건수만 (총정리 허브의 주변부 — 다른 상황 링크) — 격자에서 꺼내 쓴다.
+ * 없으면 빈 객체(화면은 그 칸을 그리지 않는다).
+ */
+export async function regionCategoryCounts(sido: string): Promise<Record<string, number>> {
+  const grid = await countProgramsByRegionCategory();
+  return grid[normalizeSido(sido) ?? sido] ?? {};
 }
 
 // ── 통계 (SQL 집계 RPC) ─────────────────────────────────────

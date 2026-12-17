@@ -13,6 +13,9 @@ import { GUIDES, loadGuide, loadGuideSlugs } from "@/lib/guides";
 import { guideCategoryTags, guideMatchKeywords, listCuratedPrograms } from "@/lib/curated-programs";
 import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { GUIDE_SITUATION, situationByKey, summaryHref } from "@/lib/summary-hubs";
+import { SIDO_LIST } from "@/lib/regions";
+import { countProgramsByRegionCategory } from "@/lib/db";
 
 // 본문은 Supabase curated_pages 에서 읽는다 — DB 수정은 **다음 배포부터** 반영된다.
 // DB 가 없으면(빌드·마이그레이션 전) 정적 GUIDES 로 그대로 뜬다.
@@ -67,6 +70,17 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
   });
 
   const url = `${SITE_URL}/guide/${g.slug}`;
+  // 이 상황을 지역별로 보는 길 (2026-12-17) — 가이드는 순서를, 지역 총정리는 "우리 지역에서는 무엇을"을 맡는다
+  const situation = situationByKey(GUIDE_SITUATION[g.slug] ?? "") ?? null;
+  const regionCounts = situation
+    ? await countProgramsByRegionCategory().catch(() => ({} as Record<string, Record<string, number>>))
+    : {};
+  const regionLinks = situation
+    ? SIDO_LIST.map((sido) => ({ sido, count: regionCounts[sido]?.[situation.category] ?? 0 }))
+        .filter((r) => r.count > 0)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 8)
+    : [];
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -218,6 +232,28 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
             ))}
           </ul>
         </Card></section>
+
+        {/* 지역별로 보기 — 이 상황을 시도별 총정리로 이어 준다 (2026-12-17) */}
+        {situation && regionLinks.length > 0 && (
+          <section className="mt-4"><Card elevation="low" padding={5}>
+            <Heading level={2} className="mb-1">우리 지역에서는 얼마나 받을까요</Heading>
+            <p className="mb-3 text-[13.5px] leading-relaxed text-[var(--text-subtle)]">
+              이 상황의 지원을 지역별로 묶어 두었어요. 지자체 사업과 전국 제도를 함께 볼 수 있습니다.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {regionLinks.map((r) => (
+                <Button
+                  key={r.sido}
+                  href={summaryHref(r.sido, situation.key)}
+                  label={`${r.sido} ${r.count}`}
+                  variant="secondary"
+                  className="shrink-0"
+                />
+              ))}
+              <Button href="/summary" label="지역별 총정리 전체" variant="ghost" className="shrink-0" />
+            </div>
+          </Card></section>
+        )}
 
         {/* FAQ */}
         <section className="mt-4"><Card elevation="low" padding={5}>
