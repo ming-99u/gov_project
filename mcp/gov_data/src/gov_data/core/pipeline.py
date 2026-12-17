@@ -2137,12 +2137,16 @@ def publish_keys(keys: list[tuple[str, str]], dry_run: bool = False) -> dict:
 
 
 def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
-    """법령상 전국 제도인데 지자체 창구 때문에 지역이 붙은 공개 글을 '전국' 으로 바로잡는다.
+    """전국 사업인데 지자체로 붙은 공개 글을 바로잡는다 — 전국 또는 통합특별시(광주).
 
-    정부24 는 소관기관이 구청·도청이면 그 지역 사업으로 본다 — 첫만남이용권(동작구),
-    청년 주거급여 분리지급(충남) 같은 전국 제도가 그래서 지역 필터에서 빠지고 문의처가
-    엉뚱한 구청으로 보였다(2026-12-09 점검). 수집 때는 gov24 가 normalize.national_scheme 로
-    처음부터 '전국' 으로 넣고, **이미 공개된 글**은 이 함수가 하루 한 번 같은 규칙으로 고친다.
+    ① 정부24 는 소관기관이 구청·도청이면 그 지역 사업으로 본다 — 첫만남이용권(동작구),
+       청년 주거급여 분리지급(충남) 같은 전국 제도가 그래서 지역 필터에서 빠지고 문의처가
+       엉뚱한 구청으로 보였다(2026-12-09 점검). 중앙부처가 올린 지역 없는 사업도 같은 오분류를 겪었다
+       (2026-12-17: 국가유산청 `4대궁…` → 경남 산청군). 수집 때는 gov24 가
+       normalize.national_scheme 으로 처음부터 '전국' 으로 넣고, **이미 공개된 글**은 이 함수가
+       하루 한 번 같은 규칙으로 고친다.
+    ② 전남광주통합특별시는 시·군·구가 없으면 '전남' 으로만 남는다 — 제목이 '광주' 로 시작하면
+       광주 사업이다(2026-12-17: `광주 독립유공자 의료비…` → 광주).
 
     slug 는 건드리지 않는다 — 주소가 바뀌면 검색·AI 가 물고 있던 링크가 404 가 된다.
     판정을 확신할 수 없는 글(지역명이 드러난 글·지자체 추가지원)은 그대로 둔다.
@@ -2152,18 +2156,30 @@ def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
     for row in rows:
         if (row.get("region") or "전국") == "전국":
             continue
-        scheme = n.national_scheme(row.get("name") or "")
-        if not scheme:
+        name = row.get("name") or ""
+        provider = row.get("provider_name") or ""
+        scheme = n.national_scheme(name, provider=provider)
+        new_region, new_district = "", ""
+        label = scheme or ""
+        if scheme:
+            new_region, new_district = "전국", ""
+        elif (row.get("region") or "") == "전남" and not row.get("district") and provider.startswith("전남광주"):
+            new_region, new_district = n.region(provider.split()[0] if provider.split() else "", "", name)
+            label = "광주" if new_region == "광주" else ""
+        if not label or not new_region:
+            continue
+        if (row.get("region") or "") == new_region and (row.get("district") or "") == new_district:
             continue
         entry = {
             "name": row.get("name"),
-            "scheme": scheme,
+            "scheme": label,
             "was": f"{row.get('region') or ''} {row.get('district') or ''}".strip(),
+            "to": f"{new_region} {new_district}".strip(),
             "slug": row.get("slug"),
         }
         if not dry_run and row.get("id"):
             # 확인일(collected_at)은 올리지 않는다 — 오늘 원문을 다시 본 게 아니라 표기만 고친 것이다
-            store.programs_update(str(row["id"]), {"region": "전국", "district": ""})
+            store.programs_update(str(row["id"]), {"region": new_region, "district": new_district})
         fixed.append(entry)
     return {"dry_run": dry_run, "scanned": len(rows), "fixed": len(fixed), "items": fixed[:20]}
 

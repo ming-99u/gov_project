@@ -108,6 +108,44 @@ test("같은 계산기는 한 번만, limit 을 지킨다", () => {
   assert.equal(calc.recommendCalculators({ title: "아무 사업", category: "청년" }, 1).length, 1);
 });
 
+// 2026-12-17 점검 — 지원금액(amount) 문장의 부수 낱말로 계산기가 오매칭됐다.
+// 매칭은 제목·요약·대상에서만 보고, 걸리는 게 없으면 복지 자격 진단 하나만 붙인다.
+test("외식업체 육성자금 — 금액의 '임차보증금' 때문에 전세대출이 붙지 않는다", () => {
+  const tools = calc.recommendCalculators({
+    title: "외식업체 육성자금 융자, 운영자금 1년·시설자금 5년",
+    target:
+      "- 독립음식점을 운영하는 법인·개인사업자\n- 프랜차이즈 가맹본부, 프랜차이즈 직영·가맹 음식점을 운영하는 사업자\n- 집단급식소에서 음식을 조리해 제공하는 단체급식사업자",
+    amount:
+      "- 시설자금: 음식점 개설·개보수 비용(임차보증금, 매장 신축, 인테리어 공사, 주방시설·설비 설치)\n- 청년창업 외식업체는 대출금리에서 연 1%를 인하해요",
+    category: "창업",
+  });
+  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+});
+
+test("가축(오리) 사육제한 보상금 — '고병원성'의 병원이 건강보험료 규칙을 타지 않는다", () => {
+  const tools = calc.recommendCalculators({
+    title: "가축(오리) 사육제한 보상금, AI 고위험지역 오리농가·종란 공급자",
+    target:
+      "- 가축업 허가를 받은 오리 사육농가\n- 농식품부가 정하는 중점방역관리지구 중 고병원성 조류인플루엔자 발생 위험도가 높은 고위험지역 내 농가",
+    amount: "- 동절기 특별방역기간(11.1.~2.28.)에 고위험지역 내 오리농가의 사육제한과 종란 폐기를 실시하고 보상금을 지급해요",
+    category: "기타복지",
+  });
+  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+});
+
+test("농어촌 취약지역 개조 — '노후주택'의 노후가 기초연금 규칙을 타지 않는다", () => {
+  const tools = calc.recommendCalculators({
+    title: "농어촌 취약지역 생활여건 개조, 마을당 국고보조 15억원 내외",
+    target:
+      "- 최소 30가구 이상인 마을\n- 30년 이상 노후주택 비율이 40% 이상이거나 슬레이트지붕 주택 비율이 40% 이상인 마을",
+    amount:
+      "- 안전·위생 등 생활인프라 정비, 노후 주택정비, 주민역량강화를 지원해요\n- 지구별 국고보조금 15억원 내외 지원해요",
+    category: "주거",
+  });
+  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+  assert.equal(calc.matchedRule({ title: "농어촌 마을 노후주택 정비", category: "주거" }), "housing");
+});
+
 test("matchedRule — 어느 규칙이 걸렸는지 돌려준다", () => {
   assert.equal(calc.matchedRule({ title: "청년통장 적립" }), "asset");
   assert.equal(calc.matchedRule({ title: "기간제교사 채용" }), "hiring");

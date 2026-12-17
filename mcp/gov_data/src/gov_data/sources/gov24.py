@@ -68,13 +68,21 @@ class Gov24(SourceAdapter):
         agency_type = item.get("소관기관유형", "")
         agency = item.get("소관기관명", "")
         name = n.clean(item.get("서비스명"))
-        if n.national_scheme(name):
-            # 법령상 전국 제도 — 지자체 창구가 올렸어도 지역 사업이 아니다 (2026-12-09).
-            # 동작구가 올린 첫만남이용권을 '서울 동작구' 로 두면 부산 사용자가 지역 필터에서 못 찾는다.
+        target = n.clean(item.get("지원대상"))
+        summary = n.clean(item.get("서비스목적요약"))
+        if n.national_scheme(name, provider=agency):
+            # 법령상 전국 제도·중앙부처의 지역 없는 사업 — 지자체 창구가 올렸어도 지역 사업이 아니다.
+            # (2026-12-09: 동작구가 올린 첫만남이용권 → 전국, 2026-12-17: 국가유산청 4대궁 → 산청군 오분류)
             region, district = "전국", ""
         elif agency_type in ("시군구", "광역시도", "시도"):
             parts = agency.split()
-            region, district = n.region(parts[0] if parts else "", parts[1] if len(parts) > 1 else "")
+            region, district = n.region(
+                parts[0] if parts else "",
+                parts[1] if len(parts) > 1 else "",
+                name,
+                target,
+                summary,
+            )
         else:
             region, district = "전국", ""
             # 도시공사·시설관리공단·지방의료원·문화재단처럼 소관기관유형이 시군구가 아닌 지자체 산하기관은
@@ -82,12 +90,14 @@ class Gov24(SourceAdapter):
             guess = n.infer_region(agency, name)
             if guess:
                 region, district = guess
+        # 통합특별시(전남광주)는 시·군·구가 없으면 '전남' 으로 떨어진다 — 사업명·지원대상이
+        # '광주' 로 시작하면 광주 사업이다 (2026-12-17: 광주 독립유공자 의료비)
+        if agency.strip().startswith("전남광주") and region == "전남" and not district:
+            region, district = n.region(agency.split()[0] if agency.split() else "", "", name, target, summary)
         deadline_type = item.get("신청기한유형", "")
         deadline = n.clean(item.get("신청기한"))
         start, end = n.period(deadline)
         always = deadline_type == "상시신청" or (not (start or end) and bool(re.search(r"상시|수시|연중", deadline)))
-        target = n.clean(item.get("지원대상"))
-        summary = n.clean(item.get("서비스목적요약"))
         return NormalizedProgram(
             source=self.name,
             source_id=str(item.get("서비스ID", "")),

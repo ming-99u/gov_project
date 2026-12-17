@@ -115,6 +115,8 @@ export async function GET() {
     `  - **한글 값은 퍼센트 인코딩해서 보내세요.** \`cat=주거\`·\`region=서울\` 처럼 날로 보내면 400(빈 응답)이 돌아옵니다`,
     // 글 한 건 JSON (2026-12-16). 경로형을 먼저 적는다 — REST 모양으로 부르는 에이전트가 404 를 받던 자리다.
     `- 글 한 건 JSON: ${SITE_URL}/api/post/%EC%8A%AC%EB%9F%AC%EA%B7%B8 — 상세 주소의 슬러그를 그대로 붙입니다(한글은 퍼센트 인코딩). ${SITE_URL}/api/post?slug=%EC%8A%AC%EB%9F%AC%EA%B7%B8 로 보내도 같은 응답(record)입니다. 글을 찾을 수 없으면 404`,
+    // 2026-12-17: 말로 된 자리표시자만으로는 그대로 부를 수 없어 실제 슬러그로 호출 예시를 붙인다
+    `  - 호출 예시: ${SITE_URL}/api/post/%EC%84%B1%EB%82%A8%EC%8B%9C-1%EC%9D%B8%EA%B0%80%EA%B5%AC-%EA%B0%84%EB%B3%91%EB%B9%84-%EC%A7%80%EC%9B%90-1%EC%9D%BC-%EC%B5%9C%EB%8C%80-10%EB%A7%8C%EC%9B%90-%EC%97%B0-7%EC%9D%BC-416cb01f — 상세 주소 /post/{slug} 의 슬러그를 그대로 붙인 경로형`,
     `- 상세 하단 '같은 지역·같은 분야' 재료도 JSON 으로 있습니다: ${SITE_URL}/api/post/related?slug=%EC%83%81%EC%84%B8-%EC%8A%AC%EB%9F%AC%EA%B7%B8&cat=%EC%A3%BC%EA%B1%B0&region=%EC%84%9C%EC%9A%B8 — cat·region 을 빼고 slug 만 보내도 그 글의 분야·지역으로 골라 줍니다. 글을 찾을 수 없으면 빈 배열입니다`,
     "",
     "## 주요 페이지",
