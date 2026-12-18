@@ -16,7 +16,7 @@ import { nextYearInfo } from "@/lib/next-year";
 import Analytics from "@/components/Analytics";
 import AdSenseScript from "@/components/AdSenseScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, CATEGORY_PAGES, TRUST_PAGES } from "@/lib/site";
-import { getProgramStats } from "@/lib/stats";
+import { footerRegions } from "@/lib/footer-regions";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -74,18 +74,19 @@ const SITE_JSON_LD = {
   ],
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
   // 바닥글 지역 링크 — 글이 있는 시도만 (글 많은 순, 최대 8곳). 예전엔 고정 8곳이라 경기·부산·광주처럼 0건인 빈 페이지로 보냈다.
-  // 통계를 못 읽으면 예전 목록 그대로.
-  const stats = await getProgramStats().catch(() => null);
-  const footerRegions = stats
-    ? Object.entries(stats.byRegion).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([name]) => name)
-    : ["서울", "경기", "부산", "인천", "대구", "대전", "광주", "제주"];
+  //
+  // 2026-12-18: 여기서 getProgramStats() 로 공개 글 747건을 조회·집계하던 것을 걷었다. 레이아웃은 **모든 페이지**가
+  // 거치는 자리라, 요청 중에 다시 그리는 렌더(배포 뒤 캐시 미스·새 글 상세 프리페치)마다 그 조회가 얹혀
+  // Workers 무료 CPU 10ms 를 넘겼다(하루 503 188건). 값은 배포 전에 뽑아 둔 JSON(lib/footer-regions.json)만 읽는다.
+  // 레이아웃이 다시 async 가 되어 DB 를 부르면 그 503 이 그대로 돌아온다 — tests/cpu-1218.test.cjs 가 지킨다.
+  const regions = footerRegions();
   // GA 는 운영 배포에서만 — 미리보기·로컬 방문이 통계에 섞이지 않게 (로컬 확인: web/.env.local 에 GA_DEBUG=1)
   // Vercel: 운영 배포만. Cloudflare: VERCEL_ENV 가 없고, GA ID 는 운영 빌드에만 넣는다(make env-cf PROD=1). next dev 는 끔
   const vercelEnv = process.env.VERCEL_ENV;
@@ -187,7 +188,7 @@ export default async function RootLayout({
                 <div>
                   <Heading level={3} className="eyebrow mb-3.5">지역별</Heading>
                   <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {footerRegions.map((name) => ({ name, filter: name })).map((item) => (
+                    {regions.map((name) => ({ name, filter: name })).map((item) => (
                       <li key={item.filter}>
                         <AxLink href={`/region/${encodeURIComponent(item.filter)}`} size="sm" color="secondary">{item.name} 지원사업</AxLink>
                       </li>

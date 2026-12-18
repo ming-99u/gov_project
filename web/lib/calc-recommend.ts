@@ -12,6 +12,13 @@
  *   · 농어촌 취약지역 개조 → 대상의 "노후주택"(노후) → 기초연금
  * 그래서 매칭은 제목·요약·대상으로만 하고, 낱말이 다른 낱말 안에 들어간 경우(고병원성·노후주택)도 걸러 낸다.
  *
+ * 2026-12-18 점검: 규칙의 **두 번째 계산기**가 자기 낱말 없이 따라붙어 오매칭됐다.
+ *   · 부천시 교통약자 이동지원(대상에 "임산부")·함양군 산부인과·화성시 여성비전센터 수강료 감면 → 육아휴직 급여 계산기
+ *   · 포천시 가사·간병 방문 지원("돌봄이 필요") → 육아휴직 급여 계산기
+ *   · 충주시 자활사업·울산 남구 탈수급("자산형성") → 근로장려금 계산기
+ * 그 계산기가 맞는 문맥(육아휴직·보육 / 근로장려금)이 글에 있을 때만 붙이게 했다(TOOL_NEED).
+ * 조건을 못 채우면 계산기는 **복지 자격 진단 하나만** 남는다 — 화면은 그 카드로 "내 조건 확인"을 권한다.
+ *
  * 채용·구인 공고는 계산기가 맞지 않아 빈 목록을 준다 — 화면은 그때 계산기 카드를 그리지 않고
  * 상황 가이드로 이어 간다(2026-12-09 점검의 "채용→계산기 없이 비교 가이드").
  *
@@ -57,6 +64,8 @@ interface Rule {
  * 좁고 분명한 낱말(청약·전세·기초연금)을 넓은 낱말(주거·복지)보다 앞에 둔다.
  */
 export const CALC_RULES: Rule[] = [
+  // 근로장려금 — 제도 이름이 곧 계산기다 (2026-12-18: 자산형성 글에만 붙던 계산기를 제도 이름으로도 고른다)
+  { key: "eitc", pattern: /근로장려금|자녀장려금|EITC/, tools: [TOOL.earnedIncome, TOOL.welfare] },
   // 자산형성 — 통장·적금·매칭. 청년통장에 실업급여·청약이 붙던 자리(2026-12-09)
   { key: "asset", pattern: /통장|적금|자산\s*형성|저축|목돈|매칭|도약계좌|희망저축/, tools: [TOOL.welfare, TOOL.earnedIncome] },
   // 노후 소득 — 기초연금·노령연금. "노후주택"(집수리)처럼 집을 말하는 노후는 아니다 (2026-12-17)
@@ -99,6 +108,16 @@ export interface CalcSeed {
   category?: string | null;
 }
 
+/**
+ * 계산기마다 "이 계산기가 맞는 문맥" — 규칙이 골라도 이 낱말이 글에 없으면 붙이지 않는다 (2026-12-18).
+ * 규칙 낱말 하나(임산부·돌봄·자산형성)로 교통지원·가사간병·자활사업 글에 육아휴직·근로장려금 계산기가 붙었다.
+ * 여기 없는 계산기는 규칙이 고르면 그대로 붙는다(기초연금·청약·전세·실업급여처럼 규칙 낱말이 곧 제도 이름).
+ */
+export const TOOL_NEED: Record<string, RegExp> = {
+  [TOOL.parentalLeave.href]: /육아휴직|출산휴가|배우자\s*출산|육아기|보육|어린이집|양육|아이돌봄/,
+  [TOOL.earnedIncome.href]: /근로장려금|자녀장려금|EITC/,
+};
+
 /** 규칙에 쓸 글 문장 — 제목·요약·지원대상 (지원금액은 넣지 않는다, 2026-12-17) */
 function seedText(seed: CalcSeed): string {
   return [seed.title, seed.summary, seed.target].filter(Boolean).join(" ");
@@ -121,7 +140,13 @@ export function matchedRule(seed: CalcSeed): string | null {
 export function recommendCalculators(seed: CalcSeed, limit = 2): CalcTool[] {
   const text = seedText(seed);
   const hit = CALC_RULES.find((rule) => rule.pattern.test(text));
-  const picked = hit ? hit.tools : [TOOL.welfare];
+  const ruleTools = hit ? hit.tools : [TOOL.welfare];
+  // 규칙이 고른 계산기 중 "자기 문맥"이 없는 것은 뺀다 — 남는 게 없으면 복지 자격 진단 하나만
+  const fitted = ruleTools.filter((tool) => {
+    const need = TOOL_NEED[tool.href];
+    return !need || need.test(text);
+  });
+  const picked = fitted.length ? fitted : hit && ruleTools.length === 0 ? [] : [TOOL.welfare];
   const seen = new Set<string>();
   const out: CalcTool[] = [];
   for (const tool of picked) {
