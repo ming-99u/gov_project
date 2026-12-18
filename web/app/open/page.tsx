@@ -27,6 +27,14 @@ import { kstToday } from "@/lib/deadline";
 // 배포 때 만든 HTML 그대로 — 시간 갱신 없음(docs/isr-cache.md)
 export const revalidate = false;
 
+/**
+ * 마감일이 있는 공고를 배포 때 그리는 건수 — 나머지는 "전체 목록"으로 넘긴다.
+ * 2026-12-18 점검: 이 화면이 252KB(고유 /post/ 링크 56개)이고, Workers 무료 CPU 10ms 안에서 이 렌더가
+ * 503 으로 죽는 요청의 한 축이었다. 목록 화면의 첫 화면은 고르는 자리이지 전부 읽는 자리가 아니므로
+ * 24건(카드 4줄)으로 줄이고 나머지는 마감임박순 전체 목록(/sort=deadline)에서 보게 한다.
+ */
+const PERIOD_FIRST = 24;
+
 const TITLE = "지금 신청 가능한 정부지원사업 총정리";
 const DESCRIPTION =
   "마감이 지나지 않아 지금 바로 신청할 수 있는 정부·지자체 지원사업을 한곳에 모았어요. 마감임박·지역별·분야별·대상별로 나눠 보여 주니 조건에 맞는 지원을 빠르게 찾아보세요.";
@@ -239,11 +247,11 @@ export default async function OpenPage() {
         </div>
         {/* 상시 제도 491건에 묻혀 기간제 공고가 안 보이던 자리 — 기간 있는 것만 따로 먼저 보여 준다(2026-12-09) */}
         <Card elevation="low" padding={5} className="mt-3">
-          <ItemList items={hub.period.slice(0, 30)} empty="지금은 마감일이 정해진 공고가 없어요." />
-          {hub.period.length > 30 && (
+          <ItemList items={hub.period.slice(0, PERIOD_FIRST)} empty="지금은 마감일이 정해진 공고가 없어요." />
+          {hub.period.length > PERIOD_FIRST && (
             <p className="mt-3 text-sm">
               <Link href="/?sort=deadline" className="text-[var(--accent-dark)] underline underline-offset-2">
-                나머지 {hub.period.length - 30}건은 전체 목록에서 보기 →
+                나머지 {hub.period.length - PERIOD_FIRST}건은 전체 목록에서 보기 →
               </Link>
             </p>
           )}

@@ -75,11 +75,14 @@ assert.ok(
 );
 
 //  엣지 캐시: Worker 가 만든 응답은 Cache-Control 만으로 CDN 에 남지 않는다 — Cache API 에 직접 담는다.
+//  2026-12-18: 판단 규칙을 edge-cache-rules.mjs 로 나눴다(테스트가 직접 부를 수 있게) — 목록은 그 파일에 있다.
 const edge = read('edge-cache.mjs');
+const edgeRules = read('edge-cache-rules.mjs');
 for (const target of ['sitemap', 'llms', 'llms-full', 'api/programs', 'api/post/related', 'api/community/counts']) {
-  assert.ok(edge.includes(target), `엣지 캐시 목록에 ${target} 이 없다`);
+  // 정규식 표기는 슬래시를 이스케이프해 적는다(\/) — 글자만 보고 찾는다
+  assert.ok(edgeRules.replace(/\\/g, '').includes(target), `엣지 캐시 목록에 ${target} 이 없다`);
 }
-assert.match(edge, /request\.headers\.get\("Origin"\)/, 'CORS 요청(Origin 헤더)은 캐시하지 않는다');
+assert.match(edgeRules, /request\.headers\.get\("Origin"\)/, 'CORS 요청(Origin 헤더)은 캐시하지 않는다');
 assert.match(edge, /stale-while-revalidate/, '캐시 응답에 stale-while-revalidate 를 붙인다');
 
 //  시도 허브 metadata 가 500행을 받아 length 만 보던 것 → head count

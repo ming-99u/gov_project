@@ -181,3 +181,80 @@ test("무급 고용유지조치 지원 — 고용보험 급여이므로 실업�
   assert.equal(hrefs(tools)[0], "/calculator/unemployment");
   assert.equal(calc.matchedRule({ title: "고용유지 지원금" }), "job");
 });
+
+// 2026-12-18 점검 — 규칙의 **두 번째 계산기**가 자기 문맥 없이 따라붙었다.
+// 대상의 "임산부"·"돌봄"·"자산형성" 한 낱말로 교통지원·산부인과·여성회관·가사간병·자활사업 글에
+// 육아휴직 급여·근로장려금 계산기가 붙었다. 그 계산기가 맞는 낱말이 있을 때만 붙인다.
+test("교통약자 이동지원·산부인과·여성회관 수강료 — 육아휴직 급여 계산기가 붙지 않는다", () => {
+  const cases = [
+    {
+      title: "부천시 교통약자 이동지원, 복지택시·바우처택시",
+      summary: "부천시에 사는 보행이 어려운 장애인과 임산부 등은 복지택시·바우처택시 같은 교통약자 이동지원을 받을 수 있어요.",
+      target: "- 장애의 정도가 심한 장애인 중 보행상 장애가 있는 사람\n- 부천시 주민으로 등록된 임산부(임신~출산 후 1년)",
+    },
+    {
+      title: "함양군 산부인과 서비스, 산전진찰·여성질환 진료",
+      summary: "함양군민이면 함양군 보건소 산부인과에서 산전진찰, 여성질환 상담, 초음파 검사 등을 받을 수 있어요.",
+      target: "- 산전진찰이 필요한 임신부\n- 각종 여성질환 상담을 원하는 가임·비가임 여성",
+    },
+    {
+      title: "화성시 여성비전센터 교육, 수강료 최대 50% 감면",
+      summary: "화성시 여성비전센터 교육프로그램을 들으면 수급자·장애인·한부모·65세 이상 노인 등은 수강료를 감면받아요.",
+      target: "- 화성시 거주 출산여성(출산일로부터 3년)\n- 한부모가족 세대 구성원",
+    },
+  ];
+  for (const seed of cases) {
+    const got = hrefs(calc.recommendCalculators({ ...seed, category: "기타복지" }));
+    assert.ok(!got.includes("/calculator/parental-leave"), `${seed.title} 에 육아휴직 계산기가 붙었다: ${got}`);
+    assert.deepEqual(got, ["/calculator/welfare"], `${seed.title} 은 복지 자격 진단 하나면 된다: ${got}`);
+  }
+});
+
+test("가사·간병 방문 지원 — '돌봄'만으로 육아휴직 급여 계산기가 붙지 않는다", () => {
+  const got = hrefs(
+    calc.recommendCalculators({
+      title: "포천시 가사·간병 방문 지원, 기준중위소득 70% 이하",
+      summary: "포천시에 사는 만 65세 미만 기준중위소득 70% 이하 계층 중 돌봄이 필요한 분은 가사·간병 방문 서비스를 받을 수 있어요.",
+      target: "- 장애정도가 심한 장애인\n- 6개월 이상 치료를 요하는 중증질환자",
+      category: "기타복지",
+    })
+  );
+  assert.deepEqual(got, ["/calculator/welfare"]);
+  assert.equal(
+    calc.matchedRule({ title: "가사·간병 방문 지원", summary: "돌봄이 필요한 분은 가사·간병 방문 서비스를 받을 수 있어요." }),
+    "care"
+  );
+});
+
+test("자산형성 글 — 근로장려금 계산기는 근로장려금을 말할 때만", () => {
+  const selfSufficiency = {
+    title: "충주시 자활사업 지원, 자활근로 상담·자산형성까지",
+    summary: "충주시 자활사업 참여대상자나 자산형성지원 가입자에게 자활근로 상담·의뢰와 자산형성 지원을 해요.",
+    target: "- 자산형성지원(희망저축계좌 1·2, 청년내일저축계좌) 가입자",
+    category: "기타복지",
+  };
+  assert.deepEqual(hrefs(calc.recommendCalculators(selfSufficiency)), ["/calculator/welfare"]);
+  assert.ok(
+    hrefs(
+      calc.recommendCalculators({
+        title: "저소득 근로자 근로장려금·자녀장려금 신청",
+        summary: "일하는 저소득 가구에 근로장려금을 지급해요.",
+        category: "기타복지",
+      })
+    ).includes("/calculator/earned-income"),
+    "근로장려금을 말하는 글에는 근로장려금 계산기가 붙어야 한다"
+  );
+});
+
+test("육아 문맥이 분명하면 육아휴직 급여 계산기는 그대로 붙는다", () => {
+  assert.equal(
+    hrefs(
+      calc.recommendCalculators({
+        title: "아이돌봄서비스 이용료 지원",
+        summary: "맞벌이 부모가 아이돌봄서비스를 쓰면 정부가 이용료를 지원해요.",
+        category: "육아",
+      })
+    )[0],
+    "/calculator/parental-leave"
+  );
+});

@@ -20,10 +20,11 @@
 ```
 
 `edge-cache.mjs` 는 `.open-next/worker.js` 를 감싸 `caches.default` 로 HTML 을 담는다.
+2026-12-18 부터 판단 규칙은 `edge-cache-rules.mjs` 에 따로 있다(테스트가 직접 부른다 — `tests/cpu-1218.test.cjs`).
 
 - 담는 것: `GET` · 문서 요청(`Accept: text/html`) · 공개 경로 · 쿼리스트링 없음 · 200 · `Set-Cookie` 없음
-- 담지 않는 것: `/admin` `/api` `/auth` `/me` `/mypage` `/community` (개인·회원 데이터), RSC·prefetch 요청,
-  오류 응답
+- 담지 않는 것: `/admin` `/api` `/auth` `/me` `/mypage` `/community` (개인·회원 데이터), 오류 응답,
+  `Cache-Control: no-cache|no-store` 가 붙은 요청(새로 고침·`router.refresh`), `Origin` 요청(CORS)
 - 캐시 키: `https://edge-cache.internal/{배포 버전}{경로}` — 배포가 바뀌면 새 키라 **묵은 화면이 나오지 않는다**
 - TTL: 엣지 1시간(`s-maxage=3600`), 브라우저 5분(`max-age=300`)
 
@@ -58,5 +59,23 @@ Cache API 에 직접 담는다(조건 문자열 포함, 같은 주소 = 같은 �
 
 담지 않는 것 — `Origin` 헤더가 붙은 요청(다른 사이트에서 부른 CORS 요청, 출처별로 답이 다르다),
 `Set-Cookie` 가 붙은 응답, 200 이 아닌 응답, 목록에 없는 `/api/*`(쓰기·회원 API).
+
+## 프리페치(RSC) 응답까지 (2026-12-18)
+
+Cloudflare 메트릭 24시간: 호출 8.7k · **503 188건** · 실패 원인 `Worker exceeded CPU time limit` 218건 ·
+CPU P50 11.7ms(무료 한도 10ms). 실패 요청의 절반 이상이 `/open?_rsc=…` 같은 **Next 프리페치**였다 —
+그 요청만 엣지 캐시를 일부러 건너뛰어(모양이 달라서), 방문자 한 명이 사이트를 둘러볼 때마다 수십 번 Worker 가
+페이지를 다시 그렀다.
+
+- 이제 **공개 화면의 RSC 응답도 HTML 과 같은 TTL(1시간)** 로 담는다. 개인화 경로(`/admin`·`/auth`·`/me`·`/mypage`·`/community`·`/api`)는 그대로 제외
+- 캐시 키: `…/{배포 버전}{경로}{쿼리(?_rsc 제외)}#{프리페치여부}:{State-Tree 해시}` — 같은 주소라도
+  출발 화면이 다르면 Next 가 다른 조각을 주므로, 응답을 가르는 헤더는 전부 키에 들어간다
+- `?_rsc=`(캐시를 비끼려고 클라이언트가 붙이는 값)는 키에서 뺑다 — 넣으면 적중률이 0 에 가깝다
+
+## 필터 주소 (`/open?cat=주거`)
+
+`/open` 은 쿼리를 읽지 않아 `?cat=주거` 도 전체 목록을 준다(공유·크롤러·에이전트에 오해 소지).
+Worker 가 301 로 분야 페이지(서버가 실제로 거르는 화면)로 보낸다. 분야 페이지가 없는 값은 홈의 분야 필터(`/?cat=…&all=1`)로.
+그 밖의 필터 주소(`/open?q=…`·`/latest?utm_…`)에는 `X-Robots-Tag: noindex, follow` 를 붙인다(색인만 제한, 링크는 따라감).
 
 `/summary`(지역×상황 총정리, 2026-12-17)도 공개 화면 목록에 들어간다.
