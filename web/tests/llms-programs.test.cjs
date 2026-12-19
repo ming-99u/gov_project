@@ -8,6 +8,18 @@ const llms = lib("llms-programs");
 const SITE = "https://gov.mmiinngg.com";
 const NOW = new Date("2026-12-14T03:00:00Z"); // KST 2026-12-14 12:00
 
+/**
+ * 오늘(KST)에서 `days` 일 뒤 날짜.
+ * 2026-12-19: 이 테스트는 마감일을 `2026-12-18` 로 박아 두고 `마감임박`을 기대했다 — 그날이 지나면
+ * (실제로 12-19 아침) 코드는 맞는데 테스트만 실패해 CI 가 빨간불이 된다. 날짜는 오늘 기준으로 만든다.
+ */
+const kstDateAfter = (days) => {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const d = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + days));
+  return d.toISOString().slice(0, 10);
+};
+const SOON = kstDateAfter(4); // 마감임박(7일 이내)
+
 const base = {
   slug: "seoul-youth-rent",
   name: "서울 청년 월세 [지원]",
@@ -17,13 +29,13 @@ const base = {
   summary: "- 청년 1인 가구 월세\n- 최대 20만원",
   amount: "- 월 최대 20만원을 12개월까지 줘요. 자세한 조건은 공고문 참고",
   deadline: null,
-  application_end: "2026-12-18",
+  application_end: SOON,
 };
 
 test("programLine — 마감·한도·지역·요약·계산기를 한 줄에 담는다", () => {
   const line = llms.programLine(base, SITE);
   assert.match(line, /^- \[서울 청년 월세 \(지원\)\]\(https:\/\/gov\.mmiinngg\.com\/post\/seoul-youth-rent\): /);
-  assert.match(line, /2026-12-18 마감/);
+  assert.ok(line.includes(`${SOON} 마감`), `마감일이 그대로 들어가야 한다: ${line}`);
   assert.match(line, /지원 월 최대 20만원을 12개월까지 줘요 ·/); // 문장이 끝나는 곳에서 자른다
   assert.match(line, /서울 관악구/);
   assert.match(line, /마감임박/);
@@ -38,7 +50,8 @@ test("programLine — 마감일이 없으면 상시·기한 확인, 지역이 �
 });
 
 test("isClosingSoon — 7일 안(오늘 포함)만 마감임박, 지난 날짜는 아니다", () => {
-  assert.equal(llms.isClosingSoon(base, NOW), true);
+  // 기준일(NOW, KST 2026-12-14)에 고정한 날짜로 본다 — base 의 마감일은 오늘 기준이라 여기서 섞으면 안 된다
+  assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-14" }, NOW), true); // 오늘
   assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-21" }, NOW), true); // 7일 뒤
   assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-22" }, NOW), false); // 8일 뒤
   assert.equal(llms.isClosingSoon({ ...base, application_end: "2026-12-13" }, NOW), false); // 지남

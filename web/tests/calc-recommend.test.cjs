@@ -258,3 +258,29 @@ test("육아 문맥이 분명하면 육아휴직 급여 계산기는 그대로 �
     "/calculator/parental-leave"
   );
 });
+
+// 2026-12-19 점검 — TOOL_NEED 의 `양육` 낱말이 대상 문장의 "자녀를 양육"에 걸려,
+// 장애인 가정에 임신·출산·가사 도우미를 보내 주는 사업에 육아휴직 급여 계산기가 붙었다.
+test("영암군 장애인가정 홈헬퍼서비스 — '자녀를 양육'만으로 육아휴직 급여 계산기가 붙지 않는다", () => {
+  const got = hrefs(
+    calc.recommendCalculators({
+      title: "영암군 장애인가정 홈헬퍼서비스, 임신·출산·가사 지원",
+      summary: "전남에 사는 등록 여성장애인이 임신·출산을 앞두고 있거나 12세 미만 자녀를 키우고 있다면 홈헬퍼서비스를 받을 수 있어요.",
+      target: "- 전남에 거주하는 등록 여성장애인\n- 임신·출산 예정이거나 12세 미만 자녀를 양육하고 있는 분",
+      category: "육아",
+    })
+  );
+  assert.ok(!got.includes("/calculator/parental-leave"), `육아휴직 급여 계산기가 붙으면 안 된다: ${got}`);
+  assert.deepEqual(got, ["/calculator/welfare"]);
+});
+
+test("출산휴가·육아휴직을 말하는 글에는 육아휴직 급여 계산기가 붙는다", () => {
+  const got = hrefs(
+    calc.recommendCalculators({
+      title: "출산휴가·육아휴직 급여 지원 안내",
+      summary: "출산휴가 90일과 육아휴직 1년 동안 급여를 지원해요.",
+      category: "출산",
+    })
+  );
+  assert.ok(got.includes("/calculator/parental-leave"), `육아휴직 급여 계산기가 붙어야 한다: ${got}`);
+});

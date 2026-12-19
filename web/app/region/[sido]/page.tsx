@@ -7,7 +7,7 @@ import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import RegionProgramList from "@/components/RegionProgramList";
 import { isThinListing } from "@/lib/ad-policy";
-import { listProgramsByRegion, countProgramsByCategoryInRegion, countProgramsByDistrict, countVisibleProgramsByRegion } from "@/lib/db";
+import { listPrograms, countProgramsByCategoryInRegion, countProgramsByDistrict, countVisibleProgramsByRegion, listProgramsByRegion, type ProgramRecord } from "@/lib/db";
 import { SITUATIONS, summaryHref } from "@/lib/summary-hubs";
 import { sigunguListFor } from "@/lib/sigungu";
 import { normalizeSido, SIDO_LIST } from "@/lib/regions";
@@ -18,6 +18,14 @@ import { SITE_URL } from "@/lib/site";
 // 배포 때 만든 HTML 을 그대로 보낸다(시간 갱신 없음, docs/isr-cache.md).
 // 분야 탭의 `?cat=` 은 서버가 읽지 않는다 — 그 목록만 브라우저가 고른다(components/RegionProgramList.tsx).
 export const revalidate = false;
+
+/**
+ * 배포 때 그리는 카드 수 — 나머지는 방문자가 '더 보기'를 누를 때 `/api/programs` 로 받는다.
+ * 2026-12-19 점검: `/region/경기` HTML 이 566KB(카드 50장, 카드 한 장 5~6KB)였다. 앞 12장만 그리면
+ * 목록이 차지하던 300KB 가 70KB 안쪽으로 줄고, 화면은 '더 보기'로 그 지역 전체(경기 103건)를 끝까지 본다.
+ * 카드가 한 장도 없는 지역은 첫 장이 비어 '더 보기'부터 보이므로, 그때는 첫 화면이 곧 전체다.
+ */
+const FIRST_PAGE = 12;
 
 /**
  * 배포 때 지역 허브를 모두 그려 둔다 — 첫 방문 요청에서 렌더하지 않게(Workers CPU 절약).
@@ -75,8 +83,16 @@ export default async function RegionPage({ params }: { params: Promise<{ sido: s
   const sido = decodeURIComponent(sidoParam);
   if (!SIDO_LIST.includes(sido)) notFound();
 
-  // 분야와 무관한 그 지역 전체 — 걸러 내는 일은 브라우저가 `?cat=` 으로 한다
-  const programs = await listProgramsByRegion(sido, null, 50);
+  // 분야와 무관한 그 지역 전체 — 걸러 내는 일은 브라우저가 `?cat=` 으로 한다.
+  // 첫 장은 '더 보기'(/api/programs)와 **같은 조회·같은 정렬**로 그린다 — 창이 어긋나 같은 카드가 두 번 붙지 않게.
+  const [first, total] = await Promise.all([
+    listPrograms({ region: sido, sort: "deadline", pageSize: FIRST_PAGE, offset: "0" }).catch(
+      () => ({ records: [] as ProgramRecord[], offset: undefined })
+    ),
+    countVisibleProgramsByRegion(sido).catch(() => 0),
+  ]);
+  const programs = first.records;
+  const totalCount = Math.max(total, programs.length);
 
   // 카테고리별 건수
   const counts = await countProgramsByCategoryInRegion(sido);
@@ -110,6 +126,7 @@ export default async function RegionPage({ params }: { params: Promise<{ sido: s
           sido={sido}
           programs={programs}
           counts={counts}
+          total={totalCount}
           emptyTitle="아직 이 조건에 맞는 지원사업이 없어요."
         />
 
