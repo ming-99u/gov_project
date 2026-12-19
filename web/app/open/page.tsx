@@ -17,6 +17,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
+import OpenSearch from "@/components/OpenSearch";
 import { isThinListing } from "@/lib/ad-policy";
 import { listOpenHubPrograms } from "@/lib/db";
 import { buildOpenHub, OPEN_HUB_LIMIT, type OpenHubItem } from "@/lib/open-hub";
@@ -119,6 +120,11 @@ export default async function OpenPage() {
           마감일이 있는 공고 {hub.period.length}건(오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.closingSoon.length}건) ·
           상시 {hub.always}건 · 매년·정기 접수 {hub.annual}건 · 기간 확인 필요 {hub.unknown}건. 매일 새로 수집해 반영합니다.
         </Text>
+        {/* 목록 화면에서도 검색 — 2026-12-19 점검: 홈에만 검색창이 있어 찾는 말이 있으면 홈으로 돌아가야 했다.
+            결과는 홈이 그리므로 이 상자는 주소(`/?q=`)만 넘긴다. */}
+        <div className="mt-5 max-w-xl">
+          <OpenSearch />
+        </div>
         {/* 링크 사이의 구분점은 앞 링크 쪽에 붙인다(줄바꿈 없는 공백 + '· ') — flex 항목으로 따로 두면 좁은 화면에서
             다음 줄이 '·'로 시작했다(2026-12-13, 390px). 링크 안의 '·'(이번 주 새 지원·마감 임박)도 줄 중간에서 끊기지 않게 nowrap. */}
         <p className="mt-3 text-sm leading-relaxed">
