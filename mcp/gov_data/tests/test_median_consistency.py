@@ -34,8 +34,8 @@ def _item(**kw) -> dict:
 
 # ── 표 값 ────────────────────────────────────────────────────
 def test_amount_for_matches_notice():
-    assert median.amount_for(150, 1) == 3_846_357  # 2026년 1인 150% (버림)
-    assert median.amount_for(100, 4) == 6_494_738
+    assert median.amount_for(150, 1) == 4_104_063  # 2027년 1인 150% (버림)
+    assert median.amount_for(100, 4) == 6_929_885
 
 
 def test_web_and_pipeline_tables_agree():
@@ -58,13 +58,15 @@ def test_stale_amount_is_found():
     assert len(found) == 1
     assert found[0]["percent"] == 150
     assert found[0]["amount"] == 3_342_668
-    assert found[0]["expected"] == 3_846_357
+    assert found[0]["expected"] == 4_104_063
 
 
 def test_current_amount_is_not_flagged():
-    assert median.stale_amounts("2인 가구 기준중위소득 120% 이하 (5,039,150원)") == []
+    assert median.stale_amounts("2인 가구 기준중위소득 120% 이하 (5,376,774원)") == []
     # 버림·반올림 차이(1원)는 다른 금액이 아니다
-    assert median.stale_amounts("2인 120% = 5,039,151원") == []
+    assert median.stale_amounts("2인 120% = 5,376,775원") == []
+    # 2026년 고시 금액(2인 120% 5,039,150원)은 2027년 표로 보면 옛 기준이다
+    assert median.stale_amounts("2인 가구 기준중위소득 120% 이하 (5,039,150원)")[0]["amount"] == 5_039_150
 
 
 def test_small_amounts_and_missing_percent_are_ignored():
@@ -77,9 +79,9 @@ def test_refine_rejects_stale_median_amount():
     errs = pipeline.check_refined_rules(_item(target="1인 기준 3,342,668원 (기준중위소득 150% 이하)"))
     joined = " ".join(errs)
     assert "중위소득 환산 금액이 옛 기준" in joined
-    assert "3,342,668" in joined and "3,846,357" in joined  # 무엇이 문제인지 숫자로 알려 준다
+    assert "3,342,668" in joined and "4,104,063" in joined  # 무엇이 문제인지 숫자로 알려 준다
 
 
 def test_refine_accepts_percent_only_and_current_amount():
     assert pipeline.check_refined_rules(_item(target="기준중위소득 150% 이하 (가구원 수별 금액은 화면 표 참고)")) == []
-    assert pipeline.check_refined_rules(_item(target="2인 가구 기준중위소득 120% 이하 (5,039,150원)")) == []
+    assert pipeline.check_refined_rules(_item(target="2인 가구 기준중위소득 120% 이하 (5,376,774원)")) == []
