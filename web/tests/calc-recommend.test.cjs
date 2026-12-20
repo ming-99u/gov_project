@@ -284,3 +284,92 @@ test("출산휴가·육아휴직을 말하는 글에는 육아휴직 급여 계�
   );
   assert.ok(got.includes("/calculator/parental-leave"), `육아휴직 급여 계산기가 붙어야 한다: ${got}`);
 });
+
+// 2026-12-20 점검 — 오늘 신규 30건 중 5건: 사업자·법인·단체 대상 공고에 개인 자격 계산기가 붙었다.
+// 대상 문구(법인·단체·사업주·중소기업)와 eligibility.requires(business·startup)로 차단하고,
+// '농지연금'·'노후설계'는 기초연금 규칙에서 뺄 것.
+test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복지 자격 진단만 남는다", () => {
+  const cases = [
+    {
+      name: "농번기 돌봄지원 (법인·단체)",
+      seed: {
+        title: "농번기 돌봄지원, 아이돌봄방 시설비 최대 2,000만원·운영비 3,000만원",
+        summary: "농촌지역에서 농번기 주말 동안 영유아 아이돌봄방을 운영하려는 법인·단체라면 시설비와 운영비를 지원받을 수 있어요.",
+        target:
+          "- 주말 동안 영유아 돌봄수요가 있는 농촌지역\n- 돌봄방 면적이 최소 39.6㎡ 이상(영유아 1인당 2.64㎡ 이상)이고, 최소 5년 이상 사용할 수 있는 시설\n- 어린이집(사립·국공립), 지역농협, 여성농업인센터, 여성농업인종합지원센터, 지역아동센터, 사회복지법인 등 법인·단체",
+        category: "육아",
+      },
+      blocked: "/calculator/parental-leave",
+    },
+    {
+      name: "일·생활 균형 인프라 구축비 (사업주)",
+      seed: {
+        title: "일·생활 균형 인프라 구축비, 사업주 투자비의 80% 최대 1,000만원",
+        summary: "유연근무·육아휴직 제도를 도입하려는 사업주라면 시스템 설치·사용 비용의 80%, 최대 1,000만원을 지원받아요.",
+        target:
+          "- 일·생활균형을 위한 제도(유연근무, 근로시간 단축, 시간단위 연차, 육아휴직 및 육아기 근로시간 단축 등)의 도입·개선에 필요한 시스템을 설치·사용하려는 사업주\n- 우선지원 대상기업이나 중견기업",
+        category: "기타복지",
+      },
+      blocked: "/calculator/parental-leave",
+    },
+    {
+      name: "중소기업 장기근속 무주택 근로자 주택 우선공급 (중소기업)",
+      seed: {
+        title: "중소기업 장기근속 무주택 근로자 주택 우선공급",
+        summary: "중소기업에서 5년 이상(같은 회사 3년 이상) 일한 무주택 근로자라면 국민임대·공공주택 우선권을 받을 수 있어요.",
+        target:
+          "- 중소기업에 재직 중인 근로자\n- 과거 근무경력을 포함해 중소기업 재직기간이 5년 이상이거나, 같은 중소기업에 3년 이상 근무한 분\n- 공고일 기준 무주택 세대구성원\n- 4대보험 가입내역서 등으로 근무 경력을 입증할 수 있어야 해요",
+        category: "주거",
+      },
+      blocked: "/calculator/health-insurance",
+    },
+    {
+      name: "산업·일자리전환 지원금 (사업주·eligibility.requires business)",
+      seed: {
+        title: "산업·일자리전환 지원금, 사업주에 1인당 최대 300만원",
+        summary: "저탄소·디지털 전환 기업 사업주가 재직 근로자에게 직무 전환 훈련이나 전직지원서비스를 주면 1인당 최대 300만원을 지원해요.",
+        target: "- 저탄소·디지털 전환 관련 사업주\n- 최근 3년 이내 사업재편·사업전환 승인 기업\n- 노동전환 고용안정 컨설팅 참여기업, 산업전환 공동훈련센터 협약기업 등",
+        category: "창업",
+        eligRequires: ["business"],
+      },
+      blocked: "/calculator/unemployment",
+    },
+    {
+      name: "농지은행 교육지원 (농지연금·노후설계)",
+      seed: {
+        title: "농지은행 교육지원, 농지정책·영농기술·경영 컨설팅 교육",
+        summary: "농지은행 사업에 참여하는 농업인이나 농지연금 가입자라면 농지정책, 영농기술, 경영 컨설팅 교육을 받을 수 있어요.",
+        target:
+          "- 농지이용 및 관리과정: 2030세대 등 농업인\n- 노후설계컨설팅: 농지연금 가입자 및 60세 이상 농업인\n- 환매 활성화: 경영 회생 지원농지매입사업 참여 농업인\n- 맞춤형 농지지원, 공공임대 매입비축, 경영 회생 지원농지매입, 농지매입비축, 농지연금 등 농지은행사업 참여자",
+        category: "기타복지",
+      },
+      blocked: "/calculator/basic-pension",
+    },
+  ];
+  for (const { name, seed, blocked } of cases) {
+    const got = hrefs(calc.recommendCalculators(seed));
+    assert.deepEqual(got, ["/calculator/welfare"], `${name} 은 복지 자격 진단 하나만: ${got}`);
+    assert.ok(!got.includes(blocked), `${name} 에 ${blocked} 가 붙었다: ${got}`);
+  }
+  assert.notEqual(
+    calc.matchedRule(cases[4].seed),
+    "pension",
+    "농지연금·노후설계를 기초연금 규칙으로 읽으면 안 된다"
+  );
+});
+
+test("eligibility.requires 의 business·startup 만으로도 개인 자격 계산기를 막는다", () => {
+  assert.deepEqual(
+    hrefs(calc.recommendCalculators({ title: "육아휴직 급여 지원", summary: "육아휴직 1년 급여", eligRequires: ["business"] })),
+    ["/calculator/welfare"]
+  );
+  assert.deepEqual(
+    hrefs(calc.recommendCalculators({ title: "창업 지원금", summary: "실업급여 신청", eligRequires: ["startup"] })),
+    ["/calculator/welfare"]
+  );
+  // 사업자 대상이 아닌 보통 글은 그대로
+  assert.equal(
+    hrefs(calc.recommendCalculators({ title: "육아휴직 급여 지원", summary: "육아휴직 1년 급여", eligRequires: ["worker"] }))[0],
+    "/calculator/parental-leave"
+  );
+});

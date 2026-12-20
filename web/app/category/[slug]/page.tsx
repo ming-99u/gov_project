@@ -41,8 +41,10 @@ export function generateStaticParams() {
 /**
  * 배포 때 그리는 카드 수 — 나머지는 방문자가 '더 보기'를 누를 때 받는다(CategoryMore).
  * 2026-12-07: /category/welfare 가 913KB·카드 99개·모바일 높이 29,409px 이었다. 30건이면 200KB 안쪽이다.
+ * 2026-12-20: /category/housing 이 그래도 367KB 였다 — `/region/[sido]`(#178)처럼 앞 12건만 그리고
+ * 나머지는 '더 보기'로 넘겨 Workers CPU·모바일 전송량을 줄인다.
  */
-const FIRST_PAGE = 30;
+const FIRST_PAGE = 12;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

@@ -191,10 +191,16 @@ export function isCashBenefit(benefitType?: string | null): boolean {
 
 export function programTitle(name: string, checkedAt?: string | null, benefitType?: string | null): string {
   const n = plainText(name);
-  const tail = isCashBenefit(benefitType) ? "신청방법·대상·금액" : "신청방법·대상·내용";
-  if (/20\d{2}/.test(n)) return `${n} ${tail}`;
+  let base = n;
+  let tail = isCashBenefit(benefitType) ? "신청방법·대상·금액" : "신청방법·대상·내용";
+  // 사업명이 이미 '신청'으로 끝나면 뒤의 '신청방법'과 겹친다 — "…상인 신청 신청방법·대상·금액" (2026-12-20, 온누리상품권)
+  if (/신청$/.test(n)) {
+    if (/\s신청$/.test(n)) base = n.replace(/\s*신청$/, "").trim();
+    else tail = tail.replace(/^신청방법·/, "");
+  }
+  if (/20\d{2}/.test(n)) return `${base} ${tail}`;
   const y = checkedAt?.match(/^(20\d{2})/)?.[1] ?? String(currentYearKst());
-  return `${n} ${tail} (${y})`;
+  return `${base} ${tail} (${y})`;
 }
 
 /** 한국 시간 기준 올해 */
