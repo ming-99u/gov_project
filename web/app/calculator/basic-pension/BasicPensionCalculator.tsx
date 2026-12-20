@@ -118,9 +118,9 @@ export default function BasicPensionCalculator({ rules, nextSteps }: { rules: Ba
               <CalcIcon name="basic-pension" className="h-5 w-5" />
             </div>
             <VStack gap={0.5}>
-              <Heading level={1}>기초연금 모의계산기</Heading>
+              <Heading level={1}>{rules.year} 기초연금 모의계산기</Heading>
               <Text as="p" size="sm" color="secondary">
-                {rules.year}년 기준 · 단독 최대 {fmt(rules.baseAmount)}원 · 부부 {fmt(rules.baseAmount * rules.coupleRate * 2)}원
+                {rules.amountYear}년 고시 금액{rules.amountYear < rules.year ? ` (${rules.year}년 금액은 1월 고시 전)` : ""} · 단독 최대 {fmt(rules.baseAmount)}원 · 부부 {fmt(rules.baseAmount * rules.coupleRate * 2)}원
               </Text>
             </VStack>
           </HStack>
@@ -301,7 +301,7 @@ export default function BasicPensionCalculator({ rules, nextSteps }: { rules: Ba
                   <VStack gap={1}>
                     <Text as="p" size="sm">• 만 65세 생일이 속한 달의 1개월 전부터 주민센터·복지로·정부24에서 신청할 수 있어요.</Text>
                     <Text as="p" size="sm">• 소득·재산 조사 결과에 따라 실제 금액은 달라질 수 있어요. 이 계산은 참고용이에요.</Text>
-                    <Text as="p" size="sm">• 부부가 둘 다 받으면 각자 20%씩 감액돼요 (2026년 1인 {fmt(result.base)}원).</Text>
+                    <Text as="p" size="sm">• 부부가 둘 다 받으면 각자 20%씩 감액돼요 ({rules.amountYear}년 고시 기준 1인 {fmt(result.base)}원).</Text>
                   </VStack>
                 </Banner>
               </>

@@ -78,7 +78,7 @@ export default function HealthInsuranceCalculator({ rules, nextSteps }: { rules:
             <HStack gap={3} align="center">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="health-insurance" className="h-5 w-5" /></div>
               <VStack gap={0.5}>
-                <Heading level={1}>건강보험료 계산기</Heading>
+                <Heading level={1}>{rules.year} 건강보험료 계산기</Heading>
                 <Text size="sm" color="secondary">{rules.year}년 요율 기준 · 직장가입자</Text>
               </VStack>
             </HStack>

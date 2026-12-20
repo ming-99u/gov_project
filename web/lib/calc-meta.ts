@@ -8,20 +8,20 @@ import { SITE_NAME, SITE_URL } from "./site";
 
 /** 검색 결과 제목 — 레이아웃 template 이 " | 복지모아" 를 붙인다 */
 const TITLES: Record<string, string> = {
-  unemployment: `실업급여 계산기 ${CALC_BASE_YEAR} — 하루 금액·수급 기간·총액`,
-  "parental-leave": `육아휴직 급여 계산기 ${CALC_BASE_YEAR} — 월별 금액·6+6 제도`,
-  "health-insurance": `건강보험료 계산기 ${CALC_BASE_YEAR} — 4대 보험 본인 부담`,
-  severance: `퇴직금 계산기 ${CALC_BASE_YEAR} — 퇴직소득세·실수령액`,
-  apartment: `청약 가점 계산기 ${CALC_BASE_YEAR} — 84점 만점 항목별 점수`,
+  unemployment: `${CALC_BASE_YEAR} 실업급여 계산기 — 하루 금액·수급 기간·총액`,
+  "parental-leave": `${CALC_BASE_YEAR} 육아휴직 급여 계산기 — 월별 금액·6+6 제도`,
+  "health-insurance": `${CALC_BASE_YEAR} 건강보험료 계산기 — 4대 보험 본인 부담`,
+  severance: `${CALC_BASE_YEAR} 퇴직금 계산기 — 퇴직소득세·실수령액`,
+  apartment: `${CALC_BASE_YEAR} 청약 가점 계산기 — 84점 만점 항목별 점수`,
   welfare: `${CALC_BASE_YEAR} 기준 중위소득 계산기 — 복지 자격 진단`,
-  "earned-income": `근로장려금 계산기 ${CALC_BASE_YEAR} — 가구유형별 지급액·재산 감액`,
-  "basic-pension": `기초연금 모의계산기 ${CALC_BASE_YEAR} — 단독 349,700원·부부 559,520원`,
-  "jeonse-loan": `전세대출 한도·이자 비교 계산기 ${CALC_BASE_YEAR} — 버팀목 vs 신생아 특례`,
+  "earned-income": `${CALC_BASE_YEAR} 근로장려금 계산기 — 가구유형별 지급액·재산 감액`,
+  "basic-pension": `${CALC_BASE_YEAR} 기초연금 모의계산기 — 수급 자격·예상 금액`,
+  "jeonse-loan": `${CALC_BASE_YEAR} 전세대출 한도·이자 비교 계산기 — 버팀목 vs 신생아 특례`,
 };
 
 export function calcMetadata(slug: string): Metadata {
   const g = calcGuide(slug);
-  const title = TITLES[slug] ?? `${g.name} ${CALC_BASE_YEAR}`;
+  const title = TITLES[slug] ?? `${CALC_BASE_YEAR} ${g.name}`;
   const url = `${SITE_URL}/calculator/${slug}`;
   return {
     title,

@@ -11,7 +11,7 @@
  *
  * 이 파일은 서버에서만 쓴다(service_role 키). 클라이언트 컴포넌트는 값을 prop 으로 받는다.
  */
-import { DEFAULT_CALC_RULES, mergeCalcRules, verifiedDate, type CalcRuleSlug, type CalcRules } from "./calc-rules";
+import { DEFAULT_CALC_RULES, isStaleCalcPayload, mergeCalcRules, verifiedDate, type CalcRuleSlug, type CalcRules } from "./calc-rules";
 import { listCuratedRows } from "./curated";
 
 /** DB 에 있는 계산기 규칙을 모두 읽어 기본값에 덮어쓴다 (없으면 기본값 그대로) */
@@ -44,6 +44,8 @@ export async function loadCalcVerifiedDates(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const row of rows) {
     if (!row.slug || !(row.slug in DEFAULT_CALC_RULES)) continue;
+    // 지난 해 값이 든 행의 확인일은 지금 화면 숫자의 확인일이 아니다 — 코드 확인일로 넘긴다
+    if (isStaleCalcPayload(row.slug as CalcRuleSlug, row.payload)) continue;
     const at = verifiedDate(row.verified_at);
     if (at) out[row.slug] = at;
   }

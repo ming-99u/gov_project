@@ -2,10 +2,30 @@
  * 생활 계산기 법정 수치와 계산식 — 한 곳에서 관리한다.
  *
  * 화면(app/calculator/*)·해설 사례(lib/calc-guides.ts)·테스트가 모두 이 함수를 쓴다.
- * 새 연도로 바꿀 때: 아래 수치를 고시대로 고치고, PREV 에 직전 연도 값을 옮기고,
- * lib/seo.ts 의 CALC_BASE_YEAR 를 올린다. (확인일은 DB `curated_pages`(kind='calc_rule')의 `verified_at` 이 화면에 나간다 — 코드 상수는 fallback)
+ * 새 연도로 바꿀 때: 아래 수치를 고시대로 고치고, PREV 에 직전 연도 값을 옮기고, RULES_YEAR 를 올린다
+ * (lib/seo.ts 의 CALC_BASE_YEAR 가 이 값을 따른다). 공식 발표가 아직 없는 값은 바꾸지 않고
+ * lib/calc-year-status.ts 의 '아직 발표 전' 목록에 적는다 — 화면에 그대로 안내된다.
+ * (확인일은 DB `curated_pages`(kind='calc_rule')의 `verified_at` 이 화면에 나간다 — 코드 상수는 fallback.
+ *  DB payload 의 year 가 이 파일의 year 보다 작으면 지난 해 값으로 보고 무시한다 — isStaleCalcPayload)
  *
- * 출처 (2026-11-05 확인)
+ * 2027년 전환 (2026-12-20 확인)
+ *  - 최저임금 10,700원: 최저임금위원회 2026.7.14 의결, 고용노동부 2026.8.5 고시 (2027.1.1~12.31)
+ *  - 구직급여 하한 = 최저임금 × 80% × 소정근로시간 → 8시간 68,480원. 2027년 상한액(시행령 제68조)은
+ *    아직 바뀌지 않아 68,100원 그대로 — 하한액이 상한액보다 크면 하한액을 준다(고용보험법 제46조②).
+ *    '주 6일 지급'·고용보험료율 2.0% 개편은 2026.9.1 정부안(고용보험위원회)일 뿐 확정 전이라 넣지 않았다.
+ *  - 건강보험료율 7.19% 동결: 건강보험정책심의위원회 2026.9.8 (보건복지부)
+ *  - 장기요양보험료율 소득 대비 0.9994%(건강보험료의 13.90%): 장기요양위원회 2026.10.30 (보건복지부)
+ *  - 국민연금 10%: 국민연금법 개정(2025.3 국회 통과) — 2026년 9.5%에서 매년 0.5%p 인상.
+ *    기준소득월액 41만~659만 원은 보건복지부 고시 제2026-31호(2026.7~2027.6) 그대로.
+ *  - 고용보험 근로자 부담 0.9%: 2.0%(근로자 1.0%) 인상안은 확정 전이라 0.9% 유지.
+ *  - 기준 중위소득: 중앙생활보장위원회 2026.7.28 의결 (보건복지부 2027년 기준 중위소득) — lib/median-income.ts
+ *  - 육아휴직 급여·퇴직소득세: 2027년에 바뀐 고시·법 개정이 없어 2026년 기준 그대로.
+ *  - 근로장려금: 2027년 신청(2026년 귀속)분은 기준이 같다. 2026 세제개편안(최대 360만 원 등)은
+ *    2027년 귀속분부터이고 국회 확정 전이다.
+ *  - 기초연금: 2027년 기준연금액·선정기준액 고시 전 — 2026년 고시(제2026-156호) 값 그대로.
+ *  - 전세대출: 2026년 10월 고시 변동금리 그대로 (2027년 금리 고시 전).
+ *
+ * 2026년 출처 (2026-11-05 확인)
  *  - 최저임금 10,320원: 고용노동부 고시 제2025-47호 (2026.1.1~12.31)
  *  - 구직급여 상한 68,100원·하한 최저임금×80%×소정근로시간: 고용보험법 시행령 (2026.1.1 이후 이직자)
  *  - 건강보험료율 7.19%, 장기요양 0.9448%(건강보험료의 13.14%): 국민건강보험공단 2026년 안내
@@ -19,14 +39,14 @@
  *  - 전세대출: 주택도시기금 버팀목·청년·신혼부부·신생아 특례 상품안내 (2026.10 고시 변동금리), 국토교통부 2025.2.23 보도자료
  */
 
-export const RULES_YEAR = 2026;
+export const RULES_YEAR = 2027;
 /**
  * 코드에 박아 둔 기본 확인일 — **DB(`curated_pages` kind='calc_rule' 의 `verified_at`)가 있으면 그 날짜가 화면에 나간다.**
  * (2026-12-06 이전에는 이 값이 화면·`llms.txt`·사이트맵에 그대로 나가서, 오늘 재확인해도 2026-11-05 로 굳어 보였다)
  * DB 확인일은 `loadCalcVerifiedDates()`(lib/calc-config.ts) 가 읽고, 화면은 `pickVerifiedAt()` 으로 고른다.
  * 이 값은 **DB 가 비었거나 빌드처럼 DB 에 못 붙는 때의 fallback** 이다.
  */
-export const RULES_CHECKED_AT = "2026-11-05";
+export const RULES_CHECKED_AT = "2026-12-20";
 /** 2026-11-18 추가한 계산기(근로장려금·기초연금·전세대출)의 법정 기준 확인일 */
 export const GROWTH_CHECKED_AT = "2026-11-18";
 
@@ -34,14 +54,16 @@ import { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, HOUSEHOLD_INCREMENT, MEDIAN_IN
 
 // ── 실업급여(구직급여) ─────────────────────────────────────
 export const UNEMPLOYMENT = {
-  minWageHourly: 10_320,
+  /** 2027년 최저임금 (고용노동부 고시, 2027.1.1~) */
+  minWageHourly: 10_700,
+  /** 구직급여 하루 상한 — 2027년 시행령 개정 전이라 2026년 값. 하한액(8시간 68,480원)이 더 커서 전일제는 하한액을 받는다 */
   dailyUpper: 68_100,
   /** 구직급여 = 평균임금(일) × 60% */
   rate: 0.6,
   /** 하한 = 최저임금 × 80% × 1일 소정근로시간 */
   lowerRate: 0.8,
 };
-export const UNEMPLOYMENT_PREV = { year: 2025, minWageHourly: 10_030, dailyUpper: 66_000 };
+export const UNEMPLOYMENT_PREV = { year: 2026, minWageHourly: 10_320, dailyUpper: 68_100 };
 
 /**
  * [피보험기간 상한(년, 미만), 50세 미만, 50세 이상·장애인].
@@ -87,7 +109,11 @@ export function calcUnemployment(
   const avgDailyWage = (monthlyWage * 3) / 91;
   const rawDaily = avgDailyWage * rules.rate;
   const lower = unemploymentLower(dailyHours, rules.minWageHourly, rules.lowerRate);
-  const dailyBenefit = Math.round(Math.min(rules.dailyUpper, Math.max(lower, rawDaily)));
+  // 상한은 기초일액에 걸리고(제45조⑤), 그렇게 나온 일액이 최저구직급여일액보다 낮으면 하한액을 준다(제46조②).
+  // 그래서 하한액이 상한액보다 커지는 해(2027년: 하한 68,480원 > 상한 68,100원)에는 하한액이 이긴다.
+  const capped = Math.min(rules.dailyUpper, rawDaily);
+  const isLower = lower > capped || rawDaily <= lower;
+  const dailyBenefit = Math.round(Math.max(lower, capped));
   const days = benefitDays(insuredYears, over50, rules.benefitDays);
   return {
     avgDailyWage,
@@ -97,8 +123,10 @@ export function calcUnemployment(
     days,
     total: dailyBenefit * days,
     monthly: dailyBenefit * 30,
-    isUpper: rawDaily >= rules.dailyUpper,
-    isLower: rawDaily <= lower,
+    isUpper: !isLower && rawDaily >= rules.dailyUpper,
+    isLower,
+    /** 하한액(이 근로시간 기준)이 상한액 이상이라 누구나 하한액을 받는 해 */
+    lowerOverUpper: lower >= rules.dailyUpper,
   };
 }
 
@@ -157,22 +185,22 @@ export function calcParentalLeave(
 export const INSURANCE = {
   /** 건강보험료율 (노사 합산) */
   health: 0.0719,
-  /** 장기요양보험료 = 건강보험료 × 13.14% (소득 대비 0.9448%) */
-  longTermOfHealth: 0.1314,
+  /** 장기요양보험료 = 건강보험료 × 13.90% (소득 대비 0.9994%, 2027년) */
+  longTermOfHealth: 0.139,
   /** 고용보험 실업급여분 근로자 부담 */
   employWorker: 0.009,
-  /** 국민연금 (노사 합산) */
-  pension: 0.095,
+  /** 국민연금 (노사 합산) — 2027년 10% (2026년 9.5%에서 매년 0.5%p) */
+  pension: 0.1,
   /** 국민연금 기준소득월액 (2026.7~2027.6) */
   pensionFloor: 410_000,
   pensionCap: 6_590_000,
 };
 export const INSURANCE_PREV = {
-  year: 2025,
-  health: 0.0709,
-  longTermOfHealth: 0.1295,
-  pension: 0.09,
-  pensionCap: 6_370_000,
+  year: 2026,
+  health: 0.0719,
+  longTermOfHealth: 0.1314,
+  pension: 0.095,
+  pensionCap: 6_590_000,
 };
 
 /** 원 단위 아래는 버린다 (보험료 고지 방식과 같게 10원 미만 절사) */
@@ -639,10 +667,10 @@ export const WELFARE = {
   householdIncrement: HOUSEHOLD_INCREMENT,
   /** 기초생활보장 급여별 선정기준(%) */
   benefitThresholds: BENEFIT_THRESHOLDS,
-  /** 직장가입자 건강보험료율의 근로자 부담분 (7.19% × 1/2) */
+  /** 직장가입자 건강보험료율의 근로자 부담분 (7.19% × 1/2, 2027년 동결) */
   healthInsuranceWorkerRate: 0.03595,
-  /** 장기요양보험료율 (건강보험료의 13.14%) */
-  longTermCareRate: 0.1314,
+  /** 장기요양보험료율 (건강보험료의 13.90%, 2027년) */
+  longTermCareRate: 0.139,
 };
 
 /** DB 규칙(welfare)을 반영한 기준 중위소득 100% 월액 — 표에 없는 8인 이상은 증가분으로 더한다 */
@@ -697,6 +725,8 @@ export const DEFAULT_CALC_RULES = {
   },
   "basic-pension": {
     year: RULES_YEAR,
+    /** 금액(기준연금액·선정기준액)이 몇 년 고시인지 — 2027년 고시가 나오기 전까지 2026 */
+    amountYear: 2026,
     ...BASIC_PENSION,
   },
   welfare: {
@@ -819,7 +849,24 @@ export function latestVerifiedAt(values: Iterable<unknown>): string {
  * 기본값의 모양을 틀로 삼아 **있는 칸만** 바꾸고, 타입이 틀린 값·모르는 칸은 버린다.
  */
 export function mergeCalcRule<S extends CalcRuleSlug>(slug: S, payload: unknown): CalcRules[S] {
+  if (isStaleCalcPayload(slug, payload)) return DEFAULT_CALC_RULES[slug];
   return mergeShape(DEFAULT_CALC_RULES[slug], payload) as CalcRules[S];
+}
+
+/**
+ * DB payload 가 지난 해 값인지 — payload.year 가 코드 기본값의 year 보다 작으면 true.
+ *
+ * 왜: 운영 DB(curated_pages calc_rule)에는 2026년 값이 year: 2026 으로 들어 있다. 코드만 2027년으로 바꾸면
+ * DB 값이 다시 덮어써 화면이 2026년 숫자로 남는다(2026-12-20). 지난 해 행은 무시하고 코드 값을 쓰고,
+ * DB 를 새 해 값(year 포함)으로 고치면 그때부터 다시 DB 가 이긴다.
+ * year 칸이 없는 규칙(근로장려금)이나 year 가 없는 payload 는 예전처럼 병합한다.
+ */
+export function isStaleCalcPayload(slug: CalcRuleSlug, payload: unknown): boolean {
+  const base = DEFAULT_CALC_RULES[slug] as { year?: unknown };
+  if (typeof base.year !== "number") return false;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
+  const year = (payload as { year?: unknown }).year;
+  return typeof year === "number" && year < base.year;
 }
 
 /** 기본값 전체에 DB 행들을 차례로 덮어쓴 사본 — 화면·계산에 넘기는 값 */

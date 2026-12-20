@@ -90,7 +90,7 @@ export default function SeveranceCalculator({ rules, nextSteps }: { rules: CalcR
             <HStack gap={3} align="center">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="severance" className="h-5 w-5" /></div>
               <VStack gap={0.5}>
-                <Heading level={1}>퇴직금 계산기</Heading>
+                <Heading level={1}>{rules.year} 퇴직금 계산기</Heading>
                 <Text size="sm" color="secondary">{rules.year}년 근로자퇴직급여 보장법·소득세법 기준</Text>
               </VStack>
             </HStack>
