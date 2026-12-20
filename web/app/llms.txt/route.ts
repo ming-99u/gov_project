@@ -52,6 +52,18 @@ const CALC_PARAMS: Record<string, { example: string; keys: string }> = {
     example: "/calculator/apartment?noHomeYears=5&dependents=2&saveYears=10&saveMonths=3",
     keys: "noHomeYears(무주택 기간)·under30(만 30세 미만 미혼)·dependents(부양가족 수)·saveYears·saveMonths(청약통장 가입기간)",
   },
+  salary: {
+    example: "/calculator/salary?annual=4000&meal=20&family=1&kids=0",
+    keys: "annual(연봉)·meal(비과세 월액)·family(부양가족 수, 본인 포함)·kids(자녀세액공제 자녀 수)",
+  },
+  "weekly-holiday-pay": {
+    example: "/calculator/weekly-holiday-pay?hourly=10700&days=5&hours=4&deduct=none",
+    keys: "hourly(시급, 원)·days(1주 근무일)·hours(하루 근무시간)·deduct(none|insurance|freelance)",
+  },
+  "year-end-tax": {
+    example: "/calculator/year-end-tax?pay=4000&paid=150&family=1&credit=1500&debit=500",
+    keys: "pay(총급여)·paid(이미 낸 소득세)·family·kids·creditKids·credit·debit·pensionSavings·irp·rent·lifeInsurance·medical·education",
+  },
 };
 
 // AI 검색(ChatGPT·Claude·Perplexity 등)이 사이트 구조를 빠르게 파악하도록 하는 안내문 (llmstxt.org 형식)

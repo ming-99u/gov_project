@@ -123,4 +123,7 @@ export const CALCULATOR_SLUGS = [
   "earned-income",
   "basic-pension",
   "jeonse-loan",
+  "salary",
+  "weekly-holiday-pay",
+  "year-end-tax",
 ] as const;

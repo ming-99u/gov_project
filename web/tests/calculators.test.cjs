@@ -18,7 +18,7 @@ const slugs = fs
 assert.ok(slugs.length >= 9, `계산기가 ${slugs.length}개뿐 — 목록이 줄었다면 파일이 빠진 것`);
 assert.deepEqual(
   slugs,
-  ['apartment', 'basic-pension', 'earned-income', 'health-insurance', 'jeonse-loan', 'parental-leave', 'severance', 'unemployment', 'welfare'],
+  ['apartment', 'basic-pension', 'earned-income', 'health-insurance', 'jeonse-loan', 'parental-leave', 'salary', 'severance', 'unemployment', 'weekly-holiday-pay', 'welfare', 'year-end-tax'],
   '계산기 목록이 바뀌었다 — lib/calc-guides.ts·app/calculator 목록을 함께 고친다',
 );
 

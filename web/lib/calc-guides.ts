@@ -29,6 +29,7 @@ import {
 } from "./calc-rules";
 import { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, YEAR as MEDIAN_YEAR } from "./eligibility";
 import { MEDIAN_INCOME_PREV } from "./median-income";
+import { calcPartTime, calcSalary, calcYearEnd, estimateYearInsurance } from "./calc-pay";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const man = (n: number) => `${(Math.round(n / 1000) / 10).toLocaleString("ko-KR")}만 원`;
@@ -665,6 +666,172 @@ const jeonseLoan: CalcGuide = {
   checkedAt: GROWTH_CHECKED_AT,
 };
 
+// ── 연봉 실수령액 (2026-12-20 추가) ─────────────────────────────
+const sal1 = calcSalary({ annualPay: 30_000_000 }, { year: RULES_YEAR, ...INSURANCE });
+const sal2 = calcSalary({ annualPay: 45_000_000 }, { year: RULES_YEAR, ...INSURANCE });
+const sal3 = calcSalary({ annualPay: 60_000_000, dependents: 4, children: 2 }, { year: RULES_YEAR, ...INSURANCE });
+
+const salary: CalcGuide = {
+  slug: "salary",
+  name: "연봉 실수령액 계산기",
+  description: `연봉을 넣으면 ${RULES_YEAR}년 4대 보험료(국민연금 ${pct(INSURANCE.pension, 1)})와 예상 소득세를 빼고 매달 통장에 들어오는 실수령액을 계산해요. 식대 비과세와 부양가족 수도 반영해요.`,
+  keywords: [`${RULES_YEAR} 연봉 실수령액`, `${RULES_YEAR} 연봉 실수령액 계산기`, "연봉 실수령액표", "월급 실수령액 계산기", "세후 월급", "4대보험 공제"],
+  lead: `연봉이 같아도 통장에 들어오는 돈은 국민연금·건강보험·장기요양보험·고용보험과 소득세·지방소득세를 뺀 금액이에요. ${RULES_YEAR}년에는 국민연금 보험료율이 ${pct(INSURANCE.pension, 1)}로, 장기요양보험료가 건강보험료의 ${pct(INSURANCE.longTermOfHealth)}로 올라 같은 연봉이라도 작년보다 조금 덜 받아요. 이 계산기는 1년 치 세금을 계산해 12로 나눈 예상값이라, 회사가 간이세액표로 떼는 금액과 몇천 원 다를 수 있어요.`,
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      "① 세전 월급 = 연봉 ÷ 12. 식대(월 20만 원까지) 같은 비과세 수당은 보험료·세금 계산에서 빠져요.",
+      `② 4대 보험 = 국민연금 ${pct(INSURANCE.pension / 2)} + 건강보험 ${pct(INSURANCE.health / 2, 3)} + 장기요양(건강보험료의 ${pct(INSURANCE.longTermOfHealth)}) + 고용보험 ${pct(INSURANCE.employWorker, 1)} — 모두 근로자 부담분이에요.`,
+      "③ 소득세 = (총급여 − 근로소득공제 − 기본공제 150만 원 × 부양가족 − 4대 보험료)에 기본세율을 곱하고, 근로소득세액공제·자녀세액공제를 뺀 1년 세금 ÷ 12.",
+      "④ 지방소득세 = 소득세의 10%. 실수령액 = 세전 월급 − ② − ③ − ④.",
+    ],
+  },
+  examples: [
+    { title: "연봉 3,000만 원, 식대 20만 원, 1인", lines: [`4대 보험 ${won(sal1.insurance)} · 소득세 ${won(sal1.incomeTax)} · 지방소득세 ${won(sal1.localTax)}`], result: `월 실수령 약 ${won(sal1.monthlyNet)}` },
+    { title: "연봉 4,500만 원, 식대 20만 원, 1인", lines: [`4대 보험 ${won(sal2.insurance)} · 소득세 ${won(sal2.incomeTax)} · 지방소득세 ${won(sal2.localTax)}`], result: `월 실수령 약 ${won(sal2.monthlyNet)}` },
+    { title: "연봉 6,000만 원, 4인 가족(자녀 2명)", lines: [`4대 보험 ${won(sal3.insurance)} · 소득세 ${won(sal3.incomeTax)} · 지방소득세 ${won(sal3.localTax)}`], result: `월 실수령 약 ${won(sal3.monthlyNet)}` },
+  ],
+  changes: {
+    title: `${INSURANCE_PREV.year} → ${RULES_YEAR} 월급에서 달라지는 것`,
+    rows: [
+      { item: "국민연금 (본인)", prev: pct(INSURANCE_PREV.pension / 2), now: pct(INSURANCE.pension / 2) },
+      { item: "장기요양 (건보료 대비)", prev: pct(INSURANCE_PREV.longTermOfHealth), now: pct(INSURANCE.longTermOfHealth) },
+      { item: "건강보험 (본인)", prev: pct(INSURANCE_PREV.health / 2, 3), now: `${pct(INSURANCE.health / 2, 3)} (동결)` },
+      { item: "고용보험 (본인)", prev: pct(INSURANCE.employWorker, 1), now: `${pct(INSURANCE.employWorker, 1)} (인상안 확정 전)` },
+    ],
+    note: "소득세율·근로소득공제는 바뀌지 않았어요. 고용보험료율을 2.0%(근로자 1.0%)로 올리는 정부안이 확정되면 실수령액이 조금 더 줄어요.",
+  },
+  faq: [
+    { q: "회사 급여명세서와 소득세가 왜 다른가요?", a: "회사는 국세청 근로소득 간이세액표로 매달 소득세를 떼요. 이 계산기는 1년 세금을 계산해 12로 나눠서, 간이세액표와 몇천 원 차이가 날 수 있어요. 또 간이세액표는 80%·100%·120% 중 고를 수 있어서 회사마다 다를 수 있어요. 차이는 연말정산에서 맞춰져요." },
+    { q: "부양가족에는 누가 들어가나요?", a: "본인과, 소득이 연 100만 원(근로소득만 있으면 총급여 500만 원) 이하인 배우자·만 20세 이하 자녀·만 60세 이상 부모님 등이에요. 맞벌이라면 자녀는 한 사람만 넣을 수 있어요." },
+    { q: "성과급을 받으면 어떻게 되나요?", a: "성과급을 받은 달에는 그만큼 소득세와 보험료가 더 빠져요. 건강보험료는 다음 해 4월 정산 때 더 낼 수도 있어요. 이 계산기는 매달 같은 월급을 기준으로 해요." },
+    { q: "식대 비과세는 얼마까지인가요?", a: "회사가 주는 식대는 월 20만 원까지 소득세와 4대 보험료가 붙지 않아요. 회사에서 밥을 따로 주면서 식대도 주면 비과세가 안 될 수 있어요." },
+  ],
+  relatedCategories: [],
+  relatedKeywords: ["청년", "자산형성", "도약계좌", "내일저축"],
+  links: [
+    { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
+    { href: "/calculator/year-end-tax", label: "연말정산 환급 예상 계산기" },
+    { href: "/calculator/weekly-holiday-pay", label: "주휴수당·알바 월급 계산기" },
+    { href: "/calculator/severance", label: "퇴직금 계산기" },
+  ],
+  official: { href: "https://www.nts.go.kr", label: "국세청 근로소득 간이세액표" },
+  checkedAt: "2026-12-20",
+};
+
+// ── 주휴수당·알바 월급 (2026-12-20 추가) ──────────────────────────
+const pt1 = calcPartTime({ hourly: UNEMPLOYMENT.minWageHourly, weeklyHours: 20 }, UNEMPLOYMENT.minWageHourly);
+const pt2 = calcPartTime({ hourly: 11_000, weeklyHours: 15 }, UNEMPLOYMENT.minWageHourly);
+const pt3 = calcPartTime({ hourly: UNEMPLOYMENT.minWageHourly, weeklyHours: 12 }, UNEMPLOYMENT.minWageHourly);
+const ptFull = calcPartTime({ hourly: UNEMPLOYMENT.minWageHourly, weeklyHours: 40 }, UNEMPLOYMENT.minWageHourly);
+
+const weeklyHolidayPay: CalcGuide = {
+  slug: "weekly-holiday-pay",
+  name: "주휴수당·알바 월급 계산기",
+  description: `시급과 근무시간을 넣으면 ${RULES_YEAR}년 최저시급 ${won(UNEMPLOYMENT.minWageHourly)} 기준으로 주휴수당과 한 달 월급을 계산해요. 3.3%·4대 보험을 뗀 금액도 볼 수 있어요.`,
+  keywords: [`${RULES_YEAR} 주휴수당 계산기`, `${RULES_YEAR} 최저시급`, "알바 월급 계산기", "주휴수당 조건", "시급 월급 환산", "최저임금 월급"],
+  lead: `주휴수당은 1주에 15시간 이상 일하기로 한 사람이 그 주를 다 일하면 하루치 임금을 더 받는 돈이에요. 아르바이트도 똑같이 받아요. ${RULES_YEAR}년 최저시급은 ${won(UNEMPLOYMENT.minWageHourly)}이고, 주 40시간 일하면 주휴수당을 넣어 한 달 ${ptFull.monthlyHours}시간, ${won(ptFull.monthlyGross)}이 최저 월급이에요.`,
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      "① 1주 근무시간 = 하루 근무시간(휴게시간 빼고) × 1주 근무일.",
+      "② 주휴시간 = 1주 근무시간 ÷ 40 × 8시간 (주 40시간 이상은 8시간). 주 15시간이 안 되면 0이에요.",
+      "③ 주휴수당 = 주휴시간 × 시급.",
+      "④ 한 달 월급 = (1주 근무시간 + 주휴시간) × 4.345주(365 ÷ 7 ÷ 12) × 시급. 주 40시간이면 209시간이에요.",
+    ],
+  },
+  examples: [
+    { title: `최저시급, 하루 4시간 × 주 5일 (주 20시간)`, lines: [`주휴 4시간 → 1주 주휴수당 ${won(pt1.weeklyHoliday)}`, `한 달 ${pt1.monthlyHours}시간`], result: `월 ${won(pt1.monthlyGross)}` },
+    { title: "시급 11,000원, 하루 5시간 × 주 3일 (주 15시간)", lines: [`주휴 3시간 → 1주 주휴수당 ${won(pt2.weeklyHoliday)}`, `한 달 ${pt2.monthlyHours}시간`], result: `월 ${won(pt2.monthlyGross)}` },
+    { title: "최저시급, 하루 4시간 × 주 3일 (주 12시간)", lines: ["주 15시간이 안 돼 주휴수당 없음", `한 달 ${pt3.monthlyHours}시간`], result: `월 ${won(pt3.monthlyGross)}` },
+  ],
+  changes: {
+    title: `${UNEMPLOYMENT_PREV.year} → ${RULES_YEAR} 달라진 점`,
+    rows: [
+      { item: "최저시급", prev: won(UNEMPLOYMENT_PREV.minWageHourly), now: won(UNEMPLOYMENT.minWageHourly) },
+      { item: "주 40시간 월급 (209시간)", prev: won(UNEMPLOYMENT_PREV.minWageHourly * 209), now: won(UNEMPLOYMENT.minWageHourly * 209) },
+      { item: "주휴수당 조건", prev: "주 15시간 이상", now: "같음" },
+    ],
+    note: `${RULES_YEAR}년 최저임금은 최저임금위원회가 2026년 7월 의결하고 고용노동부가 8월 5일 고시했어요(2027년 1월 1일~12월 31일). 수습 3개월은 90%까지 줄 수 있지만, 1년 미만 계약이나 단순노무직은 줄일 수 없어요.`,
+  },
+  faq: [
+    { q: "알바도 주휴수당을 받나요?", a: "네. 1주 소정근로시간이 15시간 이상이고 그 주에 정한 날을 모두 일했다면, 아르바이트·단기 계약도 받아요. 사업장이 5명 미만이어도 받아요." },
+    { q: "마지막 주에도 받나요?", a: "그 주를 다 일했더라도 다음 주에 일하기로 한 날이 없으면(그 주로 그만두면) 마지막 주 주휴수당은 없다고 보는 게 고용노동부 해석이에요." },
+    { q: "3.3%를 떼는 건 뭔가요?", a: "근로계약이 아니라 사업소득(프리랜서)으로 처리할 때 소득세 3%와 지방소득세 0.3%를 떼는 거예요. 실제로 사장님 지시를 받고 정해진 시간에 일했다면 근로자라 4대 보험과 주휴수당을 받을 수 있어요." },
+    { q: "주 40시간 넘게 일하면요?", a: "5명 이상 사업장이면 주 40시간을 넘긴 시간에 시급의 1.5배를 줘야 해요. 이 계산기는 40시간까지만 계산해요." },
+  ],
+  relatedCategories: ["청년"],
+  relatedKeywords: ["청년", "구직", "아르바이트", "근로"],
+  links: [
+    { href: "/calculator/salary", label: "연봉 실수령액 계산기" },
+    { href: "/calculator/unemployment", label: "실업급여 계산기" },
+    { href: "/calculator/earned-income", label: "근로장려금 계산기" },
+    { href: "/category/youth", label: "청년 지원사업" },
+  ],
+  official: { href: "https://www.minimumwage.go.kr", label: "최저임금위원회 최저임금 안내" },
+  checkedAt: "2026-12-20",
+};
+
+// ── 연말정산 환급 예상 (2026-12-20 추가) ──────────────────────────
+const PREV_RULES = { ...INSURANCE, year: INSURANCE_PREV.year, health: INSURANCE_PREV.health, longTermOfHealth: INSURANCE_PREV.longTermOfHealth, pension: INSURANCE_PREV.pension };
+function yearEndExample(totalPay: number, extra: Parameters<typeof calcYearEnd>[0] = { totalPay }) {
+  const ins = estimateYearInsurance(totalPay, PREV_RULES);
+  return calcYearEnd({ ...extra, totalPay, pensionPaid: ins.pension, insurancePaid: ins.insurance });
+}
+const ye1 = yearEndExample(35_000_000, { totalPay: 35_000_000, debitCard: 12_000_000, prepaid: null });
+const ye2 = yearEndExample(50_000_000, { totalPay: 50_000_000, creditCard: 15_000_000, debitCard: 3_000_000, pensionSavings: 4_000_000, prepaid: null });
+const ye3 = yearEndExample(60_000_000, { totalPay: 60_000_000, dependents: 4, children: 2, cardChildren: 2, creditCard: 20_000_000, medical: 3_000_000, prepaid: null });
+const refundText = (r: ReturnType<typeof calcYearEnd>) => (r.refund >= 0 ? `약 ${won(r.refund)} 환급` : `약 ${won(-r.refund)} 추가 납부`);
+
+const yearEndTax: CalcGuide = {
+  slug: "year-end-tax",
+  name: "연말정산 환급 예상 계산기",
+  description: "총급여와 카드 사용액·연금저축·월세·의료비를 넣으면 2027년 1~2월 연말정산(2026년 귀속) 예상 환급액을 계산해요. 2026년 귀속부터 늘어난 카드 공제 한도도 반영했어요.",
+  keywords: ["2027 연말정산 계산기", "연말정산 환급 예상", "2026년 귀속 연말정산", "13월의 월급", "연말정산 카드 공제", "연금저축 세액공제"],
+  lead: "연말정산은 한 해 동안 월급에서 미리 뗀 소득세와 실제로 내야 할 세금을 맞춰 보는 거예요. 미리 뗀 세금이 더 많으면 돌려받고, 적으면 더 내요. 카드를 많이 쓰거나 연금저축·월세·의료비가 있으면 세금이 줄어 돌려받는 돈이 커져요. 이 계산기는 주요 공제만 넣은 어림값이라 실제 결과는 회사 연말정산으로 확인해 주세요.",
+  formula: {
+    title: "어떻게 계산하나요",
+    steps: [
+      "① 과세표준 = 총급여 − 근로소득공제 − 기본공제(1명 150만 원) − 국민연금·건강·고용보험료 − 신용카드 등 공제.",
+      "② 산출세액 = 과세표준 × 기본세율(6~45%) − 누진공제.",
+      "③ 결정세액 = 산출세액 − 근로소득세액공제 − 자녀세액공제 − 연금계좌세액공제 − 보험·의료·교육·월세 세액공제(없으면 표준세액공제 13만 원).",
+      "④ 환급액 = 이미 낸 소득세 − 결정세액, 그리고 지방소득세 10%만큼 더하거나 빼요.",
+    ],
+  },
+  examples: [
+    { title: "총급여 3,500만 원, 체크카드 1,200만 원", lines: [`카드 공제 ${won(ye1.card)} · 결정세액 ${won(ye1.determined)}`], result: refundText(ye1) },
+    { title: "총급여 5,000만 원, 신용카드 1,500만·체크 300만, 연금저축 400만 원", lines: [`카드 공제 ${won(ye2.card)} · 연금저축 세액공제 ${won(ye2.pensionCredit)}`], result: refundText(ye2) },
+    { title: "총급여 6,000만 원, 4인(자녀 2명), 신용카드 2,000만·의료비 300만 원", lines: [`자녀세액공제 ${won(ye3.childCredit)} · 결정세액 ${won(ye3.determined)}`], result: refundText(ye3) },
+  ],
+  changes: {
+    title: "2025년 귀속 → 2026년 귀속 달라진 점",
+    rows: [
+      { item: "카드 공제 한도 (총급여 7,000만 이하)", prev: "300만 원", now: "자녀 1명 350만·2명 이상 400만 원" },
+      { item: "카드 공제 한도 (7,000만 초과)", prev: "250만 원", now: "자녀 1명 275만·2명 이상 300만 원" },
+      { item: "보육수당 비과세", prev: "근로자 1명당 월 20만 원", now: "자녀 1명당 월 20만 원" },
+      { item: "예체능 학원비 교육비 공제", prev: "취학 전 아동만", now: "만 9세 미만(초2 이하)까지" },
+      { item: "자녀세액공제 나이", prev: "만 8세 이상", now: "만 9세 이상" },
+    ],
+    note: "예시의 환급액은 '이미 낸 세금'을 공제 없는 1년의 세금으로 어림한 값이에요. 출처: 국세청 2026년 귀속 연말정산 안내(2026.12.16).",
+  },
+  faq: [
+    { q: "이미 낸 세금은 어디서 보나요?", a: "급여명세서의 소득세를 1년 치 더하거나, 홈택스 '지급명세서 등 제출내역'에서 볼 수 있어요. 1월에 회사가 연말정산을 시작하면 '기납부세액'으로 나와요." },
+    { q: "카드는 언제부터 공제되나요?", a: "1년 카드 사용액이 총급여의 25%를 넘어야 그 넘는 부분부터 공제돼요. 25%까지는 신용카드든 체크카드든 공제가 없어서, 25%를 넘긴 뒤엔 공제율이 높은 체크카드·현금영수증을 쓰는 게 유리해요." },
+    { q: "월세 세액공제는 누가 받나요?", a: "총급여 8,000만 원 이하 무주택 세대주(세대원도 일부 가능)가 전용 85㎡(2026년 귀속부터 자녀 3명 이상은 100㎡) 이하 또는 기준시가 4억 원 이하 주택에 살면서 월세를 냈다면 받아요. 주민등록 주소가 그 집이어야 해요." },
+    { q: "계산기 결과와 실제가 다를 수 있나요?", a: "네. 전통시장·대중교통 추가 공제, 주택자금 공제, 기부금, 출산·입양 세액공제는 넣지 않았고, 4대 보험료는 총급여로 어림했어요. 홈택스 연말정산 간소화 자료로 회사에서 하는 결과가 정확해요." },
+  ],
+  relatedCategories: [],
+  relatedKeywords: ["세액공제", "월세", "청년 월세", "연금저축", "자녀"],
+  links: [
+    { href: "/calculator/salary", label: "연봉 실수령액 계산기" },
+    { href: "/calculator/earned-income", label: "근로장려금 계산기" },
+    { href: "/calculator/health-insurance", label: "4대 보험료 계산기" },
+    { href: "/category/welfare", label: "생활·복지 지원" },
+  ],
+  official: { href: "https://www.hometax.go.kr", label: "홈택스 연말정산 간소화·모의계산" },
+  checkedAt: "2026-12-20",
+};
+
 export const CALC_GUIDES: Record<string, CalcGuide> = {
   unemployment,
   "parental-leave": parentalLeave,
@@ -675,6 +842,9 @@ export const CALC_GUIDES: Record<string, CalcGuide> = {
   "earned-income": earnedIncome,
   "basic-pension": basicPension,
   "jeonse-loan": jeonseLoan,
+  salary,
+  "weekly-holiday-pay": weeklyHolidayPay,
+  "year-end-tax": yearEndTax,
 };
 
 export function calcGuide(slug: string): CalcGuide {
