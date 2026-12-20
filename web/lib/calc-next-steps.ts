@@ -14,17 +14,8 @@ import { listOpenPrograms, listOpenProgramsByCategories, listOpenProgramsByKeywo
 import { deadlineDisplay } from "./deadline";
 import { resolveDetailBlocks, type CalcNextStep } from "./detail-blocks";
 import { parseGuide } from "./program-guide";
-import { plainText } from "./site";
+import { amountLine } from "./amount-line";
 
-/** 지원 내용은 카드 한 줄에 맞게 자른다 — 금액 문장이 길면 첫 문장만 */
-function amountLine(raw: string | null | undefined): string {
-  const text = plainText(raw ?? "");
-  if (!text) return "";
-  const cut = text.search(/(?:다|[.!?])\s/);
-  const first = cut > 0 ? text.slice(0, cut + 1) : text;
-  const line = first.length > 60 ? `${first.slice(0, 59).trim()}…` : first;
-  return line;
-}
 
 /**
  * 해설에 분야(relatedCategories)가 비어 있는 계산기의 기본 분야.

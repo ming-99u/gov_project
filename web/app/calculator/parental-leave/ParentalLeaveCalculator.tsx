@@ -80,7 +80,7 @@ export default function ParentalLeaveCalculator({ rules, nextSteps }: { rules: P
               <CalcIcon name="parental-leave" className="h-5 w-5" />
             </div>
             <VStack gap={0.5}>
-              <Heading level={1}>육아휴직 급여 계산기</Heading>
+              <Heading level={1}>{rules.year} 육아휴직 급여 계산기</Heading>
               <Text as="p" size="sm" color="secondary">
                 {rules.year}년 고용보험법 기준
               </Text>

@@ -7,7 +7,7 @@ import CalcIcon from "@/components/CalcIcon";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 import { track } from "@/lib/track";
-import { calcUnemployment, type UnemploymentRules } from "@/lib/calc-rules";
+import { calcUnemployment, unemploymentLower, type UnemploymentRules } from "@/lib/calc-rules";
 import { paramEnum, paramInt, paramMoney } from "@/lib/calc-params";
 import { useCalcPrefill } from "@/lib/use-calc-prefill";
 import { Card } from "@astryxdesign/core/Card";
@@ -26,6 +26,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString("ko-KR");
 export default function UnemploymentCalculator({ rules, nextSteps }: { rules: UnemploymentRules; nextSteps: CalcNextStep[] }) {
   const MIN_WAGE_HOURLY = rules.minWageHourly;
   const DAILY_UPPER     = rules.dailyUpper;
+  const LOWER_8H        = unemploymentLower(8, rules.minWageHourly, rules.lowerRate);
 
   const [monthly, setMonthly]       = useState("");
   const [insuredYears, setInsuredYears] = useState("");
@@ -104,8 +105,8 @@ export default function UnemploymentCalculator({ rules, nextSteps }: { rules: Un
             <HStack gap={3} align="center">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--accent-soft)] text-[var(--accent-dark)]"><CalcIcon name="unemployment" className="h-5 w-5" /></div>
               <VStack gap={0.5}>
-                <Heading level={1}>실업급여 계산기</Heading>
-                <Text size="sm" color="secondary">{rules.year}년 고용보험법 기준 · 최저시급 {fmt(MIN_WAGE_HOURLY)}원 · 하루 상한 {fmt(DAILY_UPPER)}원</Text>
+                <Heading level={1}>{rules.year} 실업급여 계산기</Heading>
+                <Text size="sm" color="secondary">{rules.year}년 고용보험법 기준 · 최저시급 {fmt(MIN_WAGE_HOURLY)}원 · {LOWER_8H >= DAILY_UPPER ? `하루 ${fmt(LOWER_8H)}원(8시간, 하한액이 상한액보다 커서 하한액 적용)` : `하루 상한 ${fmt(DAILY_UPPER)}원`}</Text>
               </VStack>
             </HStack>
           </VStack>

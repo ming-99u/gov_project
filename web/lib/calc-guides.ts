@@ -8,7 +8,6 @@ import {
   BASIC_PENSION,
   BENEFIT_DAYS,
   EARNED_INCOME,
-  EARNED_INCOME_PREV,
   GROWTH_CHECKED_AT,
   INSURANCE,
   INSURANCE_PREV,
@@ -29,6 +28,7 @@ import {
   unemploymentLower,
 } from "./calc-rules";
 import { BASE_MONTHLY_INCOME, BENEFIT_THRESHOLDS, YEAR as MEDIAN_YEAR } from "./eligibility";
+import { MEDIAN_INCOME_PREV } from "./median-income";
 
 const won = (n: number) => `${Math.round(n).toLocaleString("ko-KR")}원`;
 const man = (n: number) => `${(Math.round(n / 1000) / 10).toLocaleString("ko-KR")}만 원`;
@@ -82,17 +82,26 @@ const u3 = calcUnemployment({ monthlyWage: 3_000_000, insuredYears: 12, over50: 
 const uLower = unemploymentLower(8);
 const uLowerPrev = unemploymentLower(8, UNEMPLOYMENT_PREV.minWageHourly);
 
+/** 사례 한 줄 — 상한·하한 중 무엇이 걸렸는지 (2027년처럼 하한이 상한보다 크면 고임금자도 하한액) */
+function unemploymentLine(r: ReturnType<typeof calcUnemployment>): string {
+  const base = `평균임금 × 60% = 하루 ${won(r.rawDaily)}`;
+  if (r.lowerOverUpper && r.rawDaily > r.lower) return `${base} → 상한(${won(UNEMPLOYMENT.dailyUpper)})보다 하한이 더 커서 하한 ${won(r.dailyBenefit)}을 받아요.`;
+  if (r.isLower) return `${base} → 하한보다 적어서 하한 ${won(r.dailyBenefit)}을 받아요.`;
+  if (r.isUpper) return `${base} → 상한을 넘어서 ${won(r.dailyBenefit)}을 받아요.`;
+  return `${base}을 그대로 받아요.`;
+}
+
 const unemployment: CalcGuide = {
   slug: "unemployment",
   name: "실업급여 계산기",
-  description: `월급·고용보험 가입 기간·나이를 넣으면 ${RULES_YEAR}년 기준 실업급여(구직급여) 하루 금액, 받는 기간, 총액을 계산해요. 하루 상한 ${won(UNEMPLOYMENT.dailyUpper)}, 하한 ${won(uLower)}을 반영했어요.`,
-  keywords: [`실업급여 계산기 ${RULES_YEAR}`, "구직급여 계산", "실업급여 조건", "실업급여 수급기간", "실업급여 상한액", "실업급여 하한액"],
-  lead: `실업급여(정식 이름은 구직급여)는 회사를 그만둔 뒤 다시 일자리를 찾는 동안 고용보험에서 받는 돈이에요. 금액은 퇴직 전 평균임금의 60%인데, ${RULES_YEAR}년에는 하루 ${won(uLower)}보다 적게 주지 않고 ${won(UNEMPLOYMENT.dailyUpper)}보다 많이 주지 않아요. 그래서 월급이 아주 적거나 많으면 계산 결과가 상한·하한에 맞춰져요. 받는 기간은 고용보험에 가입한 기간과 나이에 따라 120일에서 270일까지 달라요.`,
+  description: `월급·고용보험 가입 기간·나이를 넣으면 ${RULES_YEAR}년 기준 실업급여(구직급여) 하루 금액, 받는 기간, 총액을 계산해요. ${RULES_YEAR}년 최저임금 ${won(UNEMPLOYMENT.minWageHourly)}으로 하루 하한 ${won(uLower)}(8시간)을 반영했어요.`,
+  keywords: [`${RULES_YEAR} 실업급여 계산기`, `실업급여 계산기 ${RULES_YEAR}`, "구직급여 계산", "실업급여 조건", "실업급여 수급기간", "실업급여 상한액", "실업급여 하한액"],
+  lead: `실업급여(정식 이름은 구직급여)는 회사를 그만둔 뒤 다시 일자리를 찾는 동안 고용보험에서 받는 돈이에요. 금액은 퇴직 전 평균임금의 60%인데, 상한액(${won(UNEMPLOYMENT.dailyUpper)})을 넘으면 상한까지만 주고, 하한액(하루 8시간 근무면 ${won(uLower)})보다 적으면 하한액을 줘요. ${RULES_YEAR}년에는 최저임금이 ${won(UNEMPLOYMENT.minWageHourly)}으로 올라 하한액이 상한액보다 커졌기 때문에, 하루 8시간 일하던 사람은 월급과 상관없이 하루 ${won(uLower)}을 받아요. 받는 기간은 고용보험에 가입한 기간과 나이에 따라 120일에서 270일까지 달라요.`,
   formula: {
     title: "어떻게 계산하나요",
     steps: [
       "① 평균임금(하루) = 퇴직 전 3개월 동안 받은 임금 총액 ÷ 그 3개월의 날짜 수(약 91일). 기본급과 매달 받는 수당이 들어가요.",
-      `② 구직급여 하루 금액 = 평균임금 × 60%. 단, 하한(최저시급 ${won(UNEMPLOYMENT.minWageHourly)} × 80% × 하루 소정근로시간)과 상한(${won(UNEMPLOYMENT.dailyUpper)}) 사이로 맞춰요. 하루 8시간 근무면 하한은 ${won(uLower)}이에요.`,
+      `② 구직급여 하루 금액 = 평균임금 × 60%를 상한(${won(UNEMPLOYMENT.dailyUpper)})까지로 자른 뒤, 하한(최저시급 ${won(UNEMPLOYMENT.minWageHourly)} × 80% × 하루 소정근로시간)보다 적으면 하한을 줘요(고용보험법 제46조). 하루 8시간 근무면 하한은 ${won(uLower)}이에요.`,
       `③ 받는 기간 = 고용보험 가입 기간 × 이직 당시 나이로 정해진 일수. 50세 미만은 ${BENEFIT_DAYS.map((b) => b[1]).join("·")}일, 50세 이상과 장애인은 ${BENEFIT_DAYS.map((b) => b[2]).join("·")}일이에요.`,
       "④ 총액 = 하루 금액 × 받는 기간. 실제로는 4주(28일)마다 실업 인정을 받고 그만큼씩 나눠서 들어와요.",
     ],
@@ -100,17 +109,17 @@ const unemployment: CalcGuide = {
   examples: [
     {
       title: "월급 250만 원, 2년 근무, 40세",
-      lines: [`평균임금 × 60% = 하루 ${won(u1.rawDaily)} → 하한보다 적어서 하한 ${won(u1.dailyBenefit)}을 받아요.`, `가입 기간 1~3년, 50세 미만 → ${u1.days}일`],
+      lines: [unemploymentLine(u1), `가입 기간 1~3년, 50세 미만 → ${u1.days}일`],
       result: `총 ${won(u1.total)} (한 달 약 ${man(u1.monthly)})`,
     },
     {
       title: "월급 400만 원, 6년 근무, 45세",
-      lines: [`평균임금 × 60% = 하루 ${won(u2.rawDaily)} → 상한을 넘어서 ${won(u2.dailyBenefit)}을 받아요.`, `가입 기간 5~10년, 50세 미만 → ${u2.days}일`],
+      lines: [unemploymentLine(u2), `가입 기간 5~10년, 50세 미만 → ${u2.days}일`],
       result: `총 ${won(u2.total)} (한 달 약 ${man(u2.monthly)})`,
     },
     {
       title: "월급 300만 원, 12년 근무, 52세",
-      lines: [`평균임금 × 60% = 하루 ${won(u3.rawDaily)} → 하한 ${won(u3.dailyBenefit)}을 받아요.`, `가입 기간 10년 이상, 50세 이상 → ${u3.days}일`],
+      lines: [unemploymentLine(u3), `가입 기간 10년 이상, 50세 이상 → ${u3.days}일`],
       result: `총 ${won(u3.total)} (한 달 약 ${man(u3.monthly)})`,
     },
   ],
@@ -119,9 +128,9 @@ const unemployment: CalcGuide = {
     rows: [
       { item: "최저시급", prev: won(UNEMPLOYMENT_PREV.minWageHourly), now: won(UNEMPLOYMENT.minWageHourly) },
       { item: "하루 하한액(8시간)", prev: won(uLowerPrev), now: won(uLower) },
-      { item: "하루 상한액", prev: won(UNEMPLOYMENT_PREV.dailyUpper), now: won(UNEMPLOYMENT.dailyUpper) },
+      { item: "하루 상한액", prev: won(UNEMPLOYMENT_PREV.dailyUpper), now: UNEMPLOYMENT.dailyUpper === UNEMPLOYMENT_PREV.dailyUpper ? `${won(UNEMPLOYMENT.dailyUpper)} (아직 그대로)` : won(UNEMPLOYMENT.dailyUpper) },
     ],
-    note: `최저임금이 오르면서 하한액(${won(uLower)})이 옛 상한액(${won(UNEMPLOYMENT_PREV.dailyUpper)})보다 높아져, 상한액도 함께 올랐어요. ${RULES_YEAR}년 1월 1일 이후 그만둔 사람부터 적용돼요. 신청한 날이 아니라 그만둔 날이 기준이에요.`,
+    note: `최저임금 인상으로 하한액(${won(uLower)})이 상한액(${won(UNEMPLOYMENT.dailyUpper)})보다 커졌어요. 이럴 때는 법에 따라 하한액을 주므로, 하루 8시간 일하던 사람은 모두 하루 ${won(uLower)}이에요. ${RULES_YEAR}년 상한액을 바꾸는 시행령과 '주 6일 지급'·고용보험료 인상 개편안(2026년 9월 정부안)은 아직 확정되지 않아 넣지 않았어요. 확정되면 금액과 지급 방식이 바뀔 수 있어요. ${RULES_YEAR}년 1월 1일 이후 그만둔 사람부터 적용되고, 신청한 날이 아니라 그만둔 날이 기준이에요.`,
   },
   faq: [
     { q: "실업급여를 받으려면 얼마나 일해야 하나요?", a: "그만두기 전 18개월 동안 고용보험에 가입해 일한 날(유급 휴일 포함, 피보험단위기간)이 180일 이상이어야 해요. 달력으로 6개월이 아니라 실제 근무일 기준이라, 주 5일 근무라면 7개월 남짓 걸려요." },
@@ -156,7 +165,7 @@ const parentalLeave: CalcGuide = {
   slug: "parental-leave",
   name: "육아휴직 급여 계산기",
   description: `통상임금과 휴직 기간을 넣으면 ${RULES_YEAR}년 기준 육아휴직 급여를 달마다 계산해요. 첫 3개월 상한 ${man(s1.upper)}, 6+6 부모육아휴직제 최대 ${man(LEAVE_BOTH[5].upper)}까지 반영했어요.`,
-  keywords: [`육아휴직 급여 계산기 ${RULES_YEAR}`, "육아휴직 급여 상한", "6+6 부모육아휴직제", "육아휴직 급여 신청", "육아휴직 사후지급금"],
+  keywords: [`${RULES_YEAR} 육아휴직 급여 계산기`, `육아휴직 급여 계산기 ${RULES_YEAR}`, "육아휴직 급여 상한", "6+6 부모육아휴직제", "육아휴직 급여 신청", "육아휴직 사후지급금"],
   lead: `육아휴직 급여는 아이를 돌보려고 휴직한 동안 고용보험에서 받는 돈이에요. 휴직 초반일수록 많이 받도록 짜여 있어서 첫 3개월은 통상임금의 100%(월 최대 ${man(s1.upper)}), 4~6개월은 100%(최대 ${man(s2.upper)}), 7개월째부터는 80%(최대 ${man(s3.upper)})를 받아요. 아무리 적어도 월 ${man(s1.lower)}은 받아요. 생후 18개월 안의 아이를 둔 부모가 둘 다 휴직하면 6+6 부모육아휴직제로 첫 6개월 상한이 더 올라가요.`,
   formula: {
     title: "어떻게 계산하나요",
@@ -193,7 +202,7 @@ const parentalLeave: CalcGuide = {
       { item: "사후지급금", prev: "25%는 복직 6개월 뒤", now: "휴직 중 매달 전액" },
       { item: "최대 기간", prev: "1년", now: "1년 (부모 각 3개월 이상 사용 시 1년 6개월)" },
     ],
-    note: `${RULES_YEAR}년에는 금액 기준이 2025년과 같아요. 사후지급금 폐지는 2025년 1월 1일 이후 휴직을 시작한 사람부터 적용돼요.`,
+    note: `${RULES_YEAR}년에도 금액 기준이 2025년과 같아요(${RULES_YEAR}년에 상·하한을 바꾼 고시는 아직 없어요). 사후지급금 폐지는 2025년 1월 1일 이후 휴직을 시작한 사람부터 적용돼요.`,
   },
   faq: [
     { q: "누가 받을 수 있나요?", a: "만 8세 이하 또는 초등학교 2학년 이하 자녀를 키우는 근로자가 30일 이상 육아휴직을 하고, 휴직 시작 전 고용보험 피보험단위기간이 180일 이상이면 받을 수 있어요. 엄마·아빠 각자 받을 수 있어요." },
@@ -227,8 +236,8 @@ const healthInsurance: CalcGuide = {
   slug: "health-insurance",
   name: "건강보험료 계산기",
   description: `월급(보수월액)을 넣으면 ${RULES_YEAR}년 요율로 건강보험·장기요양·고용보험·국민연금 본인 부담액과 실수령 월급을 계산해요. 건강보험 ${pct(INSURANCE.health)}, 국민연금 ${pct(INSURANCE.pension, 1)}를 반영했어요.`,
-  keywords: [`건강보험료 계산기 ${RULES_YEAR}`, `${RULES_YEAR} 건강보험료율`, "장기요양보험료율", "4대보험 계산기", "국민연금 보험료율", "월급 실수령액"],
-  lead: `직장인 월급에서는 건강보험료, 장기요양보험료, 고용보험료, 국민연금 네 가지가 빠져요. 모두 월급(정확히는 비과세 수당을 뺀 보수월액)에 요율을 곱해 정하고, 회사와 절반씩 나눠 내요. ${RULES_YEAR}년에는 건강보험료율이 ${pct(INSURANCE.health)}로, 국민연금 보험료율이 ${pct(INSURANCE.pension, 1)}로 올라서 같은 월급이라도 작년보다 조금 더 빠져요.`,
+  keywords: [`${RULES_YEAR} 건강보험료 계산기`, `건강보험료 계산기 ${RULES_YEAR}`, `${RULES_YEAR} 건강보험료율`, "장기요양보험료율", "4대보험 계산기", "국민연금 보험료율", "월급 실수령액"],
+  lead: `직장인 월급에서는 건강보험료, 장기요양보험료, 고용보험료, 국민연금 네 가지가 빠져요. 모두 월급(정확히는 비과세 수당을 뺀 보수월액)에 요율을 곱해 정하고, 회사와 절반씩 나눠 내요. ${RULES_YEAR}년에는 건강보험료율이 ${pct(INSURANCE.health)}로 그대로지만, 장기요양보험료가 건강보험료의 ${pct(INSURANCE.longTermOfHealth)}로, 국민연금 보험료율이 ${pct(INSURANCE.pension, 1)}로 올라서 같은 월급이라도 작년보다 조금 더 빠져요.`,
   formula: {
     title: "어떻게 계산하나요",
     steps: [
@@ -254,9 +263,10 @@ const healthInsurance: CalcGuide = {
       { item: "건강보험료율", prev: pct(INSURANCE_PREV.health), now: pct(INSURANCE.health) },
       { item: "장기요양(건보료 대비)", prev: pct(INSURANCE_PREV.longTermOfHealth), now: pct(INSURANCE.longTermOfHealth) },
       { item: "국민연금 보험료율", prev: pct(INSURANCE_PREV.pension, 1), now: pct(INSURANCE.pension, 1) },
-      { item: "국민연금 기준소득월액 상한", prev: man(INSURANCE_PREV.pensionCap), now: `${man(INSURANCE.pensionCap)} (2026년 7월~)` },
+      { item: "고용보험 근로자 부담", prev: pct(INSURANCE.employWorker, 1), now: `${pct(INSURANCE.employWorker, 1)} (인상안 확정 전)` },
+      { item: "국민연금 기준소득월액 상한", prev: man(INSURANCE_PREV.pensionCap), now: `${man(INSURANCE.pensionCap)} (${RULES_YEAR}년 6월까지)` },
     ],
-    note: "국민연금 보험료율은 2026년부터 2033년까지 매년 0.5%p씩 올라 13%가 돼요. 고용보험 근로자 부담(0.9%)은 그대로예요.",
+    note: `장기요양보험료율은 소득 대비 0.9994%예요. 국민연금 보험료율은 2026년부터 2033년까지 매년 0.5%p씩 올라 13%가 돼요. 고용보험료율을 1.8%에서 2.0%(근로자 0.9% → 1.0%)로 올리는 정부안(2026년 9월)은 아직 확정되지 않아 0.9%로 계산해요. 국민연금 기준소득월액 상·하한은 ${RULES_YEAR}년 7월에 다시 정해져요.`,
   },
   faq: [
     { q: "보수월액은 월급과 같은가요?", a: "거의 같지만 식대(월 20만 원까지)나 자가운전보조금 같은 비과세 수당은 빠져요. 급여명세서의 '과세 급여'에 가까운 금액을 넣으면 실제와 비슷해요." },
@@ -291,17 +301,16 @@ const v3 = severanceExample(5_000_000, 0, 15);
 const severance: CalcGuide = {
   slug: "severance",
   name: "퇴직금 계산기",
-  description: `입사일·퇴사일·월급을 넣으면 퇴직금과 퇴직소득세, 세후 실수령액을 계산해요. ${RULES_YEAR}년 퇴직소득세 기준(근속연수공제·환산급여공제)을 반영했어요.`,
-  keywords: [`퇴직금 계산기 ${RULES_YEAR}`, "퇴직금 계산 방법", "퇴직소득세 계산", "평균임금 계산", "퇴직금 세금", "IRP 퇴직금"],
+  description: `입사일·퇴사일·월급을 넣으면 퇴직금과 퇴직소득세, 세후 실수령액을 계산해요. ${RULES_YEAR}년 퇴직소득세 기준을 반영했어요.`,
+  keywords: [`${RULES_YEAR} 퇴직금 계산기`, `퇴직금 계산기 ${RULES_YEAR}`, "퇴직금 계산 방법", "퇴직소득세 계산", "평균임금 계산", "퇴직금 세금", "IRP 퇴직금"],
   lead: "퇴직금은 1년 이상, 주 15시간 이상 일한 근로자가 회사를 그만둘 때 받는 돈이에요. 근속 1년마다 30일분의 평균임금을 받는다고 생각하면 쉬워요. 받은 퇴직금에는 퇴직소득세가 붙는데, 오래 일할수록 공제가 커서 세율이 낮아져요. 이 계산기는 퇴직금과 세금(지방소득세 포함)을 함께 계산해 실제로 손에 쥐는 금액을 보여 줘요.",
   formula: {
     title: "어떻게 계산하나요",
     steps: [
       "① 평균임금(하루) = (퇴직 전 3개월 임금 + 1년 상여금 × 3/12 + 연차수당 × 3/12) ÷ 그 3개월 날짜 수(약 91일)",
       "② 퇴직금 = 평균임금 × 30일 × (재직일수 ÷ 365)",
-      "③ 퇴직소득세: 퇴직금 − 근속연수공제 → 12배 하고 근속연수로 나눠 '환산급여' → 환산급여공제를 뺀 금액에 기본세율 → 다시 12로 나누고 근속연수를 곱해요(연분연승).",
-      "④ 근속연수공제: 5년 이하 연 100만 원, 6~10년 500만 원 + 초과 연수 × 200만 원, 11~20년 1,500만 원 + 초과 연수 × 250만 원, 20년 초과 4,000만 원 + 초과 연수 × 300만 원. 1년이 안 되는 기간은 1년으로 봐요.",
-      "⑤ 지방소득세로 퇴직소득세의 10%가 더 붙어요.",
+      "③ 퇴직소득세: 퇴직금 − 근속연수공제(금액은 위 ‘근속연수공제’ 기준표) → 12배 하고 근속연수로 나눠 '환산급여' → 환산급여공제를 뺀 금액에 기본세율 → 다시 12로 나누고 근속연수를 곱해요(연분연승).",
+      "④ 지방소득세로 퇴직소득세의 10%가 더 붙어요.",
     ],
   },
   examples: [
@@ -310,14 +319,12 @@ const severance: CalcGuide = {
     { title: "월급 500만 원, 15년 근무", lines: [`퇴직금 ${won(v3.severance)}`, `퇴직소득세(지방세 포함) ${won(v3.tax)}`], result: `실수령 약 ${won(v3.net)}` },
   ],
   changes: {
-    title: `${RULES_YEAR}년 기준과 이 계산기의 수정 사항`,
+    title: `${RULES_YEAR}년 퇴직금·퇴직소득세 기준`,
     rows: [
-      { item: "근속연수공제 (5년 이하)", prev: "연 30만 원 (2022년까지)", now: "연 100만 원" },
-      { item: "근속연수공제 (6~10년)", prev: "150만 + 연 50만 원", now: "500만 + 연 200만 원" },
-      { item: "근속연수공제 (11~20년)", prev: "400만 + 연 80만 원", now: "1,500만 + 연 250만 원" },
-      { item: "근속연수공제 (20년 초과)", prev: "1,200만 + 연 120만 원", now: "4,000만 + 연 300만 원" },
+      { item: "퇴직금 계산식", prev: `${RULES_YEAR - 1}년`, now: "그대로" },
+      { item: "퇴직소득세 공제·세율", prev: `${RULES_YEAR - 1}년`, now: "그대로" },
     ],
-    note: `${RULES_YEAR}년에 퇴직금·퇴직소득세 계산식은 바뀌지 않았어요. 이 계산기는 2026년 11월에 2023년 이후 퇴직분 근속연수공제와 환산급여공제 구간을 바로잡아, 이전보다 세금이 정확하게(대체로 더 적게) 나와요.`,
+    note: "이 계산기는 2023년 이후 퇴직분 소득세법 기준(제48조·제55조)으로 계산해요. 2026년 세제개편은 퇴직금을 연금으로 받을 때의 감면만 넓혔고, 근속연수공제·환산급여공제·세율은 바꾸지 않았어요.",
   },
   faq: [
     { q: "퇴직금은 누가 받나요?", a: "같은 회사에서 1년 이상 일했고, 4주 평균 주 15시간 이상 일한 근로자라면 정규직·계약직·아르바이트 상관없이 받아요." },
@@ -344,7 +351,7 @@ const apartment: CalcGuide = {
   slug: "apartment",
   name: "청약 가점 계산기",
   description: "무주택 기간·부양가족 수·청약통장 가입 기간을 넣으면 아파트 청약 가점(84점 만점)을 계산하고 항목별 점수를 보여 줘요. 민영주택 가점제 기준이에요.",
-  keywords: [`청약 가점 계산기 ${RULES_YEAR}`, "청약 가점 계산", "청약 가점표", "무주택 기간 점수", "부양가족 점수", "청약통장 가입기간 점수"],
+  keywords: [`${RULES_YEAR} 청약 가점 계산기`, `청약 가점 계산기 ${RULES_YEAR}`, "청약 가점 계산", "청약 가점표", "무주택 기간 점수", "부양가족 점수", "청약통장 가입기간 점수"],
   lead: "청약 가점은 민영아파트를 가점제로 분양할 때 당첨자를 정하는 점수예요. 무주택 기간(최대 32점), 부양가족 수(최대 35점), 청약통장 가입 기간(최대 17점)을 더해 84점 만점이에요. 인기 지역은 60점대 후반 이상이 필요할 때가 많아서, 내 점수를 알고 추첨제 물량이나 특별공급을 함께 노리는 게 좋아요.",
   formula: {
     title: "어떻게 계산하나요",
@@ -364,7 +371,7 @@ const apartment: CalcGuide = {
     title: "최근 달라진 점",
     rows: [
       { item: "배우자 통장 기간", prev: "합산 안 함", now: "배우자 가입 기간의 50% 합산 (최대 3점, 2024년 3월~)" },
-      { item: "가점 항목·배점", prev: "84점 만점", now: `${RULES_YEAR}년에도 같음` },
+      { item: "가점 항목·배점", prev: "84점 만점", now: "84점 만점 (무주택 32·부양가족 35·통장 17)" },
     ],
     note: "배우자 통장 합산은 이 계산기에 들어 있지 않아요. 배우자 통장이 있다면 가입 기간의 절반만큼(최대 3점) 통장 점수에 더해 보세요.",
   },
@@ -395,7 +402,7 @@ const welfare: CalcGuide = {
   slug: "welfare",
   name: "복지 자격 진단",
   description: `가구원 수와 소득을 넣으면 ${MEDIAN_YEAR}년 기준 중위소득 대비 몇 %인지 알려 주고, 받을 수 있는 지원사업을 골라 줘요. 가구원 수별 중위소득표도 함께 볼 수 있어요.`,
-  keywords: [`${MEDIAN_YEAR} 기준 중위소득`, "중위소득 계산기", "기준 중위소득표", "복지 자격 확인", "생계급여 기준", "주거급여 기준"],
+  keywords: [`${MEDIAN_YEAR} 기준 중위소득`, `${MEDIAN_YEAR} 중위소득 계산기`, "중위소득 계산기", "기준 중위소득표", "복지 자격 확인", "생계급여 기준", "주거급여 기준"],
   lead: `정부 지원사업은 대부분 '기준 중위소득 ○% 이하'로 대상을 정해요. 기준 중위소득은 우리나라 가구를 소득순으로 줄 세웠을 때 딱 가운데 소득으로, 보건복지부가 해마다 가구원 수별로 정해요. ${MEDIAN_YEAR}년 4인 가구는 월 ${won(BASE_MONTHLY_INCOME[4])}이에요. 이 진단은 내 소득이 몇 %인지 계산하고, 그 비율로 받을 수 있는 지원을 골라 보여 줘요.`,
   formula: {
     title: "어떻게 계산하나요",
@@ -414,9 +421,9 @@ const welfare: CalcGuide = {
   changes: {
     title: `${MEDIAN_YEAR - 1} → ${MEDIAN_YEAR} 달라진 점`,
     rows: [
-      { item: "1인 가구 기준 중위소득", prev: "2,392,013원", now: won(BASE_MONTHLY_INCOME[1]) },
-      { item: "4인 가구 기준 중위소득", prev: "6,097,773원", now: won(BASE_MONTHLY_INCOME[4]) },
-      { item: "인상률(4인)", prev: "6.42%", now: "6.51%" },
+      { item: "1인 가구 기준 중위소득", prev: won(MEDIAN_INCOME_PREV.single), now: won(BASE_MONTHLY_INCOME[1]) },
+      { item: "4인 가구 기준 중위소득", prev: won(MEDIAN_INCOME_PREV.four), now: won(BASE_MONTHLY_INCOME[4]) },
+      { item: "인상률(4인)", prev: "6.51%", now: `${(((BASE_MONTHLY_INCOME[4] / MEDIAN_INCOME_PREV.four) - 1) * 100).toFixed(2)}%` },
     ],
     note: "기준 중위소득이 오르면 같은 소득이라도 비율이 낮아져, 작년에 기준을 조금 넘었던 가구가 올해는 대상이 될 수 있어요.",
   },
@@ -459,8 +466,8 @@ const e4 = calcEarnedIncome({ household: "singleEarner", grossPay: 15_000_000, a
 const earnedIncome: CalcGuide = {
   slug: "earned-income",
   name: "근로장려금 계산기",
-  description: `가구유형과 부부합산 총급여액, 재산을 넣으면 2025년 귀속(2026년 신청) 근로장려금 예상액을 계산해요. 단독 최대 ${man(EARNED_INCOME.maxAmount.single)}, 홑벌이 ${man(EARNED_INCOME.maxAmount.singleEarner)}, 맞벌이 ${man(EARNED_INCOME.maxAmount.dual)}과 재산 50% 감액을 반영했어요.`,
-  keywords: ["근로장려금 계산기", "근로장려금 2026", "근로장려금 지급액", "근로장려금 재산 기준", "근로장려금 홑벌이 맞벌이", "근로장려금 신청 기간"],
+  description: `가구유형과 부부합산 총급여액, 재산을 넣으면 2026년 귀속(2027년 5월 신청) 근로장려금 예상액을 계산해요. 단독 최대 ${man(EARNED_INCOME.maxAmount.single)}, 홑벌이 ${man(EARNED_INCOME.maxAmount.singleEarner)}, 맞벌이 ${man(EARNED_INCOME.maxAmount.dual)}과 재산 50% 감액을 반영했어요.`,
+  keywords: ["근로장려금 계산기", "2027 근로장려금 계산기", "근로장려금 2027", "근로장려금 지급액", "근로장려금 재산 기준", "근로장려금 홑벌이 맞벌이", "근로장려금 신청 기간"],
   lead: `근로장려금은 일은 하고 있지만 소득이 적은 가구에 국세청이 해마다 주는 돈이에요. 받을 수 있는지는 부부합산 총소득과 가구원 재산으로 정하고, 얼마를 받는지는 총급여액 등으로 정해요. 금액은 소득이 늘수록 오르다가(점증) 최대액에서 머물고(평탄), 그 뒤로는 줄어들어요(점감). 그래서 월급이 아주 적어도, 많아도 최대액을 다 받지는 못해요. ${EARNED_INCOME.maxAmount.single / 10_000}만 원(단독)~${EARNED_INCOME.maxAmount.dual / 10_000}만 원(맞벌이)이 1년치 상한이고, 재산이 ${eok(EARNED_INCOME.assetCutStart)} 이상이면 산정액의 절반만 받아요.`,
   formula: {
     title: "어떻게 계산하나요",
@@ -489,16 +496,16 @@ const earnedIncome: CalcGuide = {
     },
   ],
   changes: {
-    title: `${EARNED_INCOME_PREV.year}년 귀속 → 2025년 귀속 달라진 점`,
+    title: "2025년 귀속 → 2026년 귀속(2027년 신청) 달라진 점",
     rows: [
-      { item: "맞벌이 총소득 기준", prev: man(EARNED_INCOME_PREV.dualIncomeCap), now: man(EARNED_INCOME.incomeCap.dual) },
+      { item: "총소득 기준", prev: "단독 2,200만·홑벌이 3,200만·맞벌이 4,400만 원", now: "같음" },
       { item: "최대 지급액", prev: "단독 165만·홑벌이 285만·맞벌이 330만 원", now: "같음" },
       { item: "재산 기준", prev: "2억 4천만 원 미만", now: "같음 (1억 7천만 원 이상은 50% 감액)" },
     ],
-    note: "맞벌이 총소득 기준이 3,800만 원에서 4,400만 원으로 오르면서, 맞벌이 가구의 평탄 구간도 800만~1,700만 원으로 넓어졌어요. 2025년에 번 소득으로 2026년 5월에 신청하는 분부터 적용돼요.",
+    note: "2026년에 번 소득으로 2027년 5월에 신청하는 근로장려금은 2025년 귀속분과 기준이 같아요(맞벌이 총소득 기준은 2025년 귀속분부터 3,800만 원에서 4,400만 원으로 올랐어요). 최대 지급액을 360만 원까지 올리는 2026년 세제개편안은 2027년에 버는 소득(2028년 신청)부터이고, 국회 확정 전이에요.",
   },
   faq: [
-    { q: "신청은 언제 하나요?", a: "2025년에 번 소득은 2026년 5월 1일부터 6월 1일까지 정기 신청해요. 놓쳤다면 6월 2일부터 12월 1일까지 기한 후 신청할 수 있지만, 이때는 산정액의 95%만 받아요. 근로소득만 있는 가구는 3월·9월에 반기 신청을 해서 35%를 먼저 받을 수도 있어요." },
+    { q: "신청은 언제 하나요?", a: "2026년에 번 소득은 2027년 5월 1일부터 6월 1일까지 정기 신청해요. 놓쳤다면 6월 2일부터 12월 1일까지 기한 후 신청할 수 있지만, 이때는 산정액의 95%만 받아요. 근로소득만 있는 가구는 3월·9월에 반기 신청을 해서 35%를 먼저 받을 수도 있어요." },
     { q: "총소득과 총급여액 등은 무엇이 다른가요?", a: "총소득은 받을 자격이 있는지를 보는 기준으로 근로·사업·종교인 소득에 이자·배당·연금·기타소득까지 더해요. 총급여액 등은 얼마를 받는지를 정하는 기준으로 근로·사업·종교인 소득만 더해요. 그래서 예금 이자가 조금 있어도 자격 판단에만 쓰이고 금액 계산에는 들어가지 않아요." },
     { q: "재산에는 무엇이 들어가나요?", a: "주택·토지·건축물(시가표준액), 승용자동차, 전세금, 예금·주식 같은 금융자산, 회원권이 들어가요. 부채는 차감하지 않아요. 주택 전세금은 실제 전세금과 기준시가의 55%(간주전세금) 중 적은 금액으로 봐요." },
     { q: "맞벌이인데 배우자 소득이 적으면요?", a: "배우자의 총급여액 등이 300만 원 미만이면 맞벌이가 아니라 홑벌이 가구로 계산해요. 소득은 부부 합산으로 넣지만 최대액과 구간은 홑벌이 기준을 적용해요." },
@@ -527,8 +534,8 @@ const bp4 = calcBasicPension({ household: "single", workIncome: 1_500_000, gener
 const basicPension: CalcGuide = {
   slug: "basic-pension",
   name: "기초연금 모의계산기",
-  description: `만 65세 이상 단독·부부가구의 소득과 재산을 넣으면 2026년 기준 월 기초연금 예상액을 계산해요. 단독 최대 ${won(BASIC_PENSION.baseAmount)}, 부부 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate * 2)}을 반영했어요.`,
-  keywords: ["기초연금 계산기", "기초연금 2026", "기초연금 수령액", "기초연금 선정기준액", "기초연금 부부 감액", "기초연금 소득인정액"],
+  description: `만 65세 이상 단독·부부가구의 소득과 재산을 넣으면 월 기초연금 예상액을 계산해요. 2027년 금액은 1월 고시 전이라 2026년 고시 금액(단독 최대 ${won(BASIC_PENSION.baseAmount)}, 부부 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate * 2)})으로 계산해요.`,
+  keywords: ["기초연금 계산기", "2027 기초연금 계산기", "기초연금 2027", "기초연금 수령액", "기초연금 선정기준액", "기초연금 부부 감액", "기초연금 소득인정액"],
   lead: `기초연금은 만 65세 이상인데 소득과 재산이 적은 어르신께 매달 드리는 돈이에요. 받을 수 있는지는 소득인정액이 선정기준액(2026년 단독 월 ${man(BASIC_PENSION.selectSingle)}, 부부 월 ${man(BASIC_PENSION.selectCouple)}) 이하인지로 정해요. 소득인정액은 실제 소득에 집·전세보증금·예금 같은 재산을 월 소득으로 바꾼 금액을 더한 값이라, 재산이 있어도 한 번에 다 소득으로 잡히지는 않아요. 받는 금액은 기준연금액 ${won(BASIC_PENSION.baseAmount)}이 상한이고, 부부가 둘 다 받으면 각자 20%씩 줄어 1인 ${won(BASIC_PENSION.baseAmount * BASIC_PENSION.coupleRate)}이에요.`,
   formula: {
     title: "어떻게 계산하나요",
@@ -557,14 +564,14 @@ const basicPension: CalcGuide = {
     },
   ],
   changes: {
-    title: "2025 → 2026 달라진 점",
+    title: "2025 → 2026 달라진 점 (2027년 금액은 고시 전)",
     rows: [
       { item: "기준연금액(단독 최대)", prev: "342,510원", now: won(BASIC_PENSION.baseAmount) },
       { item: "선정기준액(단독)", prev: "228만 원", now: man(BASIC_PENSION.selectSingle) },
       { item: "선정기준액(부부)", prev: "364만 8천 원", now: man(BASIC_PENSION.selectCouple) },
       { item: "부부 감액", prev: "각 20%", now: "각 20% (같음)" },
     ],
-    note: "선정기준액이 8.3% 오르면서 소득·재산이 조금 있는 가구도 새로 대상이 될 수 있어요. 반대로 국민연금 수령액이 기준연금액의 150%(2026년 524,550원)를 넘으면 연계감액으로 줄어들 수 있어요.",
+    note: "선정기준액이 8.3% 오르면서 소득·재산이 조금 있는 가구도 새로 대상이 될 수 있어요. 반대로 국민연금 수령액이 기준연금액의 150%(2026년 524,550원)를 넘으면 연계감액으로 줄어들 수 있어요. 2027년 기준연금액(물가 반영)과 선정기준액은 보건복지부가 1월에 고시하고, 그 전까지는 2026년 금액으로 계산해요.",
   },
   faq: [
     { q: "소득인정액은 어떻게 구하나요?", a: "월 소득평가액과 재산의 월 소득환산액을 더해요. 소득평가액은 근로소득에서 116만 원을 빼고 남은 금액의 70%에 국민연금·사업·이자소득을 더한 값이고, 재산은 지역별 기본재산액과 금융재산 2,000만 원을 뺀 뒤 부채를 차감하고 연 4%를 곱해 12개월로 나눠요." },
@@ -598,8 +605,8 @@ const line = (r: { name: string; eligible: boolean; limit: number; rate: number;
 const jeonseLoan: CalcGuide = {
   slug: "jeonse-loan",
   name: "전세대출 한도·이자 비교 계산기",
-  description: `임차보증금과 부부합산 연소득을 넣으면 2026년 버팀목·청년·신혼부부·신생아 특례 전세자금대출의 한도, 금리, 월 이자를 나란히 비교해요. 보증금의 70~80% 한도와 지방 0.2%p 인하를 반영했어요.`,
-  keywords: ["전세자금대출 계산기", "버팀목 전세대출 한도", "신생아 특례 버팀목", "전세대출 금리 비교", "신혼부부 전세자금", "청년 버팀목"],
+  description: `임차보증금과 부부합산 연소득을 넣으면 버팀목·청년·신혼부부·신생아 특례 전세자금대출의 한도, 금리, 월 이자를 나란히 비교해요. 보증금의 70~80% 한도와 지방 0.2%p 인하를 반영했어요.`,
+  keywords: ["전세자금대출 계산기", "2027 전세대출 계산기", "버팀목 전세대출 한도", "신생아 특례 버팀목", "전세대출 금리 비교", "신혼부부 전세자금", "청년 버팀목"],
   lead: `전세자금대출은 보증금 전액을 빌려주지 않아요. 버팀목은 보증금의 70~80%와 호당 한도 중 작은 금액까지만 나오고, 소득 구간과 보증금 구간으로 금리가 정해져요. 같은 보증금이라도 신혼부부·청년·신생아 특례 상품을 쓸 수 있으면 금리가 1~2%p 낮아져 월 이자가 크게 달라져요. 이 계산기는 네 상품을 한 번에 놓고 내 조건에서 되는 것만 골라 비교해요.`,
   formula: {
     title: "어떻게 계산하나요",
@@ -633,9 +640,9 @@ const jeonseLoan: CalcGuide = {
       { item: "신생아 특례 버팀목 한도", prev: "3억 원", now: eok(JEONSE.products.newborn.limit.capital) },
       { item: "신혼부부전용 한도(수도권)", prev: "3억 원", now: eok(JEONSE.products.newlywed.limit.capital) },
       { item: "버팀목 금리", prev: "연 2.3~3.3%", now: "연 2.5~3.5% (지방 0.2%p 인하)" },
-      { item: "순자산 기준", prev: "3억 4,500만 원", now: "같음 (2026년)" },
+      { item: "순자산 기준", prev: "3억 4,500만 원", now: "같음" },
     ],
-    note: "2025년 6월 27일 가계부채 관리 강화 방안으로 신생아 특례와 신혼부부전용 한도가 줄었어요. 그 전에 임대차 계약을 맺었다면 종전 한도가 적용될 수 있으니 수탁은행에 확인해 주세요.",
+    note: "2025년 6월 27일 가계부채 관리 강화 방안으로 신생아 특례와 신혼부부전용 한도가 줄었어요. 그 전에 임대차 계약을 맺었다면 종전 한도가 적용될 수 있으니 수탁은행에 확인해 주세요. 금리는 2026년 10월 고시 변동금리 기준이라, 대출 신청 때 주택도시기금 사이트에서 그날 금리를 꼭 확인해 주세요.",
   },
   faq: [
     { q: "버팀목과 신생아 특례는 무엇이 다른가요?", a: "버팀목은 무주택 세대주면 신청할 수 있는 기본 상품이고, 신생아 특례는 대출 접수일 기준 2년 안에 아이를 낳거나 입양한 가구만 쓰는 상품이에요. 신생아 특례는 한도가 2.4억 원으로 더 크고 금리도 낮은 구간이 있지만, 소득·보증금 상한이 있어요." },

@@ -17,6 +17,7 @@ import { calcGuide } from "@/lib/calc-guides";
 import { listProgramsByCategory } from "@/lib/db";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
 import { pickVerifiedAt } from "@/lib/calc-rules";
+import { calcYearStatus } from "@/lib/calc-year-status";
 import { isoDateTime } from "@/lib/schema-dates";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -28,6 +29,7 @@ async function relatedPrograms(categories: string[]) {
 
 export default async function CalcGuide({ slug }: { slug: string }) {
   const g = calcGuide(slug);
+  const status = calcYearStatus(slug);
   const programs = await relatedPrograms(g.relatedCategories);
   // 법정 수치의 확인일은 DB(calc_rule.verified_at) — 오늘 다시 확인했으면 오늘 날짜가 나간다(2026-12-06)
   const verifiedAt = pickVerifiedAt((await loadCalcVerifiedDates())[slug], slug, g.checkedAt);
@@ -75,6 +77,32 @@ export default async function CalcGuide({ slug }: { slug: string }) {
           <Heading level={2} className="mb-3">{g.name}, 이렇게 봐요</Heading>
           <p>{g.lead}</p>
         </Card></section>
+
+        {status && (status.confirmed.length > 0 || status.pending.length > 0) && (
+          <section aria-labelledby="calc-year-status"><Card variant="muted" padding={5}>
+            <Heading level={2} id="calc-year-status" className="mb-3">{status.year}년 기준, 이렇게 반영했어요</Heading>
+            {status.confirmed.length > 0 && (
+              <>
+                <p className="text-[14px] font-semibold text-[var(--text)]">공식 발표로 확인한 값</p>
+                <ul className="mt-1 space-y-1 text-[14px]">
+                  {status.confirmed.map((c) => (
+                    <li key={c.item}>• <span className="font-semibold text-[var(--text)]">{c.item}</span> {c.value} — {c.note}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {status.pending.length > 0 && (
+              <>
+                <p className={`${status.confirmed.length > 0 ? "mt-3 " : ""}text-[14px] font-semibold text-[var(--text)]`}>아직 발표 전이라 지난 해 값으로 계산하는 것</p>
+                <ul className="mt-1 space-y-1 text-[14px]">
+                  {status.pending.map((c) => (
+                    <li key={c.item}>• <span className="font-semibold text-[var(--text)]">{c.item}</span> {c.value} — {c.note}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </Card></section>
+        )}
 
         <section><Card elevation="low" padding={5}>
           <Heading level={2} className="mb-3">{g.formula.title}</Heading>

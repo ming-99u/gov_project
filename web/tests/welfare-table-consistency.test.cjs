@@ -38,8 +38,8 @@ for (const guideRow of guide.table.rows) {
 
 assert.equal(gap.length, 0, `같은 표의 금액이 다르다 — 반올림 규칙을 맞춘다\n${gap.join("\n")}`);
 
-// 값 자체도 2026년 고시와 맞는지 (반올림 기준) — 2인 의료급여 40%
+// 값 자체도 2027년 기준 중위소득과 맞는지 (반올림 기준) — 2인 의료급여 40% = 4,480,645 × 0.4
 const twoMed = guide.table.rows.find((r) => r[0] === "2인")[3];
-assert.ok(twoMed.includes("1,679,717"), `2인 의료급여(40%)는 반올림 값 1,679,717원이어야 한다: ${twoMed}`);
+assert.ok(twoMed.includes("1,792,258"), `2인 의료급여(40%)는 1,792,258원이어야 한다: ${twoMed}`);
 
 console.log("welfare table consistency checks passed");

@@ -81,6 +81,10 @@ function unemployment(rules: UnemploymentRules): CalcLookup {
           ["하한", `최저임금의 ${pct(rules.lowerRate, 0)} × 1일 소정근로시간`],
           ["하한액 (8시간 기준)", `${won(unemploymentLower(8, rules.minWageHourly, rules.lowerRate))} (하루)`],
         ],
+        note:
+          unemploymentLower(8, rules.minWageHourly, rules.lowerRate) >= rules.dailyUpper
+            ? "하한액이 상한액보다 크면 하한액을 줍니다(고용보험법 제46조). 그래서 하루 8시간 근무했다면 평균임금과 상관없이 하한액을 받습니다."
+            : undefined,
       },
     ],
   };
@@ -137,7 +141,7 @@ function healthInsurance(rules: InsuranceRules): CalcLookup {
 function earnedIncome(rules: EarnedIncomeRules): CalcLookup {
   const types: (keyof typeof rules.incomeCap)[] = ["single", "singleEarner", "dual"];
   return {
-    heading: "근로장려금 산정 기준표 (2025년 귀속 · 2026년 신청분)",
+    heading: "근로장려금 산정 기준표 (2026년 귀속 · 2027년 신청분)",
     intro: "가구유형별 총소득 기준과 최대 지급액을 표로 정리했습니다. 소득이 점증·평탄·점감 구간 중 어디에 있느냐로 금액이 달라집니다.",
     tables: [
       {
@@ -159,7 +163,7 @@ function earnedIncome(rules: EarnedIncomeRules): CalcLookup {
 function basicPension(rules: BasicPensionRules): CalcLookup {
   return {
     heading: `${rules.year}년 기초연금 기준표`,
-    intro: "선정기준액(소득인정액 상한)과 기준연금액을 표로 정리했습니다. 소득인정액이 선정기준액보다 낮아야 받을 수 있습니다.",
+    intro: `선정기준액(소득인정액 상한)과 기준연금액을 표로 정리했습니다. 소득인정액이 선정기준액보다 낮아야 받을 수 있습니다.${rules.amountYear < rules.year ? ` 금액은 ${rules.amountYear}년 고시 기준입니다(${rules.year}년 금액은 고시 전).` : ""}`,
     tables: [
       {
         title: "가구유형별 금액",
@@ -203,7 +207,7 @@ function jeonseLoan(rules: JeonseRules): CalcLookup {
   ).sort((a, b) => (a === null ? 1 : b === null ? -1 : a - b));
   return {
     heading: `${rules.year}년 전세자금대출 기준표`,
-    intro: "상품별 조건과 소득 구간별 기본금리를 표로 정리했습니다. 실제 적용 금리는 보증금 구간과 지역에 따라 달라집니다.",
+    intro: "상품별 조건과 소득 구간별 기본금리를 표로 정리했습니다. 금리는 2026년 10월 고시 변동금리이며, 실제 적용 금리는 보증금 구간과 지역, 신청일에 따라 달라집니다.",
     tables: [
       {
         title: "상품별 한도·조건",
@@ -257,7 +261,7 @@ function severance(): CalcLookup {
         title: "근속연수공제",
         head: ["근속연수", "공제액"],
         rows: [1, 3, 5, 10, 15, 20, 25].map((y) => [`${y}년`, won(serviceYearsDeduction(y))]),
-        note: "근속연수는 1년 미만을 올림합니다. 20년 초과는 1년마다 300만 원씩 늘어납니다.",
+        note: "5년 이하 연 100만 원, 6~10년 500만 원 + 초과 연수 × 200만 원, 11~20년 1,500만 원 + 초과 연수 × 250만 원, 20년 초과 4,000만 원 + 초과 연수 × 300만 원 (2023년 이후 퇴직분). 근속연수는 1년 미만을 올림합니다.",
       },
       {
         title: "종합소득세 기본세율 (퇴직소득에도 적용)",

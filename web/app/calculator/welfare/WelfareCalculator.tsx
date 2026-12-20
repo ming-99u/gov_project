@@ -234,7 +234,7 @@ export default function CalculatorPage({ nextSteps, rules }: { nextSteps: CalcNe
         <VStack gap={3} align="center" className="mb-8">
           <Badge variant="info" label={`${rules.year}년 기준 중위소득 기준`} />
           <Heading level={1} justify="center">
-            복지 자격 진단
+            {rules.year} 복지 자격 진단
           </Heading>
           <Text size="sm" color="secondary" justify="center">
             소득·가구 정보를 입력하면 받을 수 있는 지원사업을 알려드립니다

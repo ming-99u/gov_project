@@ -5,9 +5,10 @@ import Link from "next/link";
 import { Metadata } from "next";
 import CalcIcon from "@/components/CalcIcon";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { RULES_YEAR } from "@/lib/calc-rules";
 
 export const metadata: Metadata = {
-  title: "계산기 모음",
+  title: `${RULES_YEAR} 생활 계산기 모음`,
   description:
     "퇴직금, 실업급여, 근로장려금, 기초연금, 전세대출 이자, 청약 가점, 건강보험료, 육아휴직 급여, 복지 자격 진단까지 — 생활에 필요한 계산기를 한곳에서 이용하세요.",  // 자기 canonical — 없으면 레이아웃 값(홈)을 물려받아 서치콘솔에서 "대체 페이지"로 빠졌다(2026-12-12).
   // 레이아웃(calculator/layout.tsx)에 두지 않는 까닭: 하위 계산기로 내려가면 그 페이지들이 허브를 가리키게 된다.
@@ -76,7 +77,7 @@ const CALCULATORS = [
     slug: "basic-pension",
     href: "/calculator/basic-pension",
     title: "기초연금 모의계산기",
-    desc: "소득·재산으로 2026년 예상 월 기초연금을 계산합니다",
+    desc: "소득·재산으로 예상 월 기초연금을 계산합니다",
     color: "#94572F",
     tag: "신규",
   },
@@ -130,7 +131,7 @@ export default function CalculatorHubPage() {
 
         <div className="mb-8">
           <Badge variant="neutral" label="신청 전, 간편하게 확인" />
-          <Heading level={1}>생활 계산기</Heading>
+          <Heading level={1}>{RULES_YEAR} 생활 계산기</Heading>
           <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
             퇴직금부터 복지 자격까지, 자주 찾는 계산을 한곳에 모았습니다.
             입력한 값은 브라우저를 벗어나지 않습니다.

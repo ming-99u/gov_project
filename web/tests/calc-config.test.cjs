@@ -46,7 +46,7 @@ const bad = r.mergeCalcRule("unemployment", {
   unknownKey: 1,
 });
 assert.equal(bad.dailyUpper, 68_100);
-assert.equal(bad.minWageHourly, 10_320);
+assert.equal(bad.minWageHourly, 10_700);
 assert.equal(bad.rate, 99);
 assert.equal(bad.benefitDays.length, 5, "짧은 배열은 나머지 칸을 기본값으로 둔다");
 assert.equal(bad.benefitDays[4][1], 240);
@@ -58,8 +58,8 @@ assert.deepEqual(r.mergeCalcRule("unemployment", null), r.DEFAULT_CALC_RULES.une
 assert.deepEqual(r.mergeCalcRules({ "no-such-calc": { a: 1 } }), r.DEFAULT_CALC_RULES);
 
 // ── 실제 계산 결과가 바뀐다 ─────────────────────────────────
-// 실업급여: 하루 상한 69,000 → 월급 500만 원이면 상한에 걸려 69,000
-assert.equal(r.calcUnemployment({ monthlyWage: 5_000_000, insuredYears: 12, over50: true }).dailyBenefit, 68_100);
+// 실업급여: 2027 기본값은 하한(68,480)이 상한(68,100)보다 커서 하한액. 상한을 69,000 으로 올리면 상한에 걸려 69,000
+assert.equal(r.calcUnemployment({ monthlyWage: 5_000_000, insuredYears: 12, over50: true }).dailyBenefit, 68_480);
 const unemp = r.mergeCalcRule("unemployment", { dailyUpper: 69_000 });
 const unempCalc = r.calcUnemployment({ monthlyWage: 5_000_000, insuredYears: 12, over50: true }, unemp);
 assert.equal(unempCalc.dailyBenefit, 69_000);

@@ -14,8 +14,8 @@ assert.deepEqual(med.extractMedianPercents('가구 기준중위소득 150% 이�
 assert.deepEqual(med.extractMedianPercents('소득 무관', null), []);
 assert.deepEqual(med.extractMedianPercents('중위소득 5% 할인'), []); // 비율 범위 밖은 무시
 const t = med.medianTable([50]);
-assert.equal(t[0].amounts[0], 1282119); // 1인 2,564,238 × 50%
-assert.equal(t[3].amounts[0], 3247369); // 4인
+assert.equal(t[0].amounts[0], 1368021); // 1인 2,736,042 × 50% (2027년)
+assert.equal(t[3].amounts[0], 3464942); // 4인 6,929,885 × 50% (원 미만 버림)
 const g = load('glossary.ts');
 const found = g.findTerms('본인과 배우자의 소득인정액이 기준 중위소득 50% 이하인 차상위계층').map((x) => x.slug);
 assert.deepEqual(found, ['median-income', 'income-recognition', 'near-poor']);

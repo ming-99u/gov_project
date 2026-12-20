@@ -16,7 +16,7 @@ import CalcIcon from "@/components/CalcIcon";
 import { track } from "@/lib/track";
 import { paramBool, paramEnum, paramMoney } from "@/lib/calc-params";
 import { useCalcPrefill } from "@/lib/use-calc-prefill";
-import { EARNED_INCOME_PREV, calcEarnedIncome, type EarnedIncomeHousehold, type EarnedIncomeRules } from "@/lib/calc-rules";
+import { RULES_YEAR, calcEarnedIncome, type EarnedIncomeHousehold, type EarnedIncomeRules } from "@/lib/calc-rules";
 import type { CalcNextStep } from "@/lib/detail-blocks";
 import CalcNextSteps from "@/components/CalcNextSteps";
 
@@ -94,9 +94,9 @@ export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: Ea
               <CalcIcon name="earned-income" className="h-5 w-5" />
             </div>
             <VStack gap={0.5}>
-              <Heading level={1}>근로장려금 계산기</Heading>
+              <Heading level={1}>{RULES_YEAR} 근로장려금 계산기</Heading>
               <Text as="p" size="sm" color="secondary">
-                {EARNED_INCOME_PREV.year + 1}년 귀속(2026년 신청) · 최대 {unit(rules.maxAmount.single)}~{unit(rules.maxAmount.dual)}
+                2026년 귀속(2027년 5월 신청) · 최대 {unit(rules.maxAmount.single)}~{unit(rules.maxAmount.dual)}
               </Text>
             </VStack>
           </HStack>
@@ -107,7 +107,7 @@ export default function EarnedIncomeCalculator({ rules, nextSteps }: { rules: Ea
           <VStack gap={1}>
             <Text as="p" size="sm">① 부부합산 총소득이 단독 {unit(rules.incomeCap.single)}, 홑벌이 {unit(rules.incomeCap.singleEarner)}, 맞벌이 {unit(rules.incomeCap.dual)} 미만</Text>
             <Text as="p" size="sm">② 가구원 전체 재산 합계 {unit(rules.assetCap)} 미만 (부채는 빼지 않아요)</Text>
-            <Text as="p" size="sm">③ 2025년에 근로·사업·종교인 소득이 있어요 (사업자는 업종별 조정률을 곱해요)</Text>
+            <Text as="p" size="sm">③ 2026년에 근로·사업·종교인 소득이 있어요 (사업자는 업종별 조정률을 곱해요)</Text>
           </VStack>
         </Banner>
 

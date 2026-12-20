@@ -17,6 +17,7 @@ import CalcNextSteps from "@/components/CalcNextSteps";
 import { dependentPoint, noHomePoint, savingPoint, scoreGrade } from "@/lib/apartment-score";
 import { paramBool, paramInt } from "@/lib/calc-params";
 import { useCalcPrefill } from "@/lib/use-calc-prefill";
+import { RULES_YEAR } from "@/lib/calc-rules";
 
 // 배점 함수는 lib/apartment-score.ts 로 옮겼다 — 계산기와 서버 기준표(lib/calc-lookup.ts)가 같은 함수를 쓴다.
 const getNoHomePt = noHomePoint;
@@ -86,7 +87,7 @@ export default function ApartmentCalculator({ nextSteps }: { nextSteps: CalcNext
               <CalcIcon name="apartment" className="h-5 w-5" />
             </div>
             <VStack gap={0.5}>
-              <Heading level={1}>청약 가점 계산기</Heading>
+              <Heading level={1}>{RULES_YEAR} 청약 가점 계산기</Heading>
               <Text as="p" size="sm" color="secondary">
                 가점제 84점 만점 기준
               </Text>

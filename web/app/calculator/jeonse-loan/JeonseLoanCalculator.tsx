@@ -95,9 +95,9 @@ export default function JeonseLoanCalculator({ rules, nextSteps }: { rules: Jeon
               <CalcIcon name="jeonse-loan" className="h-5 w-5" />
             </div>
             <VStack gap={0.5}>
-              <Heading level={1}>전세대출 한도·이자 비교 계산기</Heading>
+              <Heading level={1}>{rules.year} 전세대출 한도·이자 비교 계산기</Heading>
               <Text as="p" size="sm" color="secondary">
-                {rules.year}년 주택도시기금 금리 기준 · 버팀목·청년·신혼·신생아 특례
+                2026년 10월 고시 주택도시기금 금리 기준 · 버팀목·청년·신혼·신생아 특례
               </Text>
             </VStack>
           </HStack>
