@@ -377,12 +377,17 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const catPage = categoryPageByCategory(post.카테고리);
   // 계산기는 분야 고정 매핑이 아니라 **글 내용으로** 고른다 (lib/calc-recommend.ts) —
   // 분야만 보던 때는 청년통장에 실업급여·청약, 착한기업에 4대 보험료·퇴직금이 붙었다(2026-12-09).
+  // eligibility.requires(business·startup)도 넘긴다 — 사업자·법인 대상 공고에 개인 자격 계산기가 붙지 않게 (2026-12-20)
+  const eligRequires = Array.isArray(post.상세?.elig_requires)
+    ? (post.상세.elig_requires.filter((v): v is string => typeof v === "string"))
+    : undefined;
   const tools = recommendCalculators({
     title: post.제목,
     summary: post.요약,
     target: post.지원대상,
     amount: post.지원금액,
     category: post.카테고리,
+    eligRequires,
   });
   const guideCard = RELATED_GUIDE[post.카테고리] ?? RELATED_GUIDE.기타복지;
   // 자가진단·서류 체크리스트·함정·전년 대비 기준 — DB 컬럼 → guide → 원문 순으로 채운다 (lib/detail-blocks.ts)

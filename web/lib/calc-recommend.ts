@@ -23,6 +23,15 @@
  *   · 영암군 장애인가정 홈헬퍼서비스(임신·출산·가사 지원) → 육아휴직 급여 계산기
  * 가 붙었다. 육아휴직·출산휴가·육아기처럼 **휴직·급여 제도**를 말하는 낱말만 받도록 `양육` 을 뺐다.
  *
+ * 2026-12-20 점검: 사업자·법인·단체가 대상인 공고에 **개인 자격** 계산기(육아휴직 급여·실업급여·
+ * 건강보험료·기초연금)가 붙었다(오늘 신규 30건 중 5건).
+ *   · 농번기 돌봄지원(법인·단체) → 육아휴직 급여, 일·생활 균형 인프라 구축비(사업주) → 육아휴직 급여
+ *   · 산업·일자리전환 지원금(사업주) → 실업급여, 중소기업 장기근속 주택 우선공급(중소기업) → 건강보험료
+ *   · 농지은행 교육지원("농지연금"·"노후설계") → 기초연금
+ * 그래서 `eligRequires`(eligibility.requires)에 business·startup 이 있거나 지원대상 문구에 사업주·법인·단체·
+ * 소상공인·기업·농가가 있으면 그 네 계산기를 빼고 복지 자격 진단(또는 남은 계산기)만 둔다.
+ * 기초연금 규칙은 `농지연금`·`노후설계`를 기본연금 낱말로 보지 않는다.
+ *
  * 채용·구인 공고는 계산기가 맞지 않아 빈 목록을 준다 — 화면은 그때 계산기 카드를 그리지 않고
  * 상황 가이드로 이어 간다(2026-12-09 점검의 "채용→계산기 없이 비교 가이드").
  *
@@ -60,6 +69,8 @@ interface Rule {
   /** 이 규칙의 이름 — 테스트·보고에서 어느 규칙이 걸렸는지 보려고 둔다 */
   key: string;
   pattern: RegExp;
+  /** 이 낱말이 글에 있으면 규칙에 걸리지 않는다 — 다른 제도의 이름과 겹칠 때 (2026-12-20: 농지연금) */
+  exclude?: RegExp;
   tools: CalcTool[];
 }
 
@@ -72,8 +83,9 @@ export const CALC_RULES: Rule[] = [
   { key: "eitc", pattern: /근로장려금|자녀장려금|EITC/, tools: [TOOL.earnedIncome, TOOL.welfare] },
   // 자산형성 — 통장·적금·매칭. 청년통장에 실업급여·청약이 붙던 자리(2026-12-09)
   { key: "asset", pattern: /통장|적금|자산\s*형성|저축|목돈|매칭|도약계좌|희망저축/, tools: [TOOL.welfare, TOOL.earnedIncome] },
-  // 노후 소득 — 기초연금·노령연금. "노후주택"(집수리)처럼 집을 말하는 노후는 아니다 (2026-12-17)
-  { key: "pension", pattern: /기초\s*연금|노령\s*연금|어르신\s*연금|노후(?!\s*(?:주택|건물|시설|주거|화))/, tools: [TOOL.basicPension, TOOL.welfare] },
+  // 노후 소득 — 기초연금·노령연금. "노후주택"(집수리)·"노후설계"(재무설계)처럼 집·설계를 말하는 노후는 아니다 (2026-12-17·20)
+  // `농지연금`은 기초연금이 아니다 — 그 낱말이 든 글은 이 규칙을 타지 않는다 (2026-12-20 농지은행 교육지원)
+  { key: "pension", pattern: /기초\s*연금|노령\s*연금|어르신\s*연금|노후(?!\s*(?:주택|건물|시설|주거|화|설계))/, exclude: /농지\s*연금/, tools: [TOOL.basicPension, TOOL.welfare] },
   // 임신·출산 — **의료보다 먼지 본다**. 산후조리비 글이 요약에 "병원비·진료비"를 함께 적어
   // 의료 규칙에 먼저 걸리면 산모에게 건강보험료 계산기가 붙었다(2026-12-10 점검: 부산형 산후조리비).
   // 대상·지원내용(산후·산모·출생)이 의료 낱말보다 그 글의 성격을 잘 말해 준다.
@@ -81,7 +93,8 @@ export const CALC_RULES: Rule[] = [
   // 보험료 — 건강보험료를 **계산하는** 글이면 4대 보험료 계산기가 맞다(임의계속가입·지역가입 전환 등).
   // 2026-12-17 점검: 예전에는 '건강보험'·'병원'만 걸려도 이 규칙이었는데, 의료비를 **지원해 주는** 글에도
   // 보험료 계산기가 붙었다(광주 동구 아동치과주치의 → 건강보험료). 이제 계산기가 맞는 문맥만 받는다.
-  { key: "premium", pattern: /건강보험료|보험료\s*(?:부과|산정|감면|경감|납부)|건강보험\s*(?:가입|자격|임의계속|지역가입|직장가입)|4대\s*보험/, tools: [TOOL.health, TOOL.welfare] },
+  // 2026-12-20: `4대\s*보험` 낱말만으로는 "4대보험 가입내역서" 같은 서류 문구에도 걸렸다(중소기업 장기근속 주택 우선공급) — `4대 보험료`로 좀했다.
+  { key: "premium", pattern: /건강보험료|보험료\s*(?:부과|산정|감면|경감|납부)|건강보험\s*(?:가입|자격|임의계속|지역가입|직장가입)|4대\s*보험료/, tools: [TOOL.health, TOOL.welfare] },
   // 의료비 — 지원 대상이지 보험료 계산 대상이 아니다. 복지 자격 진단 하나만 붙인다 (2026-12-17)
   { key: "medical", pattern: /의료비|진료비|검진|병원(?!성)|본인부담|산정특례|치료비|치과|수술비|수술\s*지원/, tools: [TOOL.welfare] },
   // 교육비 — 맞는 계산기가 없다. 육아 분야라도 육아휴직 급여 계산기를 붙이지 않는다(2026-12-10: 제천시 청소년 교육비)
@@ -110,6 +123,31 @@ export interface CalcSeed {
   target?: string | null;
   amount?: string | null;
   category?: string | null;
+  /** eligibility.requires — 'business'·'startup' 이면 사업자·법인 대상으로 본다 (2026-12-20) */
+  eligRequires?: readonly string[] | null;
+}
+
+/** 지원대상 문구가 사업자·법인·단체를 말할 때 — 개인 자격 계산기를 붙이지 않는다 (2026-12-20) */
+const BUSINESS_TARGET_TEXT = /사업주|법인|단체|소상공인|기업|농가/;
+/** 사업주와 그 근로자처럼 개인도 함께 대상인 글 — 사업자 대상으로 단정하지 않는다 */
+const INDIVIDUAL_TARGET_TEXT = /근로자|직원|구직자|청년|학생|주민/;
+
+/** 개인 자격을 묻는 계산기 — 사업자·법인·단체 대상 공고에는 붙이지 않는다 (2026-12-20) */
+const INDIVIDUAL_TOOLS = new Set<string>([
+  TOOL.parentalLeave.href,
+  TOOL.unemployment.href,
+  TOOL.health.href,
+  TOOL.basicPension.href,
+]);
+
+/** 사업자·법인·단체가 대상인 공고인가 — eligibility.requires(business·startup) 또는 지원대상 문구 */
+export function isBusinessTarget(seed: CalcSeed): boolean {
+  const target = seed.target ?? "";
+  // "고용유지조치를 시행한 사업주와 그 근로자"처럼 개인도 대상이면 막지 않는다 — 2026-12-17 규칙의 고용유지자금
+  if (INDIVIDUAL_TARGET_TEXT.test(target)) return false;
+  const req = seed.eligRequires ?? [];
+  if (req.includes("business") || req.includes("startup")) return true;
+  return BUSINESS_TARGET_TEXT.test(target);
 }
 
 /**
@@ -132,7 +170,7 @@ function seedText(seed: CalcSeed): string {
 export function matchedRule(seed: CalcSeed): string | null {
   const text = seedText(seed);
   for (const rule of CALC_RULES) {
-    if (rule.pattern.test(text)) return rule.key;
+    if (rule.pattern.test(text) && !(rule.exclude && rule.exclude.test(text))) return rule.key;
   }
   return null;
 }
@@ -144,10 +182,13 @@ export function matchedRule(seed: CalcSeed): string | null {
  */
 export function recommendCalculators(seed: CalcSeed, limit = 2): CalcTool[] {
   const text = seedText(seed);
-  const hit = CALC_RULES.find((rule) => rule.pattern.test(text));
+  const hit = CALC_RULES.find((rule) => rule.pattern.test(text) && !(rule.exclude && rule.exclude.test(text)));
   const ruleTools = hit ? hit.tools : [TOOL.welfare];
+  // 사업자·법인·단체 대상이면 개인 자격 계산기는 빼고 복지 자격 진단(또는 남은 계산기)만 둔다 (2026-12-20)
+  const business = isBusinessTarget(seed);
   // 규칙이 고른 계산기 중 "자기 문맥"이 없는 것은 뺀다 — 남는 게 없으면 복지 자격 진단 하나만
   const fitted = ruleTools.filter((tool) => {
+    if (business && INDIVIDUAL_TOOLS.has(tool.href)) return false;
     const need = TOOL_NEED[tool.href];
     return !need || need.test(text);
   });
