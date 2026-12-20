@@ -26,6 +26,8 @@ const FALLBACK_CATEGORIES: Record<string, string[]> = {
   unemployment: ["기타복지"],
   "health-insurance": ["기타복지"],
   severance: ["기타복지"],
+  salary: ["기타복지"],
+  "year-end-tax": ["기타복지"],
 };
 
 /**

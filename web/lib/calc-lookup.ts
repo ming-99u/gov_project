@@ -25,6 +25,7 @@ import {
   type UnemploymentRules,
   type WelfareRules,
 } from "./calc-rules";
+import { calcPartTime, earnedIncomeDeduction } from "./calc-pay";
 import { dependentPoint, noHomePoint, savingPoint } from "./apartment-score";
 
 export interface LookupTable {
@@ -335,6 +336,76 @@ function apartment(): CalcLookup {
   };
 }
 
+function salary(rules: InsuranceRules): CalcLookup {
+  return {
+    heading: `${rules.year}년 월급 공제 기준표`,
+    intro: "연봉 실수령액 계산에 쓰는 4대 보험 근로자 부담률과 근로소득공제입니다. 소득세는 1년 치를 계산해 12로 나눈 예상값입니다.",
+    tables: [
+      {
+        title: "4대 보험 근로자 부담",
+        head: ["항목", "근로자 부담"],
+        rows: [
+          ["국민연금", `${pct(rules.pension / 2)} (기준소득월액 ${man(rules.pensionFloor)}~${man(rules.pensionCap)})`],
+          ["건강보험", pct(rules.health / 2, 3)],
+          ["장기요양보험", `건강보험료의 ${pct(rules.longTermOfHealth)}`],
+          ["고용보험", pct(rules.employWorker, 1)],
+        ],
+        note: "보험료는 비과세 수당(식대 월 20만 원 등)을 뺀 월급에 매기고, 10원 미만은 버립니다.",
+      },
+      {
+        title: "근로소득공제 (소득세법 제47조)",
+        head: ["총급여", "공제액"],
+        rows: [20_000_000, 30_000_000, 40_000_000, 50_000_000, 70_000_000, 100_000_000].map((n) => [eok(n), won(earnedIncomeDeduction(n))]),
+        note: "공제 한도는 2,000만 원입니다.",
+      },
+    ],
+  };
+}
+
+function weeklyHolidayPay(rules: UnemploymentRules): CalcLookup {
+  const rows = [15, 20, 25, 30, 40].map((h) => {
+    const r = calcPartTime({ hourly: rules.minWageHourly, weeklyHours: h }, rules.minWageHourly);
+    return [`주 ${h}시간`, `${Math.round(r.holidayHours * 10) / 10}시간 · ${won(r.weeklyHoliday)}`, `${r.monthlyHours}시간 · ${won(r.monthlyGross)}`];
+  });
+  return {
+    heading: `${rules.year}년 최저시급 기준 주휴수당·월급표`,
+    intro: `${rules.year}년 최저시급 ${won(rules.minWageHourly)}으로 계산했습니다. 주 15시간 이상 일하면 주휴수당이 붙습니다.`,
+    tables: [
+      {
+        title: "주 근무시간별 주휴수당·월급",
+        head: ["1주 근무", "주휴시간·주휴수당(1주)", "한 달 유급시간·월급"],
+        rows,
+        note: "한 달 = 365 ÷ 7 ÷ 12 ≈ 4.345주. 주 40시간이면 월 209시간입니다(고용노동부 최저임금 월 환산 기준).",
+      },
+    ],
+  };
+}
+
+function yearEndTax(): CalcLookup {
+  return {
+    heading: "2026년 귀속 연말정산 공제 기준표",
+    intro: "2027년 1~2월 연말정산(2026년 소득)에 쓰는 주요 공제율과 한도입니다.",
+    tables: [
+      {
+        title: "주요 공제",
+        head: ["항목", "공제율", "한도"],
+        rows: [
+          ["신용카드", "총급여 25% 넘게 쓴 금액의 15%", "카드 공제 합계로 아래 한도"],
+          ["체크카드·현금영수증", "30%", "카드 공제 합계로 아래 한도"],
+          ["카드 공제 한도", "총급여 7,000만 원 이하 300만 원", "자녀 1명 350만·2명 이상 400만 원 (7,000만 원 초과 250만·275만·300만 원)"],
+          ["연금저축·IRP", "총급여 5,500만 원 이하 15%, 초과 12%", "합계 900만 원 (연금저축 600만 원)"],
+          ["월세", "총급여 5,500만 원 이하 17%, 8,000만 원 이하 15%", "연 1,000만 원"],
+          ["보장성 보험료", "12%", "100만 원"],
+          ["의료비", "총급여 3% 넘는 금액의 15%", "일반 700만 원 (본인·65세 이상·장애인은 한도 없음)"],
+          ["교육비", "15%", "취학 전·초중고 1명당 300만, 대학생 900만 원"],
+          ["자녀세액공제", "1명 25만, 2명 55만 원", "3명부터 1명당 40만 원 더"],
+        ],
+        note: "표준세액공제 13만 원은 보험료·의료비·교육비·월세 공제를 받지 않을 때 씁니다. 출처: 소득세법·조세특례제한법, 국세청 2026년 귀속 연말정산 안내.",
+      },
+    ],
+  };
+}
+
 /** 계산기 slug → 기준표. 규칙 값은 계산기와 같은 객체를 넘긴다 (DB calc_rule 반영) */
 export function buildCalcLookup(slug: string, rules: unknown): CalcLookup | null {
   switch (slug) {
@@ -356,6 +427,12 @@ export function buildCalcLookup(slug: string, rules: unknown): CalcLookup | null
       return welfare(rules as WelfareRules);
     case "apartment":
       return apartment();
+    case "salary":
+      return salary(rules as InsuranceRules);
+    case "weekly-holiday-pay":
+      return weeklyHolidayPay(rules as UnemploymentRules);
+    case "year-end-tax":
+      return yearEndTax();
     default:
       return null;
   }

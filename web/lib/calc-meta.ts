@@ -17,6 +17,9 @@ const TITLES: Record<string, string> = {
   "earned-income": `${CALC_BASE_YEAR} 근로장려금 계산기 — 가구유형별 지급액·재산 감액`,
   "basic-pension": `${CALC_BASE_YEAR} 기초연금 모의계산기 — 수급 자격·예상 금액`,
   "jeonse-loan": `${CALC_BASE_YEAR} 전세대출 한도·이자 비교 계산기 — 버팀목 vs 신생아 특례`,
+  salary: `${CALC_BASE_YEAR} 연봉 실수령액 계산기 — 4대 보험·소득세 빼고 월급`,
+  "weekly-holiday-pay": `${CALC_BASE_YEAR} 주휴수당·알바 월급 계산기 — 최저시급 10,700원`,
+  "year-end-tax": `2027 연말정산 환급 예상 계산기 — 2026년 귀속 카드·연금저축·월세`,
 };
 
 export function calcMetadata(slug: string): Metadata {

@@ -18,6 +18,30 @@ export const metadata: Metadata = {
 /** 색은 카드 상단 얇은 선과 아이콘에만 쓴다 — 본문은 중립을 유지. */
 const CALCULATORS = [
   {
+    slug: "salary",
+    href: "/calculator/salary",
+    title: "연봉 실수령액 계산기",
+    desc: "연봉에서 4대 보험·소득세를 빼고 매달 받는 월급을 계산합니다",
+    color: "#2F6F8F",
+    tag: "신규",
+  },
+  {
+    slug: "year-end-tax",
+    href: "/calculator/year-end-tax",
+    title: "연말정산 환급 예상 계산기",
+    desc: "카드·연금저축·월세로 2027년 연말정산 환급액을 어림합니다",
+    color: "#7A5A2F",
+    tag: "신규",
+  },
+  {
+    slug: "weekly-holiday-pay",
+    href: "/calculator/weekly-holiday-pay",
+    title: "주휴수당·알바 월급 계산기",
+    desc: "시급·근무시간으로 주휴수당과 한 달 월급을 계산합니다",
+    color: "#3F7F5F",
+    tag: "신규",
+  },
+  {
     slug: "severance",
     href: "/calculator/severance",
     title: "퇴직금 계산기",

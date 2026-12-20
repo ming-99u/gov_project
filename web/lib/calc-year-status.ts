@@ -108,6 +108,28 @@ export const CALC_YEAR_STATUS: Record<string, CalcYearStatus> = {
   },
 };
 
+export const NEW_CALC_YEAR_STATUS: Record<string, CalcYearStatus> = {
+  salary: {
+    year: 2027,
+    confirmed: [health, longTerm, pension, { item: "소득세 계산", value: "근로소득공제·기본세율·근로소득세액공제", note: "소득세법 — 2026년과 같음" }],
+    pending: [employ],
+  },
+  "weekly-holiday-pay": {
+    year: 2027,
+    confirmed: [minWage, { item: "주휴수당 조건", value: "1주 소정근로시간 15시간 이상", note: "근로기준법 제55조·제18조③" }],
+    pending: [],
+  },
+  "year-end-tax": {
+    year: 2027,
+    confirmed: [
+      { item: "카드 공제 한도", value: "300만 원 + 자녀 1명 50만·2명 이상 100만 원 (총급여 7,000만 원 이하)", note: "국세청 2026년 귀속 연말정산 안내(2026.12.16)" },
+      { item: "자녀세액공제", value: "1명 25만·2명 55만 원, 3명부터 1명당 40만 원 더", note: "소득세법 제59조의2" },
+    ],
+    pending: [],
+  },
+};
+Object.assign(CALC_YEAR_STATUS, NEW_CALC_YEAR_STATUS);
+
 export function calcYearStatus(slug: string): CalcYearStatus | null {
   return CALC_YEAR_STATUS[slug] ?? null;
 }

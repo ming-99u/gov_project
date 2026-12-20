@@ -31,8 +31,8 @@ type Program = React.ComponentProps<typeof ProgramCard>["data"];
 // 3월쯤 예전 묶음(복지 자격 진단·실업급여·육아휴직 급여)으로 되돌린다.
 const CALCS = [
   {title: "2027 실업급여 계산", desc: "최저임금 10,700원 기준 하루 금액·수급 기간", href: "unemployment", icon: "₩"},
-  {title: "2027 복지 자격 진단", desc: "새 기준 중위소득으로 알아보는 복지 기준", href: "welfare", icon: "≋"},
-  {title: "2027 4대 보험료", desc: "국민연금 10%·장기요양 인상 반영", href: "health-insurance", icon: "%"},
+  {title: "2027 연봉 실수령액", desc: "4대 보험·소득세 빼고 매달 받는 월급", href: "salary", icon: "%"},
+  {title: "연말정산 환급 예상", desc: "카드·연금저축·월세로 13월의 월급 어림", href: "year-end-tax", icon: "↺"},
 ];
 
 /** 서버에서 미리 그린 첫 목록 — key 가 지금 조건과 같으면 다시 불러오지 않는다 */
@@ -45,7 +45,7 @@ export interface HomeInitial {
   week?: { fresh: number; closing: number } | null;
 }
 
-const CALC_HINTS = [["실업급여", "unemployment"], ["구직급여", "unemployment"], ["퇴직금", "severance"], ["육아휴직", "parental-leave"], ["건강보험", "health-insurance"], ["청약", "apartment"], ["중위소득", "welfare"]] as const;
+const CALC_HINTS = [["실업급여", "unemployment"], ["구직급여", "unemployment"], ["연봉", "salary"], ["실수령", "salary"], ["연말정산", "year-end-tax"], ["주휴수당", "weekly-holiday-pay"], ["최저시급", "weekly-holiday-pay"], ["퇴직금", "severance"], ["육아휴직", "parental-leave"], ["건강보험", "health-insurance"], ["청약", "apartment"], ["중위소득", "welfare"]] as const;
 
 export default function HomeClient({ initial }: { initial?: HomeInitial }) {
   const { status } = useSession();
