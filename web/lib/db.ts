@@ -1136,9 +1136,9 @@ export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: st
     .in("status", VISIBLE_STATUS)
     .not("slug", "is", null)
     .or(openEndFilter())
-    // 최신 글부터 — 상세 페이지가 배포 때 앞에서부터 400건만 미리 그리므로(post/[slug] 의
-    // generateStaticParams), 어떤 400건이 빠지느냐가 중요하다. 순서가 없으면 오래된 글과 섞여
-    // 새 글이 빠지고, 그 글은 첫 요청에서 서버 렌더를 하다 500·503(Workers CPU 10ms) 위험을 다시 진다.
+    // 최신 글부터 — 상세 페이지는 배포 때 이 목록을 전부 미리 그린다(post/[slug] 의 generateStaticParams,
+    // 2026-12-20 부터 400건 상한 없음, 안전 상한 MAX_PRERENDER). 상한에 닿을 만큼 글이 늘면 앞에서부터
+    // 그리므로, 순서가 없으면 새 글이 빠져 첫 요청에서 서버 렌더를 하다 503(Workers CPU 10ms) 위험을 다시 진다.
     .order("created_at", { ascending: false, nullsFirst: false })
     .order("slug", { ascending: true })
     .limit(5000);

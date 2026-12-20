@@ -70,11 +70,18 @@ export const revalidate = false;
  * 그 렌더(본문 HTML 가공 + React 렌더)가 Workers 무료 플랜 CPU 10ms 를 넘겨 간헐 503(1102)/500 이 났다
  * (미국 엣지에서 142개 중 73건 실패). 만들어 둔 페이지는 캐시에서 바로 나가서 렌더를 하지 않는다.
  * 배포에 없는 새 글은 dynamicParams(기본 true)로 첫 요청 때 그리고, 이후 revalidate 로 갱신된다.
+ *
+ * 2026-12-20: 앞 400건만 그리던 상한을 걷었다. 공개 글이 810건으로 늘어 절반이 배포에서 빠졌고,
+ * 그 글들은 배포가 나갈 때마다(하루 3~4번) 크롤러의 첫 요청에서 Worker 가 다시 그렸다 — Supabase 로그
+ * 24시간: Worker 가 상세 424건을 요청 중에 렌더(588회), 빌드는 정확히 400건. 12-19 Cloudflare 'CPU 한도
+ * 100+회 초과' 알림의 남은 원인이다. 빌드가 더 읽는 양은 배포당 약 410행 × 7KB 로 작다.
+ * MAX_PRERENDER 는 글이 폭증했을 때 빌드 시간이 끝없이 늘지 않게 하는 안전 상한일 뿐이다.
  */
+const MAX_PRERENDER = 3000;
 export async function generateStaticParams() {
   // 빌드 때 DB 를 못 읽어도 배포는 되어야 한다 — 그때는 지금처럼 첫 요청이 그린다
   const rows = await listSitemapPrograms().catch(() => []);
-  return rows.filter((p) => !!p.slug).slice(0, 400).map((p) => ({ slug: p.slug }));
+  return rows.filter((p) => !!p.slug).slice(0, MAX_PRERENDER).map((p) => ({ slug: p.slug }));
 }
 
 /** 옛 크롤링 본문HTML에서 실제 내용(div.content)만 추출 후 정리 */
