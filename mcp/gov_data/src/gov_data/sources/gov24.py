@@ -108,7 +108,7 @@ class Gov24(SourceAdapter):
             district=district,
             provider_name=n.clean(agency),
             managing_agency=n.clean(item.get("부서명")),
-            contact=n.clean(item.get("전화문의")),
+            contact=n.contact(item.get("전화문의")),
             benefit_type=" / ".join(
                 filter(None, [item.get("서비스분야"), (item.get("지원유형") or "").replace("||", ", ")])
             ),
@@ -178,7 +178,8 @@ class Gov24(SourceAdapter):
         office = n.clean(det.get("접수기관명") or det.get("접수기관"))
         if office and office not in prog.apply_raw:
             prog.apply_raw = "\n".join(filter(None, [prog.apply_raw, f"접수기관: {office}"]))
-        contact = n.clean(det.get("문의처"))
+        # 2026-12-21: "공공의료팀/041-570-7381||공공의료팀/041-570-7382" 처럼 부서명이 되풀이되면 한 번만 남긴다
+        contact = n.contact(det.get("문의처"))
         if contact:
             prog.contact = contact
         if n.clean(det.get("온라인신청사이트URL")):

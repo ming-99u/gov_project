@@ -340,6 +340,44 @@ def clean(value) -> str:
     return text.strip()
 
 
+_CONTACT_PART = re.compile(r"\s*(?:\|\||,)\s*")
+_CONTACT_NAMED = re.compile(r"^(?P<name>[^\d(]{1,40}?)[\s/]+(?P<rest>.*\d.*)$")
+
+
+def contact(value) -> str:
+    """문의처의 반복 부서명을 정리한다 — 같은 부서명이 번호마다 되풀이되면 한 번만 남긴다 (2026-12-21).
+
+    정부24 `문의처`: "공공의료팀/041-570-7381||공공의료팀/041-570-7382" →
+    "공공의료팀 041-570-7381, 041-570-7382".
+    부서가 다르면 원문 형식("부서/번호||부서/번호")을 그대로 둔다 — 화면이 이미 읽는 모양이다.
+    """
+    text = clean(value)
+    if not text:
+        return ""
+    parts = [part for part in _CONTACT_PART.split(text) if part.strip()]
+    if len(parts) < 2:
+        return text
+    parsed: list[tuple[str, str]] = []
+    for part in parts:
+        match = _CONTACT_NAMED.match(part.strip())
+        if match:
+            parsed.append((match.group("name").strip(" /·-"), match.group("rest").strip()))
+        else:
+            parsed.append(("", part.strip()))
+    names = [name for name, rest in parsed if name and rest]
+    if len(names) == len(set(names)):
+        return text  # 부서가 다 다르면 그대로
+    out: list[str] = []
+    last_name = ""
+    for name, rest in parsed:
+        if name and rest:
+            out.append(rest if name == last_name else f"{name} {rest}")
+            last_name = name
+        else:
+            out.append(rest)
+    return ", ".join(out)
+
+
 # 카드 제목에서 붙여 쓴 횟수 단위 — "임신당 최대 50만원" → "임신 1회당 최대 50만원".
 # 원문 공고 제목을 그대로 쓰던 글(경북 35세 이상 산모 의료비)이 목록 카드에 "임신당" 으로 나갔다(2026-12-11 점검).
 # 뒤에 한글이 바로 붙은 경우는 건드리지 않는다 — "임신당뇨병"(임신성 당뇨)은 단위가 아니다.
