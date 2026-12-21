@@ -53,6 +53,10 @@ const TOOL = {
   apartment: { href: "/calculator/apartment", label: "청약 가점 계산기" },
   jeonse: { href: "/calculator/jeonse-loan", label: "전세대출 한도·이자 비교" },
   severance: { href: "/calculator/severance", label: "퇴직금 계산기" },
+  // 2026-12-21: #183 신설 계산기 — 사업자·고용 문맥 추천에 연결한다
+  salary: { href: "/calculator/salary", label: "연봉 실수령액 계산기" },
+  weekly: { href: "/calculator/weekly-holiday-pay", label: "주휴수당·알바 월급 계산기" },
+  yearend: { href: "/calculator/year-end-tax", label: "연말정산 환급 예상 계산기" },
 } as const satisfies Record<string, CalcTool>;
 
 /** 분야만 남았을 때의 기본값 — 이제는 쓰지 않는다(매칭이 없으면 복지 자격 진단 하나만). */
@@ -104,7 +108,8 @@ export const CALC_RULES: Rule[] = [
   // 퇴직 — 퇴직금과 실업급여를 같이
   { key: "retire", pattern: /퇴직|해고|권고사직|명예퇴직/, tools: [TOOL.severance, TOOL.unemployment] },
   // 채용·구인 공고 — 계산기보다 신청 순서가 맞다 (빈 목록)
-  { key: "hiring", pattern: /채용|구인|공개\s*모집|기간제|강사|실무사|선발\s*공고/, tools: [] },
+  // 2026-12-21: `구인`이 `연구인력` 안에 들어 있어 연구인력 지원 글이 채용 공고로 읽혔다 — 날 그대로 둔다
+  { key: "hiring", pattern: /채용|(?:^|[^가-힣])구인(?:[^가-힣]|$)|공개\s*모집|기간제|강사|실무사|선발\s*공고/, tools: [] },
   // 구직·취업 지원 — 실업급여. 고용유지(무급휴업) 지원금도 고용보험 급여라 여기에 붙인다 (2026-12-17)
   { key: "job", pattern: /실업|구직|취업|일자리|고용\s*지원|재취업|고용\s*유지/, tools: [TOOL.unemployment, TOOL.welfare] },
   // 청약·분양
@@ -131,24 +136,64 @@ export interface CalcSeed {
 const BUSINESS_TARGET_TEXT = /사업주|법인|단체|소상공인|기업|농가/;
 /** 사업주와 그 근로자처럼 개인도 함께 대상인 글 — 사업자 대상으로 단정하지 않는다 */
 const INDIVIDUAL_TARGET_TEXT = /근로자|직원|구직자|청년|학생|주민/;
-
-/** 개인 자격을 묻는 계산기 — 사업자·법인·단체 대상 공고에는 붙이지 않는다 (2026-12-20) */
-const INDIVIDUAL_TOOLS = new Set<string>([
-  TOOL.parentalLeave.href,
-  TOOL.unemployment.href,
-  TOOL.health.href,
-  TOOL.basicPension.href,
-]);
+/** 사업주가 신청 주체인 글 — 근로자가 대상 문구에 나와도(예: "근로자를 고용한 사업주") 사업자 공고다 (2026-12-21) */
+const EMPLOYER_TARGET_TEXT = /사업주/;
+/** 사업주와 그 근로자 — 둘 다 대상이라 개인 계산기를 살린다 (예: 무급 고용유지조치 지원) */
+const JOINT_TARGET_TEXT = /사업주[^.\n]{0,20}(?:와|과|및)\s*그?\s*(?:근로자|직원|노동자)/;
 
 /** 사업자·법인·단체가 대상인 공고인가 — eligibility.requires(business·startup) 또는 지원대상 문구 */
 export function isBusinessTarget(seed: CalcSeed): boolean {
   const target = seed.target ?? "";
-  // "고용유지조치를 시행한 사업주와 그 근로자"처럼 개인도 대상이면 막지 않는다 — 2026-12-17 규칙의 고용유지자금
-  if (INDIVIDUAL_TARGET_TEXT.test(target)) return false;
   const req = seed.eligRequires ?? [];
   if (req.includes("business") || req.includes("startup")) return true;
+  // "고용유지조치를 시행한 사업주와 그 근로자"처럼 개인도 대상이면 막지 않는다 — 2026-12-17 규칙의 고용유지자금
+  if (JOINT_TARGET_TEXT.test(target)) return false;
+  // "근로자를 고용한 사업주" — 신청 주체가 사업주면 근로자라는 낱말이 있어도 사업자 공고다 (2026-12-21: 산재예방시설 융자)
+  if (EMPLOYER_TARGET_TEXT.test(target)) return true;
+  if (INDIVIDUAL_TARGET_TEXT.test(target)) return false;
   return BUSINESS_TARGET_TEXT.test(target);
 }
+
+/**
+ * 사업자·법인·단체 대상 글의 계산기 — 개인 자격 진단·개인 자격 계산기 대신 사업자·고용 문맥에 맞는 것을 고른다 (2026-12-21).
+ *
+ * 2026-12-20까지는 사업자 대상이면 개인 계산기를 빼고 남는 게 없으면 `복지 자격 진단`만 붙었다
+ * (오늘 신규 30건 중 28건이 사업자 공고에 개인 자격 진단). 이제 #183 신설 계산기로 고른다:
+ *   · 산재·고용·근로자·인력 글 → 연봉 실수령액(4대 보험 포함) · 주휴수당 · 퇴직금
+ *   · 인건비·임금·복리후생 글 → 연봉 실수령액 · 연말정산 · 주휴수당
+ *   · 시설·장비·설비·사업장·생산 글 → 주휴수당 · 퇴직금 · 연봉 실수령액
+ *   · 융자·보증·수출 글 → 연봉 실수령액 · 연말정산
+ */
+export const BUSINESS_RULES: Rule[] = [
+  {
+    key: "biz-employment",
+    pattern: /산재|고용|근로(?:자|시간|계약|기간|조건|환경)?|직원|인력|채용|구인|일자리|대체\s*인력|직장\s*복귀|표준\s*사업장|유연\s*근무/,
+    tools: [TOOL.salary, TOOL.weekly, TOOL.severance],
+  },
+  {
+    key: "biz-payroll",
+    pattern: /인건비|임금|복리\s*후생|기업\s*복지|상여|성과급|연봉|월급/,
+    tools: [TOOL.salary, TOOL.yearend, TOOL.weekly],
+  },
+  {
+    key: "biz-retire",
+    pattern: /퇴직|해고|권고사직|명예퇴직/,
+    tools: [TOOL.severance, TOOL.salary],
+  },
+  {
+    key: "biz-facility",
+    pattern: /시설|장비|설비|방지\s*시설|악취|현대화|사업장|점포|공장|생산|제조|유통/,
+    tools: [TOOL.weekly, TOOL.severance, TOOL.salary],
+  },
+  {
+    key: "biz-finance",
+    pattern: /융자|보증|신용|자금|회사채|투자|대출|수출|해외/,
+    tools: [TOOL.salary, TOOL.yearend],
+  },
+];
+
+/** 사업자 문맥에 맞는 규칙이 없을 때 — 직원 인건비·4대 보험 계산 (연봉 실수령액·주휴수당) */
+export const BUSINESS_FALLBACK: CalcTool[] = [TOOL.salary, TOOL.weekly];
 
 /**
  * 계산기마다 "이 계산기가 맞는 문맥" — 규칙이 골라도 이 낱말이 글에 없으면 붙이지 않는다 (2026-12-18).
@@ -183,16 +228,28 @@ export function matchedRule(seed: CalcSeed): string | null {
 export function recommendCalculators(seed: CalcSeed, limit = 2): CalcTool[] {
   const text = seedText(seed);
   const hit = CALC_RULES.find((rule) => rule.pattern.test(text) && !(rule.exclude && rule.exclude.test(text)));
-  const ruleTools = hit ? hit.tools : [TOOL.welfare];
-  // 사업자·법인·단체 대상이면 개인 자격 계산기는 빼고 복지 자격 진단(또는 남은 계산기)만 둔다 (2026-12-20)
   const business = isBusinessTarget(seed);
-  // 규칙이 고른 계산기 중 "자기 문맥"이 없는 것은 뺀다 — 남는 게 없으면 복지 자격 진단 하나만
-  const fitted = ruleTools.filter((tool) => {
-    if (business && INDIVIDUAL_TOOLS.has(tool.href)) return false;
-    const need = TOOL_NEED[tool.href];
-    return !need || need.test(text);
-  });
-  const picked = fitted.length ? fitted : hit && ruleTools.length === 0 ? [] : [TOOL.welfare];
+  let picked: CalcTool[];
+  if (business) {
+    // 사업자·법인·단체 — 개인 자격 진단·개인 자격 계산기 대신 사업자·고용 문맥 계산기 (2026-12-21).
+    // 채용·교육 공고(규칙 tools 가 빈 목록)는 사업자여도 계산기를 붙이지 않는다.
+    if (hit && hit.tools.length === 0) {
+      picked = [];
+    } else {
+      const bizHit = BUSINESS_RULES.find((rule) => rule.pattern.test(text) && !(rule.exclude && rule.exclude.test(text)));
+      picked = bizHit ? bizHit.tools : BUSINESS_FALLBACK;
+    }
+  } else {
+    // 애매하면 복지 자격 진단 하나만 붙인다
+    const ruleTools = hit ? hit.tools : [TOOL.welfare];
+    // 규칙이 고른 계산기 중 "자기 문맥"이 없는 것은 뺀다 — 남는 게 없으면 복지 자격 진단 하나만
+    const fitted = ruleTools.filter((tool) => {
+      const need = TOOL_NEED[tool.href];
+      return !need || need.test(text);
+    });
+    picked = fitted.length ? fitted : hit && ruleTools.length === 0 ? [] : [TOOL.welfare];
+  }
+  // 같은 계산기는 한 번만 — 카드와 버튼에 같은 링크가 두 번 나오지 않게.
   const seen = new Set<string>();
   const out: CalcTool[] = [];
   for (const tool of picked) {

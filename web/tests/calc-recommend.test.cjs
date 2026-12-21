@@ -119,7 +119,11 @@ test("외식업체 육성자금 — 금액의 '임차보증금' 때문에 전세
       "- 시설자금: 음식점 개설·개보수 비용(임차보증금, 매장 신축, 인테리어 공사, 주방시설·설비 설치)\n- 청년창업 외식업체는 대출금리에서 연 1%를 인하해요",
     category: "창업",
   });
-  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+  const got = hrefs(tools);
+  assert.ok(!got.includes("/calculator/jeonse-loan"), `금액의 임차보증금으로 전세대출이 붙으면 안 된다: ${got}`);
+  // 2026-12-21: 사업자 공고에는 개인 자격 진단 대신 사업자·고용 문맥 계산기(시설자금 → 주휴수당·퇴직금)가 붙는다
+  assert.ok(!got.includes("/calculator/welfare"), `사업자 공고에 개인 자격 진단은 붙지 않는다: ${got}`);
+  assert.deepEqual(got, ["/calculator/weekly-holiday-pay", "/calculator/severance"]);
 });
 
 test("가축(오리) 사육제한 보상금 — '고병원성'의 병원이 건강보험료 규칙을 타지 않는다", () => {
@@ -130,7 +134,10 @@ test("가축(오리) 사육제한 보상금 — '고병원성'의 병원이 건�
     amount: "- 동절기 특별방역기간(11.1.~2.28.)에 고위험지역 내 오리농가의 사육제한과 종란 폐기를 실시하고 보상금을 지급해요",
     category: "기타복지",
   });
-  assert.deepEqual(hrefs(tools), ["/calculator/welfare"]);
+  const got = hrefs(tools);
+  assert.ok(!got.includes("/calculator/health-insurance"), `고병원성의 병원이 건강보험료 규칙을 타면 안 된다: ${got}`);
+  // 2026-12-21: 농가(사업자) 대상이라 개인 자격 진단 대신 사업자 기본 계산기
+  assert.deepEqual(got, ["/calculator/salary", "/calculator/weekly-holiday-pay"]);
 });
 
 test("농어촌 취약지역 개조 — '노후주택'의 노후가 기초연금 규칙을 타지 않는다", () => {
@@ -288,7 +295,8 @@ test("출산휴가·육아휴직을 말하는 글에는 육아휴직 급여 계�
 // 2026-12-20 점검 — 오늘 신규 30건 중 5건: 사업자·법인·단체 대상 공고에 개인 자격 계산기가 붙었다.
 // 대상 문구(법인·단체·사업주·중소기업)와 eligibility.requires(business·startup)로 차단하고,
 // '농지연금'·'노후설계'는 기초연금 규칙에서 뺄 것.
-test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복지 자격 진단만 남는다", () => {
+// 2026-12-21 — 차단만 하던 것을 넘어, 사업자 대상 글에는 사업자·고용 문맥 계산기(#183 신설 포함)를 붙인다.
+test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 사업자·고용 문맥 계산기가 붙는다", () => {
   const cases = [
     {
       name: "농번기 돌봄지원 (법인·단체)",
@@ -300,6 +308,7 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
         category: "육아",
       },
       blocked: "/calculator/parental-leave",
+      expected: ["/calculator/weekly-holiday-pay", "/calculator/severance"],
     },
     {
       name: "일·생활 균형 인프라 구축비 (사업주)",
@@ -311,6 +320,7 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
         category: "기타복지",
       },
       blocked: "/calculator/parental-leave",
+      expected: ["/calculator/salary", "/calculator/weekly-holiday-pay"],
     },
     {
       name: "중소기업 장기근속 무주택 근로자 주택 우선공급 (중소기업)",
@@ -322,6 +332,7 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
         category: "주거",
       },
       blocked: "/calculator/health-insurance",
+      expected: ["/calculator/welfare"],
     },
     {
       name: "산업·일자리전환 지원금 (사업주·eligibility.requires business)",
@@ -333,6 +344,7 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
         eligRequires: ["business"],
       },
       blocked: "/calculator/unemployment",
+      expected: ["/calculator/salary", "/calculator/weekly-holiday-pay"],
     },
     {
       name: "농지은행 교육지원 (농지연금·노후설계)",
@@ -344,11 +356,12 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
         category: "기타복지",
       },
       blocked: "/calculator/basic-pension",
+      expected: ["/calculator/welfare"],
     },
   ];
-  for (const { name, seed, blocked } of cases) {
+  for (const { name, seed, blocked, expected } of cases) {
     const got = hrefs(calc.recommendCalculators(seed));
-    assert.deepEqual(got, ["/calculator/welfare"], `${name} 은 복지 자격 진단 하나만: ${got}`);
+    assert.deepEqual(got, expected, `${name} 계산기: ${got}`);
     assert.ok(!got.includes(blocked), `${name} 에 ${blocked} 가 붙었다: ${got}`);
   }
   assert.notEqual(
@@ -361,15 +374,72 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 복
 test("eligibility.requires 의 business·startup 만으로도 개인 자격 계산기를 막는다", () => {
   assert.deepEqual(
     hrefs(calc.recommendCalculators({ title: "육아휴직 급여 지원", summary: "육아휴직 1년 급여", eligRequires: ["business"] })),
-    ["/calculator/welfare"]
+    ["/calculator/salary", "/calculator/weekly-holiday-pay"],
+    "사업자 대상이면 개인 계산기 대신 사업자 기본 계산기"
   );
   assert.deepEqual(
     hrefs(calc.recommendCalculators({ title: "창업 지원금", summary: "실업급여 신청", eligRequires: ["startup"] })),
-    ["/calculator/welfare"]
+    ["/calculator/salary", "/calculator/weekly-holiday-pay"]
   );
   // 사업자 대상이 아닌 보통 글은 그대로
   assert.equal(
     hrefs(calc.recommendCalculators({ title: "육아휴직 급여 지원", summary: "육아휴직 1년 급여", eligRequires: ["worker"] }))[0],
     "/calculator/parental-leave"
+  );
+});
+
+// 2026-12-21 — 사업자·고용 글에 #183 신설 계산기(연봉 실수령액·주휴수당·연말정산)와 퇴직금을 연결한다.
+// 지키려는 것
+//  1) 사업자 글에는 개인용 `복지 자격 진단`·개인 자격 계산기(육아휴직·실업급여·건강보험·기초연금)가 붙지 않는다
+//  2) 고용·산재 글 → 연봉 실수령액·주휴수당, 인건비 글 → 연봉 실수령액·연말정산, 시설·장비 글 → 주휴수당·퇴직금
+//  3) "근로자를 고용한 사업주"도 사업자 공고다 — 산재예방시설 융자(근로자·사업주·기업)가 개인 글로 빠지지 않는다
+test("2026-12-21 사업자·고용 글 — 신설 계산기가 문맥에 맞게 붙는다", () => {
+  const sanjaeBokgwi = {
+    title: "산재근로자 직장 복귀 지원, 사업주에 최대 월 80만원",
+    target:
+      "- 산재장해등급 제1급~제12급인 산재장해인을 원직장에 복귀시켜 고용을 유지한 사업주\n- 요양 종결일부터 6개월 이상 고용을 유지하고 임금을 지급해야 해요",
+    category: "기타복지",
+  };
+  assert.deepEqual(hrefs(calc.recommendCalculators(sanjaeBokgwi)), ["/calculator/salary", "/calculator/weekly-holiday-pay"]);
+
+  const sanjaeYungja = {
+    title: "산재예방시설 융자, 사업장당 최대 15억원 연 1.5%",
+    target:
+      "- 근로자를 고용하고 산업재해보상보험에 가입한 사업주로, 산업재해예방 시설·장비를 설치·제조·사용하려는 분\n- 산업재해예방을 목적으로 설립된 법인",
+    category: "기타복지",
+  };
+  assert.equal(calc.isBusinessTarget(sanjaeYungja), true, "근로자를 고용한 사업주 — 사업자 공고");
+  assert.deepEqual(hrefs(calc.recommendCalculators(sanjaeYungja)), ["/calculator/salary", "/calculator/weekly-holiday-pay"]);
+
+  const facility = {
+    title: "소규모 사업장 방지시설 설치지원, 노후 방지시설 개선비",
+    target: "- 대기환경보전법 시행령 제13조에 따른 4·5종 사업장\n- 악취배출시설을 운영하는 중소기업",
+    category: "기타복지",
+  };
+  assert.deepEqual(hrefs(calc.recommendCalculators(facility)), ["/calculator/weekly-holiday-pay", "/calculator/severance"]);
+
+  const payroll = {
+    title: "공공연 연구인력 파견지원, 인건비 50% 지원",
+    target: "- 지원기업: 기업부설연구소 또는 연구전담부서를 보유한 기술혁신형·경영혁신형 중소기업, 벤처기업",
+    category: "창업",
+  };
+  assert.deepEqual(hrefs(calc.recommendCalculators(payroll)), ["/calculator/salary", "/calculator/weekly-holiday-pay"]);
+
+  // 사업자 글에는 개인 자격 계산기가 어느 경우에도 붙지 않는다
+  const individual = ["/calculator/welfare", "/calculator/parental-leave", "/calculator/unemployment", "/calculator/health-insurance", "/calculator/basic-pension"];
+  for (const seed of [sanjaeBokgwi, sanjaeYungja, facility, payroll]) {
+    const got = hrefs(calc.recommendCalculators(seed));
+    for (const href of individual) assert.ok(!got.includes(href), `${seed.title} 에 ${href} 가 붙었다: ${got}`);
+  }
+
+  // 사업자라도 채용 공고(빈 규칙)는 계산기를 붙이지 않는다
+  assert.deepEqual(
+    hrefs(calc.recommendCalculators({ title: "기간제교사 채용 공고", target: "사립학교법인", category: "기타복지" })),
+    []
+  );
+  // 개인 대상 글은 그대로
+  assert.equal(
+    hrefs(calc.recommendCalculators({ title: "무급 고용유지조치 근로자지원", target: "고용유지조치를 시행한 사업주와 그 근로자", category: "기타복지" }))[0],
+    "/calculator/unemployment"
   );
 });
