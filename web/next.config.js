@@ -113,6 +113,16 @@ const searchRedirects = [
   { source: "/search", destination: "/", statusCode: 301 },
 ];
 
+/**
+ * `/llms-full.txt` 분할 (2026-12-22) — 공개 글을 300건씩 나눈 `/llms-full-1.txt` … 를 `/api/llms-full/1` … 로 잇는다.
+ * Next App Router 는 폴더 이름 일부만 동적인 (`llms-full-[n].txt`) 경로를 만들 수 없어 rewrite 로 붙인다.
+ * 20개 파일 = 6,000건까지 — 넘으면 이 숫자를 늘린다(lib/llms-full.ts LLMS_FULL_PAGE_SIZE 300 기준).
+ */
+const llmsFullRewrites = Array.from({ length: 20 }, (_, i) => ({
+  source: `/llms-full-${i + 1}.txt`,
+  destination: `/api/llms-full/${i + 1}`,
+}));
+
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // 서버가 Next.js 라는 사실을 헤더로 알리지 않는다 (버전별 취약점 스캔의 실마리)
@@ -131,7 +141,10 @@ const nextConfig = {
   },
   // vercel.json 에 있던 것 — Cloudflare 에서도 같게 돌도록 Next 설정으로 옮김
   async rewrites() {
-    return [{ source: "/sitemap.xml", destination: "/api/sitemap" }];
+    return [
+      { source: "/sitemap.xml", destination: "/api/sitemap" },
+      ...llmsFullRewrites,
+    ];
   },
   // 예전에 퍼진 글별 공유 이미지 주소는 기본 이미지로 · 옛 시·도 전체명 지역 주소는 약칭으로
   // 합친 중복 글은 대표 글로 · /search 는 홈 검색(?q=)으로

@@ -55,6 +55,8 @@ export const DATA_RULES = [
   { path: /^\/sitemap\.xml$/, ttl: 3600 },
   { path: /^\/llms\.txt$/, ttl: 3600 },
   { path: /^\/llms-full\.txt$/, ttl: 3600 },
+  // 2026-12-22 분할 — 300건씩 나눈 /llms-full-1.txt, -2.txt … 도 1시간 캐시
+  { path: /^\/llms-full-\d+\.txt$/, ttl: 3600 },
   { path: /^\/rss\.xml$/, ttl: 1800 },
   { path: /^\/robots\.txt$/, ttl: 3600 },
   { path: /^\/api\/sitemap\/?$/, ttl: 3600 },
