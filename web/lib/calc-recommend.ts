@@ -32,6 +32,11 @@
  * 소상공인·기업·농가가 있으면 그 네 계산기를 빼고 복지 자격 진단(또는 남은 계산기)만 둔다.
  * 기초연금 규칙은 `농지연금`·`노후설계`를 기본연금 낱말로 보지 않는다.
  *
+ * 2026-12-22 점검: 사업자 공고에 붙인 시설·자금 규칙(biz-facility·biz-finance)과 기본값(BUSINESS_FALLBACK)이
+ *   자동차 구매보조금·농기자재 수출·동물용의약품·방호장치 글마다 연봉·주휴·퇴직금·연말정산을 붙였다.
+ *   · 시설·자금 규칙은 고용·인건비 문맥(LABOR_CONTEXT)이 있을 때만 발동하고, 기본값은 뺐다(문맥이 없으면 카드 비움)
+ *   · `미취업`의 `취업`이 실업급여 규칙에 걸리지 않게 `(?<!미)취업`, `학자금` 은 복지 자격 진단 하나만 붙인다
+ *
  * 채용·구인 공고는 계산기가 맞지 않아 빈 목록을 준다 — 화면은 그때 계산기 카드를 그리지 않고
  * 상황 가이드로 이어 간다(2026-12-09 점검의 "채용→계산기 없이 비교 가이드").
  *
@@ -75,6 +80,8 @@ interface Rule {
   pattern: RegExp;
   /** 이 낱말이 글에 있으면 규칙에 걸리지 않는다 — 다른 제도의 이름과 겹칠 때 (2026-12-20: 농지연금) */
   exclude?: RegExp;
+  /** 이 낱말이 글에 있어야만 규칙이 발동한다 — 고용·인건비 문맥 가드 (2026-12-22) */
+  require?: RegExp;
   tools: CalcTool[];
 }
 
@@ -101,6 +108,9 @@ export const CALC_RULES: Rule[] = [
   { key: "premium", pattern: /건강보험료|보험료\s*(?:부과|산정|감면|경감|납부)|건강보험\s*(?:가입|자격|임의계속|지역가입|직장가입)|4대\s*보험료/, tools: [TOOL.health, TOOL.welfare] },
   // 의료비 — 지원 대상이지 보험료 계산 대상이 아니다. 복지 자격 진단 하나만 붙인다 (2026-12-17)
   { key: "medical", pattern: /의료비|진료비|검진|병원(?!성)|본인부담|산정특례|치료비|치과|수술비|수술\s*지원/, tools: [TOOL.welfare] },
+  // 학자금 대출이자 — 2026-12-22: "미취업 졸업생"의 `취업`이 구직 규칙에 걸려 실업급여 계산기가 붙었다(제주 학자금 대출이자).
+  // 제도 이름(`학자금`)으로 먼저 걸어 복지 자격 진단 하나만 붙인다.
+  { key: "student-finance", pattern: /학자금/, tools: [TOOL.welfare] },
   // 교육비 — 맞는 계산기가 없다. 육아 분야라도 육아휴직 급여 계산기를 붙이지 않는다(2026-12-10: 제천시 청소년 교육비)
   { key: "education", pattern: /교육비|학용품|교복|수학여행|방과후|학원비|교재비|참고서|교육활동비/, tools: [] },
   // 보육·돌봄 — 육아휴직 급여
@@ -111,7 +121,8 @@ export const CALC_RULES: Rule[] = [
   // 2026-12-21: `구인`이 `연구인력` 안에 들어 있어 연구인력 지원 글이 채용 공고로 읽혔다 — 날 그대로 둔다
   { key: "hiring", pattern: /채용|(?:^|[^가-힣])구인(?:[^가-힣]|$)|공개\s*모집|기간제|강사|실무사|선발\s*공고/, tools: [] },
   // 구직·취업 지원 — 실업급여. 고용유지(무급휴업) 지원금도 고용보험 급여라 여기에 붙인다 (2026-12-17)
-  { key: "job", pattern: /실업|구직|취업|일자리|고용\s*지원|재취업|고용\s*유지/, tools: [TOOL.unemployment, TOOL.welfare] },
+  // 2026-12-22: `미취업`의 `취업`이 걸리지 않게 앞에 `미`가 붙은 경우를 뺀다.
+  { key: "job", pattern: /실업|구직|(?<!미)취업|일자리|고용\s*지원|재취업|고용\s*유지/, tools: [TOOL.unemployment, TOOL.welfare] },
   // 청약·분양
   { key: "청약", pattern: /청약|분양|가점/, tools: [TOOL.apartment, TOOL.welfare] },
   // 전세·보증금 — 대출 한도
@@ -158,12 +169,19 @@ export function isBusinessTarget(seed: CalcSeed): boolean {
  * 사업자·법인·단체 대상 글의 계산기 — 개인 자격 진단·개인 자격 계산기 대신 사업자·고용 문맥에 맞는 것을 고른다 (2026-12-21).
  *
  * 2026-12-20까지는 사업자 대상이면 개인 계산기를 빼고 남는 게 없으면 `복지 자격 진단`만 붙었다
- * (오늘 신규 30건 중 28건이 사업자 공고에 개인 자격 진단). 이제 #183 신설 계산기로 고른다:
+ * (오늘 신규 30건 중 28건이 사업자 공고에 개인 자격 진단). 2026-12-21에는 #183 신설 계산기로 골랐다:
  *   · 산재·고용·근로자·인력 글 → 연봉 실수령액(4대 보험 포함) · 주휴수당 · 퇴직금
  *   · 인건비·임금·복리후생 글 → 연봉 실수령액 · 연말정산 · 주휴수당
  *   · 시설·장비·설비·사업장·생산 글 → 주휴수당 · 퇴직금 · 연봉 실수령액
  *   · 융자·보증·수출 글 → 연봉 실수령액 · 연말정산
+ *
+ * 2026-12-22 — 위 마지막 두 줄(시설·자금 일반 낱말)이 사업 지원 공고마다 연봉·주휴·퇴직금을 붙였다
+ * (동작구 자동차 구매보조금·농기자재 수출·동물용의약품·방호장치). 그래서
+ *   · 시설(`biz-facility`)·자금(`biz-finance`) 규칙은 **고용·인건비 문맥(LABOR_CONTEXT)이 있을 때만** 발동한다
+ *   · 사업자 문맥 규칙이 없으면 기본값(`BUSINESS_FALLBACK`)을 붙이지 않고 계산기 카드를 비운다(허브만 남는다)
  */
+const LABOR_CONTEXT = /인건비|임금|급여|근로|고용|직원|인력|채용|구인|일자리|산재|퇴직|연봉|월급|주휴|연말정산|복리\s*후생|상여|성과급|4대\s*보험/;
+
 export const BUSINESS_RULES: Rule[] = [
   {
     key: "biz-employment",
@@ -183,17 +201,16 @@ export const BUSINESS_RULES: Rule[] = [
   {
     key: "biz-facility",
     pattern: /시설|장비|설비|방지\s*시설|악취|현대화|사업장|점포|공장|생산|제조|유통/,
+    require: LABOR_CONTEXT,
     tools: [TOOL.weekly, TOOL.severance, TOOL.salary],
   },
   {
     key: "biz-finance",
     pattern: /융자|보증|신용|자금|회사채|투자|대출|수출|해외/,
+    require: LABOR_CONTEXT,
     tools: [TOOL.salary, TOOL.yearend],
   },
 ];
-
-/** 사업자 문맥에 맞는 규칙이 없을 때 — 직원 인건비·4대 보험 계산 (연봉 실수령액·주휴수당) */
-export const BUSINESS_FALLBACK: CalcTool[] = [TOOL.salary, TOOL.weekly];
 
 /**
  * 계산기마다 "이 계산기가 맞는 문맥" — 규칙이 골라도 이 낱말이 글에 없으면 붙이지 않는다 (2026-12-18).
@@ -236,8 +253,14 @@ export function recommendCalculators(seed: CalcSeed, limit = 2): CalcTool[] {
     if (hit && hit.tools.length === 0) {
       picked = [];
     } else {
-      const bizHit = BUSINESS_RULES.find((rule) => rule.pattern.test(text) && !(rule.exclude && rule.exclude.test(text)));
-      picked = bizHit ? bizHit.tools : BUSINESS_FALLBACK;
+      const bizHit = BUSINESS_RULES.find(
+        (rule) =>
+          rule.pattern.test(text) &&
+          !(rule.exclude && rule.exclude.test(text)) &&
+          !(rule.require && !rule.require.test(text))
+      );
+      // 2026-12-22: 사업자 문맥 규칙이 없으면 계산기를 붙이지 않는다(예전에는 BUSINESS_FALLBACK 으로 연봉·주휴를 무조건 붙였다)
+      picked = bizHit ? bizHit.tools : [];
     }
   } else {
     // 애매하면 복지 자격 진단 하나만 붙인다

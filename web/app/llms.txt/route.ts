@@ -134,7 +134,7 @@ export async function GET() {
     `- [제도 비교 허브](${SITE_URL}/compare): 버팀목 vs 신생아 특례 같은 제도 비교표와 지역별 사망위로금·장학금·출산축하금 비교`,
     `- [전용 서식·공고문](${SITE_URL}/post/{slug}/download?i=0): 서식이 있는 공고는 상세 주소 끝에 /download?i=번호로 바로 내려받습니다 (번호는 0부터, 공고마다 최대 8개)`,
     `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
-    `- [전체 지원사업 목록](${SITE_URL}/llms-full.txt): 공개된 지원사업 전부를 한 줄씩 (마감·지원 한도·지역·요약). 이 파일은 요약·허브만 담아 작게 두고, 전수 목록은 그 파일에 있습니다`,
+    `- [전체 지원사업 목록 목차](${SITE_URL}/llms-full.txt): 공개된 지원사업 전부를 300건씩 나눈 파일 안내 — 한 파일이 500KB 를 넘지 않게 나누었습니다(${SITE_URL}/llms-full-1.txt …). 이 파일은 요약·허브만 담아 작게 둡니다`,
     // 목록 API 안내 (2026-12-12). 2026-12-14: 예시를 그대로 복사해 부를 수 있게 고쳤다 —
     // 한글 값을 인코딩 없이 보내면 Next 가 400 으로 끊는다(`?cat=주거` → 400, 0바이트).
     `- 지원사업 목록 JSON: ${SITE_URL}/api/programs?pageSize=100&offset=0 — records(한 장 최대 100건)와 offset(다음 장 시작 위치)을 돌려줍니다. 응답에 offset 이 없으면 마지막 장입니다. 전체 건수는 ${SITE_URL}/api/stats`,
@@ -206,7 +206,8 @@ export async function GET() {
     // '지금 쓸모 있는 몇 건'만 둔다(마감임박 → 최근 등록 순).
     ...closingSoonSample.map((p) => programLine(p, SITE_URL)),
     "",
-    `- [지원사업 전체 목록 (${programs.length}건)](${SITE_URL}/llms-full.txt): 한 줄에 한 건씩, 마감일·지원 한도·지역·요약`,
+    `- [지원사업 전체 목록 목차 (${programs.length}건)](${SITE_URL}/llms-full.txt): 300건씩 나눈 파일 안내 — 첫 파일 ${SITE_URL}/llms-full-1.txt · 각 줄은 마감일·지원 한도·지역·요약`,
+    `- [llms-full 목차](${SITE_URL}/llms-full.txt): 전체 목록을 300건씩 나눈 파일의 번호·범위 안내`,
     `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,
     `- [이번 주 새 지원·마감 임박](${SITE_URL}/latest): 최근 7일 새 공고`,
     "",

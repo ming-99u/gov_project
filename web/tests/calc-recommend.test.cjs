@@ -121,9 +121,9 @@ test("외식업체 육성자금 — 금액의 '임차보증금' 때문에 전세
   });
   const got = hrefs(tools);
   assert.ok(!got.includes("/calculator/jeonse-loan"), `금액의 임차보증금으로 전세대출이 붙으면 안 된다: ${got}`);
-  // 2026-12-21: 사업자 공고에는 개인 자격 진단 대신 사업자·고용 문맥 계산기(시설자금 → 주휴수당·퇴직금)가 붙는다
   assert.ok(!got.includes("/calculator/welfare"), `사업자 공고에 개인 자격 진단은 붙지 않는다: ${got}`);
-  assert.deepEqual(got, ["/calculator/weekly-holiday-pay", "/calculator/severance"]);
+  // 2026-12-22: 시설·자금 규칙은 고용·인건비 문맥이 있을 때만 — 인건비·근로자 문맥이 없는 사업 지원 글에는 계산기를 붙이지 않는다
+  assert.deepEqual(got, []);
 });
 
 test("가축(오리) 사육제한 보상금 — '고병원성'의 병원이 건강보험료 규칙을 타지 않는다", () => {
@@ -136,8 +136,8 @@ test("가축(오리) 사육제한 보상금 — '고병원성'의 병원이 건�
   });
   const got = hrefs(tools);
   assert.ok(!got.includes("/calculator/health-insurance"), `고병원성의 병원이 건강보험료 규칙을 타면 안 된다: ${got}`);
-  // 2026-12-21: 농가(사업자) 대상이라 개인 자격 진단 대신 사업자 기본 계산기
-  assert.deepEqual(got, ["/calculator/salary", "/calculator/weekly-holiday-pay"]);
+  // 2026-12-22: 사업자 문맥 규칙이 없으면 기본값(연봉·주휴)을 붙이지 않는다 — 계산기 카드를 비운다
+  assert.deepEqual(got, []);
 });
 
 test("농어촌 취약지역 개조 — '노후주택'의 노후가 기초연금 규칙을 타지 않는다", () => {
@@ -308,7 +308,7 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 사
         category: "육아",
       },
       blocked: "/calculator/parental-leave",
-      expected: ["/calculator/weekly-holiday-pay", "/calculator/severance"],
+      expected: [],
     },
     {
       name: "일·생활 균형 인프라 구축비 (사업주)",
@@ -374,12 +374,12 @@ test("2026-12-20 오매칭 5건 — 개인 자격 계산기가 붙지 않고 사
 test("eligibility.requires 의 business·startup 만으로도 개인 자격 계산기를 막는다", () => {
   assert.deepEqual(
     hrefs(calc.recommendCalculators({ title: "육아휴직 급여 지원", summary: "육아휴직 1년 급여", eligRequires: ["business"] })),
-    ["/calculator/salary", "/calculator/weekly-holiday-pay"],
-    "사업자 대상이면 개인 계산기 대신 사업자 기본 계산기"
+    [],
+    "사업자 대상이고 고용·인건비 문맥이 없으면 기본 계산기를 붙이지 않는다(2026-12-22)"
   );
   assert.deepEqual(
     hrefs(calc.recommendCalculators({ title: "창업 지원금", summary: "실업급여 신청", eligRequires: ["startup"] })),
-    ["/calculator/salary", "/calculator/weekly-holiday-pay"]
+    []
   );
   // 사업자 대상이 아닌 보통 글은 그대로
   assert.equal(
@@ -416,7 +416,8 @@ test("2026-12-21 사업자·고용 글 — 신설 계산기가 문맥에 맞게 
     target: "- 대기환경보전법 시행령 제13조에 따른 4·5종 사업장\n- 악취배출시설을 운영하는 중소기업",
     category: "기타복지",
   };
-  assert.deepEqual(hrefs(calc.recommendCalculators(facility)), ["/calculator/weekly-holiday-pay", "/calculator/severance"]);
+  // 2026-12-22: 고용·인건비 문맥이 없는 사업 지원 글은 계산기를 붙이지 않는다
+  assert.deepEqual(hrefs(calc.recommendCalculators(facility)), []);
 
   const payroll = {
     title: "공공연 연구인력 파견지원, 인건비 50% 지원",
@@ -442,4 +443,72 @@ test("2026-12-21 사업자·고용 글 — 신설 계산기가 문맥에 맞게 
     hrefs(calc.recommendCalculators({ title: "무급 고용유지조치 근로자지원", target: "고용유지조치를 시행한 사업주와 그 근로자", category: "기타복지" }))[0],
     "/calculator/unemployment"
   );
+});
+
+// 2026-12-22 — 사업자·법인 대상이지만 고용·인건비 문맥이 없는 지원 글(자동차 구매보조금·수출·제조·방호장치)에
+// 연봉·주휴·퇴직금·연말정산 계산기가 붙던 오매칭을 막는다. 시설·자금 규칙은 LABOR_CONTEXT 가 있을 때만 발동.
+test("2026-12-22 사업자 지원 글 오매칭 4건 — 고용·인건비 문맥이 없으면 계산기를 붙이지 않는다", () => {
+  const dongjak = {
+    title: "동작구 환경친화적 자동차 구매보조금, 50만원",
+    summary: "동작구민이나 사업자가 신규 환경친화적 자동차를 동작구에 처음 등록하면 구매보조금 50만원을 받을 수 있어요.",
+    target:
+      "- 환경친화적 자동차를 구매한 동작구민(신청일 기준 90일 전부터 신청일 현재까지)이나 법인 등 사업자\n- 신규 구매 환경친화적 자동차를 동작구에 최초로 등록한 자",
+    category: "기타복지",
+  };
+  const farmExport = {
+    title: "농기자재 수출기업 육성지원, 업체당 3,000만원",
+    summary: "농기자재 수출을 위해 현지 인허가 취득이나 소비 시장 검증이 필요한 업체라면 업체당 3,000만원을 지원받아요.",
+    target:
+      "- 농기자재 수출업체 등 농기자재 수출을 위해 현지 인허가를 취득하거나 소비 시장 검증이 필요한 업체\n- 동일한 건으로 중기부, 지자체 등 유관기관으로부터 지원받은 경우는 지원할 수 없어요",
+    category: "기타복지",
+    eligRequires: ["business"],
+  };
+  const animalDrug = {
+    title: "동물용의약품산업 종합지원, 해외수출·GMP 컨설팅·시설 융자",
+    summary: "동물용 의약(외)품이나 의료기기 제조(수출)업체라면 해외수출, GMP 컨설팅, 시설 융자 등 지원을 받을 수 있어요.",
+    target:
+      "- 「동물용 의약품등 취급규칙」 제4조에 따른 동물용 의약(외)품 또는 동물용의료기기 제조(수출)업체\n- 「동물용 의약품등 취급규칙」 제4조의2에 따른 동물용의약품 위탁제조판매업체",
+    category: "기타복지",
+    eligRequires: ["business"],
+  };
+  const guardDevice = {
+    title: "방호장치·보호구 제조업체 지원, 설계·연구개발·시험비",
+    summary: "안전인증·자율안전확인신고 대상 기계·기구 등을 제조하는 사업자라면 연구개발·시험 비용을 지원받아요.",
+    target:
+      "- 안전인증 및 자율안전확인신고 대상 기계·기구 등을 제조하는 자\n- 산업재해가 자주 발생하는 기계·기구 및 설비를 제조하는 자",
+    category: "기타복지",
+    eligRequires: ["business"],
+  };
+  for (const [name, seed] of Object.entries({ 동작구: dongjak, 농기자재: farmExport, 동물용의약품: animalDrug, 방호장치: guardDevice })) {
+    assert.deepEqual(hrefs(calc.recommendCalculators(seed)), [], `${name} 글에 계산기가 붙었다`);
+  }
+});
+
+test("2026-12-22 제주 학자금 대출이자 — '미취업'의 취업이 실업급여 규칙을 타지 않는다", () => {
+  const seed = {
+    title: "제주 학자금 대출이자 지원, 직전 학기 이자 전액",
+    summary: "제주 출신이거나 제주에 6개월 이상 산 대학(원)생·미취업 졸업생이라면 학자금 대출이자를 지원받아요.",
+    target:
+      "- 공고일 기준 국내 대학(원) 재학·휴학 중이거나, 졸업(중퇴·자퇴·수료 포함)한 날부터 10년 이내인 미취업자\n- 제주도내 고등학교를 졸업했거나, 공고일 6개월 전부터 최종 대상자 확정일까지 계속 제주도에 주민등록을 둔 사람",
+    category: "육아",
+  };
+  assert.equal(calc.matchedRule(seed), "student-finance");
+  assert.deepEqual(hrefs(calc.recommendCalculators(seed)), ["/calculator/welfare"]);
+  // 진짜 취업 지원 글에는 실업급여 계산기가 그대로 붙는다
+  assert.equal(
+    hrefs(calc.recommendCalculators({ title: "청년취업 지원금", summary: "취업을 준비하는 청년", category: "청년" }))[0],
+    "/calculator/unemployment"
+  );
+});
+
+test("2026-12-22 biz-facility·biz-finance 규칙은 고용·인건비 문맥(LABOR_CONTEXT) 가드를 가진다", () => {
+  for (const key of ["biz-facility", "biz-finance"]) {
+    const rule = calc.BUSINESS_RULES.find((r) => r.key === key);
+    assert.ok(rule, `${key} 규칙이 있어야 한다`);
+    assert.ok(rule.require instanceof RegExp, `${key} 에 require 가드가 있어야 한다`);
+    assert.equal(rule.require.test("악취배출시설을 운영하는 중소기업"), false);
+    assert.equal(rule.require.test("근로자 휴게시설을 설치하는 사업장"), true);
+    assert.equal(rule.require.test("수출 시장 검증이 필요한 업체"), false);
+    assert.equal(rule.require.test("인건비를 지원하는 기업"), true);
+  }
 });

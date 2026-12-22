@@ -1060,11 +1060,12 @@ export async function findPostBySlug(slug: string): Promise<BlogPostRow | null> 
  * 지금 공개 글은 600건 남짓이므로 상한을 1000 으로 올려 전량 싣는다. 더 늘어나면
  * llms.txt 아래에 안내한 JSON API(/api/programs)로 offset 을 넘겨 받는 쪽이 본선이다.
  */
-export async function listProgramsForLlms(limit = 1000): Promise<
+export async function listProgramsForLlms(limit = 5000): Promise<
   { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null }[]
 > {
   // 1,000행씩 나눠 읽는다 — PostgREST max-rows(기본 1,000)가 .limit(limit) 을 조용히 자르기 때문.
   // 2026-12-14: 공개 글이 1,000건을 넘으면 llms-full.txt 아래쪽 글이 경고 없이 사라지는 문제를 막는다.
+  // 2026-12-22: llms-full 300건씩 분할을 시작하며 기본 상한을 5,000건으로 올렸다(파일 20개 × 300건 = 6,000건 범위).
   type LlmsRow = { name: string; slug: string; category: string | null; region: string | null; district: string | null; summary: string | null; amount: string | null; deadline: string | null; application_end: string | null };
   const out: LlmsRow[] = [];
   for (let from = 0; out.length < limit; from += 1000) {
