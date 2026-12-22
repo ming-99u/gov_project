@@ -77,28 +77,32 @@ jobs:
             for arg in "$@"; do case "$arg" in Accept:*) has_accept=1;; esac; done
             local headers=()
             [ "$has_accept" = "0" ] && headers=(-H 'Accept: text/html')
-            local hdr code loc
+            local hdr code loc hops=0
             hdr=$(mktemp)
             code=$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
-            # RSC 프리페치는 첫 요청에 307 + Location(?_rsc=…)을 준다 — 그 주소를 한 번 따라가 캐시를 채운 뒤
-            # 원래 주소를 다시 불러 200 HIT 까지 확인한다 (2026-12-20 라이브 실측: 307 → 200 MISS → 200 HIT)
-            if [ "$code" = "307" ]; then
+            # RSC 프리페치는 307 + Location(?_rsc=…)을 준다 — 그 주소를 **최대 3홉**까지 따라가 캐시를 채운 뒤
+            # 원래 주소를 다시 불러 200 HIT 까지 확인한다 (2026-12-20 1홉 → 2026-12-22 3홉: 2홉째 307 에서 멈췄다)
+            while [ "$code" = "307" ] && [ "$hops" -lt 3 ]; do
               loc=$(awk 'BEGIN{IGNORECASE=1} /^location:/ {sub(/\r$/,""); sub(/^[^:]*:[[:space:]]*/,""); print; exit}' "$hdr")
-              if [ -n "$loc" ]; then
-                case "$loc" in
-                  http*) : ;;
-                  /*) loc="$base$loc" ;;
-                  *) loc="$base/$loc" ;;
-                esac
-                code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$loc" 2>/dev/null || echo 000)
-                if [ "$code" = "200" ]; then
-                  code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
-                fi
-              fi
+              [ -z "$loc" ] && break
+              case "$loc" in
+                http*) : ;;
+                /*) loc="$base$loc" ;;
+                *) loc="$base/$loc" ;;
+              esac
+              code=$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$loc" 2>/dev/null || echo 000)
+              hops=$((hops+1))
+            done
+            if [ "$hops" -gt 0 ] && [ "$code" = "200" ]; then
+              code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
             fi
             rm -f "$hdr"
             [ "$code" = "200" ] && ok=$((ok+1))
-            printf '  %s %s\n' "$code" "$path"
+            if [ "$hops" -gt 0 ]; then
+              printf '  %s %s (리다이렉트 %s홉)\n' "$code" "$path" "$hops"
+            else
+              printf '  %s %s\n' "$code" "$path"
+            fi
             sleep 0.5
           }
           # RSC 프리페치 헤더 — 방문자가 링크에 마우스를 올리거나 화면을 넘길 때 나가는 요청과 같은 모양
