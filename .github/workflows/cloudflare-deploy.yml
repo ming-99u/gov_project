@@ -93,13 +93,24 @@ jobs:
               code=$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$loc" 2>/dev/null || echo 000)
               hops=$((hops+1))
             done
+            # 리다이렉트 추적이 끝났는데도 307 이면(1홉째 응답이 그 순간 Location 없이 307을 준 레이스 — 2026-12-23)
+            # 1초 뒤 원 주소를 다시 두드린다 — 최대 2회
+            local retries=0
+            while [ "$code" = "307" ] && [ "$retries" -lt 2 ]; do
+              sleep 1
+              code=$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
+              retries=$((retries+1))
+            done
             if [ "$hops" -gt 0 ] && [ "$code" = "200" ]; then
               code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
             fi
             rm -f "$hdr"
             [ "$code" = "200" ] && ok=$((ok+1))
-            if [ "$hops" -gt 0 ]; then
-              printf '  %s %s (리다이렉트 %s홉)\n' "$code" "$path" "$hops"
+            local note=""
+            [ "$hops" -gt 0 ] && note="리다이렉트 ${hops}홉"
+            [ "$retries" -gt 0 ] && note="${note:+$note, }307 재시도 ${retries}회"
+            if [ -n "$note" ]; then
+              printf '  %s %s (%s)\n' "$code" "$path" "$note"
             else
               printf '  %s %s\n' "$code" "$path"
             fi
