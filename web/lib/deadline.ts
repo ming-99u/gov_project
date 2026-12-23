@@ -58,8 +58,15 @@ function isStartOnlyDate(text: string, dates: RegExpMatchArray[]): boolean {
   const tail = text.slice((match.index ?? 0) + match[0].length);
   const openAt = tail.search(OPEN_END_RE);
   if (openAt >= 0) {
-    // 날짜와 열린 종료 문구 사이에 마감·까지 같은 말이 없어야 구간의 끝 자리다
-    return /^[\s~∼～\-–·,/부터이후]*$/.test(tail.slice(0, openAt));
+    // 날짜와 열린 종료 문구 사이에 마감·까지 같은 말이 없어야 구간의 끝 자리다.
+    // 2026-12-23 점검: 괄호 요일(`(월)`·`(월요일)`)과 날짜 꼬리 점(`2026.02.02.`)을 구간 표시로 본다 —
+    // "2026.02.02.(월) ~ 예산 소진 시까지" 의 요일 때문에 시작일로 판정하지 못해 시작일이 마감으로 읽혔다
+    // (창원시 전세보증금반환보증: 마감됨 → 목록·사이트맵·통계·llms 누락).
+    const between = tail
+      .slice(0, openAt)
+      .replace(/\(\s*[월화수목금토일]\s*(?:요일)?\s*\)/g, "")
+      .replace(/[월화수목금토일]\s*요일/g, "");
+    return /^[\s.~∼～\-–·,/부터이후]*$/.test(between);
   }
   // 날짜 뒤가 구간 표시뿐 — "2026-01-02 ~" · "2026-01-02부터"
   return !/\d/.test(tail) && /[~∼～\-–]|부터/.test(tail);

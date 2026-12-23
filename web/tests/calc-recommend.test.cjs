@@ -512,3 +512,21 @@ test("2026-12-22 biz-facility·biz-finance 규칙은 고용·인건비 문맥(LA
     assert.equal(rule.require.test("인건비를 지원하는 기업"), true);
   }
 });
+
+// 2026-12-23 점검 — 전북 취약계층 에너지 홈닥터(보일러 수리·배관청소)의 대상에 "기초연금수급자"가 있다는
+// 이유만으로 기초연금 모의계산기가 붙었다. 에너지·보일러·배관·홈닥터 문맥은 기초연금 규칙에서 뺀다.
+test("2026-12-23 전북 에너지 홈닥터 — 기초연금 계산기가 붙지 않는다", () => {
+  const seed = {
+    title: "전북 취약계층 에너지 홈닥터, 보일러 수리·배관청소 지원",
+    summary: "전북에 사는 수급자, 독거노인, 중증장애인 등 취약계층은 보일러 수리와 노후 부품 교체를 지원받아요.",
+    target: "- 국민기초생활수급자, 차상위계층\n- 독거노인, 중증장애인, 소년소녀가장, 기초연금수급자, 한부모가족 등",
+    category: "기타복지",
+  };
+  assert.notEqual(calc.matchedRule(seed), "pension");
+  assert.deepEqual(hrefs(calc.recommendCalculators(seed)), ["/calculator/welfare"]);
+  // 진짜 기초연금 글에는 기초연금 계산기가 그대로 붙는다
+  assert.deepEqual(
+    hrefs(calc.recommendCalculators({ title: "기초연금 65세 이상 월 최대 349,700원", category: "기타복지" })),
+    ["/calculator/basic-pension", "/calculator/welfare"]
+  );
+});

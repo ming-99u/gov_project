@@ -65,3 +65,26 @@ test("deadlineDisplay — 시작일만 있는 글은 '마감됨'이 아니라 �
   });
   assert.equal(deadline.deadlineDisplay("2026-01-02부터", null, NOW).closed, false);
 });
+
+// 2026-12-23 점검 — 창원시 전세보증금반환보증(마감일 "2026.02.02.(월) ~ 예산 소진 시까지")의 괄호 요일 `(월)`
+// 때문에 시작일을 마감으로 읽어 '마감됨'이 되고 목록·사이트맵·통계·llms 에서 통째로 빠졌다.
+// 날짜~열린 종료 사이에 괄호 요일·요일 표기와 날짜 꼬리 점은 구간 표시로 본다.
+test("deadlineEnd — 요일이 붙은 '시작일 ~ 예산 소진 시까지' 도 시작일이다 (2026-12-23 창원시)", () => {
+  assert.equal(deadline.deadlineEnd(null, "2026.02.02.(월) ~ 예산 소진 시까지", NOW), null);
+  assert.equal(deadline.deadlineEnd("2026.02.02.(월) ~ 예산 소진 시까지", null, NOW), null);
+  assert.equal(deadline.deadlineEnd(null, "2026.02.02. ~ 예산 소진 시까지", NOW), null);
+  assert.equal(deadline.deadlineEnd(null, "2026.01.02.(금) ~ 예산 소진 시까지", NOW), null);
+  assert.equal(deadline.deadlineEnd(null, "2026.01.02.(월요일) ~ 예산 소진 시", NOW), null);
+  assert.equal(deadline.deadlineEnd(null, "2026.01.02. 월요일 ~ 예산 소진 시까지", NOW), null);
+  assert.equal(deadline.isPastEnd(null, "2026.02.02.(월) ~ 예산 소진 시까지", NOW), false);
+  assert.deepEqual(deadline.deadlineDisplay("2026.02.02.(월) ~ 예산 소진 시까지", null, NOW), {
+    text: "예산 소진 시까지",
+    days: null,
+    dday: "상시",
+    closed: false,
+  });
+  // 진짜 마감일은 요일이 붙어도 그대로 마감이다
+  assert.equal(deadline.deadlineEnd(null, "2026.12.31.(목) 18:00까지", NOW), "2026-12-31");
+  assert.equal(deadline.deadlineEnd(null, "2026.02.02.(월) 마감", NOW), "2026-02-02");
+  assert.equal(deadline.deadlineEnd(null, "2026.12.01.(화) ~ 2026.12.14.(월)", NOW), "2026-12-14");
+});
