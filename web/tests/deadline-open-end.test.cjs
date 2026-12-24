@@ -88,3 +88,26 @@ test("deadlineEnd — 요일이 붙은 '시작일 ~ 예산 소진 시까지' 도
   assert.equal(deadline.deadlineEnd(null, "2026.02.02.(월) 마감", NOW), "2026-02-02");
   assert.equal(deadline.deadlineEnd(null, "2026.12.01.(화) ~ 2026.12.14.(월)", NOW), "2026-12-14");
 });
+
+// 2026-12-24 점검 — 충북 소상공인 이차보전(마감일 "1회 1.7.~소진 시까지 · 2회 4.8.~소진 시까지 · 3회 8.19.~소진 시까지").
+// openEndPhrase 가 첫 "소진 시"부터 잘라 "소진 시까지 · 2회 …" 만 남기고, "1회 1.7.~" 시작일이 사라졌다.
+// 회차가 여러 개인 문구는 자르지 않고 원문 전체를 보여 준다.
+test("deadlineDisplay — 회차 여러 개인 열린 종료 문구는 첫 회차부터 그대로 보여 준다 (2026-12-24 충북)", () => {
+  const round = "1회 1.7.~소진 시까지 · 2회 4.8.~소진 시까지 · 3회 8.19.~소진 시까지";
+  assert.equal(deadline.deadlineEnd(null, round, NOW), null);
+  assert.deepEqual(deadline.deadlineDisplay(round, null, NOW), {
+    text: round,
+    days: null,
+    dday: "상시",
+    closed: false,
+  });
+  // 슬래시·줄바꿈·세미콜론으로 나뉜 같은 회차 문구도 전체를 보존한다
+  const slash = "1회: 1.7.~소진시까지 / 2회: 4.8.~소진시까지 / 3회: 8.19.~소진시까지";
+  assert.equal(deadline.deadlineDisplay(slash, null, NOW).text, slash);
+  const lines = "1회 1.7.~소진 시까지\n2회 4.8.~소진 시까지";
+  assert.equal(deadline.deadlineDisplay(lines, null, NOW).text, lines);
+  const semi = "1회 1/7~소진 시까지; 2회 4/8~소진 시까지";
+  assert.equal(deadline.deadlineDisplay(semi, null, NOW).text, semi);
+  // 한 회차 문구는 예전처럼 열린 종료 구간만 보여 준다
+  assert.equal(deadline.deadlineDisplay("2026-01-02 ~ 예산 소진 시까지", null, NOW).text, "예산 소진 시까지");
+});

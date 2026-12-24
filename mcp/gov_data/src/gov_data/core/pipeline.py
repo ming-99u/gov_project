@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import quote
 
 from .. import attachments as attach
-from . import amounts, config, http, median, priority, reviews, store
+from . import amounts, config, http, median, overrides, priority, reviews, store
 from . import normalize as n
 from . import source as full  # 이 파일에는 source 라는 인자(출처 이름)가 많아 모듈은 다른 이름으로 쓴다
 from .adapter import NormalizedProgram, SourceAdapter, load_sources
@@ -738,6 +738,7 @@ def _reparsed(ad: SourceAdapter, item: dict, old: dict) -> NormalizedProgram | N
         p = ad.merge_detail(p, old["raw_detail"])
     if p.needs_detail:
         return None
+    p = overrides.apply_manual_override(p)
     return None if _same_content(prev, p.to_json()) else p
 
 
@@ -1006,6 +1007,7 @@ def collect(
                     )
                     detail_budget -= 1
                     p, raw_detail = _with_detail(ad, p)
+                    p = overrides.apply_manual_override(p)
                     stage = "normalized" if p.recruit_status in allowed else "filtered"
                     store.staging_patch(
                         ad.name,
@@ -1063,6 +1065,8 @@ def collect(
                         # 수집 때 상세를 부르지 않는 출처(정부24)인데 예전에 상세로 보강해 둔 건 — 보관한 상세를 다시 합쳐 같은 모양으로 비교한다
                         raw_detail = old["raw_detail"]
                         p = ad.merge_detail(p, raw_detail)
+                    # 사람이 확인한 수동 보정 — 원문이 계속 상시를 줄 때도 보정값을 유지한다 (2026-12-24)
+                    p = overrides.apply_manual_override(p)
                 # 목록 단계에서 종료일을 아는 공고는 바로 거른다 — 이미 마감된 신규 공고는 대기열에 넣지 않는다.
                 # 가공·공개되지 않을 글이 대기열 자리와 상세조회 한도를 쓰기 때문(2026-12-04).
                 # 이미 공개된 글은 종료일만 채워 마감 정리(cleanup_expired)가 내리게 한다.
@@ -1087,6 +1091,7 @@ def collect(
                     elif detail_budget > 0:
                         detail_budget -= 1
                         p, raw_detail = _with_detail(ad, p)
+                        p = overrides.apply_manual_override(p)
                     else:
                         rows.append(_staging_row(p, item, h, "pending_detail", d))
                         res["pending_detail"] += 1
