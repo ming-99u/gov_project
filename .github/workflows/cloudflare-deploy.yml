@@ -101,8 +101,18 @@ jobs:
               code=$(curl -sS -o /dev/null -D "$hdr" -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
               retries=$((retries+1))
             done
+            # 1홉 이상 따라가 200을 받은 뒤 **원 주소**를 다시 불러 200 HIT 까지 확인한다.
+            # 이 재확인이 배포 직후 레이스로 307 을 주는 일이 있다(2026-12-24 — 307 재시도 0회, RSC 8건 307).
+            # 307 이면 1초 간격으로 최대 3회까지 다시 두드려 200 이 되게 하고, 재시도 횟수는 retries 에 합산한다.
             if [ "$hops" -gt 0 ] && [ "$code" = "200" ]; then
+              local recheck=0
               code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
+              while [ "$code" = "307" ] && [ "$recheck" -lt 3 ]; do
+                sleep 1
+                code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "${headers[@]}" "$@" "$base$path" 2>/dev/null || echo 000)
+                recheck=$((recheck+1))
+                retries=$((retries+1))
+              done
             fi
             rm -f "$hdr"
             [ "$code" = "200" ] && ok=$((ok+1))
