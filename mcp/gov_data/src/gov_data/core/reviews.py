@@ -7,7 +7,8 @@
 키: NAVER_SEARCH_CLIENT_ID / NAVER_SEARCH_CLIENT_SECRET — **NAVER API HUB**(네이버클라우드 콘솔 → Application Services →
 NAVER API HUB → Application 등록 → 인증 정보) 의 Client ID / Secret. 2026-07-31 부터 developers.naver.com 에서는 검색 API 를
 새로 못 받고, 네이버 로그인 앱의 NAVER_CLIENT_ID/_SECRET 으로는 호출되지 않는다 (도메인·헤더가 다르다).
-한시 무료, 일 25,000회. 429 는 하루 허용량 초과.
+한시 무료. 일 5,000회·초당 20회 (2027-01-25 16:00 KST 부터, 그 전에는 일 25,000회). 429 는 하루 허용량 초과.
+검색 API 스펙(2027-01-25 16:00 KST~): display 최대 20 · start 최대 181 · total 최대 200 · sort 는 sim 만(기본) — date 없음.
 PC 의 gov-data MCP 에서 돌아간다 — 클라우드 Claude Code 세션은 네이버 호스트가 네트워크에서 막혀 있다.
 """
 
@@ -25,6 +26,8 @@ from . import config
 
 # NAVER API HUB (구 openapi.naver.com/v1/search/blog.json — 2027-06-30 지원 종료)
 BLOG_API = "https://naverapihub.apigw.ntruss.com/search/v1/blog"
+# NAVER API HUB 검색 API 스펙 변경(2027-01-25 16:00 KST): display 최대 20 (넘으면 오류). start 는 쓰지 않는다.
+MAX_DISPLAY = 20
 AUTH_ID_HEADER = "X-NCP-APIGW-API-KEY-ID"
 AUTH_SECRET_HEADER = "X-NCP-APIGW-API-KEY"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -75,9 +78,11 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
     """네이버 블로그 검색 — title, link, description, bloggername, postdate(YYYYMMDD)"""
     cid, secret = _credentials()
     c = client or httpx.Client(timeout=20)
+    if sort != "sim":
+        sort = "sim"  # sort=date 는 2027-01-25 부터 없다 — 정확도순(sim)만 보낸다
     r = c.get(
         BLOG_API,
-        params={"query": query, "display": max(1, min(display, 100)), "sort": sort, "format": "json"},
+        params={"query": query, "display": max(1, min(display, MAX_DISPLAY)), "sort": sort, "format": "json"},
         headers={AUTH_ID_HEADER: cid, AUTH_SECRET_HEADER: secret},
     )
     if r.status_code == 401:
@@ -85,7 +90,7 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
             "네이버 검색 API 401 — API HUB Application 의 Client ID / Secret 인지 확인 (구 개발자센터 키·IAM 키는 안 된다)"
         )
     if r.status_code == 429:
-        raise RuntimeError("네이버 검색 API 429 — 하루 허용량(25,000회) 초과")
+        raise RuntimeError("네이버 검색 API 429 — 하루 허용량(5,000회) 또는 초당 20건 초과")
     if r.status_code >= 400:
         raise RuntimeError(f"네이버 검색 API HTTP {r.status_code}: {r.text[:120]}")
     items = r.json().get("items") or []
@@ -103,7 +108,8 @@ def search_blog(query: str, display: int = 10, sort: str = "sim", client: httpx.
 
 def blog_total(query: str, client: httpx.Client | None = None) -> int | None:
     """네이버 블로그에 이 검색어로 걸리는 글 수 — 검색 수요를 가늠하는 값 (정확한 검색량은 아니다).
-    키가 없거나 실패하면 None (수요를 모른다는 뜻이지 0 이 아니다)."""
+    키가 없거나 실패하면 None (수요를 모른다는 뜻이지 0 이 아니다).
+    2027-01-25 16:00 KST 부터 응답의 total 이 200 에서 잘린다 — 실제 글 수가 200 을 넘어도 200 이 온다."""
     try:
         cid, secret = _credentials()
         c = client or httpx.Client(timeout=10)
