@@ -77,3 +77,27 @@ def test_relevant_needs_program_words():
     assert rv.relevant(name, "자기돌봄비 후기", "신청하고 한 달 걸렸어요")  # 절반이면 통과
     assert not rv.relevant(name, "설교2", "주일 아침 예배에 관한 일입니다")
     assert rv.relevant("", "아무 글", "본문")  # 낱말이 없으면 거르지 않는다
+
+
+def test_search_blog_follows_api_hub_spec(monkeypatch):
+    """NAVER API HUB 스펙(2027-01-25 16:00 KST~): display 최대 20 — 넘으면 오류, sort=date 없음."""
+    import httpx
+
+    seen: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(dict(request.url.params))
+        return httpx.Response(200, json={"items": []})
+
+    monkeypatch.setattr(rv, "_credentials", lambda: ("cid", "secret"))
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        rv.search_blog("부모급여 후기", display=50, sort="date", client=client)
+    assert seen["display"] == "20"
+    assert seen["sort"] == "sim"
+
+    seen.clear()
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        rv.search_blog("부모급여 후기", client=client)
+    assert seen["display"] == "10"  # 기본값은 그대로
+    assert seen["sort"] == "sim"
+    assert "start" not in seen
