@@ -32,10 +32,29 @@ export function isPlausibleDeadlineEnd(end?: string | null, now: Date = new Date
  */
 const OPEN_END_RE = /(?:예산|사업비|재원|기금)\s*소진|소진\s*시|상시|수시|연중|마감\s*시|모집\s*시|기간\s*미정|추후\s*공지|별도\s*공지|예산\s*범위/;
 
-/** 열린 종료 문구만 떼어 낸다 — "2026-01-02 ~ 예산 소진 시까지" → "예산 소진 시까지" (없으면 null) */
+/** 회차 일정 안의 짧은 날짜 표기 — "1.7." · "4/8" (연도 없이 월·일만 적는 회차 문구) */
+const ROUND_DATE_RE = /\d{1,2}\s*[./]\s*\d{1,2}/;
+
+/**
+ * 열린 종료 문구만 떼어 낸다 — "2026-01-02 ~ 예산 소진 시까지" → "예산 소진 시까지" (없으면 null)
+ *
+ * 회차가 여러 개인 문구는 자르지 않고 원문 전체를 돌려준다 (2026-12-24 충북 소상공인 이차보전:
+ * "1회 1.7.~소진 시까지 · 2회 4.8.~소진 시까지 · 3회 8.19.~소진 시까지"). 첫 "소진 시"부터 자르면
+ * "1회 1.7.~" 처럼 앞 회차의 시작일이 사라졌다.
+ */
 function openEndPhrase(raw: string): string | null {
   const at = raw.search(OPEN_END_RE);
   if (at < 0) return null;
+  const parts = raw
+    .split(/[·;/\n]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  // 조각이 둘 이상이고 날짜·열린 종료 문구가 두 조각 이상에 있으면 회차 일정이다
+  const dated = parts.filter((s) => OPEN_END_RE.test(s) || ROUND_DATE_RE.test(s));
+  if (parts.length >= 2 && dated.length >= 2) {
+    const whole = raw.trim();
+    return whole.length >= 2 ? whole : null;
+  }
   const phrase = raw.slice(at).replace(/^[~∼～\-–\s]+/, "").trim();
   return phrase.length >= 2 ? phrase : null;
 }
