@@ -69,6 +69,17 @@ def test_gov24_views_not_part_of_content_hash():
     assert ad.supports_detail()
 
 
+def test_gov24_mod_date_not_part_of_content_hash():
+    """수정일시만 올라간 원문은 지문이 같아야 한다 — 시흥시 5건 매일 재큐 (2026-12-25)."""
+    ad = Gov24()
+    a = {"서비스ID": "401000000113", "서비스명": "출생축하금", "조회수": "100", "수정일시": "2026-12-23 10:00:00"}
+    b = {**a, "수정일시": "2026-12-24 09:00:00", "조회수": "150"}
+    assert n.content_hash(ad.content_key(a)) == n.content_hash(ad.content_key(b))
+    # 내용이 바뀌면 지문은 달라진다
+    c = {**b, "지원내용": "둘째 300만원"}
+    assert n.content_hash(ad.content_key(a)) != n.content_hash(ad.content_key(c))
+
+
 def test_gov24_merge_detail_fills_documents_and_apply():
     p = NormalizedProgram(source="gov24", source_id="1", name="장애인연금", url="", apply_raw="방문신청")
     d = {

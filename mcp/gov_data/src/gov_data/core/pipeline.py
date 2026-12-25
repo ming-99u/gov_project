@@ -1045,10 +1045,11 @@ def collect(
             reparse_left = MAX_REPARSE_PER_SOURCE  # 이번 실행에서 다시 맞춰 볼 공개 글 수(출처당)
             for item, d in items:
                 sid = ad.item_id(item)
-                h = n.content_hash(ad.content_key(item))  # 조회수 같은 변동 값은 빼고 비교
+                h = n.content_hash(ad.content_key(item))  # 조회수·수정일시 같은 변동 값은 빼고 비교
                 old = existing.get(sid)
                 p: NormalizedProgram | None = None
                 raw_detail = None
+                reparsed = False  # 지문이 그대로여서 파싱 규칙 재적용으로 다시 맞춘 건(_reparsed)
                 if old and old["content_hash"] == h and old["stage"] != "pending_detail":
                     # 원문 지문은 그대로여도 파싱 규칙이 좋아지면 값이 달라진다 — 공개된 글은 지금 규칙으로 다시 맞춘다.
                     if reparse_left > 0:
@@ -1059,6 +1060,7 @@ def collect(
                     reparse_left -= 1
                     raw_detail = old.get("raw_detail")
                     res["reparsed"] += 1
+                    reparsed = True
                 if p is None:
                     p = ad.to_normalized(item)
                     if old and old.get("raw_detail") and not ad.has_detail:
@@ -1110,16 +1112,21 @@ def collect(
                             res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                         continue
                 if old and old.get("stage") == "published" and old.get("normalized"):
-                    if _same_content(old["normalized"], p.to_json()):
-                        # 목록 지문만 달라졌다(출처가 수정일만 올림). 글은 그대로 두고 지문만 맞춰 다음부터 '변동 없음' 이 되게 한다.
-                        # (2026-11-11 음성군 건: 내용이 한 글자도 안 바뀌었는데 갱신 대기로 들어왔다)
+                    new_norm = p.to_json()
+                    # 목록 지문만 달라졌거나(출처가 수정일만 올림), 지문이 바뀌어 다시 읽었어도 내용 변경 칸
+                    # (CHANGE_FIELDS)이 하나도 안 바뀌었으면 글은 그대로 두고 지문·원문만 맞춘다.
+                    # (2026-11-11 음성군 건 · 2026-12-24 시흥시 5건: changes: [] 인 갱신이 매일 반복, 대기열 5칸 점유)
+                    # 파싱 규칙 재적용(_reparsed)으로 달라진 건 지문이 그대로여도 재큐한다.
+                    if _same_content(old["normalized"], new_norm) or (
+                        not reparsed and not diff_normalized(old["normalized"], new_norm)
+                    ):
                         res["touched_only"] += 1
                         if not dry_run:
                             store.staging_patch(ad.name, sid, {"content_hash": h, "raw": item})
                         continue
                     # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
                     changed_published.append((sid, old["normalized"]))
-                    res["changed_published"] += 1 if diff_normalized(old["normalized"], p.to_json()) else 0
+                    res["changed_published"] += 1 if diff_normalized(old["normalized"], new_norm) else 0
                 res["changed" if old else "new"] += 1
                 res[f"status:{p.recruit_status}"] += 1
                 if len(samples) < 3:

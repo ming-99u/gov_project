@@ -206,3 +206,115 @@ def test_reparsed_closed_post_is_brought_down_not_republished(monkeypatch):
     assert entry["counts"]["closed_published"] == 1
     assert upserted == []
     assert [pid for pid, _ in closed] == ["A"]
+
+
+class _VolatileAdapter(_Adapter):
+    """정부24처럼 수정일시가 매일 바뀌고, 지문에서는 수정일시·조회수를 뺀다."""
+
+    volatile_keys = ("조회수", "수정일시")
+
+    def content_key(self, item: dict) -> dict:
+        return {k: v for k, v in item.items() if k not in self.volatile_keys}
+
+    def to_normalized(self, item: dict) -> NormalizedProgram:
+        p = super().to_normalized(item)
+        p.benefit_raw = item.get("benefit", "")
+        p.summary_raw = item.get("summary", "")
+        p.source_updated_at = pipeline.n.ymd(item.get("수정일시"))
+        return p
+
+
+def _volatile_published(sid: str, old_item: dict) -> dict:
+    ad = _VolatileAdapter([old_item])
+    return {
+        "source": "kstartup",
+        "source_id": sid,
+        "content_hash": pipeline.n.content_hash(ad.content_key(old_item)),
+        "stage": "published",
+        "normalized": ad.to_normalized(old_item).to_json(),
+        "raw_detail": None,
+    }
+
+
+def test_published_row_without_change_field_diff_is_touched_not_requeued(monkeypatch):
+    """수정일이 올라 해시가 바뀌어 다시 읽었어도 변경 칸(금액·대상·기준·기한·신청)이 그대로면 재큐하지 않는다.
+
+    2026-12-24 시흥시 5건: changes: [] 인 갱신이 매일 반복되며 대기열 상위 5칸을 차지했다.
+    """
+    old_item = {
+        "id": "401000000113",
+        "end_hint": date(2026, 12, 31),
+        "수정일시": "2026-12-23",
+        "summary": "예전 요약",
+        "benefit": "월 10만원",
+    }
+    new_item = {**old_item, "수정일시": "2026-12-24", "summary": "새 요약"}
+    row = _volatile_published("401000000113", old_item)
+    ad = _VolatileAdapter([new_item])
+    new_norm = ad.to_normalized(new_item).to_json()
+    assert (
+        pipeline.n.content_hash(ad.content_key(new_item)) != row["content_hash"]
+    )  # 수정일 말고 요약도 달라 해시가 바뀜
+    assert not pipeline._same_content(row["normalized"], new_norm)
+    assert pipeline.diff_normalized(row["normalized"], new_norm) == []
+
+    entry, upserted, patched = _run(
+        monkeypatch, [new_item], existing={"401000000113": row}, adapter_cls=_VolatileAdapter
+    )
+
+    assert entry["counts"]["touched_only"] == 1
+    assert entry["counts"].get("changed_published", 0) == 0
+    assert entry["counts"].get("changed", 0) == 0
+    assert upserted == []  # 재가공 대기로 돌아가지 않는다
+    assert len(patched) == 1 and patched[0][0] == "401000000113"
+    assert patched[0][1]["content_hash"] == pipeline.n.content_hash(ad.content_key(new_item))
+    assert patched[0][1]["raw"] == new_item
+    assert "prev_normalized" not in patched[0][1]
+
+
+def test_mod_date_only_change_is_unchanged(monkeypatch):
+    """수정일시만 올라간 경우(지문이 같아짐)는 아무것도 쓰지 않는다 — 시흥시 5건 재큐 차단."""
+    old_item = {
+        "id": "401000000113",
+        "end_hint": date(2026, 12, 31),
+        "수정일시": "2026-12-23",
+        "조회수": "100",
+        "summary": "같은 요약",
+        "benefit": "월 10만원",
+    }
+    new_item = {**old_item, "수정일시": "2026-12-24", "조회수": "321"}
+    row = _volatile_published("401000000113", old_item)
+    ad = _VolatileAdapter([new_item])
+    assert pipeline.n.content_hash(ad.content_key(new_item)) == row["content_hash"]
+
+    entry, upserted, patched = _run(
+        monkeypatch, [new_item], existing={"401000000113": row}, adapter_cls=_VolatileAdapter
+    )
+
+    assert entry["counts"]["unchanged"] == 1
+    assert upserted == []
+    assert patched == []
+
+
+def test_published_row_with_real_change_is_still_requeued(monkeypatch):
+    """변경 칸(지원내용 등)이 실제로 바뀌면 해시가 수정일 때문에 바뀐 경우에도 재큐한다."""
+    old_item = {
+        "id": "401000000113",
+        "end_hint": date(2026, 12, 31),
+        "수정일시": "2026-12-23",
+        "summary": "요약",
+        "benefit": "월 10만원",
+    }
+    new_item = {**old_item, "수정일시": "2026-12-24", "benefit": "월 15만원"}
+    row = _volatile_published("401000000113", old_item)
+
+    entry, upserted, patched = _run(
+        monkeypatch, [new_item], existing={"401000000113": row}, adapter_cls=_VolatileAdapter
+    )
+
+    assert entry["counts"]["changed_published"] == 1
+    assert entry["counts"].get("touched_only", 0) == 0
+    assert [r["source_id"] for r in upserted] == ["401000000113"]
+    assert upserted[0]["stage"] == "normalized"
+    assert upserted[0]["normalized"]["benefit_raw"] == "월 15만원"
+    assert patched[0][1]["prev_normalized"]["benefit_raw"] == "월 10만원"
