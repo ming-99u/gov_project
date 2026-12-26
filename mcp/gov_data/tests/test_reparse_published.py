@@ -160,6 +160,50 @@ def test_not_published_rows_are_left_alone(monkeypatch):
     assert upserted == []
 
 
+def test_staged_row_with_hash_rule_change_is_touched_not_requeued(monkeypatch):
+    """지문 규칙 변경으로 해시만 달라진 비공개 대기 행 — 1차 가공 결과가 같으면 대기열로 다시 올리지 않는다.
+
+    2026-12-26 PR #193 후속: 수정일시를 지문에서 빼자 옛 해시가 저장된 staging 행 41건이 changed 로 잡혀 재큐됐다.
+    """
+    items = [_item("A")]
+    stored_norm = _existing("A", items[0], stage="normalized", application_end="2026-12-31")["normalized"]
+    row = {"source": "kstartup", "source_id": "A", "content_hash": "old-rule-hash", "stage": "normalized"}
+    fetched: list[list[str]] = []
+    monkeypatch.setattr(
+        pipeline.store,
+        "staging_normalized_raw",
+        lambda src, ids: fetched.append(list(ids)) or {"A": {"normalized": stored_norm, "raw_detail": None}},
+    )
+
+    entry, upserted, patched = _run(monkeypatch, items, existing={"A": row})
+
+    assert fetched == [["A"]]  # 해시가 다른 비공개 행만 1차 가공본을 따로 받아 온다
+    assert entry["counts"]["touched_only"] == 1
+    assert entry["counts"].get("changed", 0) == 0
+    assert upserted == []
+    assert patched == [("A", {"content_hash": pipeline.n.content_hash(items[0]), "raw": items[0]})]
+
+
+def test_staged_row_with_real_change_is_still_requeued(monkeypatch):
+    """해시가 달라진 비공개 대기 행의 1차 가공 결과가 실제로 달라졌으면 예전처럼 대기열로 다시 올린다."""
+    items = [_item("A")]
+    stored_norm = _existing("A", items[0], stage="normalized", application_end="2026-12-20")["normalized"]
+    row = {"source": "kstartup", "source_id": "A", "content_hash": "old-rule-hash", "stage": "normalized"}
+    monkeypatch.setattr(
+        pipeline.store,
+        "staging_normalized_raw",
+        lambda src, ids: {"A": {"normalized": stored_norm, "raw_detail": None}},
+    )
+
+    entry, upserted, _patched = _run(monkeypatch, items, existing={"A": row})
+
+    assert entry["counts"]["changed"] == 1
+    assert entry["counts"].get("touched_only", 0) == 0
+    assert [r["source_id"] for r in upserted] == ["A"]
+    assert upserted[0]["stage"] == "normalized"
+    assert upserted[0]["normalized"]["application_end"] == "2026-12-31"
+
+
 def test_stored_detail_is_merged_before_comparing(monkeypatch):
     """상세를 보관한 건 — 상세를 새로 부르지 않고 다시 합쳐 비교한다(조회 한도 0).
 

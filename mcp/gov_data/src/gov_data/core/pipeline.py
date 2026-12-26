@@ -1038,6 +1038,27 @@ def collect(
             res["listed"] = len(items)
 
             existing = {} if dry_run else store.staging_existing(ad.name, [ad.item_id(i) for i, _ in items])
+            if not dry_run:
+                # 지문 계산 규칙이 바뀌면 비공개 대기 행(정규화 완료·2차 가공 완료·보류)의 저장 해시가 달라진다.
+                # 내용이 그대로인 행까지 대기열로 다시 올리지 않도록, 해시가 다른 비공개 행의 1차 가공본만 그때 받아 온다
+                # (공개 글은 staging_existing 이 이미 normalized 를 붙여 온다 — 2026-12-26 PR #193 후속).
+                stale_ids = []
+                for item, _ in items:
+                    ex = existing.get(ad.item_id(item))
+                    if (
+                        ex
+                        and ex.get("stage") not in ("published", "pending_detail")
+                        and not ex.get("normalized")
+                        and ex.get("content_hash") != n.content_hash(ad.content_key(item))
+                    ):
+                        stale_ids.append(ad.item_id(item))
+                if stale_ids:
+                    for sid_key, row_ex in store.staging_normalized_raw(ad.name, stale_ids).items():
+                        ex = existing.get(sid_key)
+                        if ex and row_ex.get("normalized"):
+                            ex["normalized"] = row_ex["normalized"]
+                            if row_ex.get("raw_detail"):
+                                ex["raw_detail"] = row_ex["raw_detail"]
             rows = []
             changed_published: list[tuple[str, dict]] = []  # (source_id, 이전 normalized) — 변경 이력용
             # 마감된 신규 공고를 수집에서 거를지 — recruit=all 처럼 마감까지 보는 모드에서는 그대로 둔다
@@ -1111,22 +1132,30 @@ def collect(
                         if not dry_run and old and old.get("stage") == "published":
                             res["closed_published"] += _close_published(ad.name, sid, p.application_end)
                         continue
-                if old and old.get("stage") == "published" and old.get("normalized"):
+                if old and old.get("normalized"):
                     new_norm = p.to_json()
-                    # 목록 지문만 달라졌거나(출처가 수정일만 올림), 지문이 바뀌어 다시 읽었어도 내용 변경 칸
-                    # (CHANGE_FIELDS)이 하나도 안 바뀌었으면 글은 그대로 두고 지문·원문만 맞춘다.
-                    # (2026-11-11 음성군 건 · 2026-12-24 시흥시 5건: changes: [] 인 갱신이 매일 반복, 대기열 5칸 점유)
-                    # 파싱 규칙 재적용(_reparsed)으로 달라진 건 지문이 그대로여도 재큐한다.
-                    if _same_content(old["normalized"], new_norm) or (
-                        not reparsed and not diff_normalized(old["normalized"], new_norm)
-                    ):
+                    if old.get("stage") == "published":
+                        # 목록 지문만 달라졌거나(출처가 수정일만 올림), 지문이 바뀌어 다시 읽었어도 내용 변경 칸
+                        # (CHANGE_FIELDS)이 하나도 안 바뀌었으면 글은 그대로 두고 지문·원문만 맞춘다.
+                        # (2026-11-11 음성군 건 · 2026-12-24 시흥시 5건: changes: [] 인 갱신이 매일 반복, 대기열 5칸 점유)
+                        # 파싱 규칙 재적용(_reparsed)으로 달라진 건 지문이 그대로여도 재큐한다.
+                        untouched = _same_content(old["normalized"], new_norm) or (
+                            not reparsed and not diff_normalized(old["normalized"], new_norm)
+                        )
+                    else:
+                        # 비공개 대기 행(정규화 완료·2차 가공 완료·보류) — 지문 규칙 변경으로 해시만 달라졌고
+                        # 1차 가공 결과가 통째로 같으면 그 행을 대기열로 다시 올리지 않고 지문·원문만 맞춘다.
+                        # 공개 글과 달리 변경 칸 부분 비교는 쓰지 않는다 — 내용이 진짜 달라졌으면 1차 가공본을 새로 써야 한다.
+                        untouched = not reparsed and _same_content(old["normalized"], new_norm)
+                    if untouched:
                         res["touched_only"] += 1
                         if not dry_run:
                             store.staging_patch(ad.name, sid, {"content_hash": h, "raw": item})
                         continue
-                    # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
-                    changed_published.append((sid, old["normalized"]))
-                    res["changed_published"] += 1 if diff_normalized(old["normalized"], new_norm) else 0
+                    if old.get("stage") == "published":
+                        # 공개 중인 사업의 원문이 바뀜 → 재가공 대기로 돌아간다. 변경 이력은 publish 가 본문을 갱신할 때 남긴다
+                        changed_published.append((sid, old["normalized"]))
+                        res["changed_published"] += 1 if diff_normalized(old["normalized"], new_norm) else 0
                 res["changed" if old else "new"] += 1
                 res[f"status:{p.recruit_status}"] += 1
                 if len(samples) < 3:

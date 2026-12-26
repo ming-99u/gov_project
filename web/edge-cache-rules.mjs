@@ -47,8 +47,12 @@ export const PUBLIC_PATH = [
  */
 export const PRIVATE_PATH = [/^\/admin(\/|$)/, /^\/auth(\/|$)/, /^\/me(\/|$)/, /^\/mypage(\/|$)/, /^\/community(\/|$)/, /^\/api\//];
 
-/** 화면 HTML·RSC 엣지 캐시 유지 시간(초). 자료가 하루 한 번 바뀌므로 1시간이면 충분하다 */
-export const HTML_TTL = 3600;
+/**
+ * 화면 HTML·RSC 엣지 캐시 유지 시간(초). 자료가 하루 한 번(아침 배포) 바뀌고 캐시 키에 배포 버전이 들어가
+ * 배포 때 자동으로 무효화되므로 edu·home 과 같이 24시간으로 둔다(2026-12-26).
+ * 1시간이던 때는 배포 뒤 하루 24번 같은 화면을 Worker 가 다시 그려 무료 CPU 한도(10ms)를 넘겼다.
+ */
+export const HTML_TTL = 86400;
 
 /** 공개 데이터 — 주소(정규식)와 캐시 시간(초) */
 export const DATA_RULES = [

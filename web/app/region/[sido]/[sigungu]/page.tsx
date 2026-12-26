@@ -14,7 +14,7 @@ import ProgramCard from "@/components/ProgramCard";
 import AdGate from "@/components/AdGate";
 import NoAds from "@/components/NoAds";
 import AlertCta from "@/components/AlertCta";
-import { listProgramsBySigungu } from "@/lib/db";
+import { countProgramsByDistrict, listProgramsBySigungu } from "@/lib/db";
 import { isThinListing, showsListAdAfter } from "@/lib/ad-policy";
 import { sigunguListFor } from "@/lib/sigungu";
 import { SIDO_LIST, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -47,6 +47,23 @@ const hubUrl = (sido: string, sigungu: string) =>
   `${SITE_URL}/region/${encodeURIComponent(sido)}/${encodeURIComponent(sigungu)}`;
 
 type Params = { sido: string; sigungu: string };
+
+/**
+ * 배포 때 색인 대상 시군구 허브를 미리 그려 둔다 — 첫 방문 요청에서 렌더하지 않게(Workers CPU 절약, 2026-12-26).
+ * 사이트맵(app/api/sitemap)과 같은 기준으로 고른다: 시군구 전용 글이 1건 이상이고, 전용+시도 전체가
+ * 얇은 목록 기준(isThinListing)을 넘는 곳만. 빠진 시군구는 첫 요청 때 그려진다(dynamicParams 기본값).
+ * DB 를 못 읽으면 미리 그리기를 건너뛴다 — 배포 자체가 실패하지 않게(region/[sido] 와 같은 태도).
+ */
+export async function generateStaticParams(): Promise<Params[]> {
+  const districts = await countProgramsByDistrict().catch(() => ({} as Record<string, Record<string, number>>));
+  return SIDO_LIST.flatMap((sido) => {
+    const counts = districts[sido] ?? {};
+    const sidoWide = counts[""] ?? 0;
+    return sigunguListFor(sido)
+      .filter((sigungu) => (counts[sigungu] ?? 0) > 0 && !isThinListing((counts[sigungu] ?? 0) + sidoWide))
+      .map((sigungu) => ({ sido, sigungu }));
+  });
+}
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const r = resolve(await params);
