@@ -5,6 +5,7 @@
  * UI 컴포넌트는 아직 Airtable 시절의 한글 키({ id, fields: { 사업명 ... } })를 기대합니다.
  * 그 간극을 이 파일의 매퍼가 흡수합니다. UI를 영문 키로 정리하면 매퍼만 걷어내면 됩니다.
  */
+import { cache } from "react";
 import { db, publicDb, sanitizeSearchTerm, PUBLIC_REVALIDATE } from "./supabase";
 import { countReviewsByProgram } from "./community";
 import { DETAIL_STATUS, VISIBLE_STATUS } from "./program-status";
@@ -1303,7 +1304,11 @@ export async function fetchEligibleCandidates(
   return (data ?? []) as EligibleRow[];
 }
 
-export async function listProgramsBySigungu(
+/**
+ * 시군구 허브 — generateMetadata 와 본문이 같은 요청에서 각각 부르므로 React cache() 로 한 번만 조회한다.
+ * (2026-12-26: 동적 라우트로 남아 있던 /region/[sido]/[sigungu] 가 요청마다 이 조회를 두 번 해 Worker CPU 를 넘겼다)
+ */
+export const listProgramsBySigungu = cache(async function listProgramsBySigungu(
   sido: string,
   sigungu: string
 ): Promise<{ local: ProgramRecord[]; sidoWide: ProgramRecord[] }> {
@@ -1323,7 +1328,7 @@ export async function listProgramsBySigungu(
   const sidoWide = open.filter((r) => isSidoWide(r.district)).map(toProgramRecord);
   const counted = await withReviewCounts([...local, ...sidoWide]);
   return { local: counted.slice(0, local.length), sidoWide: counted.slice(local.length) };
-}
+});
 
 /**
  * 시도별 시군구 전용 사업 수 — { 경남: { 의령군: 1, "": 3 } }. 표기("고성")는 목록 이름("고성군")으로 맞춘다.

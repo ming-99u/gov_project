@@ -22,6 +22,7 @@ import { CATEGORY_COLORS, categoryLabel } from "@/lib/constants";
 import { SITE_NAME, SITE_URL, categoryPageByCategory, metaDescription, plainText } from "@/lib/site";
 import { agencyLabel, sourceLabel } from "@/lib/program-contact";
 import { programDescription, programTitle } from "@/lib/seo";
+import { promoteAmountUnitNote } from "@/lib/refined-html";
 import { parseGuide, recentReviews, type ProgramGuide } from "@/lib/program-guide";
 import ProgramGuideSections, { GuideQuick } from "@/components/ProgramGuideSections";
 import AlertCta from "@/components/AlertCta";
@@ -111,6 +112,8 @@ function splitRefinedHtml(html: string, hasContact = false): [string, string] {
     .replace(/<h2>(\s*이런 분이)/, '<h2 id="who">$1')
     .replace(/<h2>(\s*이만큼)/, '<h2 id="amount">$1')
     .replace(/<h2>(\s*신청은)/, '<h2 id="apply">$1');
+  // 원문에 금액 단위가 빠진 글 — 목록 끝의 안내를 금액 섹션 맨 위로 올린다(첫 숫자 전에 단서)
+  cleaned = promoteAmountUnitNote(cleaned);
   // 문의처는 제목 카드(휴대폰)와 오른쪽 카드(넓은 화면)에 이미 있다 — 본문에서 한 번 더 보여주지 않는다
   if (hasContact) cleaned = cleaned.replace(/<h2>\s*궁금한 점은 여기로\s*<\/h2>\s*<p>[\s\S]*?<\/p>\s*/, "");
   const idx = cleaned.search(/<h2[^>]*>\s*신청은/);

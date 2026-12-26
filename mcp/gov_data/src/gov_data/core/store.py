@@ -865,6 +865,28 @@ def staging_normalized(source: str, ids: list[str]) -> dict[str, dict]:
     return out
 
 
+def staging_normalized_raw(source: str, ids: list[str]) -> dict[str, dict]:
+    """해시가 달라진 비공개 대기 행의 비교용 — 1차 가공본과 보관한 상세(raw_detail)를 함께 읽는다.
+
+    수집 때 상세를 부르지 않는 출처(정부24)도 대기열에서 고를 때 상세를 보강해 두므로,
+    같은 모양으로 다시 비교하려면 raw_detail 이 있어야 한다(2026-12-26).
+    """
+    out: dict[str, dict] = {}
+    for i in range(0, len(ids), 150):
+        r = _check(
+            _c().get(
+                "/program_staging",
+                params={
+                    "select": "source_id,normalized,raw_detail",
+                    "source": f"eq.{source}",
+                    "source_id": _in(ids[i : i + 150]),
+                },
+            )
+        )
+        out.update({row["source_id"]: row for row in r.json()})
+    return out
+
+
 def changes_insert(rows: list[dict]) -> None:
     _check(_c().post("/program_changes", headers={"Prefer": "return=minimal"}, json=rows))
 
