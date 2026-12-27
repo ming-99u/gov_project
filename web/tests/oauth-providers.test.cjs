@@ -10,9 +10,9 @@ const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../lib/oau
 }).outputText;
 const mod = { exports: {} };
 new Function('exports', 'require', 'module', code)(mod.exports, require, mod);
-const { PROVIDER_META, PROVIDER_ORDER, enabledProviders, enabledProviderNames } = mod.exports;
+const { PROVIDER_META, PROVIDER_ORDER, enabledProviders, enabledProviderNames, googleCredentials } = mod.exports;
 
-const KEYS = ['KAKAO', 'NAVER', 'GOOGLE'].flatMap((k) => [`${k}_CLIENT_ID`, `${k}_CLIENT_SECRET`]);
+const KEYS = [...['KAKAO', 'NAVER', 'GOOGLE'].flatMap((k) => [`${k}_CLIENT_ID`, `${k}_CLIENT_SECRET`]), 'GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET'];
 
 /** env 를 그 조합으로 바꿔 놓고 fn 을 돌린다 — enabledProviders 는 부를 때마다 env 를 읽는다 */
 function inEnv(env, fn) {
@@ -43,6 +43,30 @@ inEnv({ NAVER_CLIENT_ID: 'x', NAVER_CLIENT_SECRET: 'y', KAKAO_CLIENT_ID: 'a', KA
 
 inEnv({ GOOGLE_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }, () => {
   assert.equal(enabledProviderNames(), '구글');
+  assert.deepEqual(googleCredentials(), { clientId: 'a', clientSecret: 'b' });
+});
+
+// 네 사이트 공통 이름(GOOGLE_OAUTH_*) 쌍만 있어도 켜진다
+inEnv({ GOOGLE_OAUTH_CLIENT_ID: 'a', GOOGLE_OAUTH_CLIENT_SECRET: 'b' }, () => {
+  assert.deepEqual(enabledProviders(), ['google']);
+  assert.deepEqual(googleCredentials(), { clientId: 'a', clientSecret: 'b' });
+});
+
+// 쌍을 섞으면(한쪽 이름 ID + 다른 쪽 이름 Secret) 켜지지 않는다 — invalid_client 방지
+inEnv({ GOOGLE_OAUTH_CLIENT_ID: 'a', GOOGLE_CLIENT_SECRET: 'b' }, () => {
+  assert.deepEqual(enabledProviders(), []);
+  assert.equal(googleCredentials(), null);
+});
+
+// 완성된 쌍이 둘 다 있으면 공통 이름 쌍이 먼저다
+inEnv(
+  { GOOGLE_OAUTH_CLIENT_ID: 'new', GOOGLE_OAUTH_CLIENT_SECRET: 's1', GOOGLE_CLIENT_ID: 'old', GOOGLE_CLIENT_SECRET: 's2' },
+  () => assert.deepEqual(googleCredentials(), { clientId: 'new', clientSecret: 's1' }),
+);
+
+// 공백뿐인 값은 없는 것으로 본다
+inEnv({ GOOGLE_OAUTH_CLIENT_ID: '  ', GOOGLE_OAUTH_CLIENT_SECRET: 'b' }, () => {
+  assert.deepEqual(enabledProviders(), []);
 });
 
 // 산문용 짧은 이름이 세 곳 모두 있어야 한다 (없으면 문구에 undefined 가 찍힌다)

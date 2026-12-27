@@ -21,6 +21,14 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = safeRedirect(searchParams.get("callbackUrl"));
+  const googleReady = enabled.includes("google");
+  const urlError = searchParams.get("error");
+  const urlErrorText =
+    urlError === "google_not_configured"
+      ? "Google 로그인은 아직 준비 중이에요. 이메일로 로그인해 주세요."
+      : urlError
+        ? "로그인에 실패했어요. 다시 시도해 주세요."
+        : "";
 
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +50,13 @@ export default function LoginForm({ enabled }: { enabled: ProviderId[] }) {
 
   return (
     <AuthShell title="로그인하여 맞춤 알림을 받으세요">
+      {urlErrorText && <Banner status="error" title={urlErrorText} />}
       <SocialButtons enabled={enabled} callbackUrl={callbackUrl} />
+      {!googleReady && (
+        <Text size="sm" color="secondary" justify="center" display="block">
+          Google 로그인은 준비 중이에요. 글 읽기는 로그인 없이도 됩니다.
+        </Text>
+      )}
       {enabled.length > 0 && (
         <Text size="sm" color="secondary">
           처음 소셜 계정으로 시작하면 <AxLink href="/terms" hasUnderline color="inherit">이용약관</AxLink>과{" "}

@@ -9,7 +9,8 @@ import Kakao from "next-auth/providers/kakao";
 import Naver from "next-auth/providers/naver";
 import bcrypt from "bcryptjs";
 import { isAdminEmail } from "./admin-email";
-import { findMemberByEmail, findMemberBySocial, findMemberById, createMember, touchMemberLogin } from "./db-member";
+import { googleCredentials } from "./oauth-providers";
+import { findMemberByEmail, findMemberBySocial, findMemberById, createMember, touchMemberLogin, linkMemberSocial } from "./db-member";
 
 /** 어떤 소셜이 켜져 있는지는 oauth-providers 가 정한다 (약관·방침 문구도 같은 값을 쓴다) */
 export { enabledProviders } from "./oauth-providers";
@@ -62,12 +63,12 @@ const providers = [
         clientSecret: process.env.NAVER_CLIENT_SECRET!,
       })]
     : []),
-  ...(configured("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
-    ? [Google({
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      })]
-    : []),
+  // Google — GOOGLE_OAUTH_* / GOOGLE_* 두 이름 쌍 모두 허용 (oauth-providers.googleCredentials)
+  // 콜백은 NextAuth 가 소유한다: /api/auth/callback/google (Google 콘솔에 이 주소를 등록)
+  ...(() => {
+    const google = googleCredentials();
+    return google ? [Google({ clientId: google.clientId, clientSecret: google.clientSecret })] : [];
+  })(),
 ];
 
 const SOCIAL_PROVIDERS = new Set(["kakao", "naver", "google"]);
@@ -85,12 +86,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      * 이메일 없는 계정은 웹푸시로만 알림이 가고, 나중에 마이페이지에서
      * 이메일을 채우면 메일 알림이 열린다.
      */
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (!account || !SOCIAL_PROVIDERS.has(account.provider)) return true;
 
       const provider = account.provider;
       const socialId = account.providerAccountId || user.id || "";
-      const email = user.email || null;
+      const email = user.email?.trim().toLowerCase() || null;
+
+      // Google 은 인증된 이메일만 회원 연결 근거로 쓴다 — 미인증 이메일로
+      // 기존 회원(이메일 가입)에 붙으면 계정 탈취 경로가 된다.
+      if (provider === "google") {
+        const verified = (profile as { email_verified?: boolean } | undefined)?.email_verified;
+        if (!email || verified === false) return false;
+      }
 
       try {
         let member = email ? await findMemberByEmail(email) : null;
@@ -113,6 +121,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             ageConfirmedAt: agreedAt,
           });
         } else {
+          // 비활성(탈퇴·정지) 회원은 소셜로도 들어오지 못한다 — 이메일 로그인과 같은 규칙
+          if (member.active === false) return false;
+          // 이메일로 찾은 기존 회원에 소셜 ID 를 연결해 둔다 (빈 칸일 때만, 다른 소셜 연결은 안 덮는다)
+          if (socialId && !member.social_id) {
+            await linkMemberSocial(member.id, provider, socialId);
+          }
           await touchMemberLogin(member.id);
         }
         return true;
@@ -183,5 +197,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
   session: {
     strategy: "jwt",
+    // 30일 — 쿠키는 Auth.js 기본값(httpOnly, SameSite=Lax, https 에서 Secure)을 쓴다.
+    // 세션을 읽을 때마다 DB 를 치지 않는다(jwt 콜백의 adminChecked 가드) — Supabase egress 절약.
+    maxAge: 60 * 60 * 24 * 30,
   },
 });
