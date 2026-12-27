@@ -957,17 +957,24 @@ const _regionCategoryCache = ttlCache<Record<string, Record<string, number>>>(RE
 export async function countProgramsByRegionCategory(): Promise<Record<string, Record<string, number>>> {
   const cached = _regionCategoryCache.get();
   if (cached) return cached;
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select("region,category,slug,deadline,application_end")
-    .in("status", VISIBLE_STATUS)
-    // 상태(expired)와 종료일을 둘 다 본다 — 마감 정리가 하루 늦어도 지난 공고가 건수에 남지 않게
-    .or(openEndFilter())
-    .limit(5000);
-  if (error) return _regionCategoryCache.peek() ?? {};
+  // 2026-12-27: `.limit(5000)` 한 번 조회는 PostgREST max-rows(기본 1,000)에서 조용히 잘려 지역×분야 건수가
+  // 과소했다. 1,000행씩 id 순으로 끝까지 읽는다(경계에서 겹치거나 빠지지 않게 id 로 순서 고정).
   type Row = { region: string | null; category: string | null; slug: string | null; deadline: string | null; application_end: string | null };
+  const rows = await readAllPages<Row>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select("region,category,slug,deadline,application_end")
+        .in("status", VISIBLE_STATUS)
+        // 상태(expired)와 종료일을 둘 다 본다 — 마감 정리가 하루 늦어도 지난 공고가 건수에 남지 않게
+        .or(openEndFilter())
+        .order("id", { ascending: true })
+        .range(from, to),
+    "지역×분야 programs"
+  ).catch(() => null);
+  if (rows === null) return _regionCategoryCache.peek() ?? {};
   const out: Record<string, Record<string, number>> = {};
-  for (const row of (data ?? []) as Row[]) {
+  for (const row of rows) {
     if (!row.category || !isPresentable(row)) continue;
     const sido = row.region ? normalizeSido(row.region) : null;
     const key = sido ?? (row.region === "전국" ? "전국" : null);
@@ -1132,22 +1139,36 @@ export async function listSameCategoryLinks(
  */
 export async function listSitemapPrograms(): Promise<{ slug: string; lastmod: string | null }[]> {
   // 2026-11-25: 캐시 없는 db() → publicDb(). 사이트맵 라우트 자체가 배포 때 생성돼 낡은 판 문제가 없다.
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select("slug,collected_at,source_updated_at,created_at,deadline,application_end")
-    .in("status", VISIBLE_STATUS)
-    .not("slug", "is", null)
-    .or(openEndFilter())
-    // 최신 글부터 — 상세 페이지는 배포 때 이 목록을 전부 미리 그린다(post/[slug] 의 generateStaticParams,
-    // 2026-12-20 부터 400건 상한 없음, 안전 상한 MAX_PRERENDER). 상한에 닿을 만큼 글이 늘면 앞에서부터
-    // 그리므로, 순서가 없으면 새 글이 빠져 첫 요청에서 서버 렌더를 하다 503(Workers CPU 10ms) 위험을 다시 진다.
-    .order("created_at", { ascending: false, nullsFirst: false })
-    .order("slug", { ascending: true })
-    .limit(5000);
-  if (error) throw new Error(`사이트맵 programs 조회 실패: ${error.message}`);
+  // 2026-12-27: `.limit(5000)` 한 번 조회가 PostgREST max-rows(기본 1,000)에서 조용히 잘려 공개 1,014건 중
+  // 오래된 18건이 사이트맵과 generateStaticParams 에서 빠졌다(첫 요청마다 Worker 가 상세를 다시 그림).
+  // 1,000행씩 range 로 끝까지 읽는다(안전 상한 SITEMAP_MAX). 정렬은 created_at desc → slug asc → id asc.
+  const SITEMAP_MAX = 20000;
   type SitemapRow = { slug: string; collected_at: string | null; source_updated_at: string | null; created_at: string | null; deadline: string | null; application_end: string | null };
-  return ((data ?? []) as SitemapRow[])
+  const rows = await readAllPages<SitemapRow>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select("slug,collected_at,source_updated_at,created_at,deadline,application_end")
+        .in("status", VISIBLE_STATUS)
+        .not("slug", "is", null)
+        .or(openEndFilter())
+        // 최신 글부터 — 상세 페이지는 배포 때 이 목록을 전부 미리 그린다(post/[slug] 의 generateStaticParams,
+        // 2026-12-20 부터 400건 상한 없음, 안전 상한 MAX_PRERENDER). 상한에 닿을 만큼 글이 늘면 앞에서부터
+        // 그리므로, 순서가 없으면 새 글이 빠져 첫 요청에서 서버 렌더를 하다 503(Workers CPU 10ms) 위험을 다시 진다.
+        .order("created_at", { ascending: false, nullsFirst: false })
+        .order("slug", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    "사이트맵 programs",
+    SITEMAP_MAX
+  );
+  if (rows.length >= SITEMAP_MAX) {
+    console.warn(`[programs] 사이트맵 목록이 상한 ${SITEMAP_MAX}건에 닿았습니다 — SITEMAP_MAX 를 올려야 합니다`);
+  }
+  const seen = new Set<string>();
+  return rows
     .filter(isPresentable)
+    .filter((r) => (seen.has(r.slug) ? false : (seen.add(r.slug), true)))
     .map((r) => ({ slug: r.slug, lastmod: r.collected_at || r.source_updated_at || r.created_at || null }));
 }
 
@@ -1175,16 +1196,24 @@ export async function listPublishedPosts(
  * 쓴다). 이 조건을 못 쓰는 DB(PostgREST 구버전 등)에서는 예외 대신 빈 목록을 준다 — 부르는 쪽이
  * 예전처럼 전체 목록으로 물러선다(화면이 비지 않는다).
  */
-export async function listFormProgramSlugs(limit = 1000): Promise<string[]> {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select("slug")
-    .in("status", DETAIL_STATUS)
-    .not("slug", "is", null)
-    .not("guide->forms", "is", null)
-    .limit(limit);
-  if (error) return [];
-  return ((data ?? []) as { slug: string | null }[])
+export async function listFormProgramSlugs(limit = 10000): Promise<string[]> {
+  // 2026-12-27: `.limit(limit)` 한 번 조회는 PostgREST max-rows(기본 1,000)에서 잘린다 — 서식 글이 1,000건을
+  // 넘으면 프리렌더 목록에서 빠진다. 1,000행씩 id 순으로 끝까지 읽는다(limit 은 안전 상한).
+  const rows = await readAllPages<{ slug: string | null }>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select("slug")
+        .in("status", DETAIL_STATUS)
+        .not("slug", "is", null)
+        .not("guide->forms", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    "서식 programs",
+    limit
+  ).catch(() => null);
+  if (rows === null) return [];
+  return rows
     .map((r) => r.slug)
     .filter((s): s is string => !!s);
 }
@@ -1313,16 +1342,22 @@ export const listProgramsBySigungu = cache(async function listProgramsBySigungu(
   sigungu: string
 ): Promise<{ local: ProgramRecord[]; sidoWide: ProgramRecord[] }> {
   const regions = sidoAliases(sido);
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select(HUB_COLUMNS)
-    .in("region", regions)
-    .in("status", VISIBLE_STATUS)
-    .or(openEndFilter())
-    .order("application_end", { ascending: true, nullsFirst: false })
-    .limit(2000);
-  if (error) throw new Error(`시군구 programs 조회 실패: ${error.message}`);
-  const open = byDeadline((data ?? []) as unknown as HubRow[]).filter(isPresentable);
+  // 2026-12-27: `.limit(2000)` 한 번 조회는 PostgREST max-rows(1,000)에서 잘린다 — 1,000행씩 id 순으로 끝까지 읽는다.
+  const rows = await readAllPages<HubRow>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select(HUB_COLUMNS)
+        .in("region", regions)
+        .in("status", VISIBLE_STATUS)
+        .or(openEndFilter())
+        .order("application_end", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: false, nullsFirst: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    "시군구 programs"
+  );
+  const open = byDeadline(uniqueById(rows)).filter(isPresentable);
   // 두 목록에 id 가 겹치지 않는다(같은 행을 두 번 넣지 않는다) — 한 번에 세어 나눠 담는다
   const local = open.filter((r) => districtMatches(r.district, sigungu)).map(toProgramRecord);
   const sidoWide = open.filter((r) => isSidoWide(r.district)).map(toProgramRecord);
@@ -1335,14 +1370,21 @@ export const listProgramsBySigungu = cache(async function listProgramsBySigungu(
  * 빈 키("")는 시군구 없이 시도 전체 대상인 사업 수.
  */
 export async function countProgramsByDistrict(): Promise<Record<string, Record<string, number>>> {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select("region,district,slug,deadline,application_end")
-    .in("status", VISIBLE_STATUS)
-    .limit(5000);
-  if (error) return {};
+  // 2026-12-27: `.limit(5000)` 한 번 조회는 PostgREST max-rows(기본 1,000)에서 조용히 잘려 시군구 건수가
+  // 과소했다. 1,000행씩 id 순으로 끝까지 읽는다.
+  const rows = await readAllPages<{ region: string | null; district: string | null; slug: string | null; deadline: string | null; application_end: string | null }>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select("region,district,slug,deadline,application_end")
+        .in("status", VISIBLE_STATUS)
+        .order("id", { ascending: true })
+        .range(from, to),
+    "시군구별 programs"
+  ).catch(() => null);
+  if (rows === null) return {};
   const out: Record<string, Record<string, number>> = {};
-  for (const r of (data ?? []) as { region: string | null; district: string | null; slug: string | null; deadline: string | null; application_end: string | null }[]) {
+  for (const r of rows) {
     const end = deadlineEnd(r.application_end, r.deadline);
     if (end && daysUntil(end) < 0) continue; // 허브 페이지와 같이 마감 지난 사업은 세지 않는다
     if (isMergedDuplicateSlug(r.slug)) continue; // 대표 글에 합친 중복 글도 세지 않는다
@@ -1419,16 +1461,22 @@ export async function listLatestAndClosing(days = 7): Promise<{
   freshTotal: number;
   closingTotal: number;
 }> {
-  const { data, error } = await publicDb()
-    .from("programs")
-    .select(HUB_COLUMNS)
-    .in("status", VISIBLE_STATUS)
-    .or(openEndFilter())
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw new Error(`새 소식 programs 조회 실패: ${error.message}`);
+  // 2026-12-27: `.limit(1000)` 한 번 조회는 PostgREST max-rows(1,000)에 그대로 걸려 — 공개 글이 1,000을
+  // 넘은 날 '이번 주' freshTotal·closingTotal 이 모자랐다. 1,000행씩 id 순으로 끝까지 읽는다.
+  const all = await readAllPages<HubRow>(
+    (from, to) =>
+      publicDb()
+        .from("programs")
+        .select(HUB_COLUMNS)
+        .in("status", VISIBLE_STATUS)
+        .or(openEndFilter())
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    "새 소식 programs"
+  );
   // 마감된 글은 '새 소식'에도 넣지 않는다 — status='expired' 와 종료일을 둘 다 본다
-  const rows = ((data ?? []) as unknown as HubRow[]).filter(isPresentable);
+  const rows = uniqueById(all).filter(isPresentable);
   const cutoff = freshCutoff(new Date(), days);
   const recentDate = (v?: string | null) => !!v && /^\d{4}-\d{2}-\d{2}/.test(v) && Date.parse(v.slice(0, 10)) >= cutoff;
   const isNew = (r: HubRow) => recentDate(r.application_start) || recentDate(r.registered_at);
@@ -1541,19 +1589,22 @@ export interface AdminOverview {
 /**
  * 1,000행씩 끝까지 읽는다 — PostgREST 의 max-rows(기본 1,000)에서 조용히 잘리지 않게.
  *
- * 운영자 화면 숫자만 쓰는 도우미다. 한 번에 다 읽지 않고 나눠 읽으면 egress·응답 메모리 모두 작다.
- * 받은 행이 page 보다 적으면 끝 — 그때까지 모은 것을 돌려준다.
+ * 운영자 화면 숫자와 공개 목록(사이트맵·지역×분야 건수·시군구 허브·서식 목록·새 소식) 모두 이 도우미로 읽는다.
+ * 2026-12-27: 공개 목록 6개가 `.limit(5000)`·`.limit(1000)` 한 번 조회를 써서 1,000행에서 잘리고 있었다.
+ * 한 번에 다 읽지 않고 나눠 읽으면 egress·응답 메모리 모두 작다. 받은 행이 요청한 장보다 적으면 끝 —
+ * 그때까지 모은 것을 돌려준다. 부르는 쪽의 page 는 반드시 id 같은 고정 키까지 정렬해야 장이 겹치지 않는다.
  */
 async function readAllPages<T>(
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   what: string,
   cap = 60000
 ): Promise<T[]> {
-  const size = 1000;
+  const PAGE = 1000;
   const out: T[] = [];
-  for (let from = 0; out.length < cap; from += size) {
+  for (let from = 0; out.length < cap; from += PAGE) {
+    const size = Math.min(PAGE, cap - out.length);
     const { data, error } = await page(from, from + size - 1);
-    if (error) throw new Error(`${what} 집계 실패: ${error.message}`);
+    if (error) throw new Error(`${what} 조회 실패: ${error.message}`);
     const rows = (data ?? []) as T[];
     out.push(...rows);
     if (rows.length < size) break;
