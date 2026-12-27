@@ -37,8 +37,30 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
 /** 화면에 노출할 순서 */
 export const PROVIDER_ORDER: ProviderId[] = ["kakao", "naver", "google"];
 
+/**
+ * Google OAuth 자격증명 — 두 이름 쌍을 모두 받는다.
+ *   GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET  (네 사이트 공통 이름)
+ *   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET              (복지모아 기존 이름, .env.example)
+ * 쌍은 섞지 않는다: 한쪽 이름의 ID 와 다른 쪽 이름의 Secret 을 짝지으면
+ * Google 이 invalid_client 로 거부하므로, 완성된 쌍이 있을 때만 켠다.
+ * 서버 전용 — Secret 을 클라이언트 번들에 넣지 않는다.
+ */
+export function googleCredentials(): { clientId: string; clientSecret: string } | null {
+  const pairs: Array<[string | undefined, string | undefined]> = [
+    [process.env.GOOGLE_OAUTH_CLIENT_ID, process.env.GOOGLE_OAUTH_CLIENT_SECRET],
+    [process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET],
+  ];
+  for (const [clientId, clientSecret] of pairs) {
+    if (clientId?.trim() && clientSecret?.trim()) {
+      return { clientId: clientId.trim(), clientSecret: clientSecret.trim() };
+    }
+  }
+  return null;
+}
+
 /** 키가 둘 다 있어야 그 provider 를 켠다 */
 function configured(id: ProviderId): boolean {
+  if (id === "google") return googleCredentials() !== null;
   const key = id.toUpperCase();
   return !!process.env[`${key}_CLIENT_ID`] && !!process.env[`${key}_CLIENT_SECRET`];
 }

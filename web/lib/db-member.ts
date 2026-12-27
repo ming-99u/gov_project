@@ -180,6 +180,24 @@ export async function setMemberPassword(memberId: string, passwordHash: string):
   if (error) throw new Error(`비밀번호 변경 실패: ${error.message}`);
 }
 
+/**
+ * 기존 회원에 소셜 연결 기록 — social_id 가 비어 있을 때만 쓴다.
+ * members 의 소셜 칸은 한 쌍뿐이라, 이미 카카오로 연결된 회원이 Google 로 들어와도
+ * 카카오 연결을 덮지 않는다 (그 경우 이메일 일치로 계속 연결된다).
+ */
+export async function linkMemberSocial(
+  memberId: string,
+  provider: string,
+  socialId: string
+): Promise<void> {
+  const { error } = await db()
+    .from("members")
+    .update({ social_provider: provider, social_id: socialId })
+    .eq("id", memberId)
+    .is("social_id", null);
+  if (error) throw new Error(`members 소셜 연결 실패: ${error.message}`);
+}
+
 export async function touchMemberLogin(memberId: string): Promise<void> {
   await db()
     .from("members")

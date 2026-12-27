@@ -107,6 +107,11 @@ export default function SignupForm({ enabled }: { enabled: ProviderId[] }) {
   return (
     <AuthShell title="무료로 가입하고 맞춤 알림을 받으세요">
       <SocialButtons enabled={enabled} callbackUrl={next === "/" ? "/me" : next} />
+      {!enabled.includes("google") && (
+        <Text size="sm" color="secondary" justify="center" display="block">
+          Google 로그인은 준비 중이에요. 이메일로 가입할 수 있어요.
+        </Text>
+      )}
       {enabled.length > 0 && (
         <Text size="sm" color="secondary">
           소셜 계정으로 시작하면 <AxLink href="/terms" hasUnderline color="inherit">이용약관</AxLink>·{" "}
