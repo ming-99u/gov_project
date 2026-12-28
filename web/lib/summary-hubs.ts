@@ -294,6 +294,17 @@ export function situationByCategory(category: string): SummarySituation | null {
   return SITUATIONS.find((s) => s.category === category) ?? null;
 }
 
+/**
+ * 화면 문구의 `**굵게**` 표시를 `<strong>` 으로 바꾼다 — intro·check 가 같은 규칙으로 굵게 보이게.
+ *
+ * 이 파일의 고정 문구만 넣는다(사용자·DB 입력을 넣지 말 것 — dangerouslySetInnerHTML 로 그린다).
+ * 2026-12-28: 창업 intro 의 `**사업장 소재지나 대표자 거주지**` 가 별표 그대로 보이던 것을 check 와
+ * 같은 변환으로 통일했다.
+ */
+export function emphasize(text: string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
 /** `/summary/서울-출산` — 시도와 상황을 붙여 한 조각으로 쓴다(계층 주소를 늘리지 않는다) */
 export function summarySlug(sido: string, key: string): string {
   return `${sido}-${key}`;

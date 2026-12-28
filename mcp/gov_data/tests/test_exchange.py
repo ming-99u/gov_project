@@ -295,6 +295,39 @@ def test_apply_writes_only_while_still_normalized(monkeypatch):
     assert published == [[("gov24", "1")]]
 
 
+def test_apply_collects_post_hub_and_curated_paths_for_indexnow(monkeypatch):
+    """IndexNow 에 보낼 published_paths — 글 주소와 그 글의 지역·총정리 허브(중복 1번)를 함께 담는다."""
+    fake = FakeStaging({("gov24", "1"): _row(content_hash="h1")})
+    _install(monkeypatch, fake)
+
+    def publish_keys(keys, dry_run=False):
+        for src, sid in keys:
+            fake.rows[(src, sid)]["stage"] = "published"
+        return {
+            "dry_run": dry_run,
+            "counts": {"inserted": len(keys)},
+            "preview": [],
+            "paths": ["/post/%EA%B3%A1%EC%84%B1-%EC%B2%AD%EB%85%84"],
+            "hub_paths": [
+                "/region/%EC%A0%84%EB%82%A8",
+                "/region/%EC%A0%84%EB%82%A8/%EA%B3%A1%EC%84%B1%EA%B5%B0",
+                "/summary/%EC%A0%84%EB%82%A8-%EC%B2%AD%EB%85%84",
+                "/region/%EC%A0%84%EB%82%A8",  # 같은 허브를 두 글이 바꿨을 때는 한 번만
+            ],
+        }
+
+    monkeypatch.setattr(pipeline, "publish_keys", publish_keys)
+
+    result = exchange.apply_payload({"items": [_refined()], "guides": []})
+
+    assert result["published_paths"] == [
+        "/post/%EA%B3%A1%EC%84%B1-%EC%B2%AD%EB%85%84",
+        "/region/%EC%A0%84%EB%82%A8",
+        "/region/%EC%A0%84%EB%82%A8/%EA%B3%A1%EC%84%B1%EA%B5%B0",
+        "/summary/%EC%A0%84%EB%82%A8-%EC%B2%AD%EB%85%84",
+    ]
+
+
 def test_apply_skips_when_claude_desktop_got_there_first(monkeypatch):
     fake = FakeStaging({("gov24", "1"): _row(stage="published", content_hash="h1")})
     published = _install(monkeypatch, fake)

@@ -17,6 +17,7 @@ import { daysUntil, deadlineEnd } from "@/lib/deadline";
 import { normalizeSido, SIDO_LIST } from "@/lib/regions";
 import {
   SITUATIONS,
+  emphasize,
   parseSummarySlug,
   summaryIndexable,
   summaryDescription,
@@ -193,7 +194,8 @@ export default async function SummaryPage({ params }: { params: Promise<{ slug: 
             {sido} {situation.label} 지원금 총정리
           </Heading>
           <Text as="p" display="block" color="secondary" className="mt-2 leading-[1.8]">
-            {situation.intro}
+            {/* intro 의 **굵게** 도 check 와 같은 변환을 거친다 — 별표가 글자로 보이지 않게 */}
+            <span dangerouslySetInnerHTML={{ __html: emphasize(situation.intro) }} />
           </Text>
         </header>
 
@@ -291,11 +293,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ slug: 
               {situation.check.map((line) => (
                 <li key={line} className="flex gap-2 text-[14.5px] leading-[1.75] text-[var(--text)]">
                   <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: situation.color }} />
-                  <span
-                    dangerouslySetInnerHTML={{
-                      __html: line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"),
-                    }}
-                  />
+                  <span dangerouslySetInnerHTML={{ __html: emphasize(line) }} />
                 </li>
               ))}
             </ul>

@@ -21,6 +21,37 @@ test("상황 6종은 DB 분야와 1:1 로 맞는다", () => {
   assert.equal(new Set(hubs.SITUATIONS.map((s) => s.key)).size, 6, "URL 키가 겹치면 한 페이지가 다른 페이지를 덮는다");
 });
 
+test("굵게 표시(**…)는 intro·check 모두 <strong> 으로 바꾼다 — 별표가 글자로 보이지 않는다", () => {
+  assert.equal(
+    hubs.emphasize("지자체 사업은 대개 **사업장 소재지나 대표자 거주지**를 봐요."),
+    "지자체 사업은 대개 <strong>사업장 소재지나 대표자 거주지</strong>를 봐요.",
+  );
+  assert.equal(hubs.emphasize("별표 없음"), "별표 없음");
+
+  const startup = hubs.SITUATIONS.find((s) => s.key === "창업");
+  assert.match(hubs.emphasize(startup.intro), /<strong>사업장 소재지나 대표자 거주지<\/strong>/);
+  assert.doesNotMatch(hubs.emphasize(startup.intro), /\*\*/, "창업 intro 에 별표가 남으면 안 된다");
+
+  // 모든 상황의 화면 문구(intro·check)에 별표가 남지 않는다
+  for (const s of hubs.SITUATIONS) {
+    for (const line of [s.intro, ...s.check]) {
+      assert.doesNotMatch(hubs.emphasize(line), /\*\*/, `${s.key}: ${line}`);
+    }
+  }
+  assert.ok(
+    hubs.SITUATIONS.some((s) => s.check.some((line) => hubs.emphasize(line).includes("<strong>"))),
+    "check 항목의 굵게 표시가 실제로 <strong> 이 된다",
+  );
+});
+
+test("summary 화면은 intro·check 모두 emphasize 로 그린다", () => {
+  const page = read("app/summary/[slug]/page.tsx");
+  assert.match(page, /__html:\s*emphasize\(situation\.intro\)/, "intro 도 굵게 변환을 거친다");
+  assert.match(page, /__html:\s*emphasize\(line\)/, "check 와 같은 함수를 쓴다");
+  assert.doesNotMatch(page, /\{situation\.intro\}/, "평문으로 다시 그리면 별표가 그대로 보인다");
+  assert.ok(!page.includes("line.replace("), "check 만 따로 변환하지 않는다");
+});
+
 test("summarySlug ↔ parseSummarySlug 왕복", () => {
   const sido = "서울";
   const situation = hubs.SITUATIONS.find((s) => s.key === "출산");
