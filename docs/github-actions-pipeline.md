@@ -391,7 +391,8 @@
 - 반영이 **실패하면 파일을 그대로 둔다** (다시 push 하거나 수동 실행하면 이어진다 — idempotent).
   반영하는 사이 피클이 새 파일을 올렸으면 비우지 않고 그대로 둔다(다음 실행이 처리).
   보관 파일은 최근 60쌍만 남긴다.
-- **IndexNow 색인 알림** — 반영이 끝나면 이번에 공개·갱신한 지원사업 글과 가이드·비교 주소를
+- **IndexNow 색인 알림** — 반영이 끝나면 이번에 공개·갱신한 지원사업 글과 그 글의 지역·총정리 허브
+  (`/region/…`·`/summary/…`, 2026-12-28 추가), 가이드·비교 주소를
   `https://api.indexnow.org/indexnow` 로 보낸다(Bing·네이버·Yandex 등 참여 검색엔진이 바로 크롤링 대기열에 넣는다).
   - 코드: `mcp/gov_data/src/gov_data/indexnow.py` (파이프라인 `apply-refined` 끝에서 호출)
   - 키 파일: `web/public/<key>.txt` (내용 = 키). 지금은 `web/public/29342ce88a7f47c168c0fce94c9eadef.txt`.

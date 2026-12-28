@@ -1014,15 +1014,17 @@ def apply_payload(payload: dict, dry_run: bool = False) -> dict:
     curated_result = _apply_curated(curated, dry_run)
     # 규칙 본문도 같은 파일로 올릴 수 있다 — docs/refine-rules.md 와 DB(refine_rules)의 현재 행을 같은 버전으로
     rules_result = _apply_rules(payload.get("rules_update"), dry_run)
-    # 색인 알림(IndexNow)용 주소 — 이번에 공개·갱신한 지원사업 글 + 가이드·비교 페이지.
-    # calc_rule(계산기 법정 수치)은 별도 주소가 없어 계산기 페이지가 만료되기를 기다린다.
+    # 색인 알림(IndexNow)용 주소 — 이번에 공개·갱신한 지원사업 글 + 그 글의 지역·총정리 허브
+    # + 가이드·비교 페이지. calc_rule(계산기 법정 수치)은 별도 주소가 없어 계산기 페이지가 만료되기를 기다린다.
     index_paths = list(published.get("paths") or [])
+    index_paths.extend(published.get("hub_paths") or [])
     for a in curated_result["applied"]:
         kind, slug = a.get("kind"), a.get("slug")
         if kind == "guide" and slug:
             index_paths.append(f"/guide/{quote(str(slug), safe='')}")
         elif kind == "compare" and slug:
             index_paths.append(f"/compare/{quote(str(slug), safe='')}")
+    index_paths = list(dict.fromkeys(index_paths))  # 같은 허브를 여러 글이 함께 바꾼 날 한 번만 보낸다
     return {
         "schema": READY_SCHEMA,
         "applied_at": _now_utc(),

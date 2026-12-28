@@ -2057,6 +2057,63 @@ class _DuplicateIndex:
         return None
 
 
+# ── 허브 주소(IndexNow 알림용) ────────────────────────────────
+# 웹의 /summary/[시도-상황] 키와 DB 분야(category)가 1:1 이다(web/lib/summary-hubs.ts).
+# 새 글·갱신 글이 들어오면 그 지역·분야 허브 목록도 함께 바뀌므로 IndexNow 에 같이 알린다.
+# 2026-12-28 점검: /region/전남/곡성군 · /region/전남/진도군 · /summary/충남-창업 세 허브가 빠졌다 —
+# index_paths 가 발행 글 주소(/post/…)만 담았기 때문이다.
+SITE_SIDO_KEYS = frozenset(
+    (
+        "서울",
+        "경기",
+        "부산",
+        "인천",
+        "대구",
+        "광주",
+        "대전",
+        "울산",
+        "세종",
+        "강원",
+        "충북",
+        "충남",
+        "전북",
+        "전남",
+        "경북",
+        "경남",
+        "제주",
+    )
+)
+SUMMARY_KEY_BY_CATEGORY = {
+    "출산": "출산",
+    "육아": "육아",
+    "청년": "청년",
+    "주거": "주거",
+    "창업": "창업",
+    "기타복지": "생활",
+}
+
+
+def hub_paths(region: str | None, district: str | None = "", category: str | None = "") -> list[str]:
+    """글이 속한 지역 허브(/region/{시도}, /region/{시도}/{시군구})와 총정리 허브(/summary/{시도}-{상황}).
+
+    웹 화면이 실제로 여는 주소만 만든다 — 시도 키는 normalize._sido_key(제주도→제주)로 맞추고, 시군구는
+    web/lib/sigungu.ts 와 같은 목록(n.SIGUNGU_BY_SIDO)에 있을 때만 넣는다. 전국 사업은 /region/전국·
+    /summary/전국-… 페이지가 없으므로(404) 빈 목록이다.
+    """
+    sido = n._sido_key(n.region((region or "").strip())[0])  # noqa: SLF001 — normalize 와 같은 시도 키(제주도→제주)
+    if sido not in SITE_SIDO_KEYS:
+        return []
+    base = quote(sido, safe="")
+    paths = [f"/region/{base}"]
+    sigungu = (district or "").strip()
+    if sigungu and sigungu in n.SIGUNGU_BY_SIDO.get(sido, ()):
+        paths.append(f"/region/{base}/{quote(sigungu, safe='')}")
+    situation = SUMMARY_KEY_BY_CATEGORY.get((category or "").strip())
+    if situation:
+        paths.append(f"/summary/{quote(f'{sido}-{situation}', safe='')}")
+    return paths
+
+
 def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     """이미 골라 온 staging(refined) 행을 programs 에 upsert. (source, source_id) 기준이라 두 번 해도 같다."""
     by_src: dict[str, list[dict]] = {}
@@ -2067,6 +2124,7 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     preview = []
     guarded: list[dict] = []  # 본문 후퇴 가드로 기존 값을 남긴 건 — 보고에 보인다
     published_slugs: list[str] = []  # IndexNow·사이트맵 알림용 — 이번에 공개·갱신한 글 주소
+    published_hubs: list[str] = []  # 같은 글의 지역·총정리 허브 주소(중복은 마지막에 걷어 낸다)
     # 출처 교차 중복 가드 — 이미 공개된 글 전체를 한 번 읽어 둔다 (하루 공개 수십 건 × GET 1회)
     try:
         open_rows = store.programs_region_scan()
@@ -2108,6 +2166,7 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                 if old.get("slug"):
                     published_slugs.append(old["slug"])
                 result["changes_recorded"] += _record_changes(old["id"], g.get("prev_normalized"), g["normalized"])
+                published_hubs.extend(hub_paths(row.get("region"), row.get("district"), row.get("category")))
             else:
                 # 같은 제도를 출처만 달리해 이미 공개했으면 새 글을 만들지 않는다 (2026-12-10 점검:
                 # 부산형 산후조리비(정부24) · 부산 산후조리비(복지로)가 나란히 공개돼 서로를 추천했다).
@@ -2136,6 +2195,10 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
                 inserts.append(new_row)
                 dup_index.add({**new_row, "source": src, "source_id": g["source_id"]})
                 published_slugs.append(slug)
+                if new_row["status"] != "expired":  # 내려간 새 글은 허브 목록을 바꾸지 않는다
+                    published_hubs.extend(
+                        hub_paths(new_row.get("region"), new_row.get("district"), new_row.get("category"))
+                    )
         if inserts:
             store.programs_insert(inserts)
             result["inserted"] += len(inserts)
@@ -2154,6 +2217,8 @@ def _publish_rows(rows: list[dict], dry_run: bool = False) -> dict:
     # 이번에 공개·갱신한 글의 상대 주소 — apply-refined 가 IndexNow 로 알린다(indexnow.py).
     # 주소는 웹과 같은 인코딩(encodeURIComponent 와 같은 규칙)을 쓴다.
     out["paths"] = [f"/post/{quote(slug, safe='')}" for slug in dict.fromkeys(published_slugs) if slug]
+    # 같은 글의 지역·분야 허브(/region/…·/summary/…) — exchange.apply_payload 가 index_paths 에 함께 담는다
+    out["hub_paths"] = list(dict.fromkeys(published_hubs))
     if store.detail_columns_missing():
         # 022 를 아직 적용하지 않은 DB — 값은 guide 안에 있으니 화면은 뜬다. 사람이 마이그레이션을 실행하면 컬럼도 채워진다
         out["detail_columns_skipped"] = True
