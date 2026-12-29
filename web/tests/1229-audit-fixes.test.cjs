@@ -15,7 +15,7 @@ assert.match(llmsRoute, /import \{[^}]*recentPrograms[^}]*\} from "@\/lib\/llms-
 assert.match(llmsRoute, /const recentSample = recentPrograms\(programs, shownSlugs, 15\)/, '최신 글 15건 추출');
 assert.match(llmsRoute, /## 최근 올라온 지원사업/, '최근 글 섹션 제목');
 assert.match(llmsRoute, /recentSample\.map\(\(p\) => programLine\(p, SITE_URL\)\)/, '최근 글도 programLine 형식');
-assert.match(llmsRoute, /아래는 그중 7일 안에 마감하는 20건과 최근 올라온·갱신된 글 15건/, '안내 문구가 실제 섹션과 일치');
+assert.match(llmsRoute, /7일 안에 마감하는 글\(최대 20건\)과 최근 올라온·갱신된 글\(최대 15건/, '안내 문구가 실제 상한과 일치(글 수가 적어도 어긋나지 않게)');
 
 // 2) 서식 0건 + 구비서류 안내 — RelatedForms 의 hasDocs 분기와 상세 페이지 배선
 const forms = read('components/RelatedForms.tsx');
