@@ -254,10 +254,14 @@ export function selfChecksFromEligibility(row: EligibilityLike, limit = LIMITS.s
     out.push({ question: `${shown}${regions.length > 3 ? " 등" : ""}에 살고 있나요?` });
   }
 
-  const requires = asArray(row.elig_requires)
-    .map((c) => (typeof c === "string" ? CONDITION_LABEL[c] ?? c : ""))
-    .filter(Boolean);
-  for (const label of requires) out.push({ question: `${label}에 해당하나요?` });
+  // eligibility.ts 와 같은 규칙: basicRecipient 와 nearPoor 가 함께 있으면 "수급자 또는 차상위" 택1(OR) 한 문항으로 묻는다
+  const requiredKeys = asArray(row.elig_requires).filter((c): c is string => typeof c === "string" && !!c);
+  const lowIncomeEither = requiredKeys.includes("basicRecipient") && requiredKeys.includes("nearPoor");
+  for (const key of requiredKeys) {
+    if (lowIncomeEither && (key === "basicRecipient" || key === "nearPoor")) continue;
+    out.push({ question: `${CONDITION_LABEL[key] ?? key}에 해당하나요?` });
+  }
+  if (lowIncomeEither) out.push({ question: "기초생활수급자 또는 차상위계층에 해당하나요?" });
 
   const incomeMax = num(row.elig_income_max);
   if (incomeMax !== null && incomeMax > 0) {

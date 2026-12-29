@@ -73,6 +73,19 @@ assert.deepEqual(elig.map((s) => s.question), [
   '가구원이 1~3명인가요?',
 ]);
 assert.deepEqual(selfChecksFromEligibility({}), []);
+// 2026-12-29: basicRecipient + nearPoor 는 '수급자 또는 차상위' 택1 — 질문을 두 개로 쪼개지 않고 한 문항으로 묻는다
+assert.deepEqual(
+  selfChecksFromEligibility({ elig_requires: ['basicRecipient', 'nearPoor'] }).map((s) => s.question),
+  ['기초생활수급자 또는 차상위계층에 해당하나요?'],
+);
+assert.deepEqual(
+  selfChecksFromEligibility({ elig_requires: ['basicRecipient'] }).map((s) => s.question),
+  ['기초생활수급자에 해당하나요?'],
+);
+assert.deepEqual(
+  selfChecksFromEligibility({ elig_requires: ['nearPoor'] }).map((s) => s.question),
+  ['차상위계층에 해당하나요?'],
+);
 
 // target bullet → 항목 (문장을 그대로 — 끝을 바꾸면 말이 깨지고 사실이 흔들린다)
 const fromTarget = selfChecksFromTarget('- 만 19~34세 청년\n- 부모와 따로 살고 있어요.\n- 1인 가구');

@@ -62,3 +62,15 @@ test("programEnd — 마감 칸이 비면 마감 문구의 마지막 날짜를 �
   assert.equal(llms.programEnd({ ...base, application_end: null, deadline: "2026-12-11 ~ 2026-12-17" }), "2026-12-17");
   assert.equal(llms.programEnd({ ...base, application_end: null, deadline: "상시모집" }), null);
 });
+
+test("recentPrograms — 이미 보여 준 slug 는 빼고 최신 수집 순으로 limit 건만 (2026-12-29)", () => {
+  const programs = Array.from({ length: 25 }, (_, i) => ({ ...base, slug: `p-${i + 1}`, name: `사업 ${i + 1}` }));
+  const recent = llms.recentPrograms(programs, ["p-1", "p-3"], 15);
+  assert.equal(recent.length, 15);
+  assert.equal(recent[0].slug, "p-2");
+  assert.ok(!recent.some((p) => p.slug === "p-1" || p.slug === "p-3"));
+  assert.equal(recent[14].slug, "p-17");
+  assert.equal(llms.recentPrograms(programs, new Set(["p-1"]), 2).map((p) => p.slug).join(","), "p-2,p-3");
+  assert.deepEqual(llms.recentPrograms([], [], 15), []);
+  assert.equal(llms.recentPrograms(programs, [], 15).length, 15);
+});
