@@ -333,11 +333,24 @@ export function matchEligibility(
   }
 
   // 필수 조건
+  // 2026-12-29: `basicRecipient` 와 `nearPoor` 가 함께 있으면 원문의 "수급자 또는 차상위" 처럼 택1(OR) 조건이다
+  // (docs/refine-rules.md — 두 키를 함께 적는 관행). AND 로 따지면 한쪽만 해당한 사용자가 조건 미해당으로 떨어지므로
+  // 둘을 하나의 OR 그룹으로 판정한다 — 둘 중 하나라도 프로필에 있으면 통과, 어느 쪽도 없으면 미해당.
+  const lowIncomeEither =
+    e.requires.includes("basicRecipient") && e.requires.includes("nearPoor");
   for (const key of e.requires) {
+    if (lowIncomeEither && (key === "basicRecipient" || key === "nearPoor")) continue;
     if (profile.conditions.includes(key)) {
       passed.push(CONDITION_LABELS[key]);
     } else {
       failed.push(`${CONDITION_LABELS[key]} 해당자 대상`);
+    }
+  }
+  if (lowIncomeEither) {
+    if (profile.conditions.includes("basicRecipient") || profile.conditions.includes("nearPoor")) {
+      passed.push("기초생활수급자·차상위계층");
+    } else {
+      failed.push("기초생활수급자·차상위계층 해당자 대상");
     }
   }
 

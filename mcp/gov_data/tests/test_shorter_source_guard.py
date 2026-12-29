@@ -79,6 +79,35 @@ def test_guard_skips_missing_fields():
     assert row["apply_method"] == "방문"
 
 
+def test_guard_does_not_block_shorter_official_amount():
+    """2026-12-29 목포시 전입축하금 — 원문 혜택이 더 짧은 공식 문구로 바뀐 amount 는 옛 값으로 되돌리지 않는다.
+
+    기존 48자('목포사랑상품권, 종량제봉투 20L 10매, 전입기념품(바인더 또는 에코백)을 줘요.'),
+    새 25자('목포사랑상품권 등 전입환영 기념품을 줘요.') — 25 < 48×0.6 이라 예전에는 가드에 걸렸다.
+    """
+    old_amount = "- 목포사랑상품권, 종량제봉투 20L 10매, 전입기념품(바인더 또는 에코백)을 줘요."
+    new_amount = "- 목포사랑상품권 등 전입환영 기념품을 줘요."
+    row = {"amount": new_amount}
+    old = {"amount": old_amount}
+    assert pipeline.guard_regressions(row, old) == []
+    assert row["amount"] == new_amount
+
+
+def test_publish_adopts_shorter_official_amount(monkeypatch):
+    """목포시 전입축하금 케이스 — amount 는 새 공식 문구로 저장되고, 긴 본문 칸 가드는 그대로 동작한다."""
+    saved: dict = {}
+    old_amount = "- 목포사랑상품권, 종량제봉투 20L 10매, 전입기념품(바인더 또는 에코백)을 줘요."
+    new_amount = "- 목포사랑상품권 등 전입환영 기념품을 줘요."
+    old = {"id": "p9", "status": "published", "amount": old_amount, "apply_method": LONG_APPLY, "content_html": LONG_HTML}
+    _patch_publish(monkeypatch, old, saved)
+
+    out = pipeline._publish_rows([_row(amount=new_amount, apply_method="방문신청", content_html="<p>짧다</p>")], dry_run=False)
+
+    assert saved["amount"] == new_amount
+    assert saved["apply_method"] == LONG_APPLY  # 본문 칸 가드는 유지
+    assert out["regression_guarded"][0]["kept"] == ["apply_method", "content_html"]
+
+
 # ── 발행 단계 ────────────────────────────────────────────────
 def _patch_publish(monkeypatch, old: dict, saved: dict) -> None:
     monkeypatch.setattr(pipeline, "load_sources", lambda: {})

@@ -1962,7 +1962,11 @@ PUBLISH_SELECT = "source,source_id,normalized,refined,prev_normalized,raw"
 # 원문 상세 칸이 줄어든 갱신에서 기존 글을 더 짧은 글로 덮으면 화면과 검색이 후퇴한다.
 # 2026-12-04 실제: '사회적 배려대상자 도시가스요금 경감'의 원문 신청 방법이 `방문신청` 한 줄로 줄어
 # 정부24·복지로 온라인 신청 안내가 사라질 뻔했다(그날은 손으로 막았다). 이제 반영 단계가 막는다.
-REGRESSION_GUARD_FIELDS = ("summary", "target", "amount", "apply_method", "content_html")
+# 2026-12-29: `amount` 는 가드에서 뺐다 — 목포시 전입축하금처럼 원문의 혜택 목록이 정당하게 더 짧은 공식 문구로
+# 바뀌면('목포사랑상품권, 종량제봉투 20L 10매, 전입기념품(바인더 또는 에코백)' → '목포사랑상품권 등 전입환영 기념품')
+# 40자·60% 규칙에 걸려 카드·API 의 지원금액 칸만 옛 문구로 남고 본문·guide·FAQ 는 새 문구가 돼 화면이 어긋났다.
+# 금액 칸은 숫자·혜택 항목이 바뀌는 정상 갱신이 잦아 길이만으로 후퇴를 판단하지 않는다.
+REGRESSION_GUARD_FIELDS = ("summary", "target", "apply_method", "content_html")
 REGRESSION_MIN_CHARS = 40  # 기존 값이 이보다 짧으면 비교하지 않는다 — 금액·한 줄짜리 칸은 짧은 게 정상이다
 REGRESSION_RATIO = 0.6  # 새 값이 기존 길이의 60% 미만이면 후퇴로 본다
 

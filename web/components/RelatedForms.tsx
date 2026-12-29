@@ -26,14 +26,33 @@ export default function RelatedForms({
   forms,
   slug,
   variant,
+  hasDocs = false,
 }: {
   forms: ProgramForm[];
   /** 글 주소 — 다운로드 안내(`/post/${slug}/download?i=`)의 기준 */
   slug: string;
   variant: "side" | "inline";
+  /**
+   * 구비서류가 있는 글인가 — 서식(`forms`)이 0건이어도 서류를 준비해야 하는 글이면
+   * 서식을 어디서 받는지 안내 한 줄을 보여 준다 (2026-12-29).
+   */
+  hasDocs?: boolean;
 }) {
-  if (!forms.length) return null;
   const side = variant === "side";
+  if (!forms.length) {
+    if (!hasDocs) return null;
+    // 2026-12-29: gov24 원문에 서식 목록이 없어 extra.forms 가 0건인 글이 대부분 — 구비서류가 있는 글에는
+    // 서식을 기관에 문의하거나 원문 공고문에서 확인하라는 안내 한 줄을 보여 준다.
+    return (
+      <section aria-label="관련 서식 안내">
+        <Card elevation="low" padding={side ? 4 : 6}>
+          <p className={side ? "text-[12.5px] leading-relaxed text-[var(--text-subtle)]" : "text-[13px] leading-relaxed text-[var(--text-subtle)]"}>
+            서식은 담당 기관에 문의하거나 원문 공고문에서 확인하세요.
+          </p>
+        </Card>
+      </section>
+    );
+  }
   return (
     <section aria-label="관련 서식 · 공고문">
       <Card elevation="low" padding={side ? 4 : 6}>

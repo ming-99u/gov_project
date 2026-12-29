@@ -10,7 +10,7 @@ import { normalizeSido } from "@/lib/regions";
 import { SITUATIONS, summaryHref, summaryIndexable } from "@/lib/summary-hubs";
 import { loadCalcVerifiedDates } from "@/lib/calc-config";
 import { RULES_YEAR, latestVerifiedAt, pickVerifiedAt } from "@/lib/calc-rules";
-import { isClosingSoon, programEnd, programLine } from "@/lib/llms-programs";
+import { isClosingSoon, programEnd, programLine, recentPrograms } from "@/lib/llms-programs";
 
 // 계산기별 주소 파라미터 예시 — lib/calc-params.ts 와 짝을 이룬다 (바꿔면 둘 다 고친다).
 // AI 에이전트가 답변에 넣을 수 있는 링크의 기준이 된다.
@@ -87,15 +87,18 @@ export async function GET() {
     .filter((p) => isClosingSoon(p))
     .sort((a, b) => (programEnd(a) ?? "9999-12-31").localeCompare(programEnd(b) ?? "9999-12-31"));
   const closingSoonSample = [...closingSoon.slice(0, 20)];
+  const shownSlugs = new Set(closingSoonSample.map((p) => p.slug));
   if (closingSoonSample.length < 20) {
-    const shown = new Set(closingSoonSample.map((p) => p.slug));
     for (const p of programs) {
       if (closingSoonSample.length >= 20) break;
-      if (shown.has(p.slug)) continue;
+      if (shownSlugs.has(p.slug)) continue;
       closingSoonSample.push(p);
-      shown.add(p.slug);
+      shownSlugs.add(p.slug);
     }
   }
+  // 2026-12-29: 마감임박 20건이 차면 최근 올라온 글이 한 건도 안 실리던 문제 — 최신 수집 10~15건을 별도 섹션으로 더한다.
+  // programs 는 collected_at 내림차순(최신 수집 먼저)이고, 위 마감임박 목록에 이미 실린 글은 뺀다.
+  const recentSample = recentPrograms(programs, shownSlugs, 15);
   // 색인되는 시군구 허브만 (사이트맵과 같은 기준)
   const hubs = SIDO_LIST.flatMap((sido) => {
     const counts = districts[normalizeSido(sido) ?? sido] ?? {};
@@ -199,13 +202,22 @@ export async function GET() {
     "",
     "## 지원사업 (마감임박 먼저)",
     "",
-    "공개된 지원사업은 모두 " + String(programs.length) + "건입니다. 아래는 그중 7일 안에 마감하는 것과 최근 올라온 것을 몇 건만 추렸습니다.",
+    "공개된 지원사업은 모두 " + String(programs.length) + "건입니다. 아래는 그중 7일 안에 마감하는 글(최대 20건)과 최근 올라온·갱신된 글(최대 15건, 별도 섹션)을 추렸습니다.",
     "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시).",
     // 2026-12-14: 예전에는 공개 글 전부(607건)를 이 파일에 실어 377KB 가 됐다 — 모델이 한 번에 읽기 어렵고
     // 링크 1,148개 중 대부분이 글 목록이었다. 전수 목록은 /llms-full.txt 로 옮기고, 여기에는
     // '지금 쓸모 있는 몇 건'만 둔다(마감임박 → 최근 등록 순).
     ...closingSoonSample.map((p) => programLine(p, SITE_URL)),
     "",
+    ...(recentSample.length
+      ? [
+          "## 최근 올라온 지원사업",
+          "",
+          "새로 올라왔거나 내용이 바뀐 지원사업입니다(최신 수집 순). 위 마감임박 목록에 이미 실린 글은 뺐습니다.",
+          ...recentSample.map((p) => programLine(p, SITE_URL)),
+          "",
+        ]
+      : []),
     `- [지원사업 전체 목록 목차 (${programs.length}건)](${SITE_URL}/llms-full.txt): 300건씩 나눈 파일 안내 — 첫 파일 ${SITE_URL}/llms-full-1.txt · 각 줄은 마감일·지원 한도·지역·요약`,
     `- [llms-full 목차](${SITE_URL}/llms-full.txt): 전체 목록을 300건씩 나눈 파일의 번호·범위 안내`,
     `- [지금 신청 가능한 지원](${SITE_URL}/open): 마감임박·접수중·상시로 나눈 목록`,

@@ -44,6 +44,26 @@ export function isClosingSoon(p: LlmsProgram, now: Date = new Date()): boolean {
 }
 
 /**
+ * 최근 올라온·갱신된 지원사업 — 이미 마감임박 목록에 실은 글(slug)은 빼고 앞에서 `limit` 건.
+ * `listProgramsForLlms` 가 collected_at 내림차순(최신 수집 먼저)으로 돌려주므로 그 순서를 그대로 쓴다.
+ * 2026-12-29: 마감임박 20건이 차면 최근 올라온 글이 한 건도 llms.txt 에 안 실리던 문제를 막는다.
+ */
+export function recentPrograms<T extends LlmsProgram>(
+  programs: T[],
+  exclude: Iterable<string> = [],
+  limit = 15,
+): T[] {
+  const shown = new Set(exclude);
+  const out: T[] = [];
+  for (const p of programs) {
+    if (out.length >= limit) break;
+    if (shown.has(p.slug)) continue;
+    out.push(p);
+  }
+  return out;
+}
+
+/**
  * 한 줄: `- [이름](상세) : 마감 · 지원 한도 · 지역 · 요약 · 함께: 계산기`
  * 지원 한도는 문장인 경우가 많아 문장이 끝나는 곳에서 자른다 — 40자에서 뚝 자르면 읽히지 않는다.
  */

@@ -88,6 +88,35 @@ assert.equal(탈모결과.verdict, 'maybe', '공고문에만 적힌 요건이 �
 assert.equal(탈모결과.checkKind, 'needs_check');
 assert.deepEqual(탈모결과.needsCheck, ['탈모증 진단을 받은 사람']);
 
+// ── 2026-12-29: '수급자 또는 차상위' 택1(OR) — requires 에 basicRecipient 와 nearPoor 가 함께 있으면 한쪽만 해당해도 통과 ──
+// 실제 사례: 광양시 관광취약계층 행복여행활동 지원 (지원대상 "기초생활수급자 또는 차상위계층이에요")
+const 수급자또는차상위 = E({ requires: ['basicRecipient', 'nearPoor'], confidence: 'high' });
+const 광양결과 = (conditions) =>
+  e.matchEligibility(
+    { ...e.EMPTY_PROFILE, householdSize: 1, birthDate: 나이(36), monthlyIncome: 500000, region: '전남', district: '광양시', conditions },
+    수급자또는차상위,
+    { region: '전남', district: '광양시' },
+  );
+const 수급자만 = 광양결과(['basicRecipient']);
+const 차상위만 = 광양결과(['nearPoor']);
+const 둘다 = 광양결과(['basicRecipient', 'nearPoor']);
+const 해당없음 = 광양결과([]);
+for (const [label, r] of [['수급자만', 수급자만], ['차상위만', 차상위만], ['둘 다', 둘다]]) {
+  assert.equal(r.verdict, 'likely', `${label}: 택1 조건은 한쪽만 해당해도 통과해야 한다`);
+  assert.ok(r.passed.includes('기초생활수급자·차상위계층'), `${label}: 통과 설명은 OR 그룹 한 줄`);
+  assert.equal(r.failed.length, 0, `${label}: 미해당 사유가 없어야 한다`);
+}
+assert.equal(해당없음.verdict, 'unlikely', '둘 다 아니면 미해당');
+assert.deepEqual(해당없음.failed, ['기초생활수급자·차상위계층 해당자 대상']);
+// 다른 필수 조건과 함께 있어도 OR 그룹은 따로 판정된다
+const 수급자만_장애아님 = e.matchEligibility(
+  { ...e.EMPTY_PROFILE, birthDate: 나이(36), region: '전남', district: '광양시', conditions: ['basicRecipient'] },
+  E({ requires: ['disabled', 'basicRecipient', 'nearPoor'], confidence: 'high' }),
+  { region: '전남', district: '광양시' },
+);
+assert.equal(수급자만_장애아님.verdict, 'unlikely');
+assert.deepEqual(수급자만_장애아님.failed, ['장애 해당자 대상'], 'OR 그룹이 아닌 다른 requires 는 그대로 AND 로 걸러야 한다');
+
 // 요건을 하나도 못 읽은 사업은 '자료 없음', 입력이 비어 못 본 사업은 '내 정보 필요'
 assert.equal(e.matchEligibility(제주청년, e.EMPTY_ELIGIBILITY, { region: '전국' }).checkKind, 'no_data');
 const 소득만 = E({ incomeMaxRatio: 100, confidence: 'high' });

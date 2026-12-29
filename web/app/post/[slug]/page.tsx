@@ -695,9 +695,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
             {/* 휴대폰: 신청 방법('신청은 이렇게 해요')을 읽은 바로 그 자리 — 넓은 화면은 오른쪽 카드에 있다.
                 본문이 세 갈래(가공본문+원문 / 원문만 / 폴백)로 갈려도 어느 쪽이든 본문 끝 = 신청 방법 끝이다 */}
-            {post.해설?.forms && (
+            {post.해설 && (
               <div className="lg:hidden">
-                <RelatedForms forms={post.해설.forms} slug={post.슬러그} variant="inline" />
+                <RelatedForms
+                  forms={post.해설.forms ?? []}
+                  slug={post.슬러그}
+                  variant="inline"
+                  hasDocs={detail.docs.length > 0 || (post.해설.documents?.length ?? 0) > 0}
+                />
               </div>
             )}
 
@@ -709,6 +714,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                 <PitfallsBlock pitfalls={detail.pitfalls} source={detail.pitfallsSource} color={color} />
                 <YearChangesBlock changes={detail.yearChanges} color={color} />
                 {detail.docs.length > 0 && <DocChecklist docs={detail.docs} slug={post.슬러그} />}
+                {detail.docs.length > 0 && (
+                  <RelatedForms forms={[]} slug={post.슬러그} variant="inline" hasDocs />
+                )}
               </div>
             )}
 
@@ -910,7 +918,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               )}
             </Card>
             {/* 서식·공고문 — 신청 기간 카드에 이어 두고, 후기 미리보기·어려운 말 풀이 위에 (휴대폰은 본문 흐름) */}
-            {post.해설?.forms && <RelatedForms forms={post.해설.forms} slug={post.슬러그} variant="side" />}
+            {post.해설 && (
+              <RelatedForms
+                forms={post.해설.forms ?? []}
+                slug={post.슬러그}
+                variant="side"
+                hasDocs={detail.docs.length > 0 || (post.해설.documents?.length ?? 0) > 0}
+              />
+            )}
             {/* 글을 읽는 동안 옆에서 같이 보이게 — 스크롤해도 따라온다 */}
             {post.해설?.reviews && <ReviewTeaser reviews={post.해설.reviews} />}
             <GlossaryBox terms={terms} variant="side" />
