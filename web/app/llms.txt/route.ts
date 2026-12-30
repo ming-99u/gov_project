@@ -97,8 +97,9 @@ export async function GET() {
     }
   }
   // 2026-12-29: 마감임박 20건이 차면 최근 올라온 글이 한 건도 안 실리던 문제 — 최신 수집 10~15건을 별도 섹션으로 더한다.
+  // 2026-12-30: 하루 신규 30건 발행이 이어져도 신규의 절반 이상이 실리게 15 → 20건 (파일 크기 66KB → 약 68KB).
   // programs 는 collected_at 내림차순(최신 수집 먼저)이고, 위 마감임박 목록에 이미 실린 글은 뺀다.
-  const recentSample = recentPrograms(programs, shownSlugs, 15);
+  const recentSample = recentPrograms(programs, shownSlugs, 20);
   // 색인되는 시군구 허브만 (사이트맵과 같은 기준)
   const hubs = SIDO_LIST.flatMap((sido) => {
     const counts = districts[normalizeSido(sido) ?? sido] ?? {};
@@ -202,7 +203,7 @@ export async function GET() {
     "",
     "## 지원사업 (마감임박 먼저)",
     "",
-    "공개된 지원사업은 모두 " + String(programs.length) + "건입니다. 아래는 그중 7일 안에 마감하는 글(최대 20건)과 최근 올라온·갱신된 글(최대 15건, 별도 섹션)을 추렸습니다.",
+    "공개된 지원사업은 모두 " + String(programs.length) + "건입니다. 아래는 그중 7일 안에 마감하는 글(최대 20건)과 최근 올라온·갱신된 글(최대 20건, 별도 섹션)을 추렸습니다.",
     "각 줄은 `마감일 · 지원 한도 · 지역 · 요약` 순서입니다(마감임박은 끝에 표시).",
     // 2026-12-14: 예전에는 공개 글 전부(607건)를 이 파일에 실어 377KB 가 됐다 — 모델이 한 번에 읽기 어렵고
     // 링크 1,148개 중 대부분이 글 목록이었다. 전수 목록은 /llms-full.txt 로 옮기고, 여기에는
