@@ -48,7 +48,7 @@ class BokjiroNational(SourceAdapter):
             source_id=item.get("servId", ""),
             name=n.clean(item.get("servNm")),
             url=n.clean(item.get("servDtlLink")),
-            category=n.category(item.get("servNm", ""), themes, item.get("servDgst", "")),
+            category=n.category(item.get("servNm", ""), item.get("servDgst", "")),
             region="전국",
             provider_name=n.clean(item.get("jurMnofNm")),
             managing_agency=n.clean(item.get("jurOrgNm")),
@@ -94,6 +94,6 @@ class BokjiroNational(SourceAdapter):
         n.bokjiro_extras(d, prog.extra)  # 근거 법령·서식·관련 홈페이지
         if d.get("crtrYr"):
             prog.extra["base_year"] = d["crtrYr"]
-        prog.category = n.category(prog.name, prog.extra.get("themes", ""), prog.target_raw, prog.summary_raw)
+        prog.category = n.category(prog.name, prog.target_raw, prog.summary_raw)
         prog.needs_detail = False
         return prog

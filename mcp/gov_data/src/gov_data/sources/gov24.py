@@ -104,7 +104,8 @@ class Gov24(SourceAdapter):
             source_id=str(item.get("서비스ID", "")),
             name=name,
             url=n.clean(item.get("상세조회URL")),
-            category=n.category(name, item.get("서비스분야", ""), target, summary),
+            # 분야 태그(서비스분야)·지원대상 나열은 넘기지 않는다 — 제목 우선 분류 (normalize.category, 2026-12-30)
+            category=n.category(name, target, summary),
             region=region,
             district=district,
             provider_name=n.clean(agency),
@@ -126,7 +127,7 @@ class Gov24(SourceAdapter):
                     ],
                 )
             ),
-            deadline_text="상시" if always else (deadline or ""),
+            deadline_text="상시" if always else n.deadline_text(deadline),
             application_start=start,
             application_end=end,
             recruit_status=n.recruit_status(start, end, always=always),

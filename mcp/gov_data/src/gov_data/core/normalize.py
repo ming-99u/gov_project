@@ -343,27 +343,51 @@ def clean(value) -> str:
 _CONTACT_PART = re.compile(r"\s*(?:\|\||,)\s*")
 _CONTACT_NAMED = re.compile(r"^(?P<name>[^\d(]{1,40}?)[\s/]+(?P<rest>.*\d.*)$")
 
+# 부서 이름에 흔한 끝글자 — 2~4글자 순한글이어도 이 끝글자면 담당자 개인 이름이 아니라 부서로 본다.
+# (원·동 처럼 이름에도 흔한 글자는 뺐다 — 놓치면 번호만 남지만, 부서명을 지우는 것보다 낫다)
+_DEPT_END = re.compile(
+    r"(?:과|팀|실|소|청|관|부|처|국|계|읍|면|구|시|군|회|터|센터|본부|위원회|재단|공단|법인|협회|학교|병원|담당관)$"
+)
+
+
+def _is_person_name(name: str) -> bool:
+    """'강은영' 처럼 부서가 아니라 담당자 이름인가 — 2~4글자 순한글, 부서 끝글자가 아니다."""
+    if not re.fullmatch(r"[가-힣]{2,4}", name or ""):
+        return False
+    return not _DEPT_END.search(name)
+
 
 def contact(value) -> str:
-    """문의처의 반복 부서명을 정리한다 — 같은 부서명이 번호마다 되풀이되면 한 번만 남긴다 (2026-12-21).
+    """문의처 정리 — 반복 부서명은 합치고, 담당자 개인 이름은 뺀다 (2026-12-21 · 2026-12-30).
 
     정부24 `문의처`: "공공의료팀/041-570-7381||공공의료팀/041-570-7382" →
     "공공의료팀 041-570-7381, 041-570-7382".
+    부서가 아니라 담당자 이름이 오면("강은영/063-281-6816") 이름을 빼고 번호만 남긴다.
     부서가 다르면 원문 형식("부서/번호||부서/번호")을 그대로 둔다 — 화면이 이미 읽는 모양이다.
     """
     text = clean(value)
     if not text:
         return ""
     parts = [part for part in _CONTACT_PART.split(text) if part.strip()]
-    if len(parts) < 2:
-        return text
     parsed: list[tuple[str, str]] = []
+    dropped_person = False
     for part in parts:
         match = _CONTACT_NAMED.match(part.strip())
         if match:
-            parsed.append((match.group("name").strip(" /·-"), match.group("rest").strip()))
+            name = match.group("name").strip(" /·-")
+            rest = match.group("rest").strip()
+            if _is_person_name(name):
+                dropped_person = True
+                parsed.append(("", rest))
+            else:
+                parsed.append((name, rest))
         else:
             parsed.append(("", part.strip()))
+    if len(parsed) == 1:
+        # 한 사람만 적힌 문의처 — 개인 이름이면 번호만, 부서명이면 원문 그대로
+        return parsed[0][1] if dropped_person else text
+    if dropped_person:
+        return ", ".join(f"{name} {rest}".strip() for name, rest in parsed if rest or name)
     names = [name for name, rest in parsed if name and rest]
     if len(names) == len(set(names)):
         return text  # 부서가 다 다르면 그대로
@@ -436,6 +460,22 @@ def period(text: str) -> tuple[date | None, date | None]:
     except ValueError:
         return start, None
     return start, end
+
+
+# 신청기한 칸에 날짜 대신 오는 안내 — 마감일이 아니라 '기간 확인' 상태다 (2026-12-30).
+#   "신청 불가"(별도 신청 없이 자동 지원 — 충주 건강보험료), "신청불요", "접수기관 별 상이"(기관마다 다름)
+# 이런 말이 마감일 칸에 그대로 나가면 "신청 불가"가 마감일처럼 읽힌다. 웹 /open 이 쓰는
+# '기간 확인'으로 정규화한다.
+DEADLINE_CHECK = "기간 확인"
+_DEADLINE_CHECK_VALUES = re.compile(r"^(?:신청\s*불가|신청\s*불요|신청\s*불필요|접수\s*기관\s*별\s*상이)$")
+
+
+def deadline_text(value) -> str:
+    """신청기한 원문 정리 — 마감일이 아닌 안내 문구는 '기간 확인'으로 (2026-12-30)."""
+    text = clean(value)
+    if _DEADLINE_CHECK_VALUES.match(text):
+        return DEADLINE_CHECK
+    return text
 
 
 def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
@@ -724,8 +764,7 @@ _ADULT_CARE_WORDS = re.compile(
 )
 
 
-def category(*texts: str, default: str | None = None) -> str:
-    s = " ".join(t for t in texts if t)
+def _category_of(s: str) -> str | None:
     if _CHILD_WORDS.search(s):
         return "육아"
     # 아이 돌봄이 아닌 '돌봄' — 노인·장애인·취약계층 돌봄은 육아가 아니다
@@ -739,6 +778,43 @@ def category(*texts: str, default: str | None = None) -> str:
         return "주거"
     if re.search(r"창업|스타트업|사업화|입주기업", s):
         return "창업"
+    return None
+
+
+def _category_body(texts) -> str:
+    """분류에 쓸 본문 — 제외 대상을 적은 줄과 대상을 줄줄이 나열한 줄은 뺀다 (2026-12-30).
+
+    지원대상에는 ·"…지원 대상 제외(65세 이상, 14세 이하, 임신부)" ·"청년, 중장년, 어르신, 장애인,
+    노숙인, 취약계층 등" 처럼 제외·나열 문구가 섞여 있다. 그 낱말이 사업 분야를 정해 버리면
+    독감 예방접종이 출산으로, 공공일자리가 청년으로 올라간다.
+    """
+    lines: list[str] = []
+    for text in texts:
+        for line in (text or "").splitlines():
+            if "제외" in line:
+                continue
+            # 쉼표로 여러 대상을 나열하고 '등'으로 끝내는 줄 (예: "청년, 중장년, 어르신, 장애인 등")
+            if line.count(",") >= 2 and "등" in line:
+                continue
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def category(*texts: str, default: str | None = None) -> str:
+    """1차 분류 — 제목 우선 (2026-12-30).
+
+    사업명(첫 글)에서 분야 낱말이 잡히면 그것으로 정하고, 없을 때만 본문(나머지 글)을 본다.
+    본문에서도 제외·나열 문구(_category_body)는 근거로 쓰지 않는다. 출처의 분야 태그
+    ("고용·창업" 등)와 지원대상 나열은 넘기지 않는다 — 2차 가공 규칙도 "지원 내용 기준으로
+    고른다(대상 기준 아님)" 이다.
+    """
+    if texts:
+        hit = _category_of(texts[0] or "")
+        if hit:
+            return hit
+    hit = _category_of(_category_body(texts[1:]))
+    if hit:
+        return hit
     return default or "기타복지"
 
 
