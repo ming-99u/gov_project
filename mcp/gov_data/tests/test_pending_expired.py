@@ -80,6 +80,7 @@ def test_export_survives_unreadable_deadline(monkeypatch):
 
 def test_pending_counts_expired_skipped_and_exact_backlog(monkeypatch):
     """건수 보고 — 마감으로 뺀 건수와, 1,000 으로 잘리지 않은 대기 전체."""
+    monkeypatch.setattr(n, "today", lambda: TODAY)  # 실제 날짜면 2027-01-01 부터 open1(12-31 마감)도 빠진다
     fresh = [_staging_row("closed1", application_end="2026-11-09"), _staging_row("open1", application_end="2026-12-31")]
     monkeypatch.setattr(
         exchange.store,
@@ -206,6 +207,7 @@ def test_publish_inserts_closed_as_expired(monkeypatch):
 
 
 def test_publish_keeps_open_items_published(monkeypatch):
+    monkeypatch.setattr(n, "today", lambda: TODAY)  # 실제 날짜면 2027-01-01 부터 12-31 마감 글이 expired 가 된다
     assert pipeline._insert_status(_norm(application_end="2026-12-31")) == "published"
     assert pipeline._insert_status(_norm(application_end=None)) == "published"
     assert pipeline._insert_status(_norm(recruit_status="always", application_end="2026-01-01")) == "published"
