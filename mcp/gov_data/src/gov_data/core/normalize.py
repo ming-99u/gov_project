@@ -341,13 +341,46 @@ def clean(value) -> str:
 
 
 _CONTACT_PART = re.compile(r"\s*(?:\|\||,)\s*")
-_CONTACT_NAMED = re.compile(r"^(?P<name>[^\d(]{1,40}?)[\s/]+(?P<rest>.*\d.*)$")
+# 부서명 + 번호 — 번호는 '(' 또는 숫자로 시작해야 한다. 부서명 안의 공백("동대문구 부동산정보과(전세피해지원센터)")은
+# 부서명으로 통째로 읽도록 이름 쪽이 번호 앞에서 멈춘다 (2026-12-31).
+_CONTACT_NAMED = re.compile(r"^(?P<name>[^\d]{1,60}?)[\s/]+(?P<rest>\D{0,3}\d.*)$")
 
 # 부서 이름에 흔한 끝글자 — 2~4글자 순한글이어도 이 끝글자면 담당자 개인 이름이 아니라 부서로 본다.
 # (원·동 처럼 이름에도 흔한 글자는 뺐다 — 놓치면 번호만 남지만, 부서명을 지우는 것보다 낫다)
 _DEPT_END = re.compile(
     r"(?:과|팀|실|소|청|관|부|처|국|계|읍|면|구|시|군|회|터|센터|본부|위원회|재단|공단|법인|협회|학교|병원|담당관)$"
 )
+
+# 지역번호 없이 국번-가입자번호만 온 시내번호("270-8505")에 붙일 시·도 지역번호.
+# 1로 시작하는 4-4 번호(1588-1234 같은 대표번호)는 지역번호가 아니라 건드리지 않는다.
+_SIDO_AREA_CODE = {
+    "서울": "02",
+    "부산": "051",
+    "대구": "053",
+    "인천": "032",
+    "광주": "062",
+    "대전": "042",
+    "울산": "052",
+    "세종": "044",
+    "경기": "031",
+    "강원": "033",
+    "충북": "043",
+    "충남": "041",
+    "전북": "063",
+    "전남": "061",
+    "경북": "054",
+    "경남": "055",
+    "제주": "064",
+}
+_LOCAL_PHONE = re.compile(r"(?!1)\d{3,4}-\d{4}")
+
+
+def _with_area_code(phone: str, sido: str = "") -> str:
+    """지역번호가 빠진 시내번호에 시·도 지역번호를 붙인다 — "270-8505" + 전남 → "061-270-8505"."""
+    code = _SIDO_AREA_CODE.get((sido or "").strip())
+    if not code or not _LOCAL_PHONE.fullmatch(phone):
+        return phone
+    return f"{code}-{phone}"
 
 
 def _is_person_name(name: str) -> bool:
@@ -357,12 +390,15 @@ def _is_person_name(name: str) -> bool:
     return not _DEPT_END.search(name)
 
 
-def contact(value) -> str:
-    """문의처 정리 — 반복 부서명은 합치고, 담당자 개인 이름은 뺀다 (2026-12-21 · 2026-12-30).
+def contact(value, sido: str = "") -> str:
+    """문의처 정리 — 반복 부서명·같은 번호는 합치고, 담당자 개인 이름은 뺀다 (2026-12-21 · 2026-12-30 · 12-31).
 
     정부24 `문의처`: "공공의료팀/041-570-7381||공공의료팀/041-570-7382" →
     "공공의료팀 041-570-7381, 041-570-7382".
     부서가 아니라 담당자 이름이 오면("강은영/063-281-6816") 이름을 빼고 번호만 남긴다.
+    같은 번호가 두 번 오면("… 032-440-1805, 032-440-1805") 한 번만 남긴다.
+    부서명이 여러 낱말이어도("동대문구 부동산정보과(전세피해지원센터)") 한 덩어리로 읽어 반복을 합친다.
+    sido 를 주면 지역번호가 빠진 시내번호("270-8505")에 그 시·도의 지역번호를 붙인다("061-270-8505").
     부서가 다르면 원문 형식("부서/번호||부서/번호")을 그대로 둔다 — 화면이 이미 읽는 모양이다.
     """
     text = clean(value)
@@ -383,14 +419,47 @@ def contact(value) -> str:
                 parsed.append((name, rest))
         else:
             parsed.append(("", part.strip()))
+    # 같은 번호가 이름만 바꿔 두 번 나오거나 번호만 다시 적힌 경우 — 한 번만 남긴다 (2026-12-31)
+    deduped: list[tuple[str, str]] = []
+    seen_rest: dict[str, int] = {}
+    collapsed = False
+    for name, rest in parsed:
+        if not rest:
+            deduped.append((name, rest))
+            continue
+        if rest in seen_rest:
+            i = seen_rest[rest]
+            if not deduped[i][0] and name:
+                deduped[i] = (name, rest)  # 이름 없는 쪽이 먼저 왔으면 이름 있는 쪽 이름을 살린다
+            collapsed = True
+            continue
+        seen_rest[rest] = len(deduped)
+        deduped.append((name, rest))
+    parsed = deduped
+    area_changed = False
+    if sido:
+        with_area: list[tuple[str, str]] = []
+        for name, rest in parsed:
+            fixed = _with_area_code(rest, sido)
+            if fixed != rest:
+                area_changed = True
+            with_area.append((name, fixed))
+        parsed = with_area
     if len(parsed) == 1:
-        # 한 사람만 적힌 문의처 — 개인 이름이면 번호만, 부서명이면 원문 그대로
-        return parsed[0][1] if dropped_person else text
+        # 한 사람만 적힌 문의처 — 개인 이름이면 번호만, 부서명이면 원문 그대로(고친 경우만 새로 씀)
+        name, rest = parsed[0]
+        if dropped_person:
+            return rest
+        if collapsed or area_changed:
+            return f"{name} {rest}".strip() if name else rest
+        return text
     if dropped_person:
         return ", ".join(f"{name} {rest}".strip() for name, rest in parsed if rest or name)
     names = [name for name, rest in parsed if name and rest]
     if len(names) == len(set(names)):
-        return text  # 부서가 다 다르면 그대로
+        if not (collapsed or area_changed):
+            return text  # 부서가 다 다르면 그대로
+        return ", ".join(f"{name} {rest}".strip() if name else rest for name, rest in parsed if rest or name)
     out: list[str] = []
     last_name = ""
     for name, rest in parsed:

@@ -47,11 +47,12 @@ export function isClosingSoon(p: LlmsProgram, now: Date = new Date()): boolean {
  * 최근 올라온·갱신된 지원사업 — 이미 마감임박 목록에 실은 글(slug)은 빼고 앞에서 `limit` 건.
  * `listProgramsForLlms` 가 collected_at 내림차순(최신 수집 먼저)으로 돌려주므로 그 순서를 그대로 쓴다.
  * 2026-12-29: 마감임박 20건이 차면 최근 올라온 글이 한 건도 llms.txt 에 안 실리던 문제를 막는다.
+ * 2026-12-31: 하루 신규 상한 30건을 다 덮도록 기본 상한을 40건으로 둔다(호출부도 40).
  */
 export function recentPrograms<T extends LlmsProgram>(
   programs: T[],
   exclude: Iterable<string> = [],
-  limit = 15,
+  limit = 40,
 ): T[] {
   const shown = new Set(exclude);
   const out: T[] = [];
