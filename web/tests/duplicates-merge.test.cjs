@@ -15,6 +15,13 @@ const data = require("../lib/merged-duplicates.json");
 const dup = lib("duplicates");
 const openHub = lib("open-hub");
 
+// 마감일을 박아 두면 그날이 지나 테스트만 빨개진다 — 오늘(KST) 기준으로 만든다 (2026-12-31)
+const kstDateAfter = (days) => {
+  const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const d = new Date(Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + days));
+  return d.toISOString().slice(0, 10);
+};
+
 test("데이터 — 대표 글과 중복 글이 다르고, 대표 글은 다시 다른 글의 중복이 아니다", () => {
   const slugs = new Set(data.entries.map((d) => d.slug));
   assert.equal(slugs.size, data.entries.length, "같은 slug 가 두 번 들어 있다");
@@ -44,9 +51,10 @@ test("부산 산후조리비 — 복지로 글이 내려가고 정부24 글(00aa
 test("/open — 내린 글은 목록에서 빠지고 대표 글만 남는다", () => {
   const hidden = "부산-산후조리비-출생아-1인당-최대-100만원-1c8a6116";
   const rep = "부산형-산후조리비-출생아-1인당-최대-100만원-00aa72c5";
+  const future = kstDateAfter(3);
   const hub = openHub.buildOpenHub([
-    { slug: hidden, name: "부산 산후조리비", region: "부산", application_end: "2026-12-30" },
-    { slug: rep, name: "부산형 산후조리비", region: "부산", application_end: "2026-12-30" },
+    { slug: hidden, name: "부산 산후조리비", region: "부산", application_end: future },
+    { slug: rep, name: "부산형 산후조리비", region: "부산", application_end: future },
   ]);
   assert.deepEqual(hub.all.map((i) => i.slug), [rep]);
   assert.equal(hub.total < 0, false);

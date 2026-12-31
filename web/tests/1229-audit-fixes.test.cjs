@@ -1,5 +1,5 @@
 // 복지모아 2026-12-29 점검 반영 — 소스 수준 회귀 검사
-//   · llms.txt '최근 올라온 지원사업' 섹션 (마감임박 20건이 차도 최신 글이 실린다 — 2026-12-30 상한 20건)
+//   · llms.txt '최근 올라온 지원사업' 섹션 (마감임박 20건이 차도 최신 글이 실린다 — 2026-12-30 상한 20건 → 12-31 40건)
 //   · extra.forms 0건 + 구비서류 있음 → 서식·기관 문의 안내 한 줄
 //   · Analytics.tsx config(send_page_view:false) 를 w.gtag 가드 밖에서 1회 호출
 const assert = require('node:assert/strict');
@@ -12,10 +12,10 @@ const read = (p) => fs.readFileSync(path.join(web, p), 'utf8');
 // 1) llms.txt — 마감임박 목록과 별도로 최근 올라온 지원사업 섹션
 const llmsRoute = read('app/llms.txt/route.ts');
 assert.match(llmsRoute, /import \{[^}]*recentPrograms[^}]*\} from "@\/lib\/llms-programs"/, 'recentPrograms 를 불러온다');
-assert.match(llmsRoute, /const recentSample = recentPrograms\(programs, shownSlugs, 20\)/, '최신 글 20건 추출(2026-12-30 상한 확대)');
+assert.match(llmsRoute, /const recentSample = recentPrograms\(programs, shownSlugs, 40\)/, '최신 글 40건 추출(2026-12-31 상한 확대)');
 assert.match(llmsRoute, /## 최근 올라온 지원사업/, '최근 글 섹션 제목');
 assert.match(llmsRoute, /recentSample\.map\(\(p\) => programLine\(p, SITE_URL\)\)/, '최근 글도 programLine 형식');
-assert.match(llmsRoute, /7일 안에 마감하는 글\(최대 20건\)과 최근 올라온·갱신된 글\(최대 20건/, '안내 문구가 실제 상한과 일치(글 수가 적어도 어긋나지 않게)');
+assert.match(llmsRoute, /7일 안에 마감하는 글\(최대 20건\)과 최근 올라온·갱신된 글\(최대 40건/, '안내 문구가 실제 상한과 일치(글 수가 적어도 어긋나지 않게)');
 
 // 2) 서식 0건 + 구비서류 안내 — RelatedForms 의 hasDocs 분기와 상세 페이지 배선
 const forms = read('components/RelatedForms.tsx');

@@ -83,7 +83,7 @@ const PHONE_RANGE_RE = /^\s*[~〜∼]\s*(\d{2,4})(?![\d-])/;
 export function contactItems(raw?: string | null): ContactItem[] {
   if (!raw) return [];
   const text = plainText(raw);
-  return text
+  const items = text
     .split(/\|\||,|\n/)
     .map((c) => c.trim())
     .filter(Boolean)
@@ -113,6 +113,22 @@ export function contactItems(raw?: string | null): ContactItem[] {
       return label ? { name, phone: fullPhone, representative: true } : { name, phone: fullPhone };
     })
     .filter((c) => c.name || c.phone);
+  // 같은 번호가 두 번 나오면 한 번만 — "인천전세피해지원센터 032-440-1805, 032-440-1805" (2026-12-31)
+  //   ② 번호 없는 첫 줄이 이름을 잃지 않게, 이름 있는 쪽을 남긴다.
+  const out: ContactItem[] = [];
+  const seenPhone = new Map<string, number>();
+  for (const item of items) {
+    const key = (item.phone ?? "").replace(/\D/g, "");
+    if (key && seenPhone.has(key)) {
+      const i = seenPhone.get(key)!;
+      if (!out[i].name && item.name) out[i] = { ...item, ...(out[i].representative ? { representative: true } : {}) };
+      if (item.representative) out[i].representative = true;
+      continue;
+    }
+    if (key) seenPhone.set(key, out.length);
+    out.push(item);
+  }
+  return out;
 }
 
 export type ContactView = {

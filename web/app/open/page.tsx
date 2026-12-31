@@ -117,7 +117,7 @@ export default async function OpenPage() {
         {/* 2026-12-09: "상시 491건" 하나로 묶어 세던 것을 기간·상시·연례·확인 필요로 나뉜다.
             매년 3~4월에 접수하는 사업까지 상시로 세면 사용자가 신청 시기를 놓친다. */}
         <Text as="p" display="block" color="secondary" className="mt-2">
-          마감일이 있는 공고 {hub.period.length}건(오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.closingSoon.length}건) ·
+          마감일이 있는 공고 {hub.period.length}건(오늘 마감 {hub.todayCount}건 · 7일 안 마감 {hub.withinWeek}건) ·
           상시 {hub.always}건 · 매년·정기 접수 {hub.annual}건 · 기간 확인 필요 {hub.unknown}건. 매일 새로 수집해 반영합니다.
         </Text>
         {/* 목록 화면에서도 검색 — 2026-12-19 점검: 홈에만 검색창이 있어 찾는 말이 있으면 홈으로 돌아가야 했다.

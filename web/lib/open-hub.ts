@@ -73,6 +73,8 @@ export interface OpenHub {
   unknownItems: OpenHubItem[];
   /** 오늘 마감·이번 달 마감 건수 */
   todayCount: number;
+  /** 내일~D-7 — 오늘 마감을 뺀 숫자(묶음이 겹치지 않게, edu 와 같은 셈). 2026-12-31 */
+  withinWeek: number;
   regions: CountItem[];
   categories: CountItem[];
   targets: CountItem[];
@@ -250,6 +252,8 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
   }
 
   const closingSoon = items.filter((item) => item.days !== null && item.days <= 7);
+  // 오늘 마감은 todayCount 로 따로 세므로 '7일 안 마감'은 내일부터 D-7 까지만 — 묶음이 겹치지 않는다 (2026-12-31)
+  const withinWeek = items.filter((item) => item.days !== null && item.days >= 1 && item.days <= 7).length;
   // 기간이 정해진 공고는 마감임박순 — /open 이 "상시 491건" 뒤에 묻히지 않게 따로 보여 준다
   const period = items.filter((item) => item.kind === "period");
   const alwaysItems = items.filter((item) => item.kind === "always");
@@ -285,6 +289,7 @@ export function buildOpenHub(rows: OpenHubRow[], now: Date = new Date()): OpenHu
     annualItems,
     unknownItems,
     todayCount,
+    withinWeek,
     always,
     annual,
     unknown,
