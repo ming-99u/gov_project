@@ -17,6 +17,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import Link from "next/link";
 import { nextYearInfo, nextYearLead } from "@/lib/next-year";
+import { confirmedFigures } from "@/lib/next-year-figures";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { kstToday } from "@/lib/deadline";
 
@@ -38,12 +39,18 @@ interface Row {
 
 /** 제도 일정은 해마다 같다 — 값이 아니라 '언제 정해지는지'라서 연도와 무관하게 확정으로 적는다 */
 function rowsFor(year: number): Row[] {
+  // 이미 고시된 숫자가 있으면 싣는다 — 없으면(전환 전) 예전처럼 일정만 적는다
+  const figures = confirmedFigures(year);
   return [
     {
       item: "기준 중위소득",
-      status: "pending",
-      what: `${year}년 기준 중위소득은 보건복지부 고시로 정해져요. 복지 자격(생계·의료·주거급여)의 기준선이 됩니다.`,
-      when: "매년 7월 말 고시 — 이 페이지는 고시 뒤 다음 배포에 반영됩니다.",
+      status: figures.medianIncome ? "confirmed" : "pending",
+      what:
+        figures.medianIncome ??
+        `${year}년 기준 중위소득은 보건복지부 고시로 정해져요. 복지 자격(생계·의료·주거급여)의 기준선이 됩니다.`,
+      when: figures.medianIncome
+        ? "보건복지부 고시(매년 7월 말) — 가구원 수별 금액은 복지 자격 진단에서 볼 수 있어요."
+        : "매년 7월 말 고시 — 이 페이지는 고시 뒤 다음 배포에 반영됩니다.",
       href: "/calculator/welfare",
       linkLabel: "내 소득이 몇 %인지 계산",
     },
@@ -58,15 +65,19 @@ function rowsFor(year: number): Row[] {
     {
       item: "최저임금",
       status: "confirmed",
-      what: `${year}년 최저임금은 매년 8월 5일까지 고시되고, 그해 1월 1일부터 적용돼요. 실업급여 하한액도 이 값에 연동됩니다.`,
-      when: "고시는 매년 8월 — 확정되는 대로 반영합니다.",
+      what:
+        figures.minWage ??
+        `${year}년 최저임금은 매년 8월 5일까지 고시되고, 그해 1월 1일부터 적용돼요. 실업급여 하한액도 이 값에 연동됩니다.`,
+      when: figures.minWage ? "고용노동부 고시(매년 8월 5일까지) — 실업급여 하한액도 이 값에 연동돼요." : "고시는 매년 8월 — 확정되는 대로 반영합니다.",
       href: "/calculator/unemployment",
       linkLabel: "실업급여 계산기",
     },
     {
       item: "실업급여(구직급여)",
       status: "pending",
-      what: `${year}년 하루 상한액·하한액은 최저임금과 예산에 따라 정해져요. 수급 기간(120~270일)은 제도가 바뀌지 않는 한 그대로예요.`,
+      what: figures.unemploymentLower
+        ? `${figures.unemploymentLower} 수급 기간(120~270일)은 제도가 바뀌지 않는 한 그대로예요.`
+        : `${year}년 하루 상한액·하한액은 최저임금과 예산에 따라 정해져요. 수급 기간(120~270일)은 제도가 바뀌지 않는 한 그대로예요.`,
       when: "매년 1월 시행 — 최저임금 고시 뒤 확정.",
       href: "/calculator/unemployment",
       linkLabel: "실업급여 계산기",
