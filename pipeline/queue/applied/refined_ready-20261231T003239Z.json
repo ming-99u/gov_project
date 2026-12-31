@@ -1,0 +1,22 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "items": [],
+ "guides": [
+  {
+   "program_id": "2ee30909-8447-4dd6-ac00-6fd9515e217d",
+   "name": "광주 서구 희망 아이출생 산모 산후관리비 지원",
+   "reason": "checklist_fix",
+   "guide_hash": "4d5699adecd76e09a73adffda3af17a7",
+   "guide_patch": {
+    "checklist": [
+     "기초생활수급자·차상위계층·한부모가족이거나 셋째아 이상 출산 가정인가요?",
+     "광주 서구에 1년 이상 거주하고 있나요?"
+    ],
+    "checklist_mode": "all"
+   }
+  }
+ ],
+ "curated": [],
+ "skipped": [],
+ "note": "2026-12-31 #27 희망아이출생 산후관리비 체크리스트 정정 — 서로 다른 대상(수급자 등/셋째 이상)은 한 문항으로 합치고 거주 요건은 필수(all)로 바로잡음."
+}

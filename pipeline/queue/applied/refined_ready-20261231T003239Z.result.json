@@ -1,0 +1,70 @@
+{
+ "schema": "gov-data/refined-ready@1",
+ "applied_at": "2026-12-31T00:32:35+00:00",
+ "dry_run": false,
+ "counts": {
+  "applied": 0,
+  "skipped": 0,
+  "errors": 0,
+  "guides_applied": 1,
+  "guides_skipped": 0,
+  "guides_errors": 0,
+  "curated_applied": 0,
+  "curated_skipped": 0,
+  "curated_errors": 0,
+  "skips_applied": 0,
+  "skips_skipped": 0,
+  "skips_errors": 0,
+  "rules_changed": 0
+ },
+ "published": {},
+ "published_paths": [],
+ "detail_columns_skipped": false,
+ "skip_columns_skipped": false,
+ "applied": [],
+ "skipped": [],
+ "errors": [],
+ "guides": {
+  "applied": [
+   {
+    "program_id": "2ee30909-8447-4dd6-ac00-6fd9515e217d",
+    "name": "광주 서구 희망 아이출생 산모 산후관리비 지원",
+    "reason": "checklist_fix",
+    "community_summary": "unchanged",
+    "dry_run": false
+   }
+  ],
+  "skipped": [],
+  "errors": []
+ },
+ "curated": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "skips": {
+  "applied": [],
+  "skipped": [],
+  "errors": []
+ },
+ "rules": {
+  "changed": false,
+  "note": "rules_update 없음"
+ },
+ "indexnow": {
+  "sent": 0,
+  "skipped": "no_urls",
+  "status": []
+ },
+ "community_summary_seed": {
+  "count": 0,
+  "created": 0,
+  "updated": 0,
+  "hidden": 0,
+  "duplicate": 0,
+  "already_ok": 36,
+  "checked": 36,
+  "dry_run": false,
+  "items": []
+ }
+}
