@@ -12,10 +12,22 @@ DB·네트워크 없이 돈다 — program_sources 는 가짜 표, 첨부 내려
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from gov_data import attachments, validate_cli
 from gov_data.core import exchange, pipeline, source, store
+from gov_data.core import normalize as n
+
+# 시험 속 '오늘' — 실제 날짜를 쓰면 2027-01-01 부터 마감일(2026-12-31)이 지나 대기열에서 빠졌다
+TODAY = date(2026, 12, 20)
+
+
+@pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch):
+    monkeypatch.setattr(n, "today", lambda: TODAY)
+
 
 REFINED = {
     "summary": "월 20만 원을 12개월 동안 주는 청년 월세 지원이에요.",

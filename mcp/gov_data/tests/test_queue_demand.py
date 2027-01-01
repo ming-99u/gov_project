@@ -12,10 +12,18 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from gov_data.core import exchange
 from gov_data.core import normalize as n
 
 TODAY = date(2026, 12, 4)
+
+
+@pytest.fixture(autouse=True)
+def _fixed_today(monkeypatch):
+    """시험 속 '오늘'을 TODAY 로 고정한다 — 실제 날짜를 쓰면 2027-01-01 부터 마감일(2026-12-31)이 지나 건이 빠졌다."""
+    monkeypatch.setattr(n, "today", lambda: TODAY)
 
 
 def _row(sid: str, *, days_ago: int = 0, views: int | None = None, **raw) -> dict:
