@@ -488,12 +488,14 @@ def programs_region_scan(limit: int = 3000) -> list[dict]:
     법령상 전국 제도가 지자체 취급 때문에 지역이 붙은 글을 하루 한 번 바로잡는다.
     2026-12-17: 중앙부처(provider_name)의 지역 없는 사업과 전남광주통합특별시(광주) 오분류도 고치려고
     provider_name 을 함께 읽는다. 한 번에 읽는 건수는 /open 목록과 같은 규모(현재 700여 건)라 GET 한 번이면 된다.
+    2027-01-01: 사업명이 '광주' 로 시작하지 않아도 지원대상(target)이 광주를 말하면 광주 사업이라
+    target 도 함께 읽는다.
     """
     r = _check(
         _c().get(
             "/programs",
             params={
-                "select": "id,name,region,district,provider_name,source,source_id,slug",
+                "select": "id,name,target,region,district,provider_name,source,source_id,slug",
                 "status": "in.(published,draft)",
                 "order": "created_at.desc",
                 "limit": str(limit),

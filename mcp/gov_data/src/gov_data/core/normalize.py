@@ -548,11 +548,14 @@ def deadline_text(value) -> str:
 
 
 def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
-    """시·도·시군구 표기 정리. 통합특별시는 시군구가 없을 때 hints 의 맨 앞 지역명으로 광주/전남을 가른다.
+    """시·도·시군구 표기 정리. 통합특별시는 시군구가 없을 때 hints 로 광주/전남을 가른다.
 
     2026-12-17 점검: 전남광주통합특별시 소관인데 시군구가 비어 있어 '전남' 으로만 실린
     '독립유공자 의료비 본인부담금 지원'(지원대상 "광주 거주…")이 /region/광주 에서 빠졌다.
     hints 는 사업명·지원대상·요약 순서로 준다 — 맨 앞이 '광주' 라면 광주 사업이다.
+    2027-01-01 점검: 사업명이 '광주' 로 시작하지 않아도 지원대상·요약이 광주를 대상으로
+    말하면 광주 사업이다 — '임신부 가사지원서비스'(지원대상 "○ 신청일 기준 광주시 3개월 이상 거주…")가
+    '전남' 으로 실려 /region/광주 와 llms.txt 에서 빠졌다.
     """
     sido = (sido or "").strip()
     sigungu = (sigungu or "").strip()
@@ -561,16 +564,49 @@ def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
     if sido.startswith("전남광주"):
         if sigungu in _GWANGJU_GU:
             return "광주", sigungu
-        if not sigungu:
-            for hint in hints:
-                lead = _leading_region(hint)
-                if lead and lead[0] == "광주":
-                    return "광주", ""
+        if not sigungu and _gwangju_scope(hints):
+            return "광주", ""
         return "전남", sigungu
     for full, short in _SIDO.items():
         if sido.startswith(full):
+            # 통합특별시 출범 뒤에도 소스가 '전남' 으로 오는 사업 — 사업명이 '광주' 로 시작하면 광주 사업이다
+            # ('광주시 …' 로 시작하면 경기 광주시로 읽히므로 그대로 둔다)
+            if short == "전남" and not sigungu and _gwangju_scope(hints, leading_only=True):
+                return "광주", ""
             return short, sigungu
     return sido, sigungu
+
+
+# 광주광역시를 가리키는 말 — 경기 광주시("경기 광주시…")와 구분한다
+_GYEONGGI_GWANGJU = re.compile(r"경기도?\s*광주시")
+_GWANGJU_MENTION = re.compile(r"광주광역시|광주시|광주다움|광주\s*\+|광주\+")
+
+
+def _mentions_gwangju(text: str) -> bool:
+    """글 안에 광주광역시(광주시)를 가리키는 말이 있는가 — 경기 광주시는 빼고 본다."""
+    return bool(_GWANGJU_MENTION.search(_GYEONGGI_GWANGJU.sub(" ", text or "")))
+
+
+def _gwangju_scope(hints: tuple[str, ...], *, leading_only: bool = False) -> bool:
+    """사업명·지원대상·요약이 광주 사업을 말하는가 — 다른 지역으로 읽히는 글은 보지 않는다.
+
+    ① 맨 앞이 '광주' 인 글(『광주다움 통합돌봄』·『광주 임산부 가사지원…』)을 먼저 본다.
+    ② 이름이 '광주' 로 시작하지 않으면 지원대상·요약 안에서 광주를 말하는지 본다
+       (『○ 신청일 기준 광주시 3개월 이상 거주…』 → 광주). leading_only 면 ①만 본다.
+    """
+    leads = [lead for hint in hints if (lead := _leading_region(hint))]
+    if any(lead[0] == "광주" for lead in leads):
+        return True
+    if leading_only:
+        return False
+    for hint in hints:
+        # '경기 광주시…' 처럼 다른 지역으로 읽히는 글이나 '전남 …' 으로 시작하는 글은 보지 않는다
+        lead = _leading_region(hint)
+        if lead and lead[0] != "광주":
+            continue
+        if _mentions_gwangju(hint):
+            return True
+    return False
 
 
 def _sido_key(sido: str) -> str:
@@ -689,6 +725,27 @@ def infer_region(*texts: str) -> tuple[str, str] | None:
     if texts:
         return _leading_region(texts[-1])
     return None
+
+
+_EDUCATION_OFFICE = re.compile(r"교육청$")
+
+
+def education_office_region(provider: str) -> tuple[str, str] | None:
+    """시·도 교육청이 소관인 사업의 (시도, '') — '충청북도교육청' → ('충북', '').
+
+    2027-01-01 점검: '다자녀 셋째 방과후학교 자유수강권'(소관 충청북도교육청)이 소관기관유형이
+    시군구·광역시도·시도가 아니라 '전국' 으로 들어와 /region/충북 에서 빠지고 llms.txt 가
+    '전국' 으로 인용했다. 교육청은 한 시·도를 관할하는 기관이라 사업도 그 시·도 대상이다.
+    이름에 시·도가 하나만 드러날 때만 읽는다 — 중앙부처(교육부)나 교육청을 알 수 없는 이름은 None.
+    """
+    name = _ORG_PREFIX.sub("", (provider or "").strip())
+    head = name.split()[0] if name.split() else ""
+    if not _EDUCATION_OFFICE.search(head):
+        return None
+    hits = _sido_hits(name)
+    if len(hits) != 1:
+        return None
+    return next(iter(hits)), ""
 
 
 # ── 법령상 전국 제도 — 지역 표기 보정 (2026-12-09) ─────────────────────

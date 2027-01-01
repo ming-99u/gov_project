@@ -91,6 +91,11 @@ class Gov24(SourceAdapter):
             guess = n.infer_region(agency, name)
             if guess:
                 region, district = guess
+            else:
+                # 시·도 교육청 사업도 소관기관유형이 달라 '전국' 으로 들어온다 — 관할 시·도로 (2027-01-01)
+                edu = n.education_office_region(agency)
+                if edu:
+                    region, district = edu
         # 통합특별시(전남광주)는 시·군·구가 없으면 '전남' 으로 떨어진다 — 사업명·지원대상이
         # '광주' 로 시작하면 광주 사업이다 (2026-12-17: 광주 독립유공자 의료비)
         if agency.strip().startswith("전남광주") and region == "전남" and not district:
