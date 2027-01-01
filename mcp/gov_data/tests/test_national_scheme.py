@@ -105,6 +105,114 @@ def test_integrated_city_uses_leading_gwangju():
     assert (p.region, p.district) == ("광주", "")
 
 
+# ── 2027-01-01: 광주다움 통합돌봄·광주 임산부 가사지원이 '전남', 다자녀 수강권이 '전국' ─────────
+def test_integrated_city_gwangju_from_target_when_name_has_no_leading_region():
+    # 사업명이 '광주' 로 시작하지 않아도 지원대상·요약이 광주를 대상으로 말하면 광주 사업이다
+    assert n.region(
+        "전남광주통합특별시",
+        "",
+        "광주다움 통합돌봄",
+        "동행정복지센터 사례관리 담당 공무원이 가정방문하여…",
+        "기존돌봄을 우선 연계하고 틈새는 광주+ 돌봄 13종 제공",
+    ) == ("광주", "")
+    assert n.region(
+        "전남광주통합특별시",
+        "",
+        "임신부 가사지원서비스",
+        "○ 신청일 기준 광주시 3개월 이상 거주하고, 의료기관의 임신사실이 확인된 출산예정일까지의 임신부",
+        "임신부 거주지 가사지원 또는 정리수납 서비스 지원",
+    ) == ("광주", "")
+    # 소스가 '전남' 으로 오는 경우에도 사업명이 '광주' 로 시작하면 광주 — '광주시 …' 는 경기 광주시로 남긴다
+    assert n.region("전라남도", "", "광주다움 통합돌봄") == ("광주", "")
+    assert n.region("전남", "", "광주시 산후조리비 지원") == ("전남", "")
+    # 경기 광주시를 말하는 글·'전남' 으로 시작하는 글은 광주로 옮기지 않는다
+    assert not n._mentions_gwangju("경기도 광주시에 사는 주민")  # noqa: SLF001
+    assert n.region("전남광주통합특별시", "", "산후조리비", "경기 광주시 거주") == ("전남", "")
+    assert n.region("전남광주통합특별시", "", "대학생 학자금", "전남 거주 대학생") == ("전남", "")
+    p = Gov24().to_normalized(
+        _gov24(
+            서비스명="임신부 가사지원서비스",
+            소관기관유형="광역시도",
+            소관기관명="전남광주통합특별시",
+            지원대상="○ 신청일 기준 광주시 3개월 이상 거주하고, 의료기관의 임신사실이 확인된 임신부",
+            지원내용="○ 임신부 거주지 청소, 정리정돈 등 가사지원",
+        )
+    )
+    assert (p.region, p.district) == ("광주", "")
+
+
+def test_education_office_region_from_provider():
+    # 시·도 교육청은 한 시·도를 관할한다 — 이름에 시·도가 하나만 드러날 때만 읽는다
+    assert n.education_office_region("충청북도교육청") == ("충북", "")
+    assert n.education_office_region("세종특별자치시교육청") == ("세종", "")
+    assert n.education_office_region("대구광역시교육청") == ("대구", "")
+    assert n.education_office_region("충청북도교육청 재정복지과") == ("충북", "")
+    assert n.education_office_region("교육부") is None
+    assert n.education_office_region("한국교육과정평가원") is None
+    p = Gov24().to_normalized(
+        _gov24(
+            서비스ID="800000000020",
+            서비스명="다자녀학생 방과후학교자유수강권 지원",
+            소관기관유형="교육청",
+            소관기관명="충청북도교육청",
+            부서명="재정복지과",
+            지원대상="○ 다자녀학생",
+            지원내용="○ 방과후학교 자유수강권 지원",
+        )
+    )
+    assert (p.region, p.district) == ("충북", "")
+
+
+def test_repair_national_regions_fixes_education_office_nationwide_rows(monkeypatch):
+    rows = [
+        {
+            "id": "7",
+            "name": "다자녀 셋째 방과후학교 자유수강권 연 60만원",
+            "region": "전국",
+            "district": "",
+            "provider_name": "충청북도교육청",
+            "slug": "chungbuk-pass",
+        },
+        {
+            "id": "8",
+            "name": "아동수당 만 8세 미만 월 10만원",
+            "region": "전국",
+            "district": "",
+            "provider_name": "충청북도교육청",
+            "slug": "child-allowance",
+        },
+        {
+            "id": "9",
+            "name": "임신부 가사지원서비스",
+            "region": "전남",
+            "district": "",
+            "provider_name": "전남광주통합특별시",
+            "target": "○ 신청일 기준 광주시 3개월 이상 거주",
+            "slug": "gwangju-housework",
+        },
+        {
+            "id": "10",
+            "name": "지역 없는 안내",
+            "region": "전국",
+            "district": "",
+            "provider_name": "서민금융진흥원",
+            "slug": "national-ok",
+        },
+    ]
+    patched: list[tuple[str, dict]] = []
+    monkeypatch.setattr("gov_data.core.store.programs_region_scan", lambda limit=3000: rows)
+    monkeypatch.setattr("gov_data.core.store.programs_update", lambda pid, fields: patched.append((pid, fields)))
+
+    out = repair_national_regions(dry_run=False)
+    assert out["fixed"] == 2
+    assert dict(patched) == {
+        "7": {"region": "충북", "district": ""},
+        "9": {"region": "광주", "district": ""},
+    }
+    assert "8" not in dict(patched), "법령상 전국 제도는 교육청이 올렸어도 전국으로 둔다"
+    assert "10" not in dict(patched), "교육청이 아닌 전국 기관은 그대로 둔다"
+
+
 # ── 기존 발행분 보정 ────────────────────────────────────────────
 def test_repair_national_regions_fixes_only_national_schemes(monkeypatch):
     rows = [

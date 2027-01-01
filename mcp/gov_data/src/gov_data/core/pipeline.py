@@ -2255,8 +2255,10 @@ def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
        (2026-12-17: 국가유산청 `4대궁…` → 경남 산청군). 수집 때는 gov24 가
        normalize.national_scheme 으로 처음부터 '전국' 으로 넣고, **이미 공개된 글**은 이 함수가
        하루 한 번 같은 규칙으로 고친다.
-    ② 전남광주통합특별시는 시·군·구가 없으면 '전남' 으로만 남는다 — 제목이 '광주' 로 시작하면
-       광주 사업이다(2026-12-17: `광주 독립유공자 의료비…` → 광주).
+    ② 전남광주통합특별시는 시·군·구가 없으면 '전남' 으로만 남는다 — 사업명·지원대상이 광주를
+       말하면 광주 사업이다(2026-12-17: `광주 독립유공자 의료비…` → 광주).
+    ③ 시·도 교육청 사업은 소관기관유형이 달라 '전국' 으로 들어온다 — 관할 시·도로 고친다
+       (2027-01-01: `다자녀 셋째 방과후학교 자유수강권` — 충청북도교육청인데 전국).
 
     slug 는 건드리지 않는다 — 주소가 바뀌면 검색·AI 가 물고 있던 링크가 404 가 된다.
     판정을 확신할 수 없는 글(지역명이 드러난 글·지자체 추가지원)은 그대로 둔다.
@@ -2264,21 +2266,32 @@ def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
     rows = store.programs_region_scan(limit)
     fixed: list[dict] = []
     for row in rows:
-        if (row.get("region") or "전국") == "전국":
-            continue
         name = row.get("name") or ""
         provider = row.get("provider_name") or ""
-        scheme = n.national_scheme(name, provider=provider)
+        now_region = (row.get("region") or "").strip()
         new_region, new_district = "", ""
-        label = scheme or ""
-        if scheme:
-            new_region, new_district = "전국", ""
-        elif (row.get("region") or "") == "전남" and not row.get("district") and provider.startswith("전남광주"):
-            new_region, new_district = n.region(provider.split()[0] if provider.split() else "", "", name)
-            label = "광주" if new_region == "광주" else ""
+        label = ""
+        if (now_region or "전국") == "전국":
+            # ③ 교육청 사업이 '전국' 으로 들어온 것만 관할 시·도로 — 법령상 전국 제도는 그대로 둔다
+            if n.national_scheme(name, provider=provider):
+                continue
+            edu = n.education_office_region(provider)
+            if not edu:
+                continue
+            new_region, new_district, label = edu[0], edu[1], edu[0]
+        else:
+            scheme = n.national_scheme(name, provider=provider)
+            label = scheme or ""
+            if scheme:
+                new_region, new_district = "전국", ""
+            elif now_region == "전남" and not row.get("district") and provider.startswith("전남광주"):
+                new_region, new_district = n.region(
+                    provider.split()[0] if provider.split() else "", "", name, row.get("target") or ""
+                )
+                label = "광주" if new_region == "광주" else ""
         if not label or not new_region:
             continue
-        if (row.get("region") or "") == new_region and (row.get("district") or "") == new_district:
+        if now_region == new_region and (row.get("district") or "") == new_district:
             continue
         entry = {
             "name": row.get("name"),
