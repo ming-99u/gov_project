@@ -547,7 +547,7 @@ def deadline_text(value) -> str:
     return text
 
 
-def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
+def region(sido: str, sigungu: str = "", *hints: str, details: tuple[str, ...] = ()) -> tuple[str, str]:
     """시·도·시군구 표기 정리. 통합특별시는 시군구가 없을 때 hints 로 광주/전남을 가른다.
 
     2026-12-17 점검: 전남광주통합특별시 소관인데 시군구가 비어 있어 '전남' 으로만 실린
@@ -556,6 +556,10 @@ def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
     2027-01-01 점검: 사업명이 '광주' 로 시작하지 않아도 지원대상·요약이 광주를 대상으로
     말하면 광주 사업이다 — '임신부 가사지원서비스'(지원대상 "○ 신청일 기준 광주시 3개월 이상 거주…")가
     '전남' 으로 실려 /region/광주 와 llms.txt 에서 빠졌다.
+    2027-01-02 점검: 사업명·지원대상·요약에 '광주' 가 없는 통합특별시 사업 7건이 모두 '전남' 으로 실렸다
+    ('아동치과 주치의'·'어린이집 차액보육료'·'최중증 발달장애인 통합돌봄' 등). 문의처의 광주 자치구·지역번호
+    062 와 지원내용의 '광주 관내' 처럼 **details**(지원내용·신청방법·문의처)에만 드러난 단서까지 본다.
+    전남 쪽 단서(061·전라남도·전남 시군)가 함께 있으면 통합특별시 공동 사업으로 보고 그대로 둔다.
     """
     sido = (sido or "").strip()
     sigungu = (sigungu or "").strip()
@@ -564,7 +568,10 @@ def region(sido: str, sigungu: str = "", *hints: str) -> tuple[str, str]:
     if sido.startswith("전남광주"):
         if sigungu in _GWANGJU_GU:
             return "광주", sigungu
-        if not sigungu and _gwangju_scope(hints):
+        if not sigungu and (
+            _gwangju_scope(hints)
+            or (not any(_JEONNAM_EXPLICIT.search(h) for h in hints if h) and _gwangju_details(details))
+        ):
             return "광주", ""
         return "전남", sigungu
     for full, short in _SIDO.items():
@@ -585,6 +592,64 @@ _GWANGJU_MENTION = re.compile(r"광주광역시|광주시|광주다움|광주\s*
 def _mentions_gwangju(text: str) -> bool:
     """글 안에 광주광역시(광주시)를 가리키는 말이 있는가 — 경기 광주시는 빼고 본다."""
     return bool(_GWANGJU_MENTION.search(_GYEONGGI_GWANGJU.sub(" ", text or "")))
+
+
+# 문의처·지원내용에만 드러나는 광주 단서 (2027-01-02)
+#   · 광산구 — 광주광역시에만 있는 자치구
+#   · '광주 동구청'·'광주남구가족센터'·'광주 관내'·'광주시민' 처럼 광주를 가리키는 말
+#     ('전남광주통합특별시' 안의 '광주' 는 뒤에 '통합' 이 와서 걸리지 않는다)
+#   · 지역번호 062 — 전남은 061
+_GWANGJU_ADDRESS = re.compile(
+    r"광주\s*(?:광역시|시)?\s*(?:동구|서구|남구|북구|광산구)|광주\s*(?:관내|지역|시민|거주|소재|시청)"
+)
+_GWANGJU_ONLY_DISTRICT = re.compile(r"광산구")
+_GWANGJU_AREA_CODE = re.compile(r"(?:^|[^\d])0?62\s*[-–)\s]\s*\d{3,4}\s*[-–]\s*\d{4}")
+# 전남 쪽 단서가 함께 있으면 통합특별시 공동 사업으로 본다 — 광주로 옮기지 않는다
+_JEONNAM_CLAIM = re.compile(r"(?:^|[^\d])0?61\s*[-–)\s]\s*\d{3,4}\s*[-–]\s*\d{4}|전라남도")
+# 사업명·대상이 '전남 거주'·'전남·광주' 처럼 전남을 따로 말하면 문의처 단서로 광주로 옮기지 않는다
+# ('전남광주통합특별시' 안의 '전남' 은 광주가 뒤따라 붙으므로 걸리지 않는다)
+_JEONNAM_EXPLICIT = re.compile(r"전남(?!광주)|전라남도")
+
+
+def _gwangju_details(details: tuple[str, ...]) -> bool:
+    """지원내용·신청방법·문의처에만 드러난 단서가 광주를 가리키는가 — 전남 단서가 섞이면 보지 않는다."""
+    texts = [d for d in details if d]
+    if not texts:
+        return False
+    joined = "\n".join(texts)
+    if _JEONNAM_CLAIM.search(joined):
+        return False
+    cleaned = _GYEONGGI_GWANGJU.sub(" ", joined)
+    return bool(
+        _GWANGJU_ONLY_DISTRICT.search(cleaned) or _GWANGJU_ADDRESS.search(cleaned) or _GWANGJU_AREA_CODE.search(cleaned)
+    )
+
+
+def region_for_normalized(record: dict) -> tuple[str, str] | None:
+    """정규화본(dict)의 통합특별시(전남광주) 지역을 최신 규칙으로 다시 판정한다 (2027-01-02).
+
+    왜: normalize.region 이 바뀌기 전에 수집돼 staging 에 남은 전남광주 글은 옛 region('전남')을 그대로
+    들고 있다가 며칠 뒤 공개된다(629000000149 '광주청년구직활동수당' — 규칙은 고쳤는데 이미 쌓인 행이
+    옛 값). 수집 뒤 규칙이 바뀐 글을 공개·대기열로 내보낼 때 다시 읽으라고 둔다. 통합특별시 소관이고
+    시군구가 비어 있을 때만 판정하고(다른 지역은 None) 대상 칸이 비면 원문 이름·문의처까지 본다.
+    """
+    provider = (record.get("provider_name") or "").strip()
+    if not provider.startswith("전남광주"):
+        return None
+    if (record.get("district") or "").strip():
+        return None
+    return region(
+        provider.split()[0] if provider.split() else "",
+        "",
+        record.get("name") or "",
+        record.get("target_raw") or record.get("target") or "",
+        record.get("summary_raw") or record.get("summary") or "",
+        details=(
+            record.get("benefit_raw") or record.get("amount") or "",
+            record.get("apply_raw") or "",
+            record.get("contact") or "",
+        ),
+    )
 
 
 def _gwangju_scope(hints: tuple[str, ...], *, leading_only: bool = False) -> bool:

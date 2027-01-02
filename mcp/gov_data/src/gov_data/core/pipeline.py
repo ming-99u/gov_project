@@ -1898,6 +1898,7 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         if elig
         else {}
     )
+    region, district = n.region_for_normalized(norm) or (norm.get("region") or "전국", norm.get("district") or "")
     return {
         # 2차 가공이 제목을 다듬었으면(지자체 사업 앞에 지역명 등) 그걸 쓴다. slug 는 처음 공개 때 원문 이름으로 만들어 그대로다
         "name": n.title_text((ref.get("title") or "").strip() or norm["name"]),
@@ -1910,8 +1911,9 @@ def _program_row(norm: dict, ref: dict, raw: dict | None = None, ad: SourceAdapt
         "content_html": ref["content_html"],
         "registered_at": norm.get("registered_at") or "",
         "collected_at": n.today().isoformat(),
-        "region": norm.get("region") or "전국",
-        "district": norm.get("district") or "",
+        # 수집 뒤 규칙이 바뀐 통합특별시(전남광주) 글은 공개할 때 최신 규칙으로 다시 읽는다 (2027-01-02)
+        "region": region,
+        "district": district,
         "source": norm["source"],
         "source_id": norm["source_id"],
         "summary": ref["summary"],
@@ -2285,9 +2287,8 @@ def repair_national_regions(dry_run: bool = False, limit: int = 3000) -> dict:
             if scheme:
                 new_region, new_district = "전국", ""
             elif now_region == "전남" and not row.get("district") and provider.startswith("전남광주"):
-                new_region, new_district = n.region(
-                    provider.split()[0] if provider.split() else "", "", name, row.get("target") or ""
-                )
+                # 문의처·지원내용(contact·amount)까지 함께 본다 — 사업명·대상에 '광주' 가 없는 글 (2027-01-02)
+                new_region, new_district = n.region_for_normalized(row) or ("전남", "")
                 label = "광주" if new_region == "광주" else ""
         if not label or not new_region:
             continue

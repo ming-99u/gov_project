@@ -22,11 +22,11 @@ const SOON = kstDateAfter(4); // 마감임박(7일 이내)
 
 const base = {
   slug: "seoul-youth-rent",
-  name: "서울 청년 월세 [지원]",
+  name: "서울 청년 전세자금대출 이자 [지원]",
   category: "주거",
   region: "서울",
   district: "관악구",
-  summary: "- 청년 1인 가구 월세\n- 최대 20만원",
+  summary: "- 청년 1인 가구 전세자금대출 이자 지원\n- 최대 20만원",
   amount: "- 월 최대 20만원을 12개월까지 줘요. 자세한 조건은 공고문 참고",
   deadline: null,
   application_end: SOON,
@@ -34,7 +34,7 @@ const base = {
 
 test("programLine — 마감·한도·지역·요약·계산기를 한 줄에 담는다", () => {
   const line = llms.programLine(base, SITE);
-  assert.match(line, /^- \[서울 청년 월세 \(지원\)\]\(https:\/\/gov\.mmiinngg\.com\/post\/seoul-youth-rent\): /);
+  assert.match(line, /^- \[서울 청년 전세자금대출 이자 \(지원\)\]\(https:\/\/gov\.mmiinngg\.com\/post\/seoul-youth-rent\): /);
   assert.ok(line.includes(`${SOON} 마감`), `마감일이 그대로 들어가야 한다: ${line}`);
   assert.match(line, /지원 월 최대 20만원을 12개월까지 줘요 ·/); // 문장이 끝나는 곳에서 자른다
   assert.match(line, /서울 관악구/);
@@ -43,10 +43,10 @@ test("programLine — 마감·한도·지역·요약·계산기를 한 줄에 �
 });
 
 test("programLine — 마감일이 없으면 상시·기한 확인, 지역이 전국이면 전국", () => {
-  const line = llms.programLine({ ...base, region: "전국", district: null, application_end: null, category: null }, SITE);
+  const line = llms.programLine({ ...base, name: "서울 청년 월세 지원", summary: "월세를 지원해요", region: "전국", district: null, application_end: null, category: null }, SITE);
   assert.match(line, /상시·기한 확인/);
   assert.match(line, / · 전국 · /);
-  assert.doesNotMatch(line, /함께:/); // 분야가 없으면 계산기를 붙이지 않는다
+  assert.doesNotMatch(line, /함께:/); // 맞는 계산기가 없으면 링크를 붙이지 않는다
 });
 
 test("isClosingSoon — 7일 안(오늘 포함)만 마감임박, 지난 날짜는 아니다", () => {
