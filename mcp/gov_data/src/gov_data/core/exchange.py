@@ -238,20 +238,25 @@ def _refine_items(
     for r in picked:
         norm = r.get("normalized") or {}
         key = (r["source"], r["source_id"])
+        # 수집 뒤 규칙이 바뀐 통합특별시(전남광주) 글은 대기열로 내보낼 때 최신 규칙으로 다시 읽는다 (2027-01-02)
+        region, district = n.region_for_normalized(norm) or (norm.get("region") or "", norm.get("district") or "")
+        original = pipeline._item_for_refine(norm)  # noqa: SLF001 — 같은 패키지, MCP 와 모양을 맞춘다
+        if (region, district) != (norm.get("region") or "", norm.get("district") or ""):
+            original = {**original, "region": region, "district": district}
         item = {
             "source": r["source"],
             "source_id": r["source_id"],
             "content_hash": r.get("content_hash"),
             "name": norm.get("name"),
             "category": norm.get("category"),
-            "region": f"{norm.get('region') or ''} {norm.get('district') or ''}".strip(),
+            "region": f"{region} {district}".strip(),
             "recruit_status": r.get("recruit_status"),
             "deadline": norm.get("deadline_text"),
             "url": norm.get("url"),
             "views": (norm.get("extra") or {}).get("views"),
             # 왜 이 순서로 나왔는지 — 점수·등록일·조회수(피클이 '먼저 볼 건'을 판단할 때 참고)
             "priority": priority.reason(r, today),
-            "original": pipeline._item_for_refine(norm),  # noqa: SLF001 — 같은 패키지, MCP 와 모양을 맞춘다
+            "original": original,
         }
         if r.get("prev_normalized"):
             item["update_of"] = {

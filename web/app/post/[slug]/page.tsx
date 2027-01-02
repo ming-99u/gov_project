@@ -36,6 +36,7 @@ import { findTerms } from "@/lib/glossary";
 import BookmarkButton from "@/components/BookmarkButton";
 import ShareButtons from "@/components/ShareButtons";
 import { deadlineDisplay, deadlineEnd } from "@/lib/deadline";
+import { staleYearNotice } from "@/lib/stale-year";
 import { isoDateTime } from "@/lib/schema-dates";
 import AddToCalendar from "@/components/AddToCalendar";
 import CompareHubLink from "@/components/CompareHubLink";
@@ -411,6 +412,14 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   // (2026-12-11 점검: 같은 화면에서 '상시 신청 가능' 과 '출산일로부터 1년 이내' 가 모순)
   const dl = deadlineDisplay(post.마감일, post.신청마감일, new Date(), post.해설?.quick?.when);
   const dday = dl.days === null ? null : dl.dday;
+  // 신청 기간·금액 기준에 작년·재작년 연도가 남은 글 — 제목 위 '원문에서 올해 기준 확인 필요' 배지 (2027-01-02)
+  const yearCheck = staleYearNotice({
+    deadline: post.마감일,
+    amount: post.지원금액,
+    quickWhen: post.해설?.quick?.when,
+    quickAmount: post.해설?.quick?.amount,
+    expired: post.마감,
+  });
   // 캘린더에 저장할 마감일 — 상시(마감일 없음)·이미 마감된 글에는 버튼을 두지 않는다
   // 인자 순서: deadlineEnd(신청마감일, 마감일문구). 뒤집으면 "2026-02-02 ~ 2026-12-11" 의 첫 날짜가
   // 마감일로 잡혀 기간 시작일이 저장된다 (2026-12-04 라이브 확인).
@@ -524,6 +533,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             )}
             <header id="post-header"><Card elevation="low" padding={6}>
               <div className="flex flex-wrap items-center gap-2 mb-3">
+                {yearCheck && <Badge variant="warning" label={yearCheck.label} />}
                 {dday && (
                   <Badge variant={!dl.closed && dl.days !== null && dl.days <= 7 ? "error" : "neutral"} label={dday} />
                 )}
@@ -563,6 +573,10 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
                   </div>
                 ))}
               </dl>
+
+              {yearCheck && (
+                <p className="mt-3 text-xs leading-relaxed text-[var(--text-subtle)]">{yearCheck.reason}</p>
+              )}
 
               {(post.출처 || post.확인일) && (
                 <p className="mt-4 text-xs text-[var(--text-subtle)]">

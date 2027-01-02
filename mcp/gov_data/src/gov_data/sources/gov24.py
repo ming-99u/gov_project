@@ -71,6 +71,12 @@ class Gov24(SourceAdapter):
         name = n.clean(item.get("서비스명"))
         target = n.clean(item.get("지원대상"))
         summary = n.clean(item.get("서비스목적요약"))
+        benefit = n.clean(item.get("지원내용"))
+        apply_text = n.clean(item.get("신청방법"))
+        phone = n.clean(item.get("전화문의"))
+        # 통합특별시(전남광주) 사업은 사업명·대상·요약에 '광주' 가 없어도 지원내용·문의처에만
+        # 단서가 있는 경우가 있다 — 함께 넘겨 광주/전남을 가른다 (2027-01-02)
+        region_details = (benefit, apply_text, phone)
         if n.national_scheme(name, provider=agency):
             # 법령상 전국 제도·중앙부처의 지역 없는 사업 — 지자체 창구가 올렸어도 지역 사업이 아니다.
             # (2026-12-09: 동작구가 올린 첫만남이용권 → 전국, 2026-12-17: 국가유산청 4대궁 → 산청군 오분류)
@@ -83,6 +89,7 @@ class Gov24(SourceAdapter):
                 name,
                 target,
                 summary,
+                details=region_details,
             )
         else:
             region, district = "전국", ""
@@ -99,7 +106,14 @@ class Gov24(SourceAdapter):
         # 통합특별시(전남광주)는 시·군·구가 없으면 '전남' 으로 떨어진다 — 사업명·지원대상이
         # '광주' 로 시작하면 광주 사업이다 (2026-12-17: 광주 독립유공자 의료비)
         if agency.strip().startswith("전남광주") and region == "전남" and not district:
-            region, district = n.region(agency.split()[0] if agency.split() else "", "", name, target, summary)
+            region, district = n.region(
+                agency.split()[0] if agency.split() else "",
+                "",
+                name,
+                target,
+                summary,
+                details=region_details,
+            )
         deadline_type = item.get("신청기한유형", "")
         deadline = n.clean(item.get("신청기한"))
         start, end = n.period(deadline)
@@ -122,12 +136,12 @@ class Gov24(SourceAdapter):
             summary_raw=summary,
             target_raw=target,
             criteria_raw=n.clean(item.get("선정기준")),
-            benefit_raw=n.clean(item.get("지원내용")),
+            benefit_raw=benefit,
             apply_raw="\n".join(
                 filter(
                     None,
                     [
-                        n.clean(item.get("신청방법")),
+                        apply_text,
                         ("접수기관: " + n.clean(item.get("접수기관"))) if item.get("접수기관") else "",
                     ],
                 )

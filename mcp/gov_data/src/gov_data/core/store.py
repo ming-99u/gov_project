@@ -490,12 +490,13 @@ def programs_region_scan(limit: int = 3000) -> list[dict]:
     provider_name 을 함께 읽는다. 한 번에 읽는 건수는 /open 목록과 같은 규모(현재 700여 건)라 GET 한 번이면 된다.
     2027-01-01: 사업명이 '광주' 로 시작하지 않아도 지원대상(target)이 광주를 말하면 광주 사업이라
     target 도 함께 읽는다.
+    2027-01-02: 문의처(contact)·지원내용(amount)·요약(summary)에만 광주 단서가 있는 글을 고치려고 함께 읽는다.
     """
     r = _check(
         _c().get(
             "/programs",
             params={
-                "select": "id,name,target,region,district,provider_name,source,source_id,slug",
+                "select": "id,name,target,summary,amount,contact,region,district,provider_name,source,source_id,slug",
                 "status": "in.(published,draft)",
                 "order": "created_at.desc",
                 "limit": str(limit),
